@@ -23,6 +23,13 @@ class Product(BaseModel):
     origin: str
     description: str
     nutrition: str
+    stock: Optional[int] = 0
+    trangThai: Optional[str] = "ConHang"
+    consumeDate: Optional[str] = None
+    thoiGianSinhTruong: Optional[int] = None
+    muaVuTrong: Optional[str] = None
+    loaiDatPhuHop: Optional[str] = None
+    nhietDoPhuHop: Optional[str] = None
 
 
 # ================= GIỎ HÀNG & MÃ KHUYẾN MÃI =================
@@ -66,6 +73,7 @@ class CouponResponse(BaseModel):
 
 # ================= ĐƠN HÀNG =================
 class OrderCreate(BaseModel):
+    customerId: Optional[int] = None
     customerName: str = Field(..., min_length=2, description="Họ và tên người nhận")
     customerPhone: str = Field(..., min_length=9, max_length=15, description="Số điện thoại")
     customerAddress: str = Field(..., min_length=5, description="Địa chỉ nhận hàng")
@@ -77,6 +85,7 @@ class OrderCreate(BaseModel):
 
 class OrderResponse(BaseModel):
     orderId: str
+    customerId: Optional[int] = None
     customerName: str
     customerPhone: str
     customerAddress: str
@@ -86,7 +95,10 @@ class OrderResponse(BaseModel):
     discount: int
     shippingFee: int
     finalTotal: int
-    status: str = "Đang chuẩn bị thu hoạch"
+    status: str = "Chờ xác nhận"
+    paymentConfirmed: bool = False
+    codPaidConfirmed: bool = False
+    customerConfirmedReceived: bool = False
     createdAt: str
     items: List[OrderItem]
 
@@ -129,6 +141,7 @@ class UserResponse(BaseModel):
     phone: str
     address: str
     role: str
+    dbRole: Optional[str] = None
     status: str = "active"
     createdAt: str
 
@@ -179,9 +192,18 @@ class ArticleCreate(BaseModel):
 
 
 # ================= CẨM NANG & GIỐNG CÂY TRỒNG =================
+class GuideStep(BaseModel):
+    id: Optional[int] = None
+    stepOrder: int
+    title: str
+    content: str
+    image: Optional[str] = None
+
+
 class PlantGuide(BaseModel):
     id: int
     productId: Optional[int] = None
+    title: Optional[str] = None
     plantName: str
     scientificName: str
     category: str
@@ -194,6 +216,7 @@ class PlantGuide(BaseModel):
     pestManagement: str
     updatedBy: str
     updatedAt: str
+    steps: Optional[List[GuideStep]] = []
 
 
 class PlantGuideCreate(BaseModel):
@@ -208,6 +231,37 @@ class PlantGuideCreate(BaseModel):
     guideSummary: str
     guideDetail: str
     pestManagement: str
+
+
+# ================= LÔ SẢN PHẨM (LoSanPham) =================
+class CultivationBatchCreate(BaseModel):
+    productId: int = Field(..., gt=0, description="Mã giống cây trồng (maGiong)")
+    area: str = Field(..., min_length=2, max_length=100, description="Khu vực trồng (khuVucTrong)")
+    sownDate: str = Field(..., description="Ngày gieo dạng YYYY-MM-DD")
+    harvestDate: Optional[str] = Field(None, description="Ngày thu hoạch dạng YYYY-MM-DD")
+    consumeDate: Optional[str] = Field(None, description="Hạn tiêu thụ dạng YYYY-MM-DD (thoiGianTieuThu)")
+    sownQty: int = Field(..., gt=0, description="Số lượng gieo (> 0)")
+    harvestQty: int = Field(0, ge=0, description="Số lượng thu hoạch / số lượng bán (>= 0)")
+    price: Optional[int] = Field(None, ge=0, description="Đơn giá bán của lô (donGia)")
+    image: Optional[str] = Field(None, max_length=1000, description="URL hình ảnh lô sản phẩm (hinhAnh)")
+    note: Optional[str] = ""
+    status: str = Field("DangGieo", description="DangGieo, DangChamSoc, DaThuHoach, DangBan, HetHang, DaHuy")
+    syncStock: bool = Field(True, description="Tương thích ngược; số lượng thu hoạch ở lô DangBan/DaThuHoach là tồn kho bán trực tiếp")
+
+
+class CultivationBatchUpdate(BaseModel):
+    productId: Optional[int] = Field(None, gt=0)
+    area: Optional[str] = Field(None, min_length=2, max_length=100)
+    sownDate: Optional[str] = None
+    harvestDate: Optional[str] = None
+    consumeDate: Optional[str] = None
+    sownQty: Optional[int] = Field(None, gt=0)
+    harvestQty: Optional[int] = Field(None, ge=0)
+    price: Optional[int] = Field(None, ge=0)
+    image: Optional[str] = Field(None, max_length=1000)
+    note: Optional[str] = None
+    status: Optional[str] = None
+    syncStock: bool = Field(True, description="Tương thích ngược; tồn kho tính trực tiếp từ LoSanPham.soLuongThuHoach")
 
 
 # ================= ĐÁNH GIÁ & PHẢN HỒI =================
@@ -255,9 +309,10 @@ class OrderStatusUpdate(BaseModel):
 
 class CouponManage(BaseModel):
     code: str
-    discountPercent: int = Field(..., ge=1, le=100)
-    maxDiscount: int
-    minOrderValue: int
+    discountPercent: int = Field(default=10, ge=0, le=100)
+    maxDiscount: int = Field(default=10000, ge=0)
+    minOrderValue: int = Field(default=0, ge=0)
+    quantity: int = Field(default=50, ge=0)
     isActive: bool = True
     description: str
 

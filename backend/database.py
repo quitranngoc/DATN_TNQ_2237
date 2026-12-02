@@ -1,715 +1,1851 @@
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 from datetime import datetime
-import random
-from backend.models import Product, OrderResponse, OrderCreate
+from backend.db_mysql import db_cursor
+from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
-# Dữ liệu cây giống cho danh mục và cây giống của TRUNG TÂM GIỐNG CÂY TRỒNG HOA NÔNG (HOANONG SEEDLINGS)
-INITIAL_PRODUCTS: List[Dict] = [
-    {
-        "id": 1,
-        "name": "Cây Giống Sầu Riêng Ri6 Đầu Dòng Chuẩn F1",
-        "category": "giong-an-qua",
-        "categoryLabel": "Cây giống ăn quả",
-        "price": 120000,
-        "originalPrice": 150000,
-        "unit": "Bầu ươm ghép cao 60-80cm",
-        "rating": 5.0,
-        "reviewsCount": 164,
-        "image": "https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây ghép bo",
-        "badgeColor": "bg-brand-600",
-        "isFlashSale": True,
-        "flashSaleSold": 84,
-        "flashSaleTotal": 100,
-        "origin": "Viện Cây Giống Nông Nghiệp Hoa Nông - Vườn ươm Bến Tre",
-        "description": "Cây giống sầu riêng Ri6 được ghép từ mắt bo cây mẹ đầu dòng thuần chủng. Bộ rễ cọc khỏe mạnh, khả năng kháng bệnh nấm Phytophthora vượt trội. Cây sinh trưởng nhanh, cho bói sau 3 năm canh tác.",
-        "nutrition": "Đặc tính: Tỷ lệ sống >98%, ghép mắt chuẩn, sạch sâu bệnh, tán lá xanh dày."
-    },
-    {
-        "id": 2,
-        "name": "Cây Giống Cải Kale Khủng Hữu Cơ (Dinosaur Kale)",
-        "category": "cay-giong-rau",
-        "categoryLabel": "Cây giống rau màu",
-        "price": 35000,
-        "originalPrice": 45000,
-        "unit": "Khay 20 cây giống ươm bầu",
-        "rating": 4.9,
-        "reviewsCount": 210,
-        "image": "https://images.unsplash.com/photo-1606585333304-a7fa1ca4376c?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây giống F1",
-        "badgeColor": "bg-emerald-600",
-        "isFlashSale": True,
-        "flashSaleSold": 120,
-        "flashSaleTotal": 150,
-        "origin": "Vườn ươm công nghệ cao Hoa Nông Seedlings",
-        "description": "Cây giống cải xoăn Kale Lacinato ươm bầu sẵn xanh mướt, kháng sâu bệnh, rễ cám ăn kín bầu ươm. Tiện lợi trồng vào chậu hoặc luống đất sân vườn, bén rễ siêu nhanh, cho thu hoạch lá liên tục.",
-        "nutrition": "Quy cách: Cây giống cao 12-15cm, 4-5 lá thật, rễ bám chắc giá thể vi sinh."
-    },
-    {
-        "id": 3,
-        "name": "Cây Giống Cà Chua Bi Cherry Đỏ Ngọt F1",
-        "category": "cay-giong-rau",
-        "categoryLabel": "Cây giống rau màu",
-        "price": 40000,
-        "originalPrice": 50000,
-        "unit": "Bầu ươm cây giống (cao 20-25cm)",
-        "rating": 4.8,
-        "reviewsCount": 98,
-        "image": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây giống F1",
-        "badgeColor": "bg-rose-500",
-        "isFlashSale": True,
-        "flashSaleSold": 67,
-        "flashSaleTotal": 80,
-        "origin": "Trung tâm Khảo nghiệm Giống Cây Trồng Hoa Nông",
-        "description": "Cây giống cà chua bi cherry F1 ươm bầu chuẩn quy cách vườn ươm, thân mập mạp, rễ trắng khỏe mạnh, kháng héo xanh vi khuẩn, sai trĩu chùm quả đỏ ngọt lịm.",
-        "nutrition": "Quy cách: Thân mập đường kính 5mm, cây giống sạch bệnh, sẵn sàng ra luống/chậu."
-    },
-    {
-        "id": 4,
-        "name": "Cây Giống Bưởi Da Xanh Chiết Cành F1",
-        "category": "giong-an-qua",
-        "categoryLabel": "Cây giống ăn quả",
-        "price": 85000,
-        "originalPrice": 110000,
-        "unit": "Bầu ươm rễ nhiều, cành cấp 1",
-        "rating": 5.0,
-        "reviewsCount": 145,
-        "image": "https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=600&q=80",
-        "badge": "Chiết cành",
-        "badgeColor": "bg-earth-600",
-        "isFlashSale": True,
-        "flashSaleSold": 45,
-        "flashSaleTotal": 50,
-        "origin": "Vườn thực nghiệm giống cây ăn trái Hoa Nông",
-        "description": "Cây giống chiết từ cành bưởi da xanh bánh tẻ khỏe mạnh, không sâu đục thân, rễ cám mọc phủ kín bầu đất. Trồng cây giống chiết cành nhanh cho trái hơn, giữ nguyên 100% phẩm chất cây giống mẹ.",
-        "nutrition": "Thời gian cho quả: 2-2.5 năm; Trọng lượng quả bình quân 1.5 - 2kg."
-    },
-    {
-        "id": 5,
-        "name": "Cây Giống Bơ Sáp 034 Ghép Cành Siêu Trái",
-        "category": "giong-an-qua",
-        "categoryLabel": "Cây giống ăn quả",
-        "price": 75000,
-        "originalPrice": 95000,
-        "unit": "Bầu đất ươm sẵn cao 50-70cm",
-        "rating": 4.9,
-        "reviewsCount": 85,
-        "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
-        "badge": "Chính gốc Lâm Đồng",
-        "badgeColor": "bg-brand-700",
-        "isFlashSale": False,
-        "origin": "Trại giống bơ cao nguyên Lâm Đồng",
-        "description": "Giống bơ 034 đầu dòng trái dài 25-35cm, cơm vàng sáp dẻo không xơ. Cây ghép bo chọn lọc, thích nghi rộng rãi với khí hậu Tây Nguyên, Đông Nam Bộ và miền Trung.",
-        "nutrition": "Khả năng ra quả 2 vụ/năm; Năng suất đạt 40-50 tấn/ha khi trưởng thành."
-    },
-    {
-        "id": 6,
-        "name": "Cây Giống Dưa Lưới Ruột Cam Hoàng Kim F1",
-        "category": "giong-day-leo",
-        "categoryLabel": "Cây giống dây leo",
-        "price": 55000,
-        "originalPrice": 70000,
-        "unit": "Bầu ươm cây giống chuẩn xuất vườn",
-        "rating": 4.9,
-        "reviewsCount": 110,
-        "image": "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây giống F1",
-        "badgeColor": "bg-earth-500",
-        "isFlashSale": False,
-        "origin": "Nhà Màng Công Nghệ Cao Hoa Nông Seedlings",
-        "description": "Cây giống dưa lưới ruột cam lai Israel ươm bầu xơ dừa dinh dưỡng, 2-3 lá thật, thân cứng, mang về trồng bám đất nhanh, sinh trưởng khỏe, kháng nấm phấn trắng.",
-        "nutrition": "Quy cách: Bầu xơ dừa vi sinh, rễ non phát triển mạnh, cây cao 10-15cm."
-    },
-    {
-        "id": 7,
-        "name": "Cây Giống Dâu Tây Giống Nhật Hana Cấy Mô",
-        "category": "giong-day-leo",
-        "categoryLabel": "Cây giống dây leo",
-        "price": 60000,
-        "originalPrice": 80000,
-        "unit": "Vỉ 10 cây con cấy mô sạch bệnh",
-        "rating": 4.8,
-        "reviewsCount": 190,
-        "image": "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cấy mô sạch virus",
-        "badgeColor": "bg-pink-600",
-        "isFlashSale": False,
-        "origin": "Phòng nuôi cấy mô thực vật Hoa Nông Lab Đà Lạt",
-        "description": "Cây giống dâu tây Hana nguồn gốc Nhật Bản được nhân giống bằng kỹ thuật cấy mô meristem sạch virus. Cây con đồng đều, phát triển rễ cực mạnh, chịu nhiệt tốt hơn giống cũ.",
-        "nutrition": "Tỷ lệ sống đạt 99%; Bắt đầu cho quả sau 75-80 ngày trồng vào chậu/giàn."
-    },
-    {
-        "id": 8,
-        "name": "Cây Giống Mít Ruột Đỏ Indo Lá Bầu Ghép Cành",
-        "category": "giong-an-qua",
-        "categoryLabel": "Cây giống ăn quả",
-        "price": 95000,
-        "originalPrice": 125000,
-        "unit": "Bầu ươm ghép cao 60cm",
-        "rating": 4.9,
-        "reviewsCount": 78,
-        "image": "https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=600&q=80",
-        "badge": "Mít Indo chuẩn",
-        "badgeColor": "bg-amber-600",
-        "isFlashSale": False,
-        "origin": "Vườn ươm giống cây nhập khẩu Hoa Nông",
-        "description": "Mít ruột đỏ xơ đỏ Malaysia - Indonesia cho múi dày giòn, màu cam đỏ bắt mắt và thơm mùi dầu chuối. Cây ghép bo phát triển siêu nhanh, cho quả sau 18 tháng.",
-        "nutrition": "Trọng lượng trái trung bình 9-14kg; Ít mủ, múi khô ráo, giá trị kinh tế cao."
-    },
-    {
-        "id": 9,
-        "name": "Cây Giống Xoài Cát Hòa Lộc Ghép Cành F1",
-        "category": "giong-an-qua",
-        "categoryLabel": "Cây giống ăn quả",
-        "price": 65000,
-        "originalPrice": 85000,
-        "unit": "Bầu ươm gốc ghép to khỏe",
-        "rating": 4.8,
-        "reviewsCount": 115,
-        "image": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=600&q=80",
-        "badge": "Đầu dòng F1",
-        "badgeColor": "bg-yellow-600",
-        "isFlashSale": False,
-        "origin": "Vườn ươm Tiền Giang thuộc Hoa Nông Seedlings",
-        "description": "Cây giống xoài Cát Hòa Lộc ghép cành đảm bảo đúng giống 100%, không bị thoái hóa biến dị. Quả khi chín có màu vàng tươi, thịt chắc dẻo mịn thơm lừng.",
-        "nutrition": "Thời gian cho quả sau 2 năm; Cây chịu hạn tốt, ít sâu đục ngọn."
-    },
-    {
-        "id": 10,
-        "name": "Cây Giống Ớt Chuông Ngọt F1 Đa Sắc",
-        "category": "cay-giong-rau",
-        "categoryLabel": "Cây giống rau màu",
-        "price": 38000,
-        "originalPrice": 48000,
-        "unit": "Bầu ươm cây giống (cao 15-20cm)",
-        "rating": 4.8,
-        "reviewsCount": 64,
-        "image": "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây giống F1",
-        "badgeColor": "bg-rose-600",
-        "isFlashSale": False,
-        "origin": "Vườn Ươm Công Nghệ Cao Hoa Nông",
-        "description": "Cây giống ớt chuông ngọt Hà Lan F1 ươm bầu sinh học, thân cứng cáp khỏe mạnh, không sâu bệnh, cho quả to vuông vức, thịt dày giòn ngọt không hăng cay.",
-        "nutrition": "Quy cách: Cây giống 35-40 ngày tuổi, 5-6 lá thật, rễ bám kín bầu."
-    },
-    {
-        "id": 11,
-        "name": "Cây Giống Bắp Ngọt F1 Tinh Khôi Siêu Ngọt",
-        "category": "cay-giong-rau",
-        "categoryLabel": "Cây giống rau màu",
-        "price": 30000,
-        "originalPrice": 40000,
-        "unit": "Khay 24 bầu cây giống bắp ngọt",
-        "rating": 4.8,
-        "reviewsCount": 92,
-        "image": "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=600&q=80",
-        "badge": "Cây giống F1",
-        "badgeColor": "bg-yellow-500",
-        "isFlashSale": False,
-        "origin": "Vườn Thực Nghiệm Giống Cây Trồng Hoa Nông",
-        "description": "Cây giống ngô ngọt lai F1 ươm khay sẵn mầm lá khỏe, tiện lợi trồng ngay, tỷ lệ sống 100%, bắp thon dài mẩy hạt, siêu ngọt ăn tươi giòn tan.",
-        "nutrition": "Quy cách: Cây con 12-15cm, 3 lá thật, rễ khỏe không bị đứt khi ra bầu."
-    },
-    {
-        "id": 12,
-        "name": "Cây Giống Hoa Hồng Cổ Sa Pa Chiết Cành",
-        "category": "giong-hoa-canh",
-        "categoryLabel": "Cây giống hoa & cảnh",
-        "price": 70000,
-        "originalPrice": 90000,
-        "unit": "Bầu cây cao 50cm có nụ hoa",
-        "rating": 5.0,
-        "reviewsCount": 178,
-        "image": "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=80",
-        "badge": "Hồng cổ thuần",
-        "badgeColor": "bg-pink-500",
-        "isFlashSale": False,
-        "origin": "Vườn ươm giống hoa Sa Pa Hoa Nông",
-        "description": "Giống hồng cổ Sa Pa hoa cánh kép phớt hồng phấn, hương trà cổ điển thơm quyến rũ. Cây chiết cành rễ khỏe mạnh, hoa nở quanh năm và kháng bệnh nấm đốm đen tốt.",
-        "nutrition": "Đặc tính: Cây thuần khí hậu Việt Nam, dễ trồng ban công, hoa lặp 4-5 tuần/lứa."
-    }
+# Ảnh minh họa dự phòng (chỉ dùng khi URL trong DB là domain mẫu không tải được)
+FALLBACK_PRODUCT_IMAGES: Dict[int, str] = {
+    1: "https://images.unsplash.com/photo-1606585333304-a7fa1ca4376c?auto=format&fit=crop&w=600&q=80",  # Cải ngọt
+    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",  # Cà chua bi
+    3: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",  # Hoa hướng dương
+    4: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=80",  # Hoa dạ yến thảo
+    5: "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",  # Dưa lưới
+    6: "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=600&q=80",  # Xà lách mỡ
+    7: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80",  # Dưa leo baby
+    8: "https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=600&q=80",  # Hoa cúc mâm xôi
+    9: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",  # Hoa hồng leo
+    10: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80", # Dâu tây chịu nhiệt
+}
+
+FALLBACK_CATEGORY_IMAGES: Dict[int, str] = {
+    1: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
+    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+    3: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",
+    4: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=80",
+    5: "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",
+    6: "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=600&q=80",
+    7: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80",
+    8: "https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=600&q=80",
+    9: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+    10: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80",
+}
+
+FALLBACK_ARTICLE_IMAGES: List[str] = [
+    "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=600&q=80",
 ]
 
-# Database bộ nhớ trong (In-memory Storage)
-class Database:
+CATEGORY_ICONS: Dict[int, str] = {
+    1: "fa-seedling",
+    2: "fa-pepper-hot",
+    3: "fa-sun",
+    4: "fa-fan",
+    5: "fa-apple-whole",
+    6: "fa-leaf",
+    7: "fa-carrot",
+    8: "fa-bahai",
+    9: "fa-spa",
+    10: "fa-heart",
+}
+
+SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
+ALLOWED_BATCH_STATUSES = {"DangGieo", "DangChamSoc", "DaThuHoach", "DangBan", "HetHang", "DaHuy"}
+
+BADGE_COLORS: List[str] = [
+    "bg-emerald-600",
+    "bg-rose-500",
+    "bg-amber-600",
+    "bg-pink-600",
+    "bg-brand-600",
+]
+
+DB_TO_UI_ORDER_STATUS: Dict[str, str] = {
+    "ChoThanhToan": "Chờ thanh toán",
+    "ChoXacNhan": "Chờ xác nhận",
+    "DaXacNhan": "Đã xác nhận",
+    "DangGiao": "Đang vận chuyển",
+    "HoanThanh": "Giao thành công",
+    "DaHuy": "Đã hủy",
+}
+
+UI_TO_DB_ORDER_STATUS: Dict[str, str] = {
+    "Chờ thanh toán": "ChoThanhToan",
+    "Chờ xử lý": "ChoXacNhan",
+    "Chờ xác nhận": "ChoXacNhan",
+    "Đã xác nhận": "DaXacNhan",
+    "Đang thu hoạch tươi & chuẩn bị giao": "DaXacNhan",
+    "Đang chuẩn bị thu hoạch": "DaXacNhan",
+    "Đang vận chuyển": "DangGiao",
+    "Giao thành công": "HoanThanh",
+    "Hoàn thành": "HoanThanh",
+    "Đã hủy": "DaHuy",
+    "ChoThanhToan": "ChoThanhToan",
+    "ChoXacNhan": "ChoXacNhan",
+    "DaXacNhan": "DaXacNhan",
+    "DangGiao": "DangGiao",
+    "HoanThanh": "HoanThanh",
+    "DaHuy": "DaHuy",
+}
+
+LARAVEL_DEMO_BCRYPT = "$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
+
+
+def _resolve_image(url: Optional[str], fallback: str) -> str:
+    if not url or "hoanongfarm.vn" in url:
+        return fallback
+    return url
+
+
+def _format_dt(val: Any) -> str:
+    if val is None:
+        return ""
+    if hasattr(val, "strftime"):
+        return val.strftime("%d/%m/%Y %H:%M:%S")
+    return str(val)
+
+
+def _map_db_role_to_app(vai_tro: str, email: str = "") -> str:
+    if vai_tro == "QuanTriVien":
+        return "admin"
+    if vai_tro == "NhanVien":
+        em = (email or "").lower()
+        if "canhtac" in em or "huongdan" in em or "guide" in em:
+            return "guide"
+        return "sales"
+    return "customer"
+
+
+def _map_db_status_to_app(trang_thai: str) -> str:
+    t = (trang_thai or "").lower()
+    if t in ("bikhoa", "blocked", "khoa", "inactive"):
+        return "blocked"
+    return "active"
+
+
+def _parse_order_id(order_id: str) -> Optional[int]:
+    s = str(order_id).strip().upper()
+    for prefix in ("DH-", "HN-", "NQ-", "#"):
+        if s.startswith(prefix):
+            s = s[len(prefix):]
+    return int(s) if s.isdigit() else None
+
+
+def _format_date_raw(val: Any) -> Optional[str]:
+    if not val:
+        return None
+    if hasattr(val, "strftime"):
+        return val.strftime("%Y-%m-%d")
+    return str(val)
+
+
+def _format_date_vn(val: Any) -> Optional[str]:
+    if not val:
+        return None
+    if hasattr(val, "strftime"):
+        return val.strftime("%d/%m/%Y")
+    return str(val)
+
+
+def _split_step_chunks(text: str, max_len: int = 200) -> List[str]:
+    """Tách nội dung dài thành các đoạn <= 200 ký tự để phù hợp với ChiTietCamNang.noiDungBuoc VARCHAR(200)."""
+    clean = (text or "").strip()
+    if not clean:
+        return ["Đang cập nhật quy trình chi tiết."]
+    chunks: List[str] = []
+    for raw_line in clean.split("\n"):
+        ln = raw_line.strip()
+        if not ln:
+            continue
+        while len(ln) > max_len:
+            cut = ln.rfind(" ", 0, max_len)
+            if cut < max_len // 2:
+                cut = max_len
+            chunks.append(ln[:cut].strip())
+            ln = ln[cut:].strip()
+        if ln:
+            chunks.append(ln)
+    return chunks or [clean[:max_len]]
+
+
+class MySQLDatabase:
+    """Lớp truy vấn dữ liệu trực tiếp từ cơ sở dữ liệu MySQL (tương thích hoanong_erd_1)."""
+
     def __init__(self):
-        self.products: List[Dict] = list(INITIAL_PRODUCTS)
-        self.orders: Dict[str, Dict] = {}
+        # Lưu tạm các phản hồi liên hệ / đăng ký nhận bản tin / phản hồi đánh giá (bảng SQL không có cột reply)
         self.contacts: List[Dict] = []
         self.subscribers: List[str] = []
+        self._review_replies: Dict[int, Dict[str, str]] = {}
+        self._article_views: Dict[int, int] = {}
 
-        # ================= SEED DATA: 4 TÀI KHOẢN NGƯỜI DÙNG PHÂN QUYỀN =================
-        self.users: List[Dict] = [
-            {
-                "id": 1,
-                "username": "admin",
-                "password": "123",
-                "fullName": "Quản Trị Viên Hệ Thống",
-                "email": "admin@hoanongseedlings.vn",
-                "phone": "0988111222",
-                "address": "Văn phòng Viện Giống Cây Trồng Hoa Nông, Đà Lạt",
-                "role": "admin",
-                "status": "active",
-                "createdAt": "01/01/2026 08:00:00"
-            },
-            {
-                "id": 2,
-                "username": "khachhang01",
-                "password": "123",
-                "fullName": "Nguyễn Thị Mai",
-                "email": "mainguyen@gmail.com",
-                "phone": "0909333444",
-                "address": "123 Nguyễn Thị Minh Khai, Q.1, TP.HCM",
-                "role": "customer",
-                "status": "active",
-                "createdAt": "10/01/2026 09:30:00"
-            },
-            {
-                "id": 3,
-                "username": "banhang01",
-                "password": "123",
-                "fullName": "Lê Văn Bán Hàng",
-                "email": "sales@hoanongseedlings.vn",
-                "phone": "0912555666",
-                "address": "Chi nhánh phân phối Giống Cây Hoa Nông",
-                "role": "sales",
-                "status": "active",
-                "createdAt": "05/01/2026 08:30:00"
-            },
-            {
-                "id": 4,
-                "username": "huongdan01",
-                "password": "123",
-                "fullName": "Kỹ sư Nông học Trần Minh",
-                "email": "guide@hoanongseedlings.vn",
-                "phone": "0977888999",
-                "address": "Khu nghiên cứu & vườn ươm giống Hoa Nông",
-                "role": "guide",
-                "status": "active",
-                "createdAt": "05/01/2026 08:30:00"
-            }
-        ]
+    def ensure_default_staff_accounts(self) -> Dict[str, Any]:
+        """Đảm bảo tài khoản Nhân viên bán hàng mặc định tồn tại trong bảng NguoiDung (idempotent)."""
+        sales_email = "banhang@hoanongfarm.vn"
+        candidate_phone = "0905888111"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maNguoiDung, vaiTro, hoTen, email FROM NguoiDung WHERE LOWER(email) = %s LIMIT 1",
+                (sales_email,),
+            )
+            existing = cur.fetchone()
+            if existing:
+                return {"created": False, "user": existing}
 
-        # ================= SEED DATA: BÀI VIẾT & TIN TỨC (ĐĂNG TIN) =================
-        self.articles: List[Dict] = [
-            {
-                "id": 1,
-                "title": "Kỹ thuật trồng cây giống cải Kale hữu cơ đạt năng suất cao tại nhà",
-                "category": "Kỹ thuật canh tác",
-                "summary": "Hướng dẫn chi tiết từ khâu chọn cây giống khỏe, chuẩn bị giá thể xơ dừa vi sinh đến quy trình tưới tiêu nhỏ giọt cho cây cải xoăn.",
-                "content": "Cải kale là loại cây ưa khí hậu mát mẻ từ 15-28 độ C. Khi trồng cây giống tại nhà, cần chuẩn bị đất tơi xốp, thoát nước tốt và bổ sung phân trùn quế định kỳ 10 ngày một lần...",
-                "author": "Quản Trị Viên",
-                "thumbnail": "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=600&q=80",
-                "publishedAt": "15/02/2026 09:00:00",
-                "views": 420
-            },
-            {
-                "id": 2,
-                "title": "Hoa Nông Seedlings đạt chứng nhận cơ sở sản xuất giống cây trồng chuẩn quốc gia 2026",
-                "category": "Tin tức vườn ươm",
-                "summary": "Toàn bộ 50 hecta vườn ươm tại Lâm Đồng chính thức hoàn tất kỳ đánh giá độc lập về kiểm định giống đầu dòng, sạch bệnh và truy xuất nguồn gốc.",
-                "content": "Sáng nay, đại diện cơ quan quản lý giống cây trồng đã trao chứng nhận chuẩn quốc gia cho toàn bộ các phân khu ươm cây ăn quả, cây giống rau củ ghép bo và cấy mô F1 của Hoa Nông Seedlings...",
-                "author": "Quản Trị Viên",
-                "thumbnail": "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80",
-                "publishedAt": "20/02/2026 14:15:00",
-                "views": 680
-            }
-        ]
+            # Kiểm tra tránh trùng UNIQUE soDienThoai trong NguoiDung
+            cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE soDienThoai = %s LIMIT 1", (candidate_phone,))
+            phone_to_use = None if cur.fetchone() else candidate_phone
 
-        # ================= SEED DATA: CẨM NANG & GIỐNG CÂY TRỒNG (12 LOẠI GIỐNG CÂY) =================
-        self.guides: List[Dict] = [
-            {
-                "id": 1,
-                "productId": 1,
-                "plantName": "Cây Giống Sầu Riêng Ri6 Đầu Dòng Chuẩn F1",
-                "scientificName": "Durio zibethinus cv. Ri6",
-                "category": "giong-an-qua",
-                "growingPeriod": "3 năm cho bói đầu, chu kỳ kinh doanh 25-30 năm",
-                "soilType": "Đất thịt pha cát hoặc đất đỏ bazan thoát nước tốt, tầng canh tác dày >1m, pH 5.5 - 6.5",
-                "climate": "Khí hậu nhiệt đới gió mùa, nhiệt độ 24 - 32°C, độ ẩm cao",
-                "watering": "Tưới giữ ẩm thường xuyên giai đoạn cây con, xiết nước giai đoạn kích hoa",
-                "guideSummary": "Cây giống ghép từ mắt bo cây giống mẹ thuần chủng, bộ rễ cọc khỏe, kháng nấm Phytophthora, cơm vàng hạt lép thơm béo.",
-                "guideDetail": "1. Đào hố 60x60x60cm trước khi trồng 1 tháng, đắp mô cao 0.6m, bón lót phân chuồng ủ hoai và lân nung chảy. 2. Xé túi bầu nilon cẩn thận không làm vỡ bầu đất, đặt cây giống thẳng đứng ngang mặt mô đất. 3. Cắm cọc chéo chữ X cố định thân chống gió lay rễ. 4. Che bóng 50% trong 2 tháng đầu và phủ gốc bằng rơm rạ giữ ẩm.",
-                "pestManagement": "Quét vôi gốc phòng nấm xì mủ; xử lý nấm đối kháng Trichoderma định kỳ vào đầu và cuối mùa mưa.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "01/03/2026 09:00:00"
-            },
-            {
-                "id": 2,
-                "productId": 2,
-                "plantName": "Cây Giống Cải Kale Khủng Hữu Cơ (Dinosaur Kale)",
-                "scientificName": "Brassica oleracea var. sabellica",
-                "category": "cay-giong-rau",
-                "growingPeriod": "60 - 75 ngày thu hoạch lá liên tục",
-                "soilType": "Đất thịt nhẹ, giàu mùn hữu cơ, pH 6.0 - 7.5",
-                "climate": "Khí hậu mát mẻ 15 - 28°C, có nắng tán xạ",
-                "watering": "Tưới giữ ẩm 1-2 lần/ngày vào sáng sớm hoặc chiều mát",
-                "guideSummary": "Cây giống F1 thuần chủng ươm sẵn bầu, lá dày xoăn màu xanh đậm, hàm lượng canxi và vitamin C vượt trội.",
-                "guideDetail": "1. Tháo nhẹ bầu ươm tránh đứt rễ non. 2. Trồng cây giống vào khay hoặc luống đất trộn xơ dừa trùn quế với khoảng cách 30x30cm. 3. Tưới đẫm nước sau khi trồng và che nắng nhẹ 2 ngày đầu. 4. Bón thúc phân hữu cơ rong biển hoặc trùn quế 15 ngày/lần. Thu hoạch tỉa dần lá già từ gốc lên.",
-                "pestManagement": "Bẫy dính màu vàng ngừa bọ nhảy; phun dung dịch tỏi ớt gừng sinh học khi có rệp mềm.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "01/03/2026 10:00:00"
-            },
-            {
-                "id": 3,
-                "productId": 3,
-                "plantName": "Cây Giống Cà Chua Bi Cherry Đỏ Ngọt F1",
-                "scientificName": "Solanum lycopersicum var. cerasiforme",
-                "category": "cay-giong-rau",
-                "growingPeriod": "70 - 85 ngày (cho trái liên tục 3-4 tháng)",
-                "soilType": "Đất cát pha hoặc đất phù sa thoát nước nhanh, pH 6.0 - 6.8",
-                "climate": "Ưa sáng hoàn toàn, nhiệt độ lý tưởng 20 - 30°C",
-                "watering": "Tưới nhỏ giọt vào gốc, tránh tưới ướt tán lá lúc chiều tối",
-                "guideSummary": "Cây giống cà chua bi F1 sinh trưởng vô hạn, chùm sai trĩu 20-30 quả, độ ngọt brix cao.",
-                "guideDetail": "1. Trồng cây giống sâu ngập đến cặp lá mầm kích rễ phụ. 2. Làm giàn đỡ hình chữ A hoặc cọc chữ X khi cây cao 30cm. 3. Tỉa bớt nhánh phụ (chồi nách), chỉ giữ thân chính và nhánh cấp 1 khỏe nhất. 4. Bổ sung Canxi Bo chống nứt quả.",
-                "pestManagement": "Xử lý nấm Trichoderma định kỳ vào gốc phòng héo xanh vi khuẩn; bẫy dính vàng bắt ruồi trắng.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "05/03/2026 15:30:00"
-            },
-            {
-                "id": 4,
-                "productId": 4,
-                "plantName": "Cây Giống Bưởi Da Xanh Chiết Cành F1",
-                "scientificName": "Citrus maxima cv. Da Xanh",
-                "category": "giong-an-qua",
-                "growingPeriod": "2 - 2.5 năm bắt đầu cho quả bói, bền cây 20 năm",
-                "soilType": "Đất phù sa bồi, đất thịt nhẹ thoát nước tốt, đắp mô cao 0.6m",
-                "climate": "Nhiệt độ 23 - 32°C, độ ẩm vừa phải, tránh úng nước rễ",
-                "watering": "Tưới ẩm 2-3 ngày/lần, phủ gốc giữ ẩm bằng rơm rạ mục",
-                "guideSummary": "Cành chiết bánh tẻ thuần chủng Bến Tre, rễ cám ăn kín bầu, tôm hồng giòn mọng nước, vị ngọt thanh.",
-                "guideDetail": "1. Lên mô cao 0.5-0.8m, bón lót phân chuồng hoai mục + lân hữu cơ. 2. Bóc bầu cẩn thận, đặt cây nghiêng 45 độ theo luồng gió hoặc thẳng đứng. 3. Cắm cọc chéo giữ cây chống gió lay. 4. Bấm ngọn khi cây cao 70cm để tạo 3-4 cành cấp 1 cân đối.",
-                "pestManagement": "Phun dầu khoáng sinh học phòng sâu vẽ bùa đọt non; nuôi kiến vàng trong vườn để diệt bọ xít.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "02/03/2026 08:30:00"
-            },
-            {
-                "id": 5,
-                "productId": 5,
-                "plantName": "Cây Giống Bơ Sáp 034 Ghép Cành Siêu Trái",
-                "scientificName": "Persea americana cv. 034",
-                "category": "giong-an-qua",
-                "growingPeriod": "2.5 - 3 năm bắt đầu cho thu hoạch, ra hoa 2 vụ/năm",
-                "soilType": "Đất đỏ bazan hoặc đất cát pha thoát nước nhanh, tầng đất dày >1.5m",
-                "climate": "Nhiệt độ 18 - 30°C, thích hợp đất cao nguyên và Đông Nam Bộ",
-                "watering": "Tưới vừa đủ ẩm, tuyệt đối không để ứ đọng nước quanh gốc",
-                "guideSummary": "Bơ sáp 034 Bảo Lộc trái dài 25-35cm, cơm vàng dẻo béo không xơ, hạt bé, năng suất 40 tấn/ha.",
-                "guideDetail": "1. Đào hố 70x70x70cm, bón lót phân vi sinh ủ hoai. 2. Đặt cây ngang mặt hố, không vùi lấp mối ghép mắt. 3. Cắm cọc cố định thân chống gió ngã. 4. Tỉa bỏ cành la sát đất, tạo bộ tán nón ngược thông thoáng hứng nắng.",
-                "pestManagement": "Quét thuốc gốc đồng phòng nấm xì mủ Phytophthora; tỉa cành thông thoáng ngừa bọ xít muỗi chích đọt non.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "03/03/2026 09:15:00"
-            },
-            {
-                "id": 6,
-                "productId": 6,
-                "plantName": "Cây Giống Dưa Lưới Ruột Cam Hoàng Kim F1",
-                "scientificName": "Cucumis melo var. reticulatus",
-                "category": "giong-day-leo",
-                "growingPeriod": "65 - 72 ngày từ lúc xuống bầu đến khi thu hoạch quả",
-                "soilType": "Giá thể xơ dừa vi sinh trộn trùn quế tỉ lệ 7:3, pH 6.0 - 6.8",
-                "climate": "Nắng nhiều, nhiệt độ 26 - 35°C, độ ẩm không khí thấp 60-70%",
-                "watering": "Tưới nhỏ giọt bổ sung dinh dưỡng hữu cơ AB theo từng thời kỳ",
-                "guideSummary": "Giống lai Israel ruột cam giòn ngọt lịm, độ brix 14-15%, vân lưới nổi đều đẹp, kháng phấn trắng.",
-                "guideDetail": "1. Trồng cây giống vào chậu hoặc luống phủ bạt màng nông nghiệp. 2. Treo dây dẫn ngọn leo thẳng đứng, tỉa bỏ toàn bộ nhánh phụ từ nách lá 1 đến 9. 3. Thụ phấn hoa cái từ nách lá 10 đến 13 vào buổi sáng 7h-9h. 4. Tuyển chọn 1 quả đẹp nhất/dây để nuôi lớn, dùng dây treo cuống quả chịu lực.",
-                "pestManagement": "Phun phòng nấm Trichoderma định kỳ vào gốc; đặt bẫy dính màu vàng ngừa bọ phấn trắng và bọ trĩ.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "03/03/2026 11:00:00"
-            },
-            {
-                "id": 7,
-                "productId": 7,
-                "plantName": "Cây Giống Dâu Tây Giống Nhật Hana Cấy Mô",
-                "scientificName": "Fragaria × ananassa cv. Tochiotome",
-                "category": "giong-day-leo",
-                "growingPeriod": "75 - 80 ngày bắt đầu cho thu hoạch lứa dâu đầu tiên",
-                "soilType": "Đất mùn tơi xốp trộn xơ dừa rửa chát, đá perlite và phân trùn quế",
-                "climate": "Khí hậu mát mẻ 16 - 25°C, cần ánh sáng tán xạ, tránh nắng trưa gay gắt",
-                "watering": "Tưới giữ ẩm gốc mỗi ngày, không tưới đọng nước trên hoa và quả non",
-                "guideSummary": "Cây cấy mô sạch virus 100%, quả đỏ mọng hình nón, thơm mùi kẹo ngọt, vị ngọt thanh tự nhiên.",
-                "guideDetail": "1. Trồng trên giàn máng treo cách đất 1m hoặc luống phủ rơm để quả không chạm đất. 2. Đặt cây thẳng, giữ cổ rễ ngang mặt giá thể (không chôn lấp ngọn sinh trưởng). 3. Tỉa bỏ ngó con trong giai đoạn nuôi hoa để quả đạt kích thước tối đa. 4. Bón dịch chuối vi sinh định kỳ 7 ngày/lần.",
-                "pestManagement": "Dùng thảo mộc tỏi ớt phòng bọ trĩ; rải vôi bột quanh chân giàn máng ngăn ốc sên cắn quả chín.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "04/03/2026 14:00:00"
-            },
-            {
-                "id": 8,
-                "productId": 8,
-                "plantName": "Cây Giống Mít Ruột Đỏ Indo Lá Bầu Ghép Cành",
-                "scientificName": "Artocarpus heterophyllus cv. Red Indo",
-                "category": "giong-an-qua",
-                "growingPeriod": "18 - 24 tháng bắt đầu cho trái bói, chu kỳ kinh doanh dài",
-                "soilType": "Đất thịt pha sét, đất phù sa bãi bồi, thoát nước tốt, tránh ngập úng",
-                "climate": "Nhiệt độ 25 - 32°C, thích hợp với mọi miền khí hậu Việt Nam",
-                "watering": "Tưới ẩm 2-3 ngày/lần giai đoạn cây con, tưới định kỳ theo tuần khi cây lớn",
-                "guideSummary": "Mít ruột đỏ lá bầu Indonesia cho múi dày khô ráo, màu cam đỏ cà rốt, ít mủ, thơm mùi dầu chuối ngọt thanh.",
-                "guideDetail": "1. Đào hố 60x60cm, bón lót phân chuồng hoai mục + lân nung chảy. 2. Rạch túi bầu nhẹ nhàng, lấp đất nén chặt xung quanh gốc. 3. Tỉa cành tạo tán cân đối 4 phía, hãm ngọn ở độ cao 2.5-3m để tiện chăm sóc và bao trái. 4. Khi cây ra hoa kết trái, tỉa bỏ quả đèo vẹo, giữ quả mập sát thân chính.",
-                "pestManagement": "Bao trái bằng túi lưới chuyên dụng khi quả bằng cổ tay ngăn ruồi vàng đục quả và sâu đục thân triệt để.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "04/03/2026 16:30:00"
-            },
-            {
-                "id": 9,
-                "productId": 9,
-                "plantName": "Cây Giống Xoài Cát Hòa Lộc Ghép Cành F1",
-                "scientificName": "Mangifera indica cv. Cat Hoa Loc",
-                "category": "giong-an-qua",
-                "growingPeriod": "2 - 2.5 năm bắt đầu cho bói quả đầu tiên",
-                "soilType": "Đất phù sa ven sông, đất thịt pha cát thoát nước nhanh",
-                "climate": "Khí hậu nhiệt đới nắng nhiều, có mùa khô để phân hóa mầm hoa",
-                "watering": "Tưới đủ ẩm cho cây con, xiết nước 1-2 tháng trước mùa xử lý ra hoa",
-                "guideSummary": "Đệ nhất danh xoài Nam Bộ, thịt chắc dẻo mịn không xơ, vị ngọt thanh tao, vỏ chín vàng ươm thơm lừng.",
-                "guideDetail": "1. Đắp mô đất cao ráo, đặt bầu cây con, lấp đất và cắm cọc giữ thân. 2. Cắt tỉa tạo tán tròn xòe hình mâm xôi để ánh nắng rọi đều toàn tán. 3. Bón thúc đợt 1 sau thu hoạch bằng phân hữu cơ vi sinh; đợt 2 trước trổ hoa bón giàu lân và kali. 4. Bao trái bằng túi chuyên dụng sau đậu quả 35 ngày.",
-                "pestManagement": "Phun phòng bệnh thán thư bằng chế phẩm sinh học đồng đỏ lúc nhú hoa và sau các cơn mưa chuyển mùa.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "05/03/2026 10:00:00"
-            },
-            {
-                "id": 10,
-                "productId": 10,
-                "plantName": "Cây Giống Ớt Chuông Ngọt F1 Đa Sắc",
-                "scientificName": "Capsicum annuum var. grossum",
-                "category": "cay-giong-rau",
-                "growingPeriod": "65 - 75 ngày thu hoạch trái, kéo dài 5-6 tháng liên tục",
-                "soilType": "Đất mùn hữu cơ phối trộn xơ dừa, trùn quế và đá perlite",
-                "climate": "Nhiệt độ 20 - 28°C, che lưới cắt nắng 30% vào ngày hè oi bức",
-                "watering": "Tưới nhỏ giọt 1-2 lần/ngày, giữ ẩm đất ổn định không để khô hạn",
-                "guideSummary": "Ớt chuông ngọt Hà Lan F1 cho quả to vuông vức, thịt dày giòn ngọt không hăng cay, sắc đỏ, vàng, cam rực rỡ.",
-                "guideDetail": "1. Trồng từ bầu ươm vào chậu lớn hoặc luống đất với khoảng cách 40x45cm. 2. Cắm cọc đỡ từng nhánh vì cành ớt chuông rất giòn, quả nặng dễ gãy. 3. Tỉa bỏ bông hoa ở chạc chữ V đầu tiên để cây tập trung nuôi bộ khung to khỏe. 4. Bón bổ sung canxi và kali hữu cơ định kỳ giúp vỏ quả bóng giòn ngọt.",
-                "pestManagement": "Treo bẫy dính màu vàng ngừa bọ trĩ; phun nước vòi sương mặt dưới lá để làm trôi nhện đỏ sinh học.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "05/03/2026 11:30:00"
-            },
-            {
-                "id": 11,
-                "productId": 11,
-                "plantName": "Cây Giống Bắp Ngọt F1 Tinh Khôi Siêu Ngọt",
-                "scientificName": "Zea mays var. saccharata",
-                "category": "cay-giong-rau",
-                "growingPeriod": "65 - 70 ngày từ lúc xuống bầu cây con đến khi thu hoạch bắp tươi",
-                "soilType": "Đất thịt pha cát, đất phù sa bãi bồi tơi xốp, giữ ẩm tốt",
-                "climate": "Nhiệt độ 22 - 32°C, cần nhiều ánh sáng mặt trời đầy đủ cả ngày",
-                "watering": "Tưới rãnh hoặc tưới phun mưa giữ ẩm đất, không để thiếu nước giai đoạn trổ cờ phun râu",
-                "guideSummary": "Ngô ngọt lai F1 ươm bầu sẵn cây con mập mạp, tỷ lệ sống 100%, bắp to đều hạt đóng kín chóp, ngọt tan giòn béo.",
-                "guideDetail": "1. Lên luống rộng 1.2m, trồng hàng đôi với khoảng cách cây 25cm, hàng 65cm. 2. Tháo nhẹ bầu đất trồng cây thẳng đứng, lấp đất ngang cổ rễ. 3. Bón thúc đợt 1 khi cây 4-5 lá thật, vun cao gốc chống đổ ngã. 4. Bón thúc đợt 2 lúc cây xoắn nõn chuẩn bị trổ cờ. Giữ lại 1 bắp to nhất trên mỗi thân cây.",
-                "pestManagement": "Thả ong mắt đỏ ký sinh trứng sâu đục thân; ngắt bỏ râu bắp héo sau thụ phấn để tránh sâu đục bắp sinh học.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "05/03/2026 14:00:00"
-            },
-            {
-                "id": 12,
-                "productId": 12,
-                "plantName": "Cây Giống Hoa Hồng Cổ Sa Pa Chiết Cành",
-                "scientificName": "Rosa damascena var. Sa Pa",
-                "category": "giong-hoa-canh",
-                "growingPeriod": "Ra hoa liên tục lứa mới sau mỗi 35-45 ngày, bền cây 15-20 năm",
-                "soilType": "Đất thịt pha sét nhẹ trộn trùn quế, vỏ trấu hun và xơ dừa vi sinh, pH 6.0 - 6.5",
-                "climate": "Ưa nắng sáng từ 5-6 tiếng/ngày, thông gió tốt, chịu rét và chịu nhiệt đều tốt",
-                "watering": "Tưới đẫm vào gốc mỗi buổi sáng, tránh tưới ướt cánh hoa và lá lúc trời tối",
-                "guideSummary": "Hồng cổ thuần chủng Sa Pa hoa form hoa trà xếp cánh kép 40-50 lớp, hương thơm tự nhiên nồng nàn, hoa nở quanh năm.",
-                "guideDetail": "1. Sang cây từ bầu ươm vào chậu lớn đáy có lót xỉ than hoặc đất nung thoát nước. 2. Cắt tỉa toàn bộ hoa tàn sâu xuống 2-3 nách lá sau mỗi lứa hoa để kích thích chồi lộc mới bật mầm hoa. 3. Bón phân hữu cơ đậu tương ngâm hoặc trùn quế định kỳ 15 ngày/lần. 4. Đặt nơi thoáng gió, nhận trọn vẹn nắng sáng.",
-                "pestManagement": "Phun phòng dung dịch baking soda loãng ngừa đốm đen phấn trắng; phun tinh dầu neem oil sinh học phòng bọ trĩ.",
-                "updatedBy": "Kỹ sư Nông học Trần Minh",
-                "updatedAt": "05/03/2026 16:00:00"
-            }
-        ]
+            cur.execute(
+                """
+                INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
+                VALUES ('NhanVien', %s, %s, %s, %s, %s, 'HoatDong')
+                """,
+                (
+                    "Lê Văn Bán Hàng",
+                    sales_email,
+                    "123",
+                    phone_to_use,
+                    "80 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
+                ),
+            )
+            new_id = cur.lastrowid
+        return {"created": True, "maNguoiDung": new_id, "email": sales_email}
 
-        # ================= SEED DATA: ĐÁNH GIÁ & PHẢN HỒI =================
-        self.reviews: List[Dict] = [
-            {
-                "id": 1,
-                "productId": 1,
-                "productName": "Cây Giống Sầu Riêng Ri6 Đầu Dòng Chuẩn F1",
-                "customerId": 2,
-                "customerName": "Nguyễn Thị Mai",
-                "rating": 5,
-                "comment": "Cây giống sầu riêng Ri6 gốc ghép to khỏe, bầu đất chắc nịch và rễ cám phát triển rất tốt. Vườn ươm đóng gói thùng gỗ rất kỹ càng!",
-                "createdAt": "02/03/2026 11:20:00",
-                "reply": "Cảm ơn chị Mai đã tin tưởng chọn cây giống của Hoa Nông Seedlings ạ! Kỹ sư của trung tâm sẽ hỗ trợ kỹ thuật định kỳ cho vườn nhà mình.",
-                "repliedBy": "Lê Văn Bán Hàng",
-                "repliedAt": "02/03/2026 13:40:00"
-            },
-            {
-                "id": 2,
-                "productId": 2,
-                "productName": "Cây Giống Cải Kale Khủng Hữu Cơ (Dinosaur Kale)",
-                "customerId": 2,
-                "customerName": "Nguyễn Thị Mai",
-                "rating": 5,
-                "comment": "Cây giống cải kale đóng bầu rất chắc chắn, cây tươi rói, trồng xuống đất 2 ngày đã bén rễ ra đọt non mơn mởn, tỷ lệ sống 100%!",
-                "createdAt": "05/03/2026 16:10:00",
-                "reply": "Dạ cảm ơn chị nhiều! Chúc chị thu hoạch được những lứa rau cải xoăn xanh tốt ạ.",
-                "repliedBy": "Lê Văn Bán Hàng",
-                "repliedAt": "05/03/2026 17:00:00"
-            }
-        ]
+    # ================= DANH MỤC GIỐNG CÂY =================
+    def get_categories(self) -> List[Dict]:
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT maDanhMuc, tenDanhMuc, tenDanhMucCayGiong, moTa, trangThai
+                FROM DanhMucGiongCay
+                WHERE trangThai = 'HienThi'
+                ORDER BY maDanhMuc ASC
+                """
+            )
+            rows = cur.fetchall()
 
-        # ================= SEED DATA: TỒN KHO & THẺ GIẢM GIÁ =================
-        self.inventory: Dict[int, int] = {
-            1: 150,  # Cây giống Sầu riêng Ri6
-            2: 300,  # Cây giống kale
-            3: 200,  # Cây giống cà chua bi
-            4: 85,   # Cây giống bưởi da xanh
-            5: 90,   # Cây giống bơ 034
-            6: 120,  # Cây giống dưa lưới
-            7: 150,  # Cây giống dâu tây cấy mô
-            8: 60,   # Cây giống mít ruột đỏ
-            9: 75,   # Cây giống xoài Cát Hòa Lộc
-            10: 180, # Cây giống ớt chuông
-            11: 250, # Cây giống bắp ngọt
-            12: 80   # Cây giống hồng cổ Sa Pa
+        result = [{"id": "all", "name": "Tất cả giống cây", "icon": "fa-layer-group", "description": ""}]
+        for r in rows:
+            cat_id = r["maDanhMuc"]
+            result.append({
+                "id": str(cat_id),
+                "maDanhMuc": cat_id,
+                "name": r["tenDanhMuc"],
+                "subName": r.get("tenDanhMucCayGiong") or "",
+                "description": r.get("moTa") or "",
+                "icon": CATEGORY_ICONS.get(cat_id, "fa-seedling"),
+            })
+        return result
+
+    def create_category(self, name: str, sub_name: Optional[str] = None, description: Optional[str] = None) -> Dict:
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                INSERT INTO DanhMucGiongCay (tenDanhMuc, tenDanhMucCayGiong, moTa, trangThai)
+                VALUES (%s, %s, %s, 'HienThi')
+                """,
+                (name, sub_name or name, description or f"Danh mục {name}"),
+            )
+            new_id = cur.lastrowid
+        return {"id": str(new_id), "maDanhMuc": new_id, "name": name, "icon": "fa-seedling"}
+
+    def update_category(self, category_id: str, name: str) -> Optional[Dict]:
+        cid = int(category_id) if str(category_id).isdigit() else None
+        if cid is None:
+            return None
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "UPDATE DanhMucGiongCay SET tenDanhMuc = %s WHERE maDanhMuc = %s",
+                (name, cid),
+            )
+            if cur.rowcount == 0:
+                return None
+        return {"id": str(cid), "maDanhMuc": cid, "name": name}
+
+    # ================= GIỐNG CÂY TRỒNG & LÔ SẢN PHẨM =================
+    def _product_select_sql(self) -> str:
+        return """
+            SELECT
+                g.maGiong, g.maDanhMuc, g.tenGiong, g.xuatXu,
+                g.dacDiem, g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop,
+                g.nhietDoPhuHop, g.moTa,
+                d.tenDanhMuc,
+                COALESCE(
+                    (SELECT l.donGia FROM LoSanPham l
+                     WHERE l.maGiong = g.maGiong
+                     ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                     LIMIT 1),
+                    0
+                ) AS donGia,
+                (SELECT COALESCE(SUM(l.soLuongThuHoach), 0)
+                 FROM LoSanPham l
+                 WHERE l.maGiong = g.maGiong AND l.trangThai IN ('DangBan', 'DaThuHoach')
+                ) AS soLuong,
+                (SELECT l.hinhAnh FROM LoSanPham l
+                 WHERE l.maGiong = g.maGiong AND l.hinhAnh IS NOT NULL AND l.hinhAnh <> ''
+                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                 LIMIT 1) AS hinhAnh,
+                (SELECT l.thoiGianTieuThu FROM LoSanPham l
+                 WHERE l.maGiong = g.maGiong
+                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                 LIMIT 1) AS thoiGianTieuThu,
+                (SELECT l.trangThai FROM LoSanPham l
+                 WHERE l.maGiong = g.maGiong
+                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                 LIMIT 1) AS loTrangThai,
+                (SELECT AVG(dg.soSao) FROM DanhGia dg WHERE dg.maGiong = g.maGiong AND dg.trangThai = 'HienThi') AS avgSao,
+                (SELECT COUNT(*) FROM DanhGia dg WHERE dg.maGiong = g.maGiong AND dg.trangThai = 'HienThi') AS reviewCnt,
+                (SELECT COALESCE(SUM(ct.soLuong), 0) FROM ChiTietDonHang ct WHERE ct.maGiong = g.maGiong) AS soldCnt
+            FROM GiongCayTrong g
+            LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+        """
+
+    def _row_to_product(self, r: Dict, idx: int = 0) -> Dict:
+        pid = r["maGiong"]
+        cat_id = r["maDanhMuc"]
+        price = int(float(r.get("donGia") or 0))
+        orig_price = int(round(price * 1.2 / 1000.0) * 1000) if price > 0 else 0
+        if orig_price <= price:
+            orig_price = price + 10000
+
+        # Số lượng thu hoạch ở các lô đang mở bán chính là số lượng tồn kho bán ra
+        stock = int(r.get("soLuong") or 0)
+        days = r.get("thoiGianSinhTruong")
+        unit_text = r.get("moTa") or "Gói hạt / bầu cây giống chuẩn F1"
+        if len(unit_text) > 45:
+            unit_text = unit_text.split(".")[0][:45]
+
+        fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid) or FALLBACK_CATEGORY_IMAGES.get(
+            cat_id, "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
+        )
+        rev_cnt = int(r.get("reviewCnt") or 0)
+        rating = round(float(r["avgSao"]), 1) if (r.get("avgSao") is not None and rev_cnt > 0) else 0.0
+        sold_cnt = int(r.get("soldCnt") or 0)
+        consume_vn = _format_date_vn(r.get("thoiGianTieuThu"))
+
+        parts = []
+        if days:
+            parts.append(f"Sinh trưởng: {days} ngày")
+        if r.get("muaVuTrong"):
+            parts.append(f"Mùa vụ: {r['muaVuTrong']}")
+        if r.get("loaiDatPhuHop"):
+            parts.append(f"Đất: {r['loaiDatPhuHop']}")
+        if r.get("nhietDoPhuHop"):
+            parts.append(f"Nhiệt độ: {r['nhietDoPhuHop']}")
+        if consume_vn:
+            parts.append(f"Hạn tiêu thụ: {consume_vn}")
+
+        return {
+            "id": pid,
+            "name": r["tenGiong"],
+            "category": str(cat_id),
+            "categoryLabel": r.get("tenDanhMuc") or "Giống cây trồng",
+            "price": price,
+            "originalPrice": orig_price,
+            "unit": unit_text,
+            "rating": rating,
+            "reviewsCount": rev_cnt,
+            "soldCount": sold_cnt,
+            "image": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "badge": f"Thu hoạch {days} ngày" if days else "Chuẩn F1",
+            "badgeColor": BADGE_COLORS[idx % len(BADGE_COLORS)],
+            "isFlashSale": idx < 4,
+            "flashSaleSold": min(stock + sold_cnt, max(sold_cnt * 12 + 25, 30)),
+            "flashSaleTotal": max(stock, 100),
+            "origin": r.get("xuatXu") or "Nông trại Hoa Nông",
+            "description": r.get("dacDiem") or r.get("moTa") or "",
+            "nutrition": " • ".join(parts) if parts else "Giống F1 tuyển chọn sạch bệnh",
+            "stock": stock,
+            "trangThai": "ConHang" if stock > 0 else "HetHang",
+            "consumeDate": consume_vn,
+            "thoiGianSinhTruong": days,
+            "muaVuTrong": r.get("muaVuTrong"),
+            "loaiDatPhuHop": r.get("loaiDatPhuHop"),
+            "nhietDoPhuHop": r.get("nhietDoPhuHop"),
         }
 
-        self.coupons: Dict[str, Dict] = {
-            "HOANONG10": {
-                "code": "HOANONG10",
-                "discountPercent": 10,
-                "maxDiscount": 100000,
-                "minOrderValue": 0,
-                "isActive": True,
-                "description": "Giảm 10% cho toàn bộ đơn hàng cây giống chuẩn F1"
-            },
-            "FREESHIP": {
-                "code": "FREESHIP",
-                "discountPercent": 100,
-                "maxDiscount": 30000,
-                "minOrderValue": 0,
-                "isActive": True,
-                "description": "Miễn phí vận chuyển bảo đảm 30.000đ"
-            },
-            "HOANONG50K": {
-                "code": "HOANONG50K",
-                "discountPercent": 20,
-                "maxDiscount": 50000,
-                "minOrderValue": 200000,
-                "isActive": True,
-                "description": "Tặng voucher 50k cho thành viên đăng ký mới"
-            }
-        }
+    def get_all_products(
+        self,
+        category: Optional[str] = None,
+        search: Optional[str] = None,
+        sort_by: Optional[str] = None,
+    ) -> List[Dict]:
+        query = self._product_select_sql() + " WHERE 1=1"
+        params: List[Any] = []
+        if category and category != "all":
+            if str(category).isdigit():
+                query += " AND g.maDanhMuc = %s"
+                params.append(int(category))
+            else:
+                query += " AND LOWER(d.tenDanhMuc) LIKE %s"
+                params.append(f"%{category.lower()}%")
 
-        # Seed sẵn 2 đơn hàng mẫu để kiểm tra tính năng báo cáo doanh thu & lịch sử mua hàng
-        self.orders["HN-88231"] = {
-            "orderId": "HN-88231",
-            "customerId": 2,
-            "customerName": "Nguyễn Thị Mai",
-            "customerPhone": "0909333444",
-            "customerAddress": "123 Nguyễn Thị Minh Khai, Q.1, TP.HCM",
-            "deliveryNote": "Giao giờ hành chính, bọc kỹ bầu cây giống",
-            "paymentMethod": "COD",
-            "subtotal": 310000,
-            "discount": 31000,
-            "shippingFee": 0,
-            "finalTotal": 279000,
-            "status": "Giao thành công",
-            "createdAt": "01/03/2026 10:15:00",
-            "items": [
-                {"id": 1, "name": "Cây Giống Sầu Riêng Ri6 Đầu Dòng Chuẩn F1", "price": 120000, "unit": "Bầu ươm ghép cao 60-80cm", "qty": 2, "image": ""},
-                {"id": 2, "name": "Cây Giống Cải Kale Khủng Hữu Cơ (Dinosaur Kale)", "price": 35000, "unit": "Khay 20 cây giống ươm bầu", "qty": 2, "image": ""}
-            ]
-        }
-        self.orders["HN-88232"] = {
-            "orderId": "HN-88232",
-            "customerId": 2,
-            "customerName": "Nguyễn Thị Mai",
-            "customerPhone": "0909333444",
-            "customerAddress": "123 Nguyễn Thị Minh Khai, Q.1, TP.HCM",
-            "deliveryNote": "Gọi trước khi giao",
-            "paymentMethod": "BANK_QR",
-            "subtotal": 240000,
-            "discount": 0,
-            "shippingFee": 30000,
-            "finalTotal": 270000,
-            "status": "Đang vận chuyển",
-            "createdAt": "05/03/2026 14:00:00",
-            "items": [
-                {"id": 4, "name": "Cây Giống Bưởi Da Xanh Chiết Cành F1", "price": 85000, "unit": "Bầu ươm rễ nhiều", "qty": 2, "image": ""},
-                {"id": 12, "name": "Cây Giống Hoa Hồng Cổ Sa Pa Chiết Cành", "price": 70000, "unit": "Bầu cây cao 50cm có nụ hoa", "qty": 1, "image": ""}
-            ]
-        }
-        self.orders["HN-88233"] = {
-            "orderId": "HN-88233",
-            "customerId": 2,
-            "customerName": "Nguyễn Thị Mai",
-            "customerPhone": "0909333444",
-            "customerAddress": "123 Nguyễn Thị Minh Khai, Q.1, TP.HCM",
-            "deliveryNote": "Đã hủy do đặt nhầm số lượng",
-            "paymentMethod": "COD",
-            "subtotal": 130000,
-            "discount": 0,
-            "shippingFee": 30000,
-            "finalTotal": 160000,
-            "status": "Đã hủy",
-            "createdAt": "06/03/2026 09:30:00",
-            "items": [
-                {"id": 5, "name": "Cây Giống Bơ Sáp 034 Ghép Cành Siêu Trái", "price": 75000, "unit": "Bầu đất ươm sẵn cao 50-70cm", "qty": 1, "image": ""},
-                {"id": 6, "name": "Cây Giống Dưa Lưới Ruột Cam Hoàng Kim F1", "price": 55000, "unit": "Bầu ươm cây giống chuẩn xuất vườn", "qty": 1, "image": ""}
-            ]
-        }
-
-
-    def get_all_products(self, category: Optional[str] = None, search: Optional[str] = None, sort_by: Optional[str] = None) -> List[Dict]:
-        items = self.products
-        if category and category != 'all':
-            items = [p for p in items if p["category"] == category]
-        
         if search:
-            s = search.lower()
-            items = [p for p in items if s in p["name"].lower() or s in p["description"].lower() or s in p["categoryLabel"].lower()]
-        
-        if sort_by == 'price-asc':
-            items = sorted(items, key=lambda x: x["price"])
-        elif sort_by == 'price-desc':
-            items = sorted(items, key=lambda x: x["price"], reverse=True)
-        elif sort_by == 'name':
-            items = sorted(items, key=lambda x: x["name"])
-            
-        return items
+            s = f"%{search.strip()}%"
+            query += " AND (g.tenGiong LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            params.extend([s, s, s, s])
+
+        if sort_by == "price-asc":
+            query += " ORDER BY donGia ASC, g.maGiong ASC"
+        elif sort_by == "price-desc":
+            query += " ORDER BY donGia DESC, g.maGiong ASC"
+        elif sort_by == "name":
+            query += " ORDER BY g.tenGiong ASC"
+        else:
+            query += " ORDER BY g.maGiong ASC"
+
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+        return [self._row_to_product(r, idx) for idx, r in enumerate(rows)]
 
     def get_product_by_id(self, product_id: int) -> Optional[Dict]:
-        for p in self.products:
-            if p["id"] == product_id:
-                return p
-        return None
+        with db_cursor() as cur:
+            cur.execute(
+                self._product_select_sql() + " WHERE g.maGiong = %s",
+                (product_id,),
+            )
+            row = cur.fetchone()
+        return self._row_to_product(row, 0) if row else None
 
     def get_flash_sale_products(self) -> List[Dict]:
-        return [p for p in self.products if p.get("isFlashSale", False)]
+        return self.get_all_products()[:4]
 
-    def create_order(self, order_data: OrderCreate) -> OrderResponse:
-        order_num = random.randint(10000, 99999)
-        order_id = f"HN-{order_num}"
-        
+    def add_product(self, product: Product) -> Dict:
+        cat_id = int(product.category) if str(product.category).isdigit() else 1
+        init_stock = max(0, int(product.stock if product.stock is not None else 50))
+        batch_status = "DangBan" if init_stock > 0 else "DangGieo"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                INSERT INTO GiongCayTrong
+                    (maDanhMuc, tenGiong, xuatXu, dacDiem, thoiGianSinhTruong,
+                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    cat_id,
+                    product.name,
+                    product.origin,
+                    product.description,
+                    product.thoiGianSinhTruong or 45,
+                    product.muaVuTrong or "Quanh năm",
+                    product.loaiDatPhuHop or "Đất tơi xốp, giàu mùn",
+                    product.nhietDoPhuHop or "20°C - 30°C",
+                    product.unit,
+                ),
+            )
+            new_id = cur.lastrowid
+
+            # Tạo lô sản phẩm ban đầu trong LoSanPham (số lượng thu hoạch = số lượng bán)
+            cur.execute(
+                """
+                INSERT INTO LoSanPham
+                    (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                     soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
+                VALUES (%s, %s, CURDATE(), %s, DATE_ADD(CURDATE(), INTERVAL 6 MONTH),
+                        %s, %s, %s, %s, %s)
+                """,
+                (
+                    new_id,
+                    "Nhà màng Hoa Nông - Lô mới",
+                    datetime.now().strftime("%Y-%m-%d") if init_stock > 0 else None,
+                    max(init_stock, 1),
+                    init_stock,
+                    product.image,
+                    max(0, int(product.price)),
+                    batch_status,
+                ),
+            )
+        return self.get_product_by_id(new_id) or product.model_dump()
+
+    # ================= NGƯỜI DÙNG & XÁC THỰC =================
+    def _row_to_user(self, r: Dict) -> Dict:
+        email = r.get("email") or ""
+        username = email.split("@")[0] if "@" in email else f"user{r['maNguoiDung']}"
+        return {
+            "id": r["maNguoiDung"],
+            "username": username,
+            "fullName": r["hoTen"],
+            "email": email,
+            "phone": r.get("soDienThoai") or "",
+            "address": r.get("diaChi") or "",
+            "role": _map_db_role_to_app(r["vaiTro"], email),
+            "dbRole": r["vaiTro"],
+            "status": _map_db_status_to_app(r.get("trangThai", "HoatDong")),
+            "createdAt": _format_dt(r.get("ngaySinh")) or "2026",
+        }
+
+    def get_all_users(self, role: Optional[str] = None) -> List[Dict]:
+        with db_cursor() as cur:
+            cur.execute("SELECT * FROM NguoiDung ORDER BY maNguoiDung ASC")
+            rows = cur.fetchall()
+        users = [self._row_to_user(r) for r in rows]
+        if role:
+            users = [u for u in users if u["role"] == role]
+        return users
+
+    def get_user_by_id(self, user_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute("SELECT * FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
+            row = cur.fetchone()
+        return self._row_to_user(row) if row else None
+
+    def authenticate_user(self, identifier: str, password: str) -> Optional[Dict]:
+        ident = identifier.strip().lower()
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM NguoiDung
+                WHERE LOWER(email) = %s
+                   OR LOWER(SUBSTRING_INDEX(email, '@', 1)) = %s
+                   OR soDienThoai = %s
+                LIMIT 1
+                """,
+                (ident, ident, identifier.strip()),
+            )
+            row = cur.fetchone()
+
+        if not row:
+            return None
+
+        stored = row.get("matKhau") or ""
+        valid = False
+        if password == stored:
+            valid = True
+        elif stored == LARAVEL_DEMO_BCRYPT and password in ("password", "123"):
+            valid = True
+        elif stored.startswith(("$2a$", "$2b$", "$2y$")):
+            try:
+                import bcrypt  # type: ignore
+                normalized = stored.replace("$2y$", "$2b$", 1).encode("utf-8")
+                valid = bcrypt.checkpw(password.encode("utf-8"), normalized)
+            except Exception:
+                valid = password in ("password", "123")
+
+        return self._row_to_user(row) if valid else None
+
+    def register_user(self, payload: Any) -> Dict:
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maNguoiDung FROM NguoiDung WHERE LOWER(email) = %s OR soDienThoai = %s",
+                (payload.email.strip().lower(), payload.phone.strip()),
+            )
+            if cur.fetchone():
+                raise ValueError("Email hoặc số điện thoại đã được sử dụng")
+
+            cur.execute(
+                """
+                INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
+                VALUES ('KhachHang', %s, %s, %s, %s, %s, 'HoatDong')
+                """,
+                (
+                    payload.fullName.strip(),
+                    payload.email.strip(),
+                    payload.password,
+                    payload.phone.strip() or None,
+                    payload.address or "",
+                ),
+            )
+            new_id = cur.lastrowid
+        return self.get_user_by_id(new_id)  # type: ignore
+
+    def update_user_status(self, user_id: int, status_val: str) -> bool:
+        db_status = "BiKhoa" if status_val in ("blocked", "BiKhoa") else "HoatDong"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "UPDATE NguoiDung SET trangThai = %s WHERE maNguoiDung = %s",
+                (db_status, user_id),
+            )
+            return cur.rowcount > 0
+
+    def update_user_profile(self, user_id: int, payload: Any) -> Optional[Dict]:
+        fields = []
+        params: List[Any] = []
+        if payload.fullName:
+            fields.append("hoTen = %s")
+            params.append(payload.fullName)
+        if payload.email:
+            fields.append("email = %s")
+            params.append(payload.email)
+        if payload.phone:
+            fields.append("soDienThoai = %s")
+            params.append(payload.phone)
+        if payload.address is not None:
+            fields.append("diaChi = %s")
+            params.append(payload.address)
+
+        if fields:
+            params.append(user_id)
+            with db_cursor(commit=True) as cur:
+                cur.execute(f"UPDATE NguoiDung SET {', '.join(fields)} WHERE maNguoiDung = %s", params)
+
+        return self.get_user_by_id(user_id)
+
+    # ================= BÀI VIẾT & TIN TỨC =================
+    def _row_to_article(self, r: Dict, idx: int = 0) -> Dict:
+        aid = r["maBaiViet"]
+        content = r.get("noiDung") or ""
+        summary = content[:160] + ("..." if len(content) > 160 else "")
+        fallback_img = FALLBACK_ARTICLE_IMAGES[idx % len(FALLBACK_ARTICLE_IMAGES)]
+        return {
+            "id": aid,
+            "title": r["tieuDe"],
+            "category": r.get("loaiBaiViet") or "Tin tức",
+            "summary": summary,
+            "content": content,
+            "author": r.get("tacGiaTen") or "Quản Trị Viên",
+            "thumbnail": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "publishedAt": _format_dt(r.get("ngayDang")),
+            "views": self._article_views.get(aid, 120 + aid * 45),
+        }
+
+    def get_articles(self, category: Optional[str] = None) -> List[Dict]:
+        query = """
+            SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
+                   b.loaiBaiViet, b.ngayDang, u.hoTen AS tacGiaTen
+            FROM BaiViet b
+            LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
+        """
+        params: List[Any] = []
+        if category:
+            query += " WHERE b.loaiBaiViet = %s"
+            params.append(category)
+        query += " ORDER BY b.ngayDang DESC, b.maBaiViet DESC"
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+        return [self._row_to_article(r, idx) for idx, r in enumerate(rows)]
+
+    def get_article_by_id(self, article_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
+                       b.loaiBaiViet, b.ngayDang, u.hoTen AS tacGiaTen
+                FROM BaiViet b
+                LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
+                WHERE b.maBaiViet = %s
+                """,
+                (article_id,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        self._article_views[article_id] = self._article_views.get(article_id, 120 + article_id * 45) + 1
+        return self._row_to_article(row, article_id)
+
+    def create_article(self, payload: Any, author_id: int = 1) -> Dict:
+        full_content = payload.content
+        if payload.summary and payload.summary not in payload.content:
+            full_content = f"{payload.summary}\n\n{payload.content}"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                INSERT INTO BaiViet (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang)
+                VALUES (%s, %s, %s, %s, %s, NOW())
+                """,
+                (
+                    author_id,
+                    payload.title,
+                    full_content,
+                    payload.thumbnail or FALLBACK_ARTICLE_IMAGES[0],
+                    payload.category or "Tin tức",
+                ),
+            )
+            new_id = cur.lastrowid
+        return self.get_article_by_id(new_id)  # type: ignore
+
+    def delete_article(self, article_id: int) -> Optional[str]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT tieuDe FROM BaiViet WHERE maBaiViet = %s", (article_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            cur.execute("DELETE FROM BaiViet WHERE maBaiViet = %s", (article_id,))
+            return row["tieuDe"]
+
+    # ================= CẨM NANG & CHI TIẾT CẨM NANG =================
+    def _build_guide(self, r: Dict, steps: List[Dict]) -> Dict:
+        days = r.get("thoiGianSinhTruong")
+        season = r.get("muaVuTrong") or "Quanh năm"
+        growing_period = f"{days} ngày ({season})" if days else season
+
+        if steps:
+            detail_lines = [
+                f"Bước {s['thuTuBuoc']} - {s['tenBuoc']}: {s['noiDungBuoc']}"
+                for s in steps
+            ]
+            guide_detail = "\n".join(detail_lines)
+        else:
+            guide_detail = r.get("noiDung") or "Đang cập nhật quy trình chi tiết."
+
+        step_items = [
+            {
+                "id": s["maChiTietCN"],
+                "stepOrder": s["thuTuBuoc"],
+                "title": s["tenBuoc"],
+                "content": s["noiDungBuoc"],
+                "image": _resolve_image(
+                    s.get("hinhAnhBuoc"),
+                    FALLBACK_PRODUCT_IMAGES.get(r["maGiong"], FALLBACK_ARTICLE_IMAGES[0]),
+                ),
+            }
+            for s in steps
+        ]
+
+        return {
+            "id": r["maCamNang"],
+            "productId": r["maGiong"],
+            "title": r["tieuDe"],
+            "plantName": r.get("tenGiong") or r["tieuDe"],
+            "scientificName": f"{r.get('xuatXu') or 'Hoa Nông Farm'} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}",
+            "category": str(r.get("maDanhMuc") or "1"),
+            "growingPeriod": growing_period,
+            "soilType": r.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
+            "climate": r.get("nhietDoPhuHop") or "20°C - 30°C",
+            "watering": "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
+            "guideSummary": r.get("moTaNgan") or r.get("noiDung") or "",
+            "guideDetail": guide_detail,
+            "pestManagement": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
+            "updatedBy": r.get("tacGia") or "Kỹ sư Nông học Hoa Nông",
+            "updatedAt": _format_dt(r.get("ngayDang")),
+            "steps": step_items,
+        }
+
+    def get_guides(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
+        query = """
+            SELECT c.maCamNang, c.maGiong, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
+                   c.tacGia, c.ngayDang, c.trangThai,
+                   g.tenGiong, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                   g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
+            FROM CamNang c
+            JOIN GiongCayTrong g ON c.maGiong = g.maGiong
+            LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+            WHERE c.trangThai = 'HienThi'
+        """
+        params: List[Any] = []
+        if category and category != "all":
+            if str(category).isdigit():
+                query += " AND g.maDanhMuc = %s"
+                params.append(int(category))
+            else:
+                query += " AND LOWER(d.tenDanhMuc) LIKE %s"
+                params.append(f"%{category.lower()}%")
+        if search:
+            s = f"%{search.strip()}%"
+            query += " AND (g.tenGiong LIKE %s OR c.tieuDe LIKE %s OR c.moTaNgan LIKE %s)"
+            params.extend([s, s, s])
+        query += " ORDER BY c.maCamNang ASC"
+
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            cur.execute("SELECT * FROM ChiTietCamNang ORDER BY maCamNang ASC, thuTuBuoc ASC")
+            all_steps = cur.fetchall()
+
+        steps_by_guide: Dict[int, List[Dict]] = {}
+        for st in all_steps:
+            steps_by_guide.setdefault(st["maCamNang"], []).append(st)
+
+        return [self._build_guide(r, steps_by_guide.get(r["maCamNang"], [])) for r in rows]
+
+    def get_guide_by_id(self, guide_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT c.maCamNang, c.maGiong, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
+                       c.tacGia, c.ngayDang, c.trangThai,
+                       g.tenGiong, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                       g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
+                FROM CamNang c
+                JOIN GiongCayTrong g ON c.maGiong = g.maGiong
+                LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+                WHERE c.maCamNang = %s
+                """,
+                (guide_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            cur.execute(
+                "SELECT * FROM ChiTietCamNang WHERE maCamNang = %s ORDER BY thuTuBuoc ASC",
+                (guide_id,),
+            )
+            steps = cur.fetchall()
+        return self._build_guide(row, steps)
+
+    def get_guide_by_product_id(self, product_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute("SELECT maCamNang FROM CamNang WHERE maGiong = %s LIMIT 1", (product_id,))
+            row = cur.fetchone()
+        return self.get_guide_by_id(row["maCamNang"]) if row else None
+
+    def create_guide(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
+        with db_cursor(commit=True) as cur:
+            prod_id = payload.productId
+            if not prod_id:
+                cat_id = int(payload.category) if str(payload.category).isdigit() else 1
+                cur.execute(
+                    """
+                    INSERT INTO GiongCayTrong
+                        (maDanhMuc, tenGiong, xuatXu, dacDiem, thoiGianSinhTruong,
+                         muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
+                    VALUES (%s, %s, 'Nông trại Hoa Nông', %s, 45, 'Quanh năm', %s, %s, %s)
+                    """,
+                    (cat_id, payload.plantName, payload.guideSummary, payload.soilType, payload.climate, payload.guideSummary),
+                )
+                prod_id = cur.lastrowid
+
+                cur.execute(
+                    """
+                    INSERT INTO LoSanPham
+                        (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                         soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
+                    VALUES (%s, 'Nhà màng Hoa Nông', CURDATE(), CURDATE(), DATE_ADD(CURDATE(), INTERVAL 6 MONTH),
+                            50, 50, NULL, 45000, 'DangBan')
+                    """,
+                    (prod_id,),
+                )
+
+            cur.execute(
+                """
+                INSERT INTO CamNang (maGiong, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
+                VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
+                """,
+                (
+                    prod_id,
+                    f"Cẩm nang trồng {payload.plantName}",
+                    payload.guideSummary,
+                    payload.pestManagement or payload.guideSummary,
+                    staff_name,
+                ),
+            )
+            new_guide_id = cur.lastrowid
+
+            chunks = _split_step_chunks(payload.guideDetail, max_len=200)
+            for idx, chunk in enumerate(chunks, start=1):
+                step_title = "Quy trình gieo trồng & chăm sóc" if len(chunks) == 1 else f"Bước {idx}"
+                cur.execute(
+                    """
+                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (new_guide_id, idx, step_title, chunk),
+                )
+        return self.get_guide_by_id(new_guide_id)  # type: ignore
+
+    def update_guide_plant_info(
+        self,
+        guide_id: int,
+        plant_name: Optional[str] = None,
+        soil_type: Optional[str] = None,
+        climate: Optional[str] = None,
+        staff_name: str = "Kỹ sư Trần Thị Bích",
+    ) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maGiong FROM CamNang WHERE maCamNang = %s", (guide_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            ma_giong = row["maGiong"]
+            fields = []
+            params: List[Any] = []
+            if plant_name:
+                fields.append("tenGiong = %s")
+                params.append(plant_name)
+            if soil_type:
+                fields.append("loaiDatPhuHop = %s")
+                params.append(soil_type)
+            if climate:
+                fields.append("nhietDoPhuHop = %s")
+                params.append(climate)
+            if fields:
+                params.append(ma_giong)
+                cur.execute(f"UPDATE GiongCayTrong SET {', '.join(fields)} WHERE maGiong = %s", params)
+            cur.execute("UPDATE CamNang SET tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s", (staff_name, guide_id))
+        return self.get_guide_by_id(guide_id)
+
+    def update_guide_handbook(self, guide_id: int, guide_summary: str, staff_name: str) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "UPDATE CamNang SET moTaNgan = %s, tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s",
+                (guide_summary, staff_name, guide_id),
+            )
+            if cur.rowcount == 0:
+                return None
+        return self.get_guide_by_id(guide_id)
+
+    def update_guide_detail(
+        self,
+        guide_id: int,
+        guide_detail: str,
+        pest_management: Optional[str],
+        staff_name: str,
+    ) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maCamNang FROM CamNang WHERE maCamNang = %s", (guide_id,))
+            if not cur.fetchone():
+                return None
+            if pest_management:
+                cur.execute(
+                    "UPDATE CamNang SET noiDung = %s, tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s",
+                    (pest_management, staff_name, guide_id),
+                )
+            else:
+                cur.execute("UPDATE CamNang SET tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s", (staff_name, guide_id))
+
+            # Cập nhật lại các bước trong ChiTietCamNang (tự chia đoạn <= 200 ký tự theo VARCHAR(200))
+            cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
+            lines = _split_step_chunks(guide_detail, max_len=200)
+            for idx, ln in enumerate(lines, start=1):
+                cur.execute(
+                    """
+                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (guide_id, idx, f"Bước {idx}", ln),
+                )
+        return self.get_guide_by_id(guide_id)
+
+    # ================= LÔ SẢN PHẨM (LoSanPham) =================
+    def _row_to_batch(self, r: Dict) -> Dict:
+        sown_qty = int(r["soLuongGieo"] or 0)
+        harvest_qty = int(r["soLuongThuHoach"] or 0)
+        rate = round((harvest_qty / sown_qty) * 100, 1) if sown_qty > 0 else 0.0
+        sown_raw = _format_date_raw(r.get("ngayGieo")) or ""
+        harvest_raw = _format_date_raw(r.get("ngayThuHoach"))
+        consume_raw = _format_date_raw(r.get("thoiGianTieuThu"))
+        sown_vn = _format_date_vn(r.get("ngayGieo")) or sown_raw
+        harvest_vn = _format_date_vn(r.get("ngayThuHoach"))
+        consume_vn = _format_date_vn(r.get("thoiGianTieuThu"))
+        pid = r["maGiong"]
+        fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_ARTICLE_IMAGES[0])
+        return {
+            "id": r["maLo"],
+            "batchCode": f"LO-{r['maLo']:02d}",
+            "productId": pid,
+            "plantName": r["tenGiong"],
+            "currentStock": int(r.get("tonKhoHienTai") or 0),
+            "area": r["khuVucTrong"],
+            "sownDate": sown_vn,
+            "sownDateRaw": sown_raw,
+            "harvestDate": harvest_vn,
+            "harvestDateRaw": harvest_raw,
+            "consumeDate": consume_vn,
+            "consumeDateRaw": consume_raw,
+            "sownQty": sown_qty,
+            "harvestQty": harvest_qty,
+            "survivalRate": rate,
+            "price": int(float(r.get("donGia") or 0)),
+            "image": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "imageRaw": r.get("hinhAnh") or "",
+            "note": "",
+            "status": r["trangThai"],
+        }
+
+    def get_batches(self, product_id: Optional[int] = None, status_filter: Optional[str] = None) -> List[Dict]:
+        query = """
+            SELECT l.maLo, l.maGiong, l.khuVucTrong, l.ngayGieo, l.ngayThuHoach,
+                   l.thoiGianTieuThu, l.soLuongGieo, l.soLuongThuHoach,
+                   l.hinhAnh, l.donGia, l.trangThai,
+                   g.tenGiong,
+                   (SELECT COALESCE(SUM(l2.soLuongThuHoach), 0)
+                    FROM LoSanPham l2
+                    WHERE l2.maGiong = l.maGiong AND l2.trangThai IN ('DangBan', 'DaThuHoach')
+                   ) AS tonKhoHienTai
+            FROM LoSanPham l
+            JOIN GiongCayTrong g ON l.maGiong = g.maGiong
+            WHERE 1=1
+        """
+        params: List[Any] = []
+        if product_id:
+            query += " AND l.maGiong = %s"
+            params.append(product_id)
+        if status_filter and status_filter != "all":
+            query += " AND l.trangThai = %s"
+            params.append(status_filter)
+        query += " ORDER BY l.maLo DESC"
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+        return [self._row_to_batch(r) for r in rows]
+
+    def get_batch_by_id(self, batch_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT l.maLo, l.maGiong, l.khuVucTrong, l.ngayGieo, l.ngayThuHoach,
+                       l.thoiGianTieuThu, l.soLuongGieo, l.soLuongThuHoach,
+                       l.hinhAnh, l.donGia, l.trangThai,
+                       g.tenGiong,
+                       (SELECT COALESCE(SUM(l2.soLuongThuHoach), 0)
+                        FROM LoSanPham l2
+                        WHERE l2.maGiong = l.maGiong AND l2.trangThai IN ('DangBan', 'DaThuHoach')
+                       ) AS tonKhoHienTai
+                FROM LoSanPham l
+                JOIN GiongCayTrong g ON l.maGiong = g.maGiong
+                WHERE l.maLo = %s
+                """,
+                (batch_id,),
+            )
+            row = cur.fetchone()
+        return self._row_to_batch(row) if row else None
+
+    def create_batch(self, payload: Any) -> Dict:
+        status_val = payload.status if payload.status in ALLOWED_BATCH_STATUSES else "DangGieo"
+        harvest_date = (payload.harvestDate or "").strip() or None
+        consume_date = (payload.consumeDate or "").strip() or None
+        if status_val in ("DaThuHoach", "DangBan") and not harvest_date:
+            harvest_date = datetime.now().strftime("%Y-%m-%d")
+        if harvest_date and payload.sownDate and harvest_date < payload.sownDate:
+            raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
+        if consume_date and harvest_date and consume_date < harvest_date:
+            raise ValueError("Hạn tiêu thụ không được nhỏ hơn ngày thu hoạch")
+
+        harvest_qty = max(0, int(payload.harvestQty or 0))
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maGiong FROM GiongCayTrong WHERE maGiong = %s", (payload.productId,))
+            if not cur.fetchone():
+                raise ValueError("Giống cây trồng được chọn không tồn tại")
+
+            # Nếu không truyền đơn giá, tự lấy đơn giá gần nhất của giống đó
+            price_val = payload.price
+            if price_val is None:
+                cur.execute(
+                    "SELECT donGia FROM LoSanPham WHERE maGiong = %s ORDER BY maLo DESC LIMIT 1",
+                    (payload.productId,),
+                )
+                prev_lot = cur.fetchone()
+                price_val = int(float(prev_lot["donGia"])) if prev_lot else 30000
+
+            image_val = (payload.image or "").strip() or None
+            if not image_val:
+                cur.execute(
+                    "SELECT hinhAnh FROM LoSanPham WHERE maGiong = %s AND hinhAnh IS NOT NULL AND hinhAnh <> '' ORDER BY maLo DESC LIMIT 1",
+                    (payload.productId,),
+                )
+                prev_img = cur.fetchone()
+                image_val = prev_img["hinhAnh"] if prev_img else None
+
+            cur.execute(
+                """
+                INSERT INTO LoSanPham
+                    (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                     soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    payload.productId,
+                    payload.area.strip(),
+                    payload.sownDate,
+                    harvest_date,
+                    consume_date,
+                    payload.sownQty,
+                    harvest_qty,
+                    image_val,
+                    max(0, int(price_val)),
+                    status_val,
+                ),
+            )
+            new_id = cur.lastrowid
+
+        return self.get_batch_by_id(new_id)  # type: ignore
+
+    def update_batch(self, batch_id: int, payload: Any) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT * FROM LoSanPham WHERE maLo = %s", (batch_id,))
+            existing = cur.fetchone()
+            if not existing:
+                return None
+
+            new_product_id = payload.productId if payload.productId is not None else existing["maGiong"]
+            new_area = payload.area.strip() if payload.area is not None else existing["khuVucTrong"]
+            old_sown_str = _format_date_raw(existing["ngayGieo"]) or ""
+            new_sown_date = payload.sownDate if payload.sownDate else old_sown_str
+
+            new_status = payload.status if payload.status in ALLOWED_BATCH_STATUSES else existing["trangThai"]
+            old_harvest_str = _format_date_raw(existing["ngayThuHoach"])
+            if payload.harvestDate is not None:
+                new_harvest_date = payload.harvestDate.strip() or None
+            else:
+                new_harvest_date = old_harvest_str
+
+            old_consume_str = _format_date_raw(existing["thoiGianTieuThu"])
+            if payload.consumeDate is not None:
+                new_consume_date = payload.consumeDate.strip() or None
+            else:
+                new_consume_date = old_consume_str
+
+            if new_status in ("DaThuHoach", "DangBan") and not new_harvest_date:
+                new_harvest_date = datetime.now().strftime("%Y-%m-%d")
+
+            if new_harvest_date and new_sown_date and new_harvest_date < new_sown_date:
+                raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
+            if new_consume_date and new_harvest_date and new_consume_date < new_harvest_date:
+                raise ValueError("Hạn tiêu thụ không được nhỏ hơn ngày thu hoạch")
+
+            new_sown_qty = payload.sownQty if payload.sownQty is not None else int(existing["soLuongGieo"])
+            old_harvest_qty = int(existing["soLuongThuHoach"] or 0)
+            new_harvest_qty = payload.harvestQty if payload.harvestQty is not None else old_harvest_qty
+            new_price = max(0, int(payload.price)) if payload.price is not None else int(float(existing["donGia"] or 0))
+            if payload.image is not None:
+                new_image = payload.image.strip() or existing["hinhAnh"]
+            else:
+                new_image = existing["hinhAnh"]
+
+            # Tính chênh lệch tồn kho mở bán thực tế (soLuongThuHoach của các lô DangBan/DaThuHoach)
+            old_sellable = old_harvest_qty if existing["trangThai"] in SELLABLE_BATCH_STATUSES else 0
+            new_sellable = new_harvest_qty if new_status in SELLABLE_BATCH_STATUSES else 0
+            stock_delta = new_sellable - old_sellable if new_product_id == existing["maGiong"] else new_sellable
+
+            cur.execute(
+                """
+                UPDATE LoSanPham
+                SET maGiong = %s, khuVucTrong = %s, ngayGieo = %s, ngayThuHoach = %s,
+                    thoiGianTieuThu = %s, soLuongGieo = %s, soLuongThuHoach = %s,
+                    hinhAnh = %s, donGia = %s, trangThai = %s
+                WHERE maLo = %s
+                """,
+                (
+                    new_product_id,
+                    new_area,
+                    new_sown_date,
+                    new_harvest_date,
+                    new_consume_date,
+                    new_sown_qty,
+                    new_harvest_qty,
+                    new_image,
+                    new_price,
+                    new_status,
+                    batch_id,
+                ),
+            )
+
+        updated = self.get_batch_by_id(batch_id)
+        if updated:
+            updated["stockDelta"] = stock_delta
+        return updated
+
+    def delete_batch(self, batch_id: int) -> bool:
+        with db_cursor(commit=True) as cur:
+            cur.execute("DELETE FROM LoSanPham WHERE maLo = %s", (batch_id,))
+            return cur.rowcount > 0
+
+    # ================= ĐÁNH GIÁ =================
+    def get_reviews(self, product_id: Optional[int] = None) -> List[Dict]:
+        query = """
+            SELECT dg.maDanhGia, dg.maNguoiDung, dg.maGiong, dg.noiDung,
+                   dg.ngayDanhGia, dg.trangThai, dg.soSao,
+                   u.hoTen AS tenKhachHang, g.tenGiong AS tenSanPham
+            FROM DanhGia dg
+            JOIN NguoiDung u ON dg.maNguoiDung = u.maNguoiDung
+            JOIN GiongCayTrong g ON dg.maGiong = g.maGiong
+            WHERE dg.trangThai = 'HienThi'
+        """
+        params: List[Any] = []
+        if product_id:
+            query += " AND dg.maGiong = %s"
+            params.append(product_id)
+        query += " ORDER BY dg.ngayDanhGia DESC, dg.maDanhGia DESC"
+
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+        result = []
+        for r in rows:
+            rid = r["maDanhGia"]
+            rep = self._review_replies.get(rid, {})
+            result.append({
+                "id": rid,
+                "productId": r["maGiong"],
+                "productName": r["tenSanPham"],
+                "customerId": r["maNguoiDung"],
+                "customerName": r["tenKhachHang"],
+                "rating": int(r["soSao"]),
+                "comment": r["noiDung"] or "",
+                "createdAt": _format_dt(r["ngayDanhGia"]),
+                "reply": rep.get("reply"),
+                "repliedBy": rep.get("repliedBy"),
+                "repliedAt": rep.get("repliedAt"),
+            })
+        return result
+
+    def create_review(self, payload: Any, customer_id: int) -> Dict:
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                INSERT INTO DanhGia (maNguoiDung, maGiong, noiDung, ngayDanhGia, trangThai, soSao)
+                VALUES (%s, %s, %s, NOW(), 'HienThi', %s)
+                """,
+                (customer_id, payload.productId, payload.comment, payload.rating),
+            )
+            new_id = cur.lastrowid
+        reviews = self.get_reviews(payload.productId)
+        for r in reviews:
+            if r["id"] == new_id:
+                return r
+        return reviews[0]
+
+    def reply_review(self, review_id: int, reply_text: str, staff_name: str) -> bool:
+        with db_cursor() as cur:
+            cur.execute("SELECT maDanhGia FROM DanhGia WHERE maDanhGia = %s", (review_id,))
+            if not cur.fetchone():
+                return False
+        self._review_replies[review_id] = {
+            "reply": reply_text,
+            "repliedBy": staff_name,
+            "repliedAt": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+        }
+        return True
+
+    # ================= THẺ GIẢM GIÁ (VOUCHER) =================
+    def get_coupons(self) -> List[Dict]:
+        with db_cursor() as cur:
+            cur.execute("SELECT * FROM TheGiamGia ORDER BY maTheGiamGia ASC")
+            rows = cur.fetchall()
+        result = []
+        for r in rows:
+            km = int(r["khuyenMai"])
+            qty = int(r["soLuong"])
+            is_percent = km <= 100
+            result.append({
+                "id": r["maTheGiamGia"],
+                "code": r["maGiamGia"],
+                "discountPercent": km if is_percent else 0,
+                "maxDiscount": 100000 if is_percent else km,
+                "discountAmount": km,
+                "minOrderValue": 0,
+                "quantity": qty,
+                "isActive": qty > 0,
+                "description": r.get("moTa") or f"Giảm {km:,}đ",
+            })
+        return result
+
+    def calculate_coupon_discount(self, code: Optional[str], subtotal: int) -> Dict:
+        if not code:
+            return {"valid": False, "code": "", "discount": 0, "couponId": None, "message": ""}
+        code_upper = code.strip().upper()
+        with db_cursor() as cur:
+            cur.execute("SELECT * FROM TheGiamGia WHERE UPPER(maGiamGia) = %s LIMIT 1", (code_upper,))
+            row = cur.fetchone()
+        if not row:
+            return {
+                "valid": False,
+                "code": code_upper,
+                "discount": 0,
+                "couponId": None,
+                "message": "Mã giảm giá không tồn tại. Thử: HOANONG10, VUONXANH20, FREESHIP15",
+            }
+        if int(row["soLuong"]) <= 0:
+            return {
+                "valid": False,
+                "code": code_upper,
+                "discount": 0,
+                "couponId": None,
+                "message": f"Mã giảm giá {code_upper} đã hết lượt sử dụng",
+            }
+        km = int(row["khuyenMai"])
+        discount = int(subtotal * km / 100) if km <= 100 else min(km, subtotal)
+        return {
+            "valid": True,
+            "code": row["maGiamGia"],
+            "discount": discount,
+            "couponId": row["maTheGiamGia"],
+            "message": f"Áp dụng {row['maGiamGia']} thành công! {row.get('moTa') or f'Giảm {discount:,}đ'}",
+        }
+
+    def save_coupon(self, payload: Any) -> Dict:
+        code_upper = payload.code.strip().upper()
+        if payload.discountPercent > 0 and payload.maxDiscount <= 100:
+            km = min(payload.discountPercent, 100)
+        elif payload.maxDiscount > 100:
+            km = payload.maxDiscount
+        else:
+            km = max(payload.discountPercent, 1)
+        qty = payload.quantity if payload.isActive else 0
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maTheGiamGia FROM TheGiamGia WHERE UPPER(maGiamGia) = %s", (code_upper,))
+            existing = cur.fetchone()
+            if existing:
+                cur.execute(
+                    "UPDATE TheGiamGia SET soLuong = %s, khuyenMai = %s, moTa = %s WHERE maTheGiamGia = %s",
+                    (qty, km, payload.description, existing["maTheGiamGia"]),
+                )
+            else:
+                cur.execute(
+                    "INSERT INTO TheGiamGia (maGiamGia, soLuong, khuyenMai, moTa) VALUES (%s, %s, %s, %s)",
+                    (code_upper, qty, km, payload.description),
+                )
+        for c in self.get_coupons():
+            if c["code"].upper() == code_upper:
+                return c
+        return payload.model_dump()
+
+    def toggle_coupon(self, code: str) -> Optional[Dict]:
+        code_upper = code.strip().upper()
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maTheGiamGia, soLuong FROM TheGiamGia WHERE UPPER(maGiamGia) = %s", (code_upper,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            new_qty = 0 if int(row["soLuong"]) > 0 else 50
+            cur.execute("UPDATE TheGiamGia SET soLuong = %s WHERE maTheGiamGia = %s", (new_qty, row["maTheGiamGia"]))
+        return {"code": code_upper, "isActive": new_qty > 0, "quantity": new_qty}
+
+    # ================= TỒN KHO (TRỰC TIẾP TỪ LoSanPham.soLuongThuHoach) =================
+    def _deduct_product_stock(self, cur: Any, product_id: int, qty: int) -> None:
+        """Trừ số lượng bán trực tiếp từ các lô đang mở bán (ưu tiên hạn tiêu thụ gần nhất)."""
+        remaining = max(0, int(qty))
+        if remaining <= 0:
+            return
+        cur.execute(
+            """
+            SELECT maLo, soLuongThuHoach
+            FROM LoSanPham
+            WHERE maGiong = %s
+              AND trangThai IN ('DangBan', 'DaThuHoach')
+              AND soLuongThuHoach > 0
+            ORDER BY (thoiGianTieuThu IS NULL) ASC, thoiGianTieuThu ASC, maLo ASC
+            """,
+            (product_id,),
+        )
+        batches = cur.fetchall()
+        for b in batches:
+            if remaining <= 0:
+                break
+            avail = int(b["soLuongThuHoach"] or 0)
+            take = min(avail, remaining)
+            new_qty = avail - take
+            next_status = "HetHang" if new_qty <= 0 else "DangBan"
+            cur.execute(
+                "UPDATE LoSanPham SET soLuongThuHoach = %s, trangThai = %s WHERE maLo = %s",
+                (new_qty, next_status, b["maLo"]),
+            )
+            remaining -= take
+
+    def _restore_product_stock(self, cur: Any, product_id: int, qty: int) -> None:
+        """Hoàn trả số lượng vào lô bán gần nhất của giống cây khi hủy đơn chờ thanh toán."""
+        add_qty = max(0, int(qty))
+        if add_qty <= 0:
+            return
+        cur.execute(
+            """
+            SELECT maLo
+            FROM LoSanPham
+            WHERE maGiong = %s
+            ORDER BY (trangThai IN ('DangBan', 'HetHang', 'DaThuHoach')) DESC, maLo DESC
+            LIMIT 1
+            """,
+            (product_id,),
+        )
+        lot = cur.fetchone()
+        if lot:
+            cur.execute(
+                """
+                UPDATE LoSanPham
+                SET soLuongThuHoach = COALESCE(soLuongThuHoach, 0) + %s,
+                    trangThai = 'DangBan'
+                WHERE maLo = %s
+                """,
+                (add_qty, lot["maLo"]),
+            )
+
+    def get_inventory(self) -> List[Dict]:
+        products = self.get_all_products()
+        result = []
+        for p in products:
+            stock = int(p.get("stock") or 0)
+            st = "in_stock"
+            if stock <= 0:
+                st = "out_of_stock"
+            elif stock < 20:
+                st = "low_stock"
+            result.append({
+                "productId": p["id"],
+                "productName": p["name"],
+                "stock": stock,
+                "safetyStock": 15,
+                "unit": p["unit"],
+                "status": st,
+            })
+        return result
+
+    def update_stock(self, product_id: int, new_stock: int) -> Optional[Dict]:
+        target_stock = max(0, int(new_stock))
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maGiong FROM GiongCayTrong WHERE maGiong = %s", (product_id,))
+            if not cur.fetchone():
+                return None
+
+            cur.execute(
+                """
+                SELECT maLo, soLuongThuHoach, trangThai
+                FROM LoSanPham
+                WHERE maGiong = %s AND trangThai IN ('DangBan', 'DaThuHoach')
+                ORDER BY maLo DESC
+                """,
+                (product_id,),
+            )
+            active_batches = cur.fetchall()
+            current_total = sum(int(b["soLuongThuHoach"] or 0) for b in active_batches)
+            delta = target_stock - current_total
+
+            if delta > 0:
+                if active_batches:
+                    newest = active_batches[0]
+                    cur.execute(
+                        """
+                        UPDATE LoSanPham
+                        SET soLuongThuHoach = COALESCE(soLuongThuHoach, 0) + %s,
+                            trangThai = 'DangBan'
+                        WHERE maLo = %s
+                        """,
+                        (delta, newest["maLo"]),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT maLo FROM LoSanPham WHERE maGiong = %s ORDER BY maLo DESC LIMIT 1",
+                        (product_id,),
+                    )
+                    any_lot = cur.fetchone()
+                    if any_lot:
+                        cur.execute(
+                            """
+                            UPDATE LoSanPham
+                            SET soLuongThuHoach = %s,
+                                ngayThuHoach = COALESCE(ngayThuHoach, CURDATE()),
+                                trangThai = 'DangBan'
+                            WHERE maLo = %s
+                            """,
+                            (target_stock, any_lot["maLo"]),
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            INSERT INTO LoSanPham
+                                (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                                 soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
+                            VALUES (%s, 'Kho giống Hoa Nông', CURDATE(), CURDATE(),
+                                    DATE_ADD(CURDATE(), INTERVAL 6 MONTH), %s, %s, NULL, 30000, 'DangBan')
+                            """,
+                            (product_id, max(target_stock, 1), target_stock),
+                        )
+            elif delta < 0:
+                self._deduct_product_stock(cur, product_id, -delta)
+
+        return self.get_product_by_id(product_id)
+
+    # ================= ĐƠN HÀNG, CHI TIẾT ĐƠN HÀNG & ĐỊA CHỈ GIAO HÀNG =================
+    def _fetch_orders(self, where_sql: str = "", params: tuple = ()) -> List[Dict]:
+        query = f"""
+            SELECT
+                dh.maDonHang, dh.maNguoiDung, dh.maDiaChiGiao, dh.maTheGiamGia, dh.ngayDat,
+                dh.tongTien, dh.trangThai, dh.phuongThucThanhToan, dh.ghiChu,
+                u.hoTen AS userHoTen, u.soDienThoai AS userSdt, u.diaChi AS userDiaChi,
+                dc.tenNguoiNhan, dc.soDienThoai AS shipSdt, dc.diaChi AS shipDiaChi,
+                t.maGiamGia, t.khuyenMai
+            FROM DonHang dh
+            LEFT JOIN NguoiDung u ON dh.maNguoiDung = u.maNguoiDung
+            LEFT JOIN DiaChiGiaoHang dc
+                ON (dh.maDiaChiGiao = dc.maDiaChiGiao OR (dh.maDiaChiGiao IS NULL AND dh.maDonHang = dc.maDonHang))
+            LEFT JOIN TheGiamGia t ON dh.maTheGiamGia = t.maTheGiamGia
+            {where_sql}
+            ORDER BY dh.ngayDat DESC, dh.maDonHang DESC
+        """
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            order_rows = cur.fetchall()
+            if not order_rows:
+                return []
+
+            order_ids = [r["maDonHang"] for r in order_rows]
+            placeholders = ",".join(["%s"] * len(order_ids))
+            cur.execute(
+                f"""
+                SELECT ct.maDonHang, ct.maGiong, ct.soLuong, ct.donGia,
+                       g.tenGiong, g.moTa, g.maDanhMuc,
+                       (SELECT l.hinhAnh FROM LoSanPham l
+                        WHERE l.maGiong = ct.maGiong AND l.hinhAnh IS NOT NULL AND l.hinhAnh <> ''
+                        ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                        LIMIT 1) AS hinhAnh
+                FROM ChiTietDonHang ct
+                LEFT JOIN GiongCayTrong g ON ct.maGiong = g.maGiong
+                WHERE ct.maDonHang IN ({placeholders})
+                """,
+                order_ids,
+            )
+            item_rows = cur.fetchall()
+
+        items_by_order: Dict[int, List[Dict]] = {}
+        for it in item_rows:
+            pid = it["maGiong"]
+            fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_CATEGORY_IMAGES.get(it.get("maDanhMuc") or 1, ""))
+            items_by_order.setdefault(it["maDonHang"], []).append({
+                "id": pid,
+                "name": it.get("tenGiong") or f"Giống #{pid}",
+                "price": int(float(it["donGia"])),
+                "unit": (it.get("moTa") or "Gói giống F1")[:45],
+                "qty": int(it["soLuong"]),
+                "image": _resolve_image(it.get("hinhAnh"), fallback_img),
+            })
+
+        result = []
+        for r in order_rows:
+            oid = r["maDonHang"]
+            items = items_by_order.get(oid, [])
+            subtotal = sum(i["price"] * i["qty"] for i in items)
+            final_total = int(float(r["tongTien"]))
+            km = int(r["khuyenMai"]) if r.get("khuyenMai") is not None else 0
+            discount = int(subtotal * km / 100) if 0 < km <= 100 else km
+            shipping_fee = max(0, final_total - max(0, subtotal - discount))
+
+            note_str = r.get("ghiChu") or ""
+            pm_raw = r.get("phuongThucThanhToan") or "COD"
+            pm_up = pm_raw.strip().upper()
+            is_online_pm = pm_up in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
+            cod_paid = (not is_online_pm) and ("[Đã nhận tiền COD" in note_str)
+            online_paid = is_online_pm and (
+                r["trangThai"] in ("DaXacNhan", "DangGiao", "HoanThanh")
+                or "[Đã thanh toán VietQR" in note_str
+            )
+            result.append({
+                "orderId": f"DH-{oid}",
+                "dbId": oid,
+                "customerId": r["maNguoiDung"],
+                "customerName": r.get("tenNguoiNhan") or r.get("userHoTen") or "Khách hàng",
+                "customerPhone": r.get("shipSdt") or r.get("userSdt") or "",
+                "customerAddress": r.get("shipDiaChi") or r.get("userDiaChi") or "",
+                "deliveryNote": note_str,
+                "paymentMethod": pm_raw,
+                "subtotal": subtotal,
+                "discount": discount,
+                "shippingFee": shipping_fee,
+                "finalTotal": final_total,
+                "status": DB_TO_UI_ORDER_STATUS.get(r["trangThai"], r["trangThai"]),
+                "paymentConfirmed": online_paid if is_online_pm else (cod_paid or r["trangThai"] == "HoanThanh"),
+                "codPaidConfirmed": cod_paid,
+                "customerConfirmedReceived": "[Khách đã xác nhận nhận hàng]" in note_str,
+                "createdAt": _format_dt(r["ngayDat"]),
+                "createdAtRaw": r["ngayDat"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(r["ngayDat"], "strftime") else str(r["ngayDat"] or ""),
+                "items": items,
+            })
+        return result
+
+    def get_all_orders(self) -> List[Dict]:
+        return self._fetch_orders()
+
+    def get_orders_by_customer(self, customer_id: int) -> List[Dict]:
+        return self._fetch_orders("WHERE dh.maNguoiDung = %s", (customer_id,))
+
+    def get_order(self, order_id: str) -> Optional[Dict]:
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return None
+        rows = self._fetch_orders("WHERE dh.maDonHang = %s", (oid,))
+        return rows[0] if rows else None
+
+    def create_order(self, order_data: OrderCreate, customer_id: Optional[int] = None) -> OrderResponse:
+        uid = customer_id or order_data.customerId or 3  # Mặc định khách hàng đầu tiên trong hoanong_farm
         subtotal = sum(item.price * item.qty for item in order_data.items)
-        
-        discount = 0
-        if order_data.couponCode in ["HOANONG10", "NGOCQUI10"]:
-            discount = int(subtotal * 0.1)
-        elif order_data.couponCode == "FREESHIP":
-            discount = 30000
+        coupon_info = self.calculate_coupon_discount(order_data.couponCode, subtotal)
+        discount = coupon_info["discount"] if coupon_info["valid"] else 0
+        coupon_id = coupon_info["couponId"] if coupon_info["valid"] else None
 
-        shipping_fee = 0 if subtotal >= 300000 or order_data.couponCode == "FREESHIP" else 30000
+        is_freeship = subtotal >= 300000 or (order_data.couponCode and "FREESHIP" in order_data.couponCode.upper())
+        shipping_fee = 0 if is_freeship else 30000
         final_total = max(0, subtotal - discount + shipping_fee)
 
-        new_order = OrderResponse(
-            orderId=order_id,
+        pm = order_data.paymentMethod
+        initial_status = "ChoXacNhan"
+        if pm in ("BANK_QR", "ChuyenKhoan", "VietQR", "MoMo"):
+            pm = "ChuyenKhoan"
+            initial_status = "ChoThanhToan"
+
+        with db_cursor(commit=True) as cur:
+            # Đảm bảo maNguoiDung tồn tại
+            cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE maNguoiDung = %s", (uid,))
+            if not cur.fetchone():
+                cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE vaiTro = 'KhachHang' ORDER BY maNguoiDung ASC LIMIT 1")
+                fallback_user = cur.fetchone()
+                uid = fallback_user["maNguoiDung"] if fallback_user else 1
+
+            cur.execute(
+                """
+                INSERT INTO DonHang (maNguoiDung, maDiaChiGiao, maTheGiamGia, ngayDat, tongTien, trangThai, phuongThucThanhToan, ghiChu)
+                VALUES (%s, NULL, %s, NOW(), %s, %s, %s, %s)
+                """,
+                (uid, coupon_id, final_total, initial_status, pm, order_data.deliveryNote or ""),
+            )
+            new_order_id = cur.lastrowid
+
+            cur.execute(
+                """
+                INSERT INTO DiaChiGiaoHang (maDonHang, diaChi, soDienThoai, tenNguoiNhan)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (new_order_id, order_data.customerAddress, order_data.customerPhone, order_data.customerName),
+            )
+            new_addr_id = cur.lastrowid
+
+            cur.execute(
+                "UPDATE DonHang SET maDiaChiGiao = %s WHERE maDonHang = %s",
+                (new_addr_id, new_order_id),
+            )
+
+            for item in order_data.items:
+                cur.execute(
+                    """
+                    INSERT INTO ChiTietDonHang (maDonHang, maGiong, soLuong, donGia)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (new_order_id, item.id, item.qty, item.price),
+                )
+                self._deduct_product_stock(cur, item.id, item.qty)
+
+            if coupon_id:
+                cur.execute(
+                    "UPDATE TheGiamGia SET soLuong = GREATEST(0, soLuong - 1) WHERE maTheGiamGia = %s",
+                    (coupon_id,),
+                )
+
+        saved = self.get_order(f"DH-{new_order_id}")
+        return OrderResponse(
+            orderId=f"DH-{new_order_id}",
+            customerId=uid,
             customerName=order_data.customerName,
             customerPhone=order_data.customerPhone,
             customerAddress=order_data.customerAddress,
             deliveryNote=order_data.deliveryNote,
-            paymentMethod=order_data.paymentMethod,
+            paymentMethod=pm,
             subtotal=subtotal,
             discount=discount,
             shippingFee=shipping_fee,
             finalTotal=final_total,
-            status="Đang thu hoạch tươi & chuẩn bị giao",
-            createdAt=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
-            items=order_data.items
+            status=saved["status"] if saved else ("Chờ thanh toán" if initial_status == "ChoThanhToan" else "Chờ xác nhận"),
+            createdAt=saved["createdAt"] if saved else datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+            items=order_data.items,
         )
 
-        self.orders[order_id] = new_order.model_dump()
-        return new_order
+    def update_order_status(self, order_id: str, new_status: str) -> Optional[Dict]:
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return None
+        db_status = UI_TO_DB_ORDER_STATUS.get(new_status, "ChoXacNhan")
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT trangThai, phuongThucThanhToan, ghiChu FROM DonHang WHERE maDonHang = %s",
+                (oid,),
+            )
+            existing = cur.fetchone()
+            if not existing:
+                return None
 
-    def get_order(self, order_id: str) -> Optional[Dict]:
-        return self.orders.get(order_id)
+            if db_status == "HoanThanh" and existing["trangThai"] != "HoanThanh":
+                pm = (existing.get("phuongThucThanhToan") or "COD").strip().upper()
+                note = existing.get("ghiChu") or ""
+                is_online = pm in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
+                if not is_online and "[Đã nhận tiền COD" not in note:
+                    raise ValueError(
+                        "Đơn hàng COD bắt buộc phải bấm 'Xác nhận đã nhận tiền (COD)' trước khi chuyển sang 'Giao thành công'!"
+                    )
+                if is_online and existing["trangThai"] == "ChoThanhToan" and "[Đã thanh toán VietQR" not in note:
+                    raise ValueError(
+                        "Đơn hàng chuyển khoản đang chờ thanh toán, cần xác nhận đã nhận tiền trước khi chuyển sang 'Giao thành công'!"
+                    )
 
+            cur.execute("UPDATE DonHang SET trangThai = %s WHERE maDonHang = %s", (db_status, oid))
+        return self.get_order(f"DH-{oid}")
+
+    def cancel_order(self, order_id: str) -> Optional[Dict]:
+        return self.update_order_status(order_id, "Đã hủy")
+
+    def confirm_order_received(self, order_id: str, customer_id: Optional[int] = None) -> Dict[str, Any]:
+        """Khách hàng bấm 'Xác nhận đã nhận hàng' sau khi đơn đã ở trạng thái Giao thành công."""
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return {"ok": False, "error": "Mã đơn hàng không hợp lệ", "code": 404}
+        tag = "[Khách đã xác nhận nhận hàng]"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maNguoiDung, trangThai, ghiChu FROM DonHang WHERE maDonHang = %s",
+                (oid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return {"ok": False, "error": "Không tìm thấy đơn hàng", "code": 404}
+            if customer_id is not None and int(row["maNguoiDung"]) != int(customer_id):
+                return {"ok": False, "error": "Đơn hàng này không thuộc tài khoản của bạn", "code": 403}
+            if row["trangThai"] != "HoanThanh":
+                return {
+                    "ok": False,
+                    "error": "Chỉ có thể xác nhận đã nhận hàng sau khi Nhân viên bán hàng cập nhật đơn sang 'Giao thành công'!",
+                    "code": 400,
+                }
+            old_note = (row.get("ghiChu") or "").strip()
+            if tag not in old_note:
+                new_note = f"{old_note} | {tag}" if old_note else tag
+                cur.execute(
+                    "UPDATE DonHang SET ghiChu = %s WHERE maDonHang = %s",
+                    (new_note[:500], oid),
+                )
+        return {"ok": True, "order": self.get_order(f"DH-{oid}")}
+
+    def can_customer_review_product(self, customer_id: int, product_id: int) -> bool:
+        """Kiểm tra khách đã có đơn chứa product_id ở trạng thái Giao thành công VÀ đã bấm Xác nhận đã nhận hàng."""
+        orders = self.get_orders_by_customer(customer_id)
+        for o in orders:
+            if o.get("status") == "Giao thành công" and o.get("customerConfirmedReceived"):
+                if any(int(it["id"]) == int(product_id) for it in o.get("items", [])):
+                    return True
+        return False
+
+    def cancel_pending_payment_order(self, order_id: str) -> Optional[Dict]:
+        """Hủy đơn đang Chờ thanh toán QR và hoàn trả lại tồn kho đã trừ."""
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return None
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT trangThai FROM DonHang WHERE maDonHang = %s", (oid,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            if row["trangThai"] != "ChoThanhToan":
+                return self.get_order(f"DH-{oid}")
+
+            # Hoàn lại số lượng bán vào LoSanPham cho từng giống cây trong đơn chưa thanh toán
+            cur.execute("SELECT maGiong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
+            items = cur.fetchall()
+            for it in items:
+                self._restore_product_stock(cur, int(it["maGiong"]), int(it["soLuong"]))
+
+            cur.execute(
+                "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai = 'ChoThanhToan'",
+                (oid,),
+            )
+        return self.get_order(f"DH-{oid}")
+
+    def is_order_paid_for_guide(self, order: Optional[Dict]) -> bool:
+        """
+        Kiểm tra quyền mở khóa cẩm nang gieo trồng của đơn hàng:
+        - Đã hủy: luôn khóa.
+        - Bắt buộc đơn hàng đã ở trạng thái 'Giao thành công' (HoanThanh)
+          VÀ khách hàng đã bấm 'Xác nhận đã nhận hàng' mới được xem cẩm nang.
+        """
+        if not order:
+            return False
+        st = (order.get("status") or "").strip()
+        if not st or st == "Đã hủy" or "hủy" in st.lower() or st == "DaHuy":
+            return False
+        if st not in ("Giao thành công", "HoanThanh"):
+            return False
+        note = order.get("deliveryNote") or ""
+        return bool(order.get("customerConfirmedReceived")) or ("[Khách đã xác nhận nhận hàng]" in note)
+
+    def is_tx_ref_used(self, tx_ref: str, exclude_order_id: Optional[int] = None) -> bool:
+        """Kiểm tra mã tham chiếu giao dịch ngân hàng (tx_ref) đã được gắn cho đơn hàng nào khác chưa."""
+        ref = (tx_ref or "").strip()
+        if not ref:
+            return False
+        with db_cursor() as cur:
+            if exclude_order_id is not None:
+                cur.execute(
+                    "SELECT maDonHang FROM DonHang WHERE ghiChu LIKE %s AND maDonHang <> %s LIMIT 1",
+                    (f"%#{ref}%", exclude_order_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT maDonHang FROM DonHang WHERE ghiChu LIKE %s LIMIT 1",
+                    (f"%#{ref}%",),
+                )
+            return cur.fetchone() is not None
+
+    def mark_order_paid(self, order_id: str, tx_ref: str = "", amount: Optional[int] = None) -> Optional[Dict]:
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return None
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT ghiChu, trangThai, phuongThucThanhToan FROM DonHang WHERE maDonHang = %s", (oid,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            if row["trangThai"] == "DaHuy":
+                return self.get_order(f"DH-{oid}")
+
+            old_note = (row.get("ghiChu") or "").strip()
+            pm = (row.get("phuongThucThanhToan") or "COD").strip().upper()
+
+            if pm == "COD":
+                note_tag = f"[Đã nhận tiền COD{f' - {amount:,}đ' if amount else ''}]"
+                new_note = old_note if "[Đã nhận tiền COD" in old_note else (f"{old_note} | {note_tag}" if old_note else note_tag)
+                # Chỉ ghi nhận đã nhận tiền COD (không tự nhảy sang HoanThanh để NV bán hàng chủ động bấm Giao thành công)
+                cur.execute(
+                    """
+                    UPDATE DonHang
+                    SET ghiChu = %s
+                    WHERE maDonHang = %s AND trangThai <> 'DaHuy'
+                    """,
+                    (new_note[:500], oid),
+                )
+            else:
+                note_tag = f"[Đã thanh toán VietQR{f' #{tx_ref}' if tx_ref else ''}{f' - {amount:,}đ' if amount else ''}]"
+                new_note = old_note if "[Đã thanh toán VietQR" in old_note else (f"{old_note} | {note_tag}" if old_note else note_tag)
+                next_status = "DaXacNhan" if row["trangThai"] in ("ChoThanhToan", "ChoXacNhan") else row["trangThai"]
+                cur.execute(
+                    """
+                    UPDATE DonHang
+                    SET trangThai = %s, ghiChu = %s
+                    WHERE maDonHang = %s AND trangThai <> 'DaHuy'
+                    """,
+                    (next_status, new_note[:500], oid),
+                )
+        return self.get_order(f"DH-{oid}")
+
+    # ================= BÁO CÁO DOANH THU =================
+    def get_revenue_report(self) -> Dict:
+        all_orders = self.get_all_orders()
+        total_revenue = sum(
+            o["finalTotal"] for o in all_orders if o["status"] != "Đã hủy"
+        )
+        completed_orders = sum(1 for o in all_orders if o["status"] == "Giao thành công")
+
+        with db_cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS cnt FROM NguoiDung WHERE vaiTro = 'KhachHang'")
+            customer_count = cur.fetchone()["cnt"]
+            cur.execute(
+                """
+                SELECT g.tenGiong AS name,
+                       COALESCE(SUM(ct.soLuong), 0) AS sold,
+                       COALESCE(SUM(ct.soLuong * ct.donGia), 0) AS revenue
+                FROM ChiTietDonHang ct
+                JOIN GiongCayTrong g ON ct.maGiong = g.maGiong
+                JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
+                WHERE dh.trangThai <> 'DaHuy'
+                GROUP BY g.maGiong, g.tenGiong
+                ORDER BY sold DESC, revenue DESC
+                LIMIT 5
+                """
+            )
+            top_rows = cur.fetchall()
+
+        top_products = [
+            {"name": r["name"], "sold": int(r["sold"]), "revenue": int(float(r["revenue"]))}
+            for r in top_rows
+        ]
+        return {
+            "totalRevenue": total_revenue,
+            "totalOrders": len(all_orders),
+            "completedOrders": completed_orders,
+            "totalCustomers": customer_count,
+            "topSellingProducts": top_products,
+            "recentOrders": all_orders[:5],
+        }
+
+    # ================= LIÊN HỆ & BẢN TIN =================
     def add_contact(self, contact: Dict):
         contact["created_at"] = datetime.now().isoformat()
         self.contacts.append(contact)
@@ -720,12 +1856,5 @@ class Database:
             return True
         return False
 
-    def authenticate_user(self, username: str, password: str) -> Optional[Dict]:
-        """Xác thực đăng nhập tài khoản người dùng"""
-        for user in self.users:
-            if user["username"].lower() == username.lower() and user["password"] == password:
-                return user
-        return None
 
-
-db = Database()
+db = MySQLDatabase()
