@@ -233,19 +233,51 @@ class PlantGuideCreate(BaseModel):
     pestManagement: str
 
 
+class PlantVarietyCreate(BaseModel):
+    categoryId: int = Field(..., gt=0, description="Mã danh mục (maDanhMuc)")
+    name: str = Field(..., min_length=2, max_length=200, description="Tên cây giống (tenGiongCay)")
+    origin: Optional[str] = Field("Nông trại Hoa Nông", max_length=255)
+    characteristics: Optional[str] = Field("", description="Đặc điểm (dacDiem)")
+    growingDays: Optional[int] = Field(45, gt=0, description="Thời gian sinh trưởng (ngày)")
+    season: Optional[str] = Field("Quanh năm", max_length=255)
+    soilType: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
+    temperature: Optional[str] = Field("20°C - 30°C", max_length=100)
+    description: Optional[str] = Field("", description="Mô tả ngắn (moTa)")
+
+
+class PlantVarietyUpdate(BaseModel):
+    categoryId: Optional[int] = Field(None, gt=0)
+    name: Optional[str] = Field(None, min_length=2, max_length=200)
+    origin: Optional[str] = Field(None, max_length=255)
+    characteristics: Optional[str] = None
+    growingDays: Optional[int] = Field(None, gt=0)
+    season: Optional[str] = Field(None, max_length=255)
+    soilType: Optional[str] = Field(None, max_length=255)
+    temperature: Optional[str] = Field(None, max_length=100)
+    description: Optional[str] = None
+
+
+class GuideFullUpdate(BaseModel):
+    title: Optional[str] = Field(None, max_length=255)
+    guideSummary: Optional[str] = Field(None, max_length=500)
+    guideDetail: str = Field(..., min_length=1)
+    pestManagement: Optional[str] = None
+    staffName: Optional[str] = "Kỹ sư Trần Thị Bích"
+
+
 # ================= LÔ SẢN PHẨM (LoSanPham) =================
 class CultivationBatchCreate(BaseModel):
     productId: int = Field(..., gt=0, description="Mã giống cây trồng (maGiong)")
     area: str = Field(..., min_length=2, max_length=100, description="Khu vực trồng (khuVucTrong)")
     sownDate: str = Field(..., description="Ngày gieo dạng YYYY-MM-DD")
     harvestDate: Optional[str] = Field(None, description="Ngày thu hoạch dạng YYYY-MM-DD")
-    consumeDate: Optional[str] = Field(None, description="Hạn tiêu thụ dạng YYYY-MM-DD (thoiGianTieuThu)")
+    consumeDate: Optional[str] = Field(None, description="Hạn tiêu thụ tự động = ngayThuHoach + 1 tháng (thoiGianTieuThu)")
     sownQty: int = Field(..., gt=0, description="Số lượng gieo (> 0)")
     harvestQty: int = Field(0, ge=0, description="Số lượng thu hoạch / số lượng bán (>= 0)")
     price: Optional[int] = Field(None, ge=0, description="Đơn giá bán của lô (donGia)")
     image: Optional[str] = Field(None, max_length=1000, description="URL hình ảnh lô sản phẩm (hinhAnh)")
     note: Optional[str] = ""
-    status: str = Field("DangGieo", description="DangGieo, DangChamSoc, DaThuHoach, DangBan, HetHang, DaHuy")
+    status: str = Field("DangGieo", description="DangGieo, DangChamSoc, DaThuHoach, DangBan, HetHang, HetHan, DaHuy")
     syncStock: bool = Field(True, description="Tương thích ngược; số lượng thu hoạch ở lô DangBan/DaThuHoach là tồn kho bán trực tiếp")
 
 

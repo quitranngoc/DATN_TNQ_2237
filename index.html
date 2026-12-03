@@ -74,6 +74,44 @@
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
     }
+    /* Smooth crossfade + Ken Burns zoom for Hero Nursery Slideshow */
+    .hero-nursery-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0;
+      transform: scale(1.08);
+      transition: opacity 1100ms cubic-bezier(0.4, 0, 0.2, 1), transform 6000ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .hero-nursery-slide.is-active {
+      opacity: 1;
+      transform: scale(1.0);
+      z-index: 1;
+    }
+    .hero-caption-box {
+      transition: opacity 450ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-caption-box.is-switching {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    .hero-dot {
+      height: 6px;
+      width: 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.48);
+      transition: all 400ms cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .hero-dot.is-active {
+      width: 24px;
+      background: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
+    }
     /* Ensure all form inputs have clearly visible text in all themes */
     input, select, textarea {
       color: #0f172a !important;
@@ -296,18 +334,75 @@
         <div class="lg:col-span-5 relative">
           <div class="relative mx-auto max-w-md lg:max-w-none">
             
-            <!-- Main Hero Image Card -->
-            <div class="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-              <img 
-                src="https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80" 
-                alt="Vườn ươm giống cây trồng Hoa Nông" 
-                class="w-full h-[430px] object-cover object-center transform hover:scale-105 transition-transform duration-700"
+            <!-- Main Hero Image Slideshow Card -->
+            <div id="heroNurserySlider" class="group relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white h-[430px] bg-emerald-950 select-none">
+              <!-- Stacked Nursery Images (Preloaded for Zero-Flash Crossfade) -->
+              <img
+                src="https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=85"
+                alt="Vườn ươm cây giống đầu dòng F1 Hoa Nông"
+                class="hero-nursery-slide is-active"
+                data-slide-idx="0"
               >
-              <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-              <div class="absolute bottom-8 sm:bottom-10 left-5 right-5 text-white">
-                <span class="bg-brand-600 text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block shadow-sm">Mùa Ươm Giống 2026</span>
-                <h3 class="font-heading font-bold text-xl">Vườn Ươm Cây Giống Đầu Dòng F1</h3>
-                <p class="text-xs text-emerald-100">Bầu ươm rễ khỏe, mầm mập, sẵn sàng xuất vườn</p>
+              <img
+                src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=85"
+                alt="Nhà màng ươm mầm cây giống sạch bệnh"
+                class="hero-nursery-slide"
+                data-slide-idx="1"
+              >
+              <img
+                src="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=85"
+                alt="Khay bầu cây giống rễ khỏe tỷ lệ sống cao"
+                class="hero-nursery-slide"
+                data-slide-idx="2"
+              >
+              <img
+                src="https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=85"
+                alt="Khu nhà kính nhân giống công nghệ cao Hoa Nông"
+                class="hero-nursery-slide"
+                data-slide-idx="3"
+              >
+              <img
+                src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=85"
+                alt="Vườn giống rau hoa quả bốn mùa Hoa Nông"
+                class="hero-nursery-slide"
+                data-slide-idx="4"
+              >
+
+              <!-- Gradient Overlay -->
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent z-[2] pointer-events-none"></div>
+
+              <!-- Subtle Prev / Next Buttons on Hover -->
+              <button
+                type="button"
+                onclick="stepHeroNurserySlide(-1)"
+                aria-label="Ảnh vườn ươm trước"
+                class="absolute left-3 top-1/2 -translate-y-1/2 z-[4] w-9 h-9 rounded-full bg-black/35 hover:bg-black/60 text-white backdrop-blur-md border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300"
+              >
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <button
+                type="button"
+                onclick="stepHeroNurserySlide(1)"
+                aria-label="Ảnh vườn ươm tiếp theo"
+                class="absolute right-3 top-1/2 -translate-y-1/2 z-[4] w-9 h-9 rounded-full bg-black/35 hover:bg-black/60 text-white backdrop-blur-md border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300"
+              >
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+
+              <!-- Animated Caption & Slide Indicators -->
+              <div class="absolute bottom-8 sm:bottom-10 left-5 right-5 z-[3] text-white">
+                <div id="heroCaptionBox" class="hero-caption-box">
+                  <span id="heroSlideBadge" class="bg-brand-600 text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block shadow-sm">Mùa Ươm Giống 2026</span>
+                  <h3 id="heroSlideTitle" class="font-heading font-bold text-xl">Vườn Ươm Cây Giống Đầu Dòng F1</h3>
+                  <p id="heroSlideSubtitle" class="text-xs text-emerald-100">Bầu ươm rễ khỏe, mầm mập, sẵn sàng xuất vườn</p>
+                </div>
+                <div id="heroSlideDots" class="flex items-center justify-end gap-1.5 mt-3">
+                  <button type="button" onclick="goToHeroNurserySlide(0)" class="hero-dot is-active" aria-label="Slide 1"></button>
+                  <button type="button" onclick="goToHeroNurserySlide(1)" class="hero-dot" aria-label="Slide 2"></button>
+                  <button type="button" onclick="goToHeroNurserySlide(2)" class="hero-dot" aria-label="Slide 3"></button>
+                  <button type="button" onclick="goToHeroNurserySlide(3)" class="hero-dot" aria-label="Slide 4"></button>
+                  <button type="button" onclick="goToHeroNurserySlide(4)" class="hero-dot" aria-label="Slide 5"></button>
+                </div>
               </div>
             </div>
 
@@ -323,7 +418,7 @@
             </div>
 
             <!-- Floating Card 2: 5 Sao Uy Tín -->
-            <div class="absolute -top-4 -right-4 bg-white p-3.5 rounded-2xl shadow-xl border border-emerald-100 flex items-center gap-3">
+            <div class="absolute -top-4 -right-4 bg-white p-3.5 rounded-2xl shadow-xl border border-emerald-100 flex items-center gap-3 z-20">
               <div class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-sm">
                 <i class="fa-solid fa-certificate"></i>
               </div>
@@ -998,14 +1093,16 @@
   </div>
 
   <!-- ================= PRODUCT QUICK VIEW MODAL ================= -->
-  <div id="quickViewBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div id="quickViewModalBox" class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
-      <button onclick="closeQuickView()" class="sticky top-4 float-right mr-4 mt-4 z-20 w-9 h-9 rounded-full bg-white/90 border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 flex items-center justify-center transition shadow-sm">
+  <div id="quickViewBackdrop" onclick="if (event.target === this) closeQuickView()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="closeQuickView()" class="absolute top-3.5 right-3.5 z-30 w-9 h-9 rounded-full bg-white/95 backdrop-blur border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition shadow-md" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
-      <div id="quickViewContent" class="clear-both">
-        <!-- Rendered by JS -->
+      <div id="quickViewModalBox" class="max-h-[90vh] overflow-y-auto w-full">
+        <div id="quickViewContent">
+          <!-- Rendered by JS -->
+        </div>
       </div>
     </div>
   </div>
@@ -1028,26 +1125,78 @@
       </div>
 
       <form onsubmit="handlePlaceOrder(event)" class="space-y-4">
-        <!-- Customer Info -->
+        <!-- Customer Info & Shipping Address Selector (DiaChiGiaoHang) -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase text-brand-800 tracking-wider">1. Thông tin người nhận</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên *</label>
-              <input type="text" id="orderName" required placeholder="Nguyễn Văn A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <h4 class="text-xs font-bold uppercase text-brand-800 tracking-wider">1. Thông tin người nhận &amp; địa chỉ giao hàng</h4>
+
+          <!-- Address Mode Selector -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-brand-50/40 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 transition">
+              <input type="radio" name="checkoutAddressMode" id="addrModeDefault" value="default" checked onchange="toggleCheckoutAddressMode('default')" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+              <div class="min-w-0">
+                <p class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-house-user text-brand-600"></i> Địa chỉ mặc định
+                </p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Dùng tên, SĐT &amp; địa chỉ của tài khoản</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-emerald-50/40 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 transition">
+              <input type="radio" name="checkoutAddressMode" id="addrModeOther" value="other" onchange="toggleCheckoutAddressMode('other')" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
+              <div class="min-w-0">
+                <p class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gift text-emerald-600"></i> Giao đến địa chỉ khác
+                </p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Đặt hộ / tặng người thân (lưu vào DiaChiGiaoHang)</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- Default Account Address Card -->
+          <div id="defaultAddressPreviewBox" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900" id="defaultAddrName">—</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-800" id="defaultAddrPhone">—</span>
+            </div>
+            <p class="text-slate-600 flex items-start gap-1.5">
+              <i class="fa-solid fa-location-dot text-brand-600 mt-0.5 shrink-0"></i>
+              <span id="defaultAddrText">—</span>
+            </p>
+          </div>
+
+          <!-- Custom / Other Address Form (DiaChiGiaoHang: tenNguoiNhan, soDienThoai, diaChi) -->
+          <div id="otherAddressFormBox" class="hidden p-4 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-address-card text-emerald-600"></i> Nhập thông tin người nhận khác (lưu bảng DiaChiGiaoHang)
+              </p>
+            </div>
+
+            <!-- Quick pick previously used addresses for this account -->
+            <div id="savedOtherAddressesWrap" class="hidden space-y-1.5">
+              <span class="block text-[11px] font-semibold text-slate-600">Chọn nhanh địa chỉ từng giao trước đây:</span>
+              <div id="savedOtherAddressesList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tên người nhận (tenNguoiNhan) *</label>
+                <input type="text" id="orderName" required placeholder="VD: Nguyễn Thị Mai (Nhận hộ)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại người nhận (soDienThoai) *</label>
+                <input type="tel" id="orderPhone" required placeholder="09xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại *</label>
-              <input type="tel" id="orderPhone" required placeholder="09xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ giao hàng (diaChi — Số nhà, tên đường, phường/xã, quận/huyện) *</label>
+              <input type="text" id="orderAddress" required placeholder="VD: 55 Ngô Quyền, Sơn Trà, Đà Nẵng" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
             </div>
           </div>
+
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ nhận hàng (Số nhà, tên đường, phường/xã, quận/huyện) *</label>
-            <input type="text" id="orderAddress" required placeholder="Số 45 Đường số 7, P. Linh Trung, TP. Thủ Đức" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú giao hàng (Khung giờ giao thuận tiện, yêu cầu riêng...)</label>
-            <input type="text" id="orderNote" placeholder="Ví dụ: Giao trước 11h trưa để kịp nấu cơm" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú giao hàng (Khung giờ giao thuận tiện, lời nhắn tặng người thân...)</label>
+            <input type="text" id="orderNote" placeholder="Ví dụ: Giao buổi sáng, gọi điện trước khi giao 15 phút" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
           </div>
         </div>
 
@@ -1255,43 +1404,104 @@
     </div>
   </div>
 
-  <!-- ================= USER ACCOUNT DASHBOARD MODAL ================= -->
-  <div id="roleCenterModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 hidden flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      
-      <!-- Modal Header (Only displays current logged in user's role) -->
-      <div class="p-4 sm:p-6 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div id="modalRoleIcon" class="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
-            👑
+  <!-- ================= FULL-PAGE WORKSPACE DASHBOARD (5 PHÂN HỆ) ================= -->
+  <div id="roleCenterModalBackdrop" class="fixed inset-0 bg-slate-100 z-50 hidden flex overflow-hidden">
+    
+    <!-- Desktop Left Sidebar (Chuyên nghiệp, cố định bên trái) -->
+    <aside class="hidden lg:flex lg:flex-col w-72 shrink-0 bg-slate-950 text-slate-200 border-r border-slate-800/80 shadow-xl">
+      <!-- Brand + Workspace Role Identity -->
+      <div class="px-5 py-5 border-b border-slate-800/90">
+        <button type="button" onclick="closeRoleModal()" class="flex items-center gap-3 group text-left w-full mb-4" title="Quay về trang chủ cửa hàng">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-600/20 group-hover:scale-105 transition">
+            <i class="fa-solid fa-seedling text-lg"></i>
           </div>
           <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span id="modalRoleTitle" class="font-heading font-extrabold text-lg text-white">Bảng Điều Khiển</span>
-              <span id="modalUserBadge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500 text-slate-950">@user</span>
-            </div>
-            <p id="modalRoleDesc" class="text-xs text-slate-400 mt-0.5">Các chức năng được phân quyền theo tài khoản của bạn.</p>
+            <span class="font-heading font-extrabold text-base tracking-tight text-white block leading-none">HOA NÔNG</span>
+            <span class="text-[10px] font-bold tracking-widest text-brand-400 uppercase block mt-1">Workspace Portal</span>
           </div>
-        </div>
+        </button>
 
-        <div class="flex items-center gap-2">
-          <button onclick="handleLogout(); closeRoleModal();" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5" title="Đăng xuất khỏi tài khoản">
-            <i class="fa-solid fa-arrow-right-from-bracket text-rose-400"></i>
-            <span class="hidden sm:inline">Đăng xuất</span>
-          </button>
-          <button onclick="closeRoleModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
-            <i class="fa-solid fa-xmark text-base"></i>
-          </button>
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-3">
+          <div id="modalRoleIcon" class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-md shrink-0">
+            👑
+          </div>
+          <div class="min-w-0">
+            <span id="modalRoleTitle" class="font-heading font-bold text-sm text-white block truncate">Bảng Điều Khiển</span>
+            <p id="modalRoleDesc" class="text-[11px] text-slate-400 truncate mt-0.5">Phân hệ làm việc chuyên biệt</p>
+          </div>
         </div>
       </div>
 
-      <!-- Modal Body (Dynamic Views for Each Role) -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50">
+      <!-- Dynamic Navigation Menu -->
+      <div class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
+        <div>
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-2">Chức năng chính</span>
+          <nav id="workspaceSidebarNav" class="space-y-1">
+            <!-- Rendered dynamically by JS for current role -->
+          </nav>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: User Profile + Back to Store + Logout -->
+      <div class="p-4 border-t border-slate-800/90 bg-slate-900/60 space-y-2.5">
+        <div class="flex items-center gap-2.5 px-2">
+          <div id="workspaceUserAvatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0">HN</div>
+          <div class="min-w-0 flex-1">
+            <span id="modalUserBadge" class="text-xs font-bold text-white block truncate">@user</span>
+            <span id="workspaceUserSubInfo" class="text-[10px] text-slate-400 block truncate">Đang hoạt động</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="closeRoleModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-store text-brand-400"></i> Trang chủ
+          </button>
+          <button type="button" onclick="handleLogout(); closeRoleModal();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-white text-xs font-bold border border-slate-700/80 transition flex items-center justify-center gap-1.5" title="Đăng xuất khỏi tài khoản">
+            <i class="fa-solid fa-arrow-right-from-bracket text-rose-400"></i> Đăng xuất
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      <!-- Top Bar (Clean, Spacious, Professional) -->
+      <header class="bg-white border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4 shrink-0 shadow-2xs">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="closeRoleModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition shrink-0" title="Quay về trang cửa hàng">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span class="hidden sm:inline">Về trang chủ</span>
+          </button>
+          <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+              <span id="workspaceBreadcrumbRole" class="truncate">Bảng Điều Khiển</span>
+              <i class="fa-solid fa-chevron-right text-[9px]"></i>
+              <span id="workspaceBreadcrumbTab" class="text-brand-700 font-bold truncate">Tổng quan</span>
+            </div>
+            <h2 id="workspaceActiveHeading" class="font-heading font-extrabold text-base sm:text-lg text-slate-900 truncate leading-snug">Bảng Điều Khiển</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="workspaceTopUserPill" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+            <i class="fa-solid fa-circle-user text-brand-600"></i>
+            <span id="workspaceTopUserName">Tài khoản</span>
+          </span>
+          <button type="button" onclick="handleLogout(); closeRoleModal();" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition flex items-center gap-1.5" title="Đăng xuất khỏi tài khoản">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span class="hidden sm:inline">Đăng xuất</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Scrollable Content Area (Rộng thoáng max-w-7xl) -->
+      <div id="workspaceMainScroll" class="flex-1 overflow-y-auto bg-slate-50/90">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
         <!-- ================= 1. VIEW A: QUẢN TRỊ VIÊN ================= -->
         <div id="view_admin" class="role-view space-y-6">
-          <!-- Sub-tabs -->
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+          <!-- Mobile Sub-tabs (Desktop dùng Sidebar bên trái) -->
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
             <button onclick="switchSubTab('admin', 'users')" id="subTabBtn_admin_users" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">👥 Quản lý người dùng</button>
             <button onclick="switchSubTab('admin', 'categories')" id="subTabBtn_admin_categories" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📂 Cập nhật danh mục</button>
             <button onclick="switchSubTab('admin', 'articles')" id="subTabBtn_admin_articles" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">✍️ Đăng tin</button>
@@ -1509,13 +1719,11 @@
 
         <!-- ================= 2. VIEW B: KHÁCH HÀNG ================= -->
         <div id="view_customer" class="role-view hidden space-y-6">
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('customer', 'profile')" id="subTabBtn_customer_profile" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white">👤 Thông tin cá nhân</button>
-            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">📜 Lịch sử mua hàng</button>
-            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🚚 Trạng thái đơn hàng</button>
-            <button onclick="switchSubTab('customer', 'review')" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">⭐ Đánh giá & phản hồi</button>
-            <button onclick="closeRoleModal(); window.location.hash='#productsSection';" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">🥦 Xem sản phẩm</button>
-            <button onclick="closeRoleModal(); toggleCartDrawer();" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">🛒 Đặt hàng</button>
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+            <button onclick="switchSubTab('customer', 'profile')" id="subTabBtn_customer_profile" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white whitespace-nowrap">👤 Thông tin cá nhân</button>
+            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📜 Lịch sử mua hàng</button>
+            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🚚 Trạng thái đơn hàng</button>
+            <button onclick="switchSubTab('customer', 'review')" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">⭐ Đánh giá & phản hồi</button>
           </div>
 
           <!-- Customer Sub-tab 1: Profile -->
@@ -1602,11 +1810,11 @@
 
         <!-- ================= 3. VIEW C: NHÂN VIÊN BÁN HÀNG ================= -->
         <div id="view_sales" class="role-view hidden space-y-6">
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('sales', 'inventory')" id="subTabBtn_sales_inventory" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">📦 Số lượng tồn kho</button>
-            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🔄 Cập nhật đơn hàng</button>
-            <button onclick="switchSubTab('sales', 'coupons')" id="subTabBtn_sales_coupons" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🏷️ Thẻ giảm giá (Vouchers)</button>
-            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">💬 Phản hồi đánh giá</button>
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+            <button onclick="switchSubTab('sales', 'inventory')" id="subTabBtn_sales_inventory" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white whitespace-nowrap">📦 Số lượng tồn kho</button>
+            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🔄 Cập nhật đơn hàng</button>
+            <button onclick="switchSubTab('sales', 'coupons')" id="subTabBtn_sales_coupons" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🏷️ Thẻ giảm giá (Vouchers)</button>
+            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">💬 Phản hồi đánh giá</button>
           </div>
 
           <!-- Sales Sub-tab 1: Inventory -->
@@ -1714,119 +1922,248 @@
 
         <!-- ================= 4. VIEW D: NHÂN VIÊN CANH TÁC ================= -->
         <div id="view_guide" class="role-view hidden space-y-6">
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('guide', 'plants')" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap">🌿 Thông tin giống cây</button>
-            <button onclick="switchSubTab('guide', 'handbook')" id="subTabBtn_guide_handbook" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📖 Cập nhật cẩm nang</button>
-            <button onclick="switchSubTab('guide', 'create')" id="subTabBtn_guide_create" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">➕ Thêm giống cây mới</button>
-            <button onclick="switchSubTab('guide', 'batches'); renderCultivationBatches();" id="subTabBtn_guide_batches" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🚜 Quản lý lô sản phẩm</button>
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+            <button onclick="switchSubTab('guide', 'plants'); renderGuidePlants();" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap">🌿 Cập nhật cây giống</button>
+            <button onclick="switchSubTab('guide', 'handbook'); renderGuideHandbookList();" id="subTabBtn_guide_handbook" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📖 Cập nhật cẩm nang</button>
+            <button onclick="switchSubTab('guide', 'batches'); renderCultivationBatches();" id="subTabBtn_guide_batches" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🚜 Cập nhật cây trồng</button>
           </div>
 
-          <!-- Guide Sub-tab 1: Plant Varieties List -->
-          <div id="subTab_guide_plants" class="subtab-content space-y-4">
-            <h4 class="font-heading font-bold text-slate-900 text-sm">Hồ Sơ Giống Cây Trồng & Đặc Tính Sinh Học</h4>
+          <!-- Guide Sub-tab 1: CRUD Cây Giống (GiongCay: Danh sách + Tìm kiếm/Lọc + Bấm để Thêm/Sửa/Xóa) -->
+          <div id="subTab_guide_plants" class="subtab-content space-y-5">
+            <!-- Thanh công cụ: Tiêu đề + Tìm kiếm + Lọc + Nút Thêm mới -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-seedling text-emerald-600"></i>
+                  <span>Danh Sách Cây Giống</span>
+                  <span id="varietyCountBadge" class="text-xs font-semibold text-emerald-700"></span>
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo danh mục hoặc bấm nút chức năng trên từng cây giống để cập nhật / xóa.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:flex-none sm:w-56">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input type="text" id="varietySearchInput" oninput="renderGuidePlants()" placeholder="Tìm tên, xuất xứ, đặc điểm..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <select id="varietyFilterCategory" onchange="renderGuidePlants()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="all">Tất cả danh mục</option>
+                </select>
+                <button type="button" onclick="openVarietyFormForCreate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-plus"></i> Thêm cây giống
+                </button>
+              </div>
+            </div>
+
+            <!-- Form Thêm / Sửa Cây Giống (Mặc định ẩn, chỉ hiện khi bấm Thêm hoặc Sửa) -->
+            <div id="varietyFormCard" class="hidden bg-white p-5 rounded-2xl border-2 border-emerald-300 shadow-md space-y-3.5">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h4 id="varietyFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-seedling text-emerald-600"></i> Thêm Cây Giống Mới (GiongCay)
+                  </h4>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Điền hoặc chỉnh sửa thông tin hồ sơ cây giống gốc &amp; đặc tính sinh học rồi bấm lưu.</p>
+                </div>
+                <button type="button" onclick="resetVarietyForm()" id="varietyCancelEditBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
+                  <i class="fa-solid fa-xmark"></i> Hủy
+                </button>
+              </div>
+
+              <input type="hidden" id="varietyEditId" value="">
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tên cây giống *</label>
+                  <input type="text" id="varietyName" placeholder="VD: Dưa Leo Baby Nhật F1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Danh mục *</label>
+                  <select id="varietyCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <!-- Rendered by JS from CATEGORIES -->
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Xuất xứ</label>
+                  <input type="text" id="varietyOrigin" placeholder="VD: Đà Lạt - Việt Nam" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Thời gian sinh trưởng (ngày)</label>
+                  <input type="number" id="varietyGrowingDays" min="1" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Mùa vụ trồng</label>
+                  <input type="text" id="varietySeason" placeholder="VD: Quanh năm / Đông Xuân" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Loại đất phù hợp</label>
+                  <input type="text" id="varietySoil" placeholder="VD: Đất tơi xốp, thoát nước tốt, pH 6.0-6.5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nhiệt độ phù hợp</label>
+                  <input type="text" id="varietyTemp" placeholder="VD: 18°C - 28°C" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Đặc điểm giống</label>
+                  <textarea id="varietyCharacteristics" rows="2" placeholder="Đặc điểm thân, lá, quả, kháng bệnh..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Mô tả ngắn</label>
+                  <textarea id="varietyDescription" rows="2" placeholder="Mô tả tổng quan về giống cây..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="resetVarietyForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                  Hủy
+                </button>
+                <button type="button" onclick="handleSaveVariety()" id="varietySubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống
+                </button>
+              </div>
+            </div>
+
+            <!-- Danh sách cây giống -->
             <div class="space-y-3" id="guidePlantsList">
               <!-- Rendered by JS -->
             </div>
           </div>
 
-          <!-- Guide Sub-tab 2: Handbook Detail Editing -->
-          <div id="subTab_guide_handbook" class="subtab-content hidden space-y-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-2xl mx-auto space-y-3">
-              <h4 class="font-heading font-bold text-slate-900 text-sm">Cập Nhật Cẩm Nang Canh Tác & Phòng Sâu Bệnh</h4>
+          <!-- Guide Sub-tab 2: Cập Nhật Cẩm Nang (Danh sách cây có lọc/tìm kiếm + Bấm để mở Form sửa) -->
+          <div id="subTab_guide_handbook" class="subtab-content hidden space-y-5">
+            <!-- Thanh công cụ: Tiêu đề + Tìm kiếm + Lọc danh mục -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Chọn giống cây trồng</label>
-                <select id="guideSelectPlant" onchange="loadGuideIntoForm(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
-                  <!-- Rendered by JS -->
+                <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-book-open text-emerald-600"></i>
+                  <span>Danh Sách Cây Trồng &amp; Cẩm Nang Canh Tác</span>
+                  <span id="handbookCountBadge" class="text-xs font-semibold text-emerald-700"></span>
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo danh mục và bấm <strong>Chỉnh sửa cẩm nang</strong> trên từng cây để cập nhật.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:flex-none sm:w-56">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input type="text" id="handbookSearchInput" oninput="renderGuideHandbookList()" placeholder="Tìm tên cây, tiêu đề cẩm nang..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <select id="handbookFilterCategory" onchange="renderGuideHandbookList()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="all">Tất cả danh mục</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tóm tắt cẩm nang</label>
-                <textarea id="guideEditSummary" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Chế độ nước tưới & ánh sáng</label>
-                <input type="text" id="guideEditWatering" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Chi tiết từng bước gieo trồng (Ươm mầm, bón phân...)</label>
-                <textarea id="guideEditDetail" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Phác đồ phòng trừ sâu bệnh sinh học</label>
-                <textarea id="guideEditPest" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
-              </div>
-              <button onclick="handleGuideSaveHandbook()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition">
-                Cập Nhật Cẩm Nang Chi Tiết
-              </button>
             </div>
-          </div>
 
-          <!-- Guide Sub-tab 3: Create Plant -->
-          <div id="subTab_guide_create" class="subtab-content hidden space-y-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-2xl mx-auto space-y-3">
-              <h4 class="font-heading font-bold text-slate-900 text-sm">Thêm Mới Hồ Sơ Giống Cây Trồng</h4>
-              <div class="grid grid-cols-2 gap-3">
+            <!-- Form Chỉnh Sửa Cẩm Nang (Mặc định ẩn, chỉ hiện khi bấm Chỉnh sửa cẩm nang) -->
+            <div id="handbookFormCard" class="hidden bg-white p-5 rounded-2xl border-2 border-emerald-300 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tên giống cây</label>
-                  <input type="text" id="guideNewName" placeholder="VD: Dưa Leo Baby F1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                  <h4 id="handbookFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-emerald-600"></i> Chỉnh Sửa Cẩm Nang Canh Tác &amp; Phòng Sâu Bệnh
+                  </h4>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Chỉnh sửa tiêu đề, tóm tắt, từng bước gieo trồng và phác đồ phòng trừ sâu bệnh rồi bấm lưu.</p>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tên khoa học</label>
-                  <input type="text" id="guideNewScientific" placeholder="VD: Cucumis sativus" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-                </div>
+                <button type="button" onclick="closeHandbookForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
+                  <i class="fa-solid fa-xmark"></i> Hủy
+                </button>
               </div>
-              <div class="grid grid-cols-3 gap-3">
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nhóm</label>
-                  <select id="guideNewCategory" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
-                    <option value="giong-an-qua">Giống cây ăn quả</option>
-                    <option value="cay-giong-rau">Cây giống rau màu</option>
-                    <option value="giong-day-leo">Cây giống dây leo</option>
-                    <option value="giong-hoa-canh">Cây giống hoa cảnh</option>
-                    <option value="giong-duoc-lieu">Cây giống dược liệu</option>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Cây giống đang chỉnh sửa</label>
+                  <select id="guideSelectPlant" onchange="loadGuideIntoForm(this.value, false, true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold">
+                    <!-- Rendered by JS -->
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Chu kỳ sinh trưởng</label>
-                  <input type="text" id="guideNewPeriod" placeholder="45 - 55 ngày" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Loại đất</label>
-                  <input type="text" id="guideNewSoil" placeholder="Đất thịt nhẹ pH 6.5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tiêu đề cẩm nang (tieuDe)</label>
+                  <input type="text" id="guideEditTitle" placeholder="VD: Cẩm nang trồng Cải ngọt F1 tại nhà" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Khí hậu phù hợp</label>
-                <input type="text" id="guideNewClimate" placeholder="Nhiệt độ 20 - 30°C, ưa sáng" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tóm tắt cẩm nang (moTaNgan)</label>
+                <textarea id="guideEditSummary" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tóm tắt cẩm nang</label>
-                <textarea id="guideNewSummary" rows="2" placeholder="Tóm tắt đặc tính giống..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Chi tiết từng bước gieo trồng (mỗi dòng 1 bước — lưu bảng ChiTietCamNang)</label>
+                <textarea id="guideEditDetail" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
               </div>
-              <button onclick="handleGuideCreatePlant()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition">
-                Lưu Giống Cây & Tạo Cẩm Nang
-              </button>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Phác đồ chăm sóc &amp; phòng trừ sâu bệnh (noiDung)</label>
+                <textarea id="guideEditPest" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeHandbookForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                  Hủy
+                </button>
+                <button type="button" onclick="handleGuideSaveHandbook()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cập Nhật Cẩm Nang
+                </button>
+              </div>
+            </div>
+
+            <!-- Danh sách cây & cẩm nang -->
+            <div class="space-y-3" id="guideHandbookList">
+              <!-- Rendered by JS -->
             </div>
           </div>
 
-          <!-- Guide Sub-tab 4: Product Batches Management (LoSanPham) -->
+          <!-- Guide Sub-tab 3: Cập Nhật Cây Trồng (GiongTrong) -->
           <div id="subTab_guide_batches" class="subtab-content hidden space-y-5">
             <!-- KPI Summary Row -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="batchStatsCards">
               <!-- Rendered by JS -->
             </div>
 
-            <!-- Create / Edit Batch Form -->
-            <div id="batchFormCard" class="bg-white p-5 rounded-2xl border border-emerald-200/80 shadow-sm space-y-3.5">
-              <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <!-- Thanh công cụ: Tiêu đề + Tìm kiếm + Lọc + Nút Thêm cây trồng -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div>
+                <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-tractor text-emerald-600"></i>
+                  <span>Danh Sách Cây Trồng</span>
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo trạng thái / cây giống hoặc bấm nút chức năng để thêm, cập nhật, xóa.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:flex-none sm:w-48">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input type="text" id="batchSearchInput" oninput="renderCultivationBatches()" placeholder="Tìm cây, khu vực, mã..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <select id="batchFilterStatus" onchange="renderCultivationBatches()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="DangBan">Đang bán</option>
+                  <option value="DangGieo">Đang gieo</option>
+                  <option value="DangChamSoc">Đang chăm sóc</option>
+                  <option value="DaThuHoach">Đã thu hoạch</option>
+                  <option value="HetHang">Hết hàng</option>
+                  <option value="HetHan">Hết hạn (Hỏng)</option>
+                  <option value="DaHuy">Đã hủy</option>
+                </select>
+                <select id="batchFilterProduct" onchange="renderCultivationBatches()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="all">Tất cả cây giống</option>
+                </select>
+                <button type="button" onclick="openBatchFormForCreate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-plus"></i> Thêm cây trồng
+                </button>
+              </div>
+            </div>
+
+            <!-- Create / Edit Batch Form (Mặc định ẩn, chỉ hiện khi bấm Thêm hoặc Cập nhật) -->
+            <div id="batchFormCard" class="hidden bg-white p-5 rounded-2xl border-2 border-emerald-300 shadow-md space-y-3.5">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 id="batchFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Lô Sản Phẩm Mới (LoSanPham)
+                    <i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Cây Trồng Mới (GiongTrong)
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Theo dõi gieo trồng, sản lượng thu hoạch (chính là số lượng bán), đơn giá và hạn tiêu thụ trong MySQL.</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Bán theo từng đợt thu hoạch cây trồng — số lượng thu hoạch chính là số lượng mở bán; hết đợt sẽ chờ đợt thu hoạch mới.</p>
                 </div>
-                <button type="button" onclick="resetBatchForm()" id="batchCancelEditBtn" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-                  Hủy sửa / Tạo mới
+                <button type="button" onclick="resetBatchForm()" id="batchCancelEditBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
+                  <i class="fa-solid fa-xmark"></i> Hủy
                 </button>
               </div>
 
@@ -1834,7 +2171,7 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Giống cây trồng *</label>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Cây giống *</label>
                   <select id="batchProductSelect" onchange="handleBatchProductSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <!-- Rendered by JS -->
                   </select>
@@ -1852,11 +2189,11 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày thu hoạch</label>
-                  <input type="date" id="batchHarvestDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <input type="date" id="batchHarvestDate" onchange="syncBatchConsumeDateFromHarvest()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Hạn tiêu thụ (thoiGianTieuThu)</label>
-                  <input type="date" id="batchConsumeDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Hạn tiêu thụ (Tự động = +1 tháng)</label>
+                  <input type="date" id="batchConsumeDate" readonly title="Thời hạn tiêu thụ cố định = 1 tháng sau ngày thu hoạch (quá hạn cây giống sẽ hỏng)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-100 text-slate-600 cursor-not-allowed focus:outline-none">
                 </div>
               </div>
 
@@ -1874,58 +2211,42 @@
                   <input type="number" id="batchPrice" min="0" step="1000" value="30000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Trạng thái lô</label>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Trạng thái cây trồng</label>
                   <select id="batchStatus" onchange="handleBatchStatusSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <option value="DangGieo">🌱 Đang gieo (DangGieo)</option>
                     <option value="DangChamSoc">💧 Đang chăm sóc (DangChamSoc)</option>
                     <option value="DaThuHoach">✅ Đã thu hoạch (DaThuHoach)</option>
                     <option value="DangBan">🛒 Đang bán (DangBan)</option>
                     <option value="HetHang">📦 Hết hàng (HetHang)</option>
+                    <option value="HetHan">⚠️ Hết hạn 1 tháng / Hỏng (HetHan)</option>
                     <option value="DaHuy">❌ Đã hủy (DaHuy)</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Link hình ảnh lô (tùy chọn)</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Link hình ảnh cây trồng (tùy chọn)</label>
                 <input type="text" id="batchImage" placeholder="Để trống sẽ tự dùng ảnh mặc định của giống cây" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
               </div>
 
               <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-900">
                 <i class="fa-solid fa-circle-info text-emerald-600"></i>
-                <span><strong>Số lượng thu hoạch = Số lượng bán:</strong> Khi lô ở trạng thái <em>Đang bán</em> hoặc <em>Đã thu hoạch</em>, cột <code class="font-mono text-[11px] bg-white px-1 rounded">LoSanPham.soLuongThuHoach</code> sẽ là tồn kho mở bán trực tiếp của giống cây.</span>
+                <span><strong>Bán theo đợt thu hoạch cây trồng (hạn tối đa 1 tháng):</strong> <code class="font-mono text-[11px] bg-white px-1 rounded">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn sẽ tự chuyển <em>Hết hạn (Hỏng)</em> và ngừng bán.</span>
               </div>
 
-              <div class="flex items-center justify-end gap-2 pt-1">
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="resetBatchForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                  Hủy
+                </button>
                 <button type="button" onclick="handleSaveCultivationBatch()" id="batchSubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Lô Sản Phẩm
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Trồng
                 </button>
               </div>
             </div>
 
-            <!-- Filter Bar & List -->
-            <div class="space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h4 class="font-heading font-bold text-slate-900 text-sm">Danh Sách Lô Sản Phẩm Trong Cơ Sở Dữ Liệu</h4>
-                <div class="flex flex-wrap items-center gap-2">
-                  <select id="batchFilterStatus" onchange="renderCultivationBatches()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700">
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="DangBan">Đang bán</option>
-                    <option value="DangGieo">Đang gieo</option>
-                    <option value="DangChamSoc">Đang chăm sóc</option>
-                    <option value="DaThuHoach">Đã thu hoạch</option>
-                    <option value="HetHang">Hết hàng</option>
-                    <option value="DaHuy">Đã hủy</option>
-                  </select>
-                  <select id="batchFilterProduct" onchange="renderCultivationBatches()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700">
-                    <option value="all">Tất cả giống cây</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="space-y-3" id="guideBatchesList">
-                <!-- Rendered by JS -->
-              </div>
+            <!-- Danh sách cây trồng -->
+            <div class="space-y-3" id="guideBatchesList">
+              <!-- Rendered by JS -->
             </div>
           </div>
         </div>
@@ -1983,13 +2304,16 @@
           </div>
         </div>
 
+        </div>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="p-4 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-        <span>🌿 Hệ thống Hoa Nông Seedlings - Phân hệ 5 Tác Nhân</span>
-        <button onclick="closeRoleModal()" class="px-4 py-1.5 rounded-xl bg-white border border-slate-300 font-bold hover:bg-slate-200 transition">Đóng</button>
-      </div>
+      <!-- Subtle Workspace Status Bar -->
+      <footer class="px-4 sm:px-6 lg:px-8 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+        <span>🌿 Hệ thống Hoa Nông Seedlings • Không gian làm việc phân quyền</span>
+        <button type="button" onclick="closeRoleModal()" class="text-brand-700 hover:text-brand-800 font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-store"></i> Quay lại cửa hàng
+        </button>
+      </footer>
 
     </div>
   </div>
@@ -2011,10 +2335,10 @@
         </div>
       </div>
 
-      <!-- Quick 1-Click Role Accounts Selector (MySQL hoanong_erd_1) -->
+      <!-- Quick 1-Click Role Accounts Selector (MySQL hoanong_erd_2) -->
       <div class="mb-5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
         <span class="text-[11px] font-bold text-slate-600 block mb-2 uppercase tracking-wider">
-          <i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i> Đăng nhập nhanh tài khoản MySQL (hoanong_erd_1):
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i> Đăng nhập nhanh tài khoản MySQL (hoanong_erd_2):
         </span>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <button type="button" onclick="fillLoginForm('admin@hoanongfarm.vn', '123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition flex items-center gap-2 group">
@@ -2135,7 +2459,7 @@
   </div>
 
   <!-- ================= ARTICLE DETAIL MODAL ================= -->
-  <div id="articleDetailModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="articleDetailModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[65] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative">
       <button onclick="closeArticleModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg">
         <i class="fa-solid fa-xmark"></i>
@@ -2147,13 +2471,68 @@
   </div>
 
   <!-- ================= GUIDE DETAIL MODAL ================= -->
-  <div id="guideDetailModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="guideDetailModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[65] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative">
       <button onclick="closeGuideDetailModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg">
         <i class="fa-solid fa-xmark"></i>
       </button>
       <div id="guideModalContent" class="space-y-4">
         <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DELETE CONFIRMATION MODAL (CẢNH BÁO TRỰC QUAN) ================= -->
+  <div id="deleteConfirmModalBackdrop" onclick="if (event.target === this) resolveDeleteConfirmModal(false)" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-rose-100 animate-[fadeIn_0.15s_ease-out]">
+      <!-- Top warning banner -->
+      <div class="bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-lg shadow-inner">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-100 block">Cảnh báo thao tác xóa</span>
+            <h3 id="deleteConfirmTitle" class="font-heading font-extrabold text-base leading-tight">Bạn có chắc chắn muốn xóa?</h3>
+          </div>
+        </div>
+        <button type="button" onclick="resolveDeleteConfirmModal(false)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition" aria-label="Đóng">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-trash-can text-sm"></i>
+          </div>
+          <div class="min-w-0">
+            <span class="text-[11px] font-semibold text-slate-500 block">Đối tượng sắp xóa</span>
+            <p id="deleteConfirmTargetLabel" class="font-heading font-bold text-sm text-slate-900 break-words"></p>
+            <p id="deleteConfirmTargetMeta" class="text-[11px] text-slate-500 mt-0.5"></p>
+          </div>
+        </div>
+
+        <div id="deleteConfirmWarningBox" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/80 text-amber-900 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-amber-800">
+            <i class="fa-solid fa-circle-exclamation text-amber-600"></i>
+            <span>Lưu ý quan trọng trước khi xóa</span>
+          </div>
+          <ul id="deleteConfirmWarningsList" class="text-xs text-amber-900/90 space-y-1 pl-5 list-disc leading-relaxed">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="resolveDeleteConfirmModal(false)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            Hủy
+          </button>
+          <button type="button" id="deleteConfirmOkBtn" onclick="resolveDeleteConfirmModal(true)" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-lg shadow-rose-600/25 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-trash-can"></i>
+            <span id="deleteConfirmOkText">Xác nhận xóa</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2175,7 +2554,7 @@
   </div>
 
   <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
-  <div id="toastContainer" class="fixed top-24 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-24 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ================= JAVASCRIPT APP LOGIC ================= -->
   <script>
@@ -3037,10 +3416,8 @@
       renderCustomerOrders();
       renderProducts();
       closeLoginModal();
-      showToast(`Đăng nhập thành công! Chào mừng ${currentUser.fullName} (${currentUser.role.toUpperCase()})`, 'success');
-
-      // Auto open their role portal
-      openRoleModal(currentUser.role);
+      closeRoleModal();
+      showToast(`Đăng nhập thành công! Chào mừng ${currentUser.fullName}`, 'success');
     }
 
     function handleLogout() {
@@ -3269,7 +3646,7 @@
 
     async function syncActorsDataFromApi() {
       try {
-        const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes] = await Promise.all([
+        const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes, varRes] = await Promise.all([
           fetch(`${API_BASE}/api/categories`),
           fetch(`${API_BASE}/api/guest/articles`),
           fetch(`${API_BASE}/api/guides`),
@@ -3278,7 +3655,8 @@
           fetch(`${API_BASE}/api/admin/users`),
           fetch(`${API_BASE}/api/sales/inventory`),
           fetch(`${API_BASE}/api/sales/coupons`),
-          fetch(`${API_BASE}/api/guides/batches`)
+          fetch(`${API_BASE}/api/guides/batches`),
+          fetch(`${API_BASE}/api/guides/varieties`)
         ]);
 
         if (catRes.ok) {
@@ -3310,12 +3688,18 @@
         if (batRes.ok) {
           BATCHES = await batRes.json();
         }
+        if (varRes.ok) {
+          VARIETIES = await varRes.json();
+        }
 
         renderGuides();
         renderArticles();
         renderDynamicReviews();
         renderCustomerOrders();
+        populateVarietyCategorySelects();
+        renderGuidePlants();
         populateGuidePlantSelect();
+        renderGuideHandbookList();
         populateBatchProductSelects();
         renderCultivationBatches();
         loadCustomerProfile();
@@ -3475,14 +3859,19 @@
         const revStats = getProductReviewStats(product.id);
         const displayAvg = revStats.count > 0 ? revStats.avg : (Number(product.reviewsCount) > 0 ? Number(product.rating) : 0);
         const displayCount = revStats.count > 0 ? revStats.count : Number(product.reviewsCount || 0);
+        const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
+        const isOutOfBatch = availStock <= 0;
 
         return `
           <div class="bg-white rounded-3xl border border-emerald-100/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group relative">
             
             <!-- Badges & Wishlist -->
             <div class="absolute top-3.5 left-3.5 z-10 flex flex-col gap-1.5 items-start">
-              ${product.badge ? `<span class="${product.badgeColor} text-white font-bold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">${product.badge}</span>` : ''}
-              ${discountPercent > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>` : ''}
+              ${isOutOfBatch
+                ? `<span class="bg-slate-900/90 text-amber-300 font-bold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">⏳ Chờ đợt thu hoạch mới</span>`
+                : (product.badge ? `<span class="${product.badgeColor} text-white font-bold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">${product.badge}</span>` : '')
+              }
+              ${!isOutOfBatch && discountPercent > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>` : ''}
             </div>
 
             <button 
@@ -3561,17 +3950,29 @@
                     </span>
                   </div>
                   <span class="text-[11px] text-slate-500 font-medium block">
-                    Đơn vị: ${product.unit}
+                    ${isOutOfBatch
+                      ? `<span class="text-rose-600 font-bold">Hết đợt thu hoạch • Chờ đợt mới</span>`
+                      : `Đợt thu hoạch còn: <strong class="text-emerald-700">${availStock}</strong>`
+                    }
                   </span>
                 </div>
 
-                <button 
-                  onclick="addToCart(${product.id})" 
-                  class="w-10 h-10 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shadow-md shadow-brand-600/30 hover:scale-105 active:scale-95 transition"
-                  title="Thêm vào giỏ"
-                >
-                  <i class="fa-solid fa-cart-plus text-sm"></i>
-                </button>
+                ${isOutOfBatch ? `
+                  <span
+                    class="px-3 h-10 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center justify-center gap-1"
+                    title="Đã hết đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới"
+                  >
+                    <i class="fa-solid fa-triangle-exclamation text-[11px]"></i> Chờ đợt mới
+                  </span>
+                ` : `
+                  <button 
+                    onclick="addToCart(${product.id})" 
+                    class="w-10 h-10 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shadow-md shadow-brand-600/30 hover:scale-105 active:scale-95 transition"
+                    title="Thêm vào giỏ"
+                  >
+                    <i class="fa-solid fa-cart-plus text-sm"></i>
+                  </button>
+                `}
               </div>
 
             </div>
@@ -3587,13 +3988,15 @@
       const flashItems = PRODUCTS.filter(p => p.isFlashSale);
 
       container.innerHTML = flashItems.map(item => {
+        const itemStock = Number(item.stock ?? INVENTORY[item.id] ?? 0);
+        const isOutOfBatch = itemStock <= 0;
         const percentSold = Math.round((item.flashSaleSold / item.flashSaleTotal) * 100);
         return `
           <div class="bg-white rounded-3xl p-4 text-slate-800 shadow-xl relative overflow-hidden group">
             <div class="relative rounded-2xl overflow-hidden aspect-[4/3] mb-3">
               <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
-              <span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">
-                Flash Sale
+              <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : 'bg-rose-600 text-white'} text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">
+                ${isOutOfBatch ? '⏳ Chờ đợt mới' : 'Flash Sale'}
               </span>
             </div>
 
@@ -3609,20 +4012,26 @@
             <!-- Progress Bar -->
             <div class="mt-3">
               <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
-                <span>Đã bán: ${item.flashSaleSold}/${item.flashSaleTotal}</span>
-                <span class="text-rose-600">${percentSold}%</span>
+                <span>${isOutOfBatch ? 'Hết đợt thu hoạch hiện tại' : `Đợt này còn: ${itemStock}`}</span>
+                <span class="text-rose-600">${isOutOfBatch ? '0 còn lại' : `${percentSold}%`}</span>
               </div>
               <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div class="bg-gradient-to-r from-amber-500 to-rose-500 h-2 rounded-full" style="width: ${percentSold}%"></div>
+                <div class="bg-gradient-to-r from-amber-500 to-rose-500 h-2 rounded-full" style="width: ${isOutOfBatch ? 100 : percentSold}%"></div>
               </div>
             </div>
 
-            <button 
-              onclick="addToCart(${item.id})"
-              class="w-full mt-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow"
-            >
-              <i class="fa-solid fa-basket-shopping text-xs"></i> Chớp Lấy Giá Sốc
-            </button>
+            ${isOutOfBatch ? `
+              <div class="w-full mt-3 py-2 px-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-triangle-exclamation text-xs"></i> Chờ đợt thu hoạch mới
+              </div>
+            ` : `
+              <button 
+                onclick="addToCart(${item.id})"
+                class="w-full mt-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow"
+              >
+                <i class="fa-solid fa-basket-shopping text-xs"></i> Chớp Lấy Giá Sốc
+              </button>
+            `}
           </div>
         `;
       }).join('');
@@ -3782,7 +4191,19 @@
       const product = PRODUCTS.find(p => p.id === productId);
       if (!product) return;
 
+      const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
+      if (availStock <= 0) {
+        showToast(`⏳ Giống '${product.name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới!`, 'error');
+        return;
+      }
+
       const existingIndex = cart.findIndex(item => item.id === productId);
+      const currentInCart = existingIndex > -1 ? cart[existingIndex].qty : 0;
+      if (currentInCart + quantity > availStock) {
+        showToast(`Đợt thu hoạch hiện tại của '${product.name}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
+        return;
+      }
+
       if (existingIndex > -1) {
         cart[existingIndex].qty += quantity;
         cart[existingIndex].selected = true;
@@ -3845,6 +4266,19 @@
     function updateCartItemQty(productId, delta) {
       const index = cart.findIndex(item => item.id === productId);
       if (index === -1) return;
+
+      if (delta > 0) {
+        const product = PRODUCTS.find(p => p.id === productId);
+        const availStock = Number(product?.stock ?? INVENTORY[productId] ?? 0);
+        if (availStock <= 0) {
+          showToast(`⏳ Giống '${cart[index].name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
+          return;
+        }
+        if (cart[index].qty + delta > availStock) {
+          showToast(`Đợt thu hoạch hiện tại của '${cart[index].name}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
+          return;
+        }
+      }
 
       cart[index].qty += delta;
       if (cart[index].qty <= 0) {
@@ -4296,17 +4730,10 @@
       if (!product) return;
 
       quickReviewRating = 5;
-      const paidOrder = findUserPaidOrderForProduct(product.id);
-      const isPreviewRole = currentUser && (currentUser.role === 'admin' || currentUser.role === 'guide');
-      const quickGuideBadge = paidOrder
-        ? `<span class="text-[10px] bg-emerald-100 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">Đã mở</span>`
-        : isPreviewRole
-          ? `<span class="text-[10px] bg-purple-100 text-purple-700 font-bold px-2.5 py-0.5 rounded-full">Bản mẫu</span>`
-          : `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full">Mở khi thanh toán</span>`;
-
       const revStats = getProductReviewStats(product.id);
       const canReview = canCurrentUserReviewProduct(product.id);
-      const unconfirmedOrder = !canReview ? findUnconfirmedDeliveredOrderForProduct(product.id) : null;
+      const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
+      const isOutOfBatch = availStock <= 0;
 
       const breakdownHtml = [5, 4, 3, 2, 1].map(star => {
         const cnt = revStats.breakdown[star] || 0;
@@ -4328,7 +4755,7 @@
           <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <h5 class="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
-                <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Viết đánh giá của bạn (Đã xác nhận nhận hàng)
+                <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Viết đánh giá của bạn
               </h5>
               <span id="quickStarRatingValue" class="text-xs font-extrabold text-amber-700">5 / 5 sao</span>
             </div>
@@ -4345,23 +4772,11 @@
             </div>
           </div>
         `;
-      } else if (unconfirmedOrder) {
-        writeReviewBoxHtml = `
-          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs text-amber-950 space-y-0.5">
-              <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-box-open text-amber-600"></i> Đơn #${unconfirmedOrder.orderId} đã giao thành công!</p>
-              <p class="text-[11px] text-amber-800">Hãy bấm <strong>Xác nhận đã nhận hàng</strong> để mở khung đánh giá giống cây này.</p>
-            </div>
-            <button type="button" onclick="handleConfirmOrderReceived('${unconfirmedOrder.orderId}', ${product.id})" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition shrink-0">
-              ✓ Xác nhận đã nhận hàng
-            </button>
-          </div>
-        `;
       } else {
         writeReviewBoxHtml = `
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
             <i class="fa-solid fa-circle-info text-slate-400"></i>
-            <span>Chỉ khách hàng đã mua, được giao thành công và bấm <strong>"Xác nhận đã nhận hàng"</strong> mới có thể gửi đánh giá sản phẩm này.</span>
+            <span>Chỉ khách hàng đã mua giống cây này và xác nhận đã nhận hàng tại mục <strong>Lịch sử đơn hàng</strong> mới có thể gửi đánh giá.</span>
           </div>
         `;
       }
@@ -4407,17 +4822,17 @@
 
       const content = document.getElementById('quickViewContent');
       content.innerHTML = `
-        <div class="grid md:grid-cols-2 -mt-12">
-          <div class="relative bg-slate-100 aspect-square md:aspect-auto">
-            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+        <div class="grid md:grid-cols-2">
+          <div class="relative bg-slate-100 aspect-[4/3] md:aspect-auto md:min-h-full overflow-hidden">
+            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
             <div class="absolute top-4 left-4">
-              <span class="bg-brand-600 text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+              <span class="bg-brand-600 text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                 ${product.categoryLabel}
               </span>
             </div>
           </div>
 
-          <div class="p-6 md:p-8 flex flex-col justify-between">
+          <div class="p-6 md:p-8 md:pr-12 flex flex-col justify-between">
             <div>
               <div onclick="document.getElementById('quickViewReviewsSection')?.scrollIntoView({ behavior: 'smooth' })" class="flex items-center gap-2 text-xs mb-1.5 cursor-pointer hover:opacity-80 transition">
                 <span class="flex items-center gap-0.5">${renderStarsHtml(revStats.avg, 'text-xs')}</span>
@@ -4440,31 +4855,50 @@
               <div class="mt-4 p-3.5 bg-emerald-50/60 rounded-2xl border border-emerald-100 text-xs space-y-1">
                 <p>📍 <strong>Nguồn gốc:</strong> ${product.origin}</p>
                 <p>🌱 <strong>Đặc tính giống:</strong> ${product.nutrition}</p>
-                <p>🌿 <strong>Bảo quản & Gieo trồng:</strong> Bảo quản nơi khô ráo, thoáng mát. Tưới ẩm ngày 1-2 lần khi mới xuống bầu giống.</p>
+                <p>📦 <strong>Đợt thu hoạch hiện tại:</strong> ${
+                  isOutOfBatch
+                    ? `<span class="text-rose-600 font-bold">Đã hết đợt / quá hạn tiêu thụ 1 tháng — Vui lòng chờ đợt thu hoạch mới</span>`
+                    : `<strong class="text-emerald-700">Còn ${availStock} sản phẩm</strong>${product.consumeDate ? ` • Hạn tiêu thụ (1 tháng): <strong>${product.consumeDate}</strong>` : ''}`
+                }</p>
+                <p>🌿 <strong>Bảo quản & Gieo trồng:</strong> Mỗi đợt giống chỉ bán trong vòng 1 tháng sau thu hoạch để đảm bảo sức nảy mầm và tỷ lệ sống cao nhất.</p>
               </div>
 
               <!-- Banner kích cầu tặng cẩm nang gieo trồng độc quyền -->
               <div class="mt-3 p-3 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/80 text-xs text-slate-700 leading-relaxed">
                 <p class="font-bold text-amber-900 text-[11px] uppercase tracking-wide">🎁 Đặc quyền khi đặt mua giống cây F1</p>
                 <p class="text-[11px] text-slate-600 mt-0.5">
-                  Mua ngay để nhận <strong>cẩm nang gieo trồng tốt nhất</strong> dành cho cây giống của bạn <span class="text-emerald-700 font-semibold">(mở xem trong Lịch sử đơn hàng sau khi thanh toán)</span>.
+                  Mua ngay để nhận <strong>cẩm nang gieo trồng chuyên sâu</strong> dành cho giống cây của bạn <span class="text-emerald-700 font-semibold">(mở xem tại Lịch sử đơn hàng sau khi xác nhận đã nhận hàng)</span>.
                 </p>
               </div>
             </div>
 
-            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center gap-3">
-              <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1">
-                <button onclick="changeModalQty(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">-</button>
-                <input id="modalQtyInput" type="number" value="1" min="1" class="w-10 text-center text-xs font-bold bg-transparent focus:outline-none">
-                <button onclick="changeModalQty(1)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">+</button>
-              </div>
+            <div class="mt-6 pt-4 border-t border-slate-100">
+              ${isOutOfBatch ? `
+                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2.5">
+                  <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
+                  <div class="space-y-0.5">
+                    <p class="font-bold text-rose-800">Tạm ngưng bán — Đang chờ đợt thu hoạch mới</p>
+                    <p class="text-[11px] text-rose-700 leading-relaxed">
+                      Giống cây này hiện đã bán hết hoặc đã quá hạn tiêu thụ 1 tháng của đợt gần nhất nên không thể thêm vào giỏ hàng. Vui lòng quay lại khi nông trại xuất đợt thu hoạch tiếp theo!
+                    </p>
+                  </div>
+                </div>
+              ` : `
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1">
+                    <button onclick="changeModalQty(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">-</button>
+                    <input id="modalQtyInput" type="number" value="1" min="1" max="${availStock}" class="w-10 text-center text-xs font-bold bg-transparent focus:outline-none">
+                    <button onclick="changeModalQty(1)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">+</button>
+                  </div>
 
-              <button 
-                onclick="addFromModal(${product.id})" 
-                class="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
-              >
-                <i class="fa-solid fa-basket-shopping"></i> Thêm Vào Giỏ Hàng
-              </button>
+                  <button 
+                    onclick="addFromModal(${product.id})" 
+                    class="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
+                  >
+                    <i class="fa-solid fa-basket-shopping"></i> Thêm Vào Giỏ Hàng
+                  </button>
+                </div>
+              `}
             </div>
           </div>
         </div>
@@ -4570,17 +5004,110 @@
         `).join('');
       }
 
-      // Tự điền thông tin người nhận từ tài khoản đang đăng nhập nếu form đang trống
-      const nameEl = document.getElementById('orderName');
-      const phoneEl = document.getElementById('orderPhone');
-      const addrEl = document.getElementById('orderAddress');
-      if (nameEl && !nameEl.value) nameEl.value = currentUser.fullName || '';
-      if (phoneEl && !phoneEl.value) phoneEl.value = currentUser.phone || '';
-      if (addrEl && !addrEl.value) addrEl.value = currentUser.address || '';
+      // Cập nhật thông tin địa chỉ mặc định của tài khoản đang đăng nhập
+      const defName = (currentUser.fullName || '').trim();
+      const defPhone = (currentUser.phone || '').trim();
+      const defAddr = (currentUser.address || '').trim();
+
+      const defNameEl = document.getElementById('defaultAddrName');
+      const defPhoneEl = document.getElementById('defaultAddrPhone');
+      const defAddrEl = document.getElementById('defaultAddrText');
+      if (defNameEl) defNameEl.innerText = defName || 'Chưa cập nhật tên';
+      if (defPhoneEl) defPhoneEl.innerText = defPhone || 'Chưa có SĐT';
+      if (defAddrEl) defAddrEl.innerText = defAddr || 'Chưa có địa chỉ mặc định trong tài khoản';
+
+      // Gợi ý nhanh các địa chỉ giao hàng khác từng đặt của tài khoản này
+      renderSavedOtherAddresses();
+
+      // Nếu tài khoản đủ tên, SĐT, địa chỉ mặc định -> mặc định chọn 'default'; ngược lại chuyển sang 'other' để nhập
+      const hasCompleteDefault = defName.length >= 2 && defPhone.length >= 9 && defAddr.length >= 5;
+      const defaultRadio = document.getElementById('addrModeDefault');
+      const otherRadio = document.getElementById('addrModeOther');
+      if (hasCompleteDefault) {
+        if (defaultRadio) defaultRadio.checked = true;
+        toggleCheckoutAddressMode('default');
+      } else {
+        if (otherRadio) otherRadio.checked = true;
+        toggleCheckoutAddressMode('other');
+      }
 
       updateCartUI();
       toggleCartDrawer();
       document.getElementById('checkoutBackdrop').classList.remove('hidden');
+    }
+
+    function renderSavedOtherAddresses() {
+      const wrap = document.getElementById('savedOtherAddressesWrap');
+      const list = document.getElementById('savedOtherAddressesList');
+      if (!wrap || !list || !currentUser) return;
+
+      const defKey = `${(currentUser.fullName || '').trim()}|${(currentUser.phone || '').trim()}|${(currentUser.address || '').trim()}`.toLowerCase();
+      const seen = new Set([defKey]);
+      const saved = [];
+      (ORDERS || []).forEach(o => {
+        if (String(o.customerId) !== String(currentUser.id)) return;
+        const n = (o.customerName || '').trim();
+        const p = (o.customerPhone || '').trim();
+        const a = (o.customerAddress || '').trim();
+        if (!n || !p || !a) return;
+        const k = `${n}|${p}|${a}`.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          saved.push({ name: n, phone: p, address: a });
+        }
+      });
+
+      if (saved.length === 0) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      list.innerHTML = saved.slice(0, 4).map((addr, idx) => `
+        <button type="button" onclick="applySavedOtherAddress(${idx})"
+          data-name="${addr.name.replace(/"/g, '&quot;')}"
+          data-phone="${addr.phone.replace(/"/g, '&quot;')}"
+          data-address="${addr.address.replace(/"/g, '&quot;')}"
+          id="savedOtherAddrBtn_${idx}"
+          class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] text-slate-700 font-semibold transition text-left">
+          <i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1"></i>${addr.name} • ${addr.address.slice(0, 28)}${addr.address.length > 28 ? '...' : ''}
+        </button>
+      `).join('');
+    }
+
+    function applySavedOtherAddress(idx) {
+      const btn = document.getElementById(`savedOtherAddrBtn_${idx}`);
+      if (!btn) return;
+      const nameEl = document.getElementById('orderName');
+      const phoneEl = document.getElementById('orderPhone');
+      const addrEl = document.getElementById('orderAddress');
+      if (nameEl) nameEl.value = btn.getAttribute('data-name') || '';
+      if (phoneEl) phoneEl.value = btn.getAttribute('data-phone') || '';
+      if (addrEl) addrEl.value = btn.getAttribute('data-address') || '';
+    }
+
+    function toggleCheckoutAddressMode(mode) {
+      const defaultBox = document.getElementById('defaultAddressPreviewBox');
+      const otherBox = document.getElementById('otherAddressFormBox');
+      const nameEl = document.getElementById('orderName');
+      const phoneEl = document.getElementById('orderPhone');
+      const addrEl = document.getElementById('orderAddress');
+
+      if (mode === 'other') {
+        defaultBox?.classList.add('hidden');
+        otherBox?.classList.remove('hidden');
+        if (nameEl) { nameEl.required = true; nameEl.value = ''; }
+        if (phoneEl) { phoneEl.required = true; phoneEl.value = ''; }
+        if (addrEl) { addrEl.required = true; addrEl.value = ''; }
+        setTimeout(() => nameEl?.focus(), 50);
+      } else {
+        defaultBox?.classList.remove('hidden');
+        otherBox?.classList.add('hidden');
+        if (nameEl) { nameEl.required = false; nameEl.value = (currentUser?.fullName || '').trim(); }
+        if (phoneEl) { phoneEl.required = false; phoneEl.value = (currentUser?.phone || '').trim(); }
+        if (addrEl) { addrEl.required = false; addrEl.value = (currentUser?.address || '').trim(); }
+      }
     }
 
     function closeCheckoutModal() {
@@ -4875,12 +5402,32 @@
     // Handle Order Submission
     async function handlePlaceOrder(e) {
       e.preventDefault();
-      
-      const name = document.getElementById('orderName').value.trim();
-      const phone = document.getElementById('orderPhone').value.trim();
-      const address = document.getElementById('orderAddress').value.trim();
+
+      const addrMode = document.querySelector('input[name="checkoutAddressMode"]:checked')?.value || 'default';
+      const name = addrMode === 'other'
+        ? document.getElementById('orderName').value.trim()
+        : (currentUser?.fullName || document.getElementById('orderName').value || '').trim();
+      const phone = addrMode === 'other'
+        ? document.getElementById('orderPhone').value.trim()
+        : (currentUser?.phone || document.getElementById('orderPhone').value || '').trim();
+      const address = addrMode === 'other'
+        ? document.getElementById('orderAddress').value.trim()
+        : (currentUser?.address || document.getElementById('orderAddress').value || '').trim();
       const note = document.getElementById('orderNote').value.trim();
       const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'COD';
+
+      if (name.length < 2) {
+        showToast('Vui lòng nhập tên người nhận (ít nhất 2 ký tự)!', 'error');
+        return;
+      }
+      if (phone.length < 9 || phone.length > 15) {
+        showToast('Vui lòng nhập số điện thoại người nhận hợp lệ (9–15 chữ số)!', 'error');
+        return;
+      }
+      if (address.length < 5) {
+        showToast('Vui lòng nhập địa chỉ giao hàng đầy đủ!', 'error');
+        return;
+      }
 
       let finalOrderId = 'HN-' + Math.floor(10000 + Math.random() * 90000);
       const orderedItems = getSelectedCartItems().map(item => ({ ...item }));
@@ -4970,6 +5517,10 @@
             serverOrder = await res.json();
             finalOrderId = serverOrder.orderId;
             console.log("Order saved successfully on MySQL backend:", serverOrder);
+          } else {
+            const errData = await res.json().catch(() => ({}));
+            showToast(errData.detail || 'Không thể đặt hàng, vui lòng kiểm tra lại thông tin người nhận!', 'error');
+            return;
           }
         } catch (err) {
           console.warn("Could not save to API backend, proceeding with local order", err);
@@ -5091,7 +5642,7 @@
       guide: {
         title: "Nhân Viên Canh Tác",
         icon: "🌾",
-        desc: "Quản lý giống cây trồng, biên soạn cẩm nang kỹ thuật và cập nhật tiến độ lô sản phẩm (LoSanPham).",
+        desc: "Quản lý giống cây, biên soạn cẩm nang kỹ thuật và cập nhật cây trồng (GiongTrong).",
         badgeClass: "bg-emerald-600 text-white font-bold"
       },
       guest: {
@@ -5101,6 +5652,110 @@
         badgeClass: "bg-slate-700 text-white font-bold"
       }
     };
+
+    const WORKSPACE_MENUS = {
+      admin: {
+        accentIconBg: "bg-amber-500 text-slate-950",
+        activeItemCls: "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20",
+        items: [
+          { tab: "users", label: "Quản lý người dùng", icon: "fa-users" },
+          { tab: "categories", label: "Cập nhật danh mục", icon: "fa-folder-tree" },
+          { tab: "articles", label: "Đăng tin tức", icon: "fa-newspaper" },
+          { tab: "revenue", label: "Báo cáo & Doanh thu", icon: "fa-chart-line" },
+          { tab: "sepay", label: "Lịch sử giao dịch SePay", icon: "fa-building-columns", onSelect: () => loadAdminSepayTransactions() }
+        ]
+      },
+      customer: {
+        accentIconBg: "bg-brand-600 text-white",
+        activeItemCls: "bg-brand-600 text-white shadow-lg shadow-brand-600/25",
+        items: [
+          { tab: "profile", label: "Thông tin cá nhân", icon: "fa-id-card" },
+          { tab: "orders", label: "Lịch sử mua hàng", icon: "fa-receipt" },
+          { tab: "tracking", label: "Trạng thái đơn hàng", icon: "fa-truck-fast" },
+          { tab: "review", label: "Đánh giá & Phản hồi", icon: "fa-star" }
+        ]
+      },
+      sales: {
+        accentIconBg: "bg-blue-600 text-white",
+        activeItemCls: "bg-blue-600 text-white shadow-lg shadow-blue-600/25",
+        items: [
+          { tab: "inventory", label: "Số lượng tồn kho", icon: "fa-boxes-stacked" },
+          { tab: "orders", label: "Cập nhật đơn hàng", icon: "fa-clipboard-list" },
+          { tab: "coupons", label: "Thẻ giảm giá (Vouchers)", icon: "fa-ticket" },
+          { tab: "reviews", label: "Phản hồi đánh giá", icon: "fa-comments" }
+        ]
+      },
+      guide: {
+        accentIconBg: "bg-emerald-600 text-white",
+        activeItemCls: "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
+        items: [
+          { tab: "plants", label: "Cập nhật cây giống", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
+          { tab: "handbook", label: "Cập nhật cẩm nang", icon: "fa-book-open", onSelect: () => renderGuideHandbookList() },
+          { tab: "batches", label: "Cập nhật cây trồng", icon: "fa-tractor", onSelect: () => renderCultivationBatches() }
+        ]
+      },
+      guest: {
+        accentIconBg: "bg-slate-700 text-white",
+        activeItemCls: "bg-slate-700 text-white",
+        items: [
+          { tab: "overview", label: "Tiện ích Khách vãng lai", icon: "fa-compass" }
+        ]
+      }
+    };
+
+    const WORKSPACE_ACTIVE_TABS = {
+      admin: "users",
+      customer: "profile",
+      sales: "inventory",
+      guide: "plants",
+      guest: "overview"
+    };
+
+    function handleWorkspaceSidebarClick(role, tab) {
+      switchSubTab(role, tab);
+      const menu = WORKSPACE_MENUS[role];
+      const item = menu?.items?.find(i => i.tab === tab);
+      if (item && typeof item.onSelect === "function") {
+        item.onSelect();
+      }
+    }
+
+    function renderWorkspaceSidebar(role) {
+      const navEl = document.getElementById("workspaceSidebarNav");
+      const menu = WORKSPACE_MENUS[role] || WORKSPACE_MENUS.guest;
+      const activeTab = WORKSPACE_ACTIVE_TABS[role] || (menu.items[0]?.tab || "");
+
+      if (navEl) {
+        navEl.innerHTML = menu.items.map(item => {
+          const isActive = item.tab === activeTab;
+          const cls = isActive
+            ? `${menu.activeItemCls} font-extrabold`
+            : "text-slate-300 hover:bg-slate-800/80 hover:text-white font-semibold";
+          return `
+            <button type="button" onclick="handleWorkspaceSidebarClick('${role}', '${item.tab}')"
+              class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition text-left ${cls}">
+              <i class="fa-solid ${item.icon} w-4 text-center text-sm shrink-0"></i>
+              <span class="truncate flex-1">${item.label}</span>
+              ${isActive ? `<i class="fa-solid fa-chevron-right text-[10px] opacity-80"></i>` : ""}
+            </button>
+          `;
+        }).join("");
+      }
+    }
+
+    function updateWorkspaceHeader(role, tab = null) {
+      const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.guest;
+      const menu = WORKSPACE_MENUS[role] || WORKSPACE_MENUS.guest;
+      const activeTab = tab || WORKSPACE_ACTIVE_TABS[role] || (menu.items[0]?.tab || "");
+      const activeItem = menu.items.find(i => i.tab === activeTab) || menu.items[0];
+
+      const bcRole = document.getElementById("workspaceBreadcrumbRole");
+      const bcTab = document.getElementById("workspaceBreadcrumbTab");
+      const heading = document.getElementById("workspaceActiveHeading");
+      if (bcRole) bcRole.textContent = cfg.title;
+      if (bcTab) bcTab.textContent = activeItem ? activeItem.label : "Tổng quan";
+      if (heading) heading.textContent = activeItem ? activeItem.label : cfg.title;
+    }
 
     function openRoleModal(requiredRole = null) {
       if (!currentUser) {
@@ -5122,34 +5777,49 @@
 
       switchRoleView(currentActiveRole);
       document.getElementById('roleCenterModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      const scrollEl = document.getElementById('workspaceMainScroll');
+      if (scrollEl) scrollEl.scrollTop = 0;
     }
 
     function closeRoleModal() {
       document.getElementById('roleCenterModalBackdrop').classList.add('hidden');
+      document.body.style.overflow = '';
     }
 
     function switchRoleView(role) {
       currentActiveRole = role;
       const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.guest;
+      const menu = WORKSPACE_MENUS[role] || WORKSPACE_MENUS.guest;
 
-      // Update Header in modal
+      // Update Sidebar & Top Header Identity
       const titleEl = document.getElementById('modalRoleTitle');
       const descEl = document.getElementById('modalRoleDesc');
       const iconEl = document.getElementById('modalRoleIcon');
       const userBadgeEl = document.getElementById('modalUserBadge');
+      const userSubEl = document.getElementById('workspaceUserSubInfo');
+      const avatarEl = document.getElementById('workspaceUserAvatar');
+      const topUserEl = document.getElementById('workspaceTopUserName');
 
       if (titleEl) titleEl.innerText = cfg.title;
       if (descEl) descEl.innerText = cfg.desc;
-      if (iconEl) iconEl.innerText = cfg.icon;
+      if (iconEl) {
+        iconEl.innerText = cfg.icon;
+        iconEl.className = `w-10 h-10 rounded-xl ${menu.accentIconBg} flex items-center justify-center text-xl shadow-md shrink-0`;
+      }
 
-      if (userBadgeEl) {
-        if (currentUser) {
-          userBadgeEl.className = `text-xs px-2.5 py-0.5 rounded-full font-bold ${cfg.badgeClass}`;
-          userBadgeEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
-        } else {
-          userBadgeEl.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-700 text-slate-300";
-          userBadgeEl.innerText = "Khách Vãng Lai (Chưa đăng nhập)";
-        }
+      if (currentUser) {
+        const initials = (currentUser.fullName || currentUser.username || "HN")
+          .trim().split(/\s+/).map(w => w[0]).slice(-2).join("").toUpperCase();
+        if (avatarEl) avatarEl.innerText = initials || "HN";
+        if (userBadgeEl) userBadgeEl.innerText = currentUser.fullName;
+        if (userSubEl) userSubEl.innerText = `@${currentUser.username}`;
+        if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
+      } else {
+        if (avatarEl) avatarEl.innerText = "KH";
+        if (userBadgeEl) userBadgeEl.innerText = "Khách Vãng Lai";
+        if (userSubEl) userSubEl.innerText = "Chưa đăng nhập";
+        if (topUserEl) topUserEl.innerText = "Khách Vãng Lai";
       }
 
       // Show ONLY the active role view and strictly hide others
@@ -5178,20 +5848,27 @@
         renderSalesCoupons();
         renderSalesReviews();
       } else if (role === 'guide') {
+        populateVarietyCategorySelects();
         renderGuidePlants();
         populateGuidePlantSelect();
+        renderGuideHandbookList();
         populateBatchProductSelects();
         renderCultivationBatches();
       }
+
+      renderWorkspaceSidebar(role);
+      updateWorkspaceHeader(role);
     }
 
     function switchSubTab(role, tab) {
-      // Deactivate all subtab buttons for this role
+      WORKSPACE_ACTIVE_TABS[role] = tab;
+
+      // Deactivate all mobile subtab buttons for this role
       const container = document.getElementById(`view_${role}`);
       if (!container) return;
       const buttons = container.querySelectorAll('.subtab-btn');
       buttons.forEach(btn => {
-        btn.className = "subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200";
+        btn.className = "subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap";
       });
 
       // Hide all subtab contents for this role
@@ -5205,10 +5882,16 @@
         if (role === 'customer') activeColor = "bg-brand-600 text-white";
         if (role === 'sales') activeColor = "bg-blue-600 text-white";
         if (role === 'guide') activeColor = "bg-emerald-600 text-white";
-        activeBtn.className = `subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold ${activeColor}`;
+        activeBtn.className = `subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold ${activeColor} whitespace-nowrap`;
       }
       const activeContent = document.getElementById(`subTab_${role}_${tab}`);
       if (activeContent) activeContent.classList.remove('hidden');
+
+      renderWorkspaceSidebar(role);
+      updateWorkspaceHeader(role, tab);
+
+      const scrollEl = document.getElementById('workspaceMainScroll');
+      if (scrollEl) scrollEl.scrollTop = 0;
     }
 
     // ================= 1. CHỨC NĂNG TÁC NHÂN A) QUẢN TRỊ VIÊN =================
@@ -6650,138 +7333,567 @@
       }
     }
 
-    // ================= 4. CHỨC NĂNG TÁC NHÂN D) NHÂN VIÊN HƯỚNG DẪN =================
+    // ================= 4. CHỨC NĂNG TÁC NHÂN D) NHÂN VIÊN CANH TÁC =================
+    let VARIETIES = [];
+
+    function escGuideHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function populateVarietyCategorySelects() {
+      const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.id) !== 'all');
+      const formSel = document.getElementById('varietyCategory');
+      const varFilterSel = document.getElementById('varietyFilterCategory');
+      const hbFilterSel = document.getElementById('handbookFilterCategory');
+
+      if (formSel) {
+        const prev = formSel.value;
+        formSel.innerHTML = realCats.length > 0
+          ? realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc || c.id)}">${escGuideHtml(c.name)}</option>`).join('')
+          : `<option value="1">Danh mục mặc định</option>`;
+        if (prev && Array.from(formSel.options).some(o => o.value === prev)) {
+          formSel.value = prev;
+        }
+      }
+
+      const filterOptionsHtml = `<option value="all">Tất cả danh mục</option>` +
+        realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc || c.id)}">${escGuideHtml(c.name)}</option>`).join('');
+
+      if (varFilterSel) {
+        const prev = varFilterSel.value || 'all';
+        varFilterSel.innerHTML = filterOptionsHtml;
+        if (Array.from(varFilterSel.options).some(o => o.value === prev)) varFilterSel.value = prev;
+      }
+
+      if (hbFilterSel) {
+        const prev = hbFilterSel.value || 'all';
+        hbFilterSel.innerHTML = filterOptionsHtml;
+        if (Array.from(hbFilterSel.options).some(o => o.value === prev)) hbFilterSel.value = prev;
+      }
+    }
+
+    function resetVarietyForm(hideCard = true) {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('varietyEditId', '');
+      setVal('varietyName', '');
+      setVal('varietyOrigin', '');
+      setVal('varietyGrowingDays', '45');
+      setVal('varietySeason', '');
+      setVal('varietySoil', '');
+      setVal('varietyTemp', '');
+      setVal('varietyCharacteristics', '');
+      setVal('varietyDescription', '');
+
+      const titleEl = document.getElementById('varietyFormTitle');
+      if (titleEl) {
+        titleEl.innerHTML = `<i class="fa-solid fa-seedling text-emerald-600"></i> Thêm Cây Giống Mới (GiongCay)`;
+      }
+      const btnEl = document.getElementById('varietySubmitBtn');
+      if (btnEl) {
+        btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống`;
+      }
+      if (hideCard) {
+        document.getElementById('varietyFormCard')?.classList.add('hidden');
+      }
+    }
+
+    function openVarietyFormForCreate() {
+      populateVarietyCategorySelects();
+      resetVarietyForm(false);
+      const card = document.getElementById('varietyFormCard');
+      if (card) {
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      setTimeout(() => document.getElementById('varietyName')?.focus(), 120);
+    }
+
+    function loadVarietyIntoForm(varietyId) {
+      const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
+      if (!v) return;
+      populateVarietyCategorySelects();
+      document.getElementById('varietyEditId').value = v.id;
+      document.getElementById('varietyName').value = v.name || '';
+      document.getElementById('varietyCategory').value = String(v.categoryId || '1');
+      document.getElementById('varietyOrigin').value = v.origin || '';
+      document.getElementById('varietyGrowingDays').value = v.growingDays || 45;
+      document.getElementById('varietySeason').value = v.season || '';
+      document.getElementById('varietySoil').value = v.soilType || '';
+      document.getElementById('varietyTemp').value = v.temperature || '';
+      document.getElementById('varietyCharacteristics').value = v.characteristics || '';
+      document.getElementById('varietyDescription').value = v.description || '';
+
+      const titleEl = document.getElementById('varietyFormTitle');
+      if (titleEl) {
+        titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Giống #${v.id} (${escGuideHtml(v.name)})`;
+      }
+      const btnEl = document.getElementById('varietySubmitBtn');
+      if (btnEl) {
+        btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Giống #${v.id}`;
+      }
+      const card = document.getElementById('varietyFormCard');
+      if (card) {
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
     function renderGuidePlants() {
       const listEl = document.getElementById('guidePlantsList');
       if (!listEl) return;
 
-      listEl.innerHTML = GUIDES.map(g => `
-        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-          <div class="flex items-center justify-between">
-            <h5 class="font-heading font-bold text-sm text-slate-900">${g.plantName}</h5>
-            <span class="text-xs italic text-slate-400 font-serif">${g.scientificName}</span>
+      const sourceList = (Array.isArray(VARIETIES) && VARIETIES.length > 0)
+        ? VARIETIES
+        : GUIDES.map(g => ({
+            id: g.productId || g.id,
+            categoryId: g.category,
+            categoryName: g.scientificName || 'Giống cây trồng',
+            name: g.plantName,
+            origin: g.scientificName || '',
+            characteristics: '',
+            growingDays: null,
+            season: g.growingPeriod || '',
+            soilType: g.soilType || '',
+            temperature: g.climate || '',
+            description: g.guideSummary || '',
+            guideId: g.id,
+            batchCount: 0
+          }));
+
+      const q = (document.getElementById('varietySearchInput')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('varietyFilterCategory')?.value || 'all';
+
+      const filtered = sourceList.filter(v => {
+        const okCat = catFilter === 'all' || String(v.categoryId) === String(catFilter);
+        const hay = `${v.id} ${v.name || ''} ${v.origin || ''} ${v.categoryName || ''} ${v.characteristics || ''} ${v.description || ''} ${v.season || ''} ${v.soilType || ''}`.toLowerCase();
+        const okSearch = !q || hay.includes(q);
+        return okCat && okSearch;
+      });
+
+      const badgeEl = document.getElementById('varietyCountBadge');
+      if (badgeEl) {
+        badgeEl.textContent = `(${filtered.length}/${sourceList.length} cây giống)`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+            Không tìm thấy cây giống nào khớp từ khóa hoặc danh mục đang chọn.
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl">
-            <div><strong>Chu kỳ:</strong> ${g.growingPeriod}</div>
-            <div><strong>Đất:</strong> ${g.soilType}</div>
-            <div><strong>Khí hậu:</strong> ${g.climate}</div>
-            <div><strong>Tưới nước:</strong> ${g.watering}</div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(v => {
+        const linkedGuide = v.guideId
+          ? GUIDES.find(g => Number(g.id) === Number(v.guideId))
+          : GUIDES.find(g => Number(g.productId) === Number(v.id));
+        const targetGuideId = linkedGuide ? linkedGuide.id : v.guideId;
+
+        return `
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
+                  <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
+                </div>
+                ${v.origin ? `<p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>Xuất xứ: ${escGuideHtml(v.origin)}</p>` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+                <i class="fa-solid fa-tractor mr-1"></i>${v.batchCount > 0 ? `${v.batchCount} cây trồng` : 'Chưa có đợt trồng'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+              <div><strong>Sinh trưởng:</strong> ${v.growingDays ? `${v.growingDays} ngày` : '—'}</div>
+              <div><strong>Mùa vụ:</strong> ${escGuideHtml(v.season || 'Quanh năm')}</div>
+              <div><strong>Loại đất:</strong> ${escGuideHtml(v.soilType || '—')}</div>
+              <div><strong>Nhiệt độ:</strong> ${escGuideHtml(v.temperature || '—')}</div>
+            </div>
+
+            ${v.characteristics ? `<p class="text-xs text-slate-700"><strong class="text-slate-800">Đặc điểm:</strong> ${escGuideHtml(v.characteristics)}</p>` : ''}
+            ${v.description ? `<p class="text-xs text-slate-500 leading-relaxed">${escGuideHtml(v.description)}</p>` : ''}
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
+              ${targetGuideId ? `
+                <button type="button" onclick="openHandbookEditorForGuide(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition">
+                  <i class="fa-solid fa-book-open mr-1"></i> Sửa cẩm nang
+                </button>
+              ` : ''}
+              <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa
+              </button>
+              <button type="button" onclick="handleDeleteVariety(${v.id})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-trash-can mr-1"></i> Xóa
+              </button>
+            </div>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">${g.guideSummary}</p>
-          <div class="flex justify-end gap-2 pt-1">
-            <button onclick="switchSubTab('guide', 'handbook'); document.getElementById('guideSelectPlant').value = ${g.id}; loadGuideIntoForm(${g.id});" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl text-xs font-bold transition">
-              <i class="fa-solid fa-pen-to-square mr-1"></i> Cập nhật cẩm nang chi tiết
-            </button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function populateGuidePlantSelect() {
-      const sel = document.getElementById('guideSelectPlant');
-      if (!sel) return;
-      sel.innerHTML = GUIDES.map(g => `<option value="${g.id}">${g.plantName}</option>`).join('');
-      if (GUIDES.length > 0) loadGuideIntoForm(GUIDES[0].id);
-    }
+    async function handleSaveVariety() {
+      const editId = (document.getElementById('varietyEditId')?.value || '').trim();
+      const name = (document.getElementById('varietyName')?.value || '').trim();
+      const categoryId = parseInt(document.getElementById('varietyCategory')?.value || '0', 10);
+      const origin = (document.getElementById('varietyOrigin')?.value || '').trim() || 'Nông trại Hoa Nông';
+      const growingDaysRaw = parseInt(document.getElementById('varietyGrowingDays')?.value || '45', 10);
+      const growingDays = Number.isFinite(growingDaysRaw) && growingDaysRaw > 0 ? growingDaysRaw : 45;
+      const season = (document.getElementById('varietySeason')?.value || '').trim() || 'Quanh năm';
+      const soilType = (document.getElementById('varietySoil')?.value || '').trim() || 'Đất tơi xốp, giàu mùn';
+      const temperature = (document.getElementById('varietyTemp')?.value || '').trim() || '20°C - 30°C';
+      const characteristics = (document.getElementById('varietyCharacteristics')?.value || '').trim();
+      const description = (document.getElementById('varietyDescription')?.value || '').trim();
 
-    function loadGuideIntoForm(guideId) {
-      const g = GUIDES.find(item => item.id == guideId);
-      if (!g) return;
-      document.getElementById('guideEditSummary').value = g.guideSummary || '';
-      document.getElementById('guideEditWatering').value = g.watering || '';
-      document.getElementById('guideEditDetail').value = g.guideDetail || '';
-      document.getElementById('guideEditPest').value = g.pestManagement || '';
-    }
+      if (name.length < 2) {
+        showToast('Vui lòng nhập tên cây giống (tối thiểu 2 ký tự)!', 'error');
+        return;
+      }
+      if (!categoryId || categoryId <= 0) {
+        showToast('Vui lòng chọn danh mục cây giống hợp lệ!', 'error');
+        return;
+      }
 
-    async function handleGuideSaveHandbook() {
-      const gid = parseInt(document.getElementById('guideSelectPlant').value);
-      const g = GUIDES.find(item => item.id === gid);
-      if (!g) return;
+      const payload = {
+        categoryId,
+        name,
+        origin,
+        growingDays,
+        season,
+        soilType,
+        temperature,
+        characteristics,
+        description
+      };
 
-      g.guideSummary = document.getElementById('guideEditSummary').value.trim();
-      g.watering = document.getElementById('guideEditWatering').value.trim();
-      g.guideDetail = document.getElementById('guideEditDetail').value.trim();
-      g.pestManagement = document.getElementById('guideEditPest').value.trim();
-      g.updatedAt = new Date().toLocaleDateString('vi-VN') + " 14:00:00";
+      const staffName = currentUser?.fullName || 'Kỹ sư Trần Thị Bích';
 
       if (isApiConnected) {
         try {
-          await fetch(`${API_BASE}/api/guides/${gid}/detail?guideDetail=${encodeURIComponent(g.guideDetail)}&pestManagement=${encodeURIComponent(g.pestManagement)}`, {
-            method: 'PUT'
+          const url = editId
+            ? `${API_BASE}/api/guides/varieties/${editId}`
+            : `${API_BASE}/api/guides/varieties?staff_name=${encodeURIComponent(staffName)}`;
+          const method = editId ? 'PUT' : 'POST';
+          const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
           });
-        } catch (e) {}
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(data.detail || 'Không thể lưu thông tin cây giống!', 'error');
+            return;
+          }
+          resetVarietyForm();
+          await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
+          showToast(data.message || (editId ? 'Đã cập nhật cây giống thành công!' : 'Đã thêm cây giống mới thành công!'), 'success');
+          return;
+        } catch (e) {
+          showToast('Lỗi kết nối máy chủ khi lưu cây giống!', 'error');
+          return;
+        }
       }
 
-      renderGuidePlants();
+      showToast('Vui lòng kết nối Backend API để lưu cây giống vào MySQL!', 'error');
+    }
+
+    let _deleteConfirmResolver = null;
+
+    function showDeleteConfirmModal({
+      title = 'Bạn có chắc chắn muốn xóa?',
+      targetLabel = '',
+      targetMeta = '',
+      warnings = [],
+      confirmText = 'Xác nhận xóa'
+    }) {
+      return new Promise(resolve => {
+        if (_deleteConfirmResolver) {
+          _deleteConfirmResolver(false);
+          _deleteConfirmResolver = null;
+        }
+        _deleteConfirmResolver = resolve;
+
+        const titleEl = document.getElementById('deleteConfirmTitle');
+        const labelEl = document.getElementById('deleteConfirmTargetLabel');
+        const metaEl = document.getElementById('deleteConfirmTargetMeta');
+        const warnBox = document.getElementById('deleteConfirmWarningBox');
+        const warnList = document.getElementById('deleteConfirmWarningsList');
+        const okTextEl = document.getElementById('deleteConfirmOkText');
+        const backdrop = document.getElementById('deleteConfirmModalBackdrop');
+
+        if (titleEl) titleEl.textContent = title;
+        if (labelEl) labelEl.textContent = targetLabel;
+        if (metaEl) {
+          metaEl.textContent = targetMeta;
+          metaEl.classList.toggle('hidden', !targetMeta);
+        }
+        if (okTextEl) okTextEl.textContent = confirmText;
+
+        const items = Array.isArray(warnings) && warnings.length > 0
+          ? warnings
+          : ['Hành động này không thể hoàn tác sau khi xóa khỏi cơ sở dữ liệu.'];
+
+        if (warnList) {
+          warnList.innerHTML = items.map(msg => `<li>${escGuideHtml(msg)}</li>`).join('');
+        }
+        if (warnBox) warnBox.classList.remove('hidden');
+
+        if (backdrop) {
+          backdrop.classList.remove('hidden');
+        }
+      });
+    }
+
+    function resolveDeleteConfirmModal(confirmed) {
+      const backdrop = document.getElementById('deleteConfirmModalBackdrop');
+      if (backdrop) backdrop.classList.add('hidden');
+      if (_deleteConfirmResolver) {
+        const fn = _deleteConfirmResolver;
+        _deleteConfirmResolver = null;
+        fn(Boolean(confirmed));
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && _deleteConfirmResolver) {
+        resolveDeleteConfirmModal(false);
+      }
+    });
+
+    async function handleDeleteVariety(varietyId) {
+      const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
+      const label = v ? `${v.name} (#GC-${String(v.id).padStart(2, '0')})` : `#${varietyId}`;
+      const meta = v ? `Danh mục: ${v.categoryName || '—'} • Xuất xứ: ${v.origin || 'Nông trại Hoa Nông'}` : '';
+      const warnings = [
+        'Thao tác này sẽ xóa vĩnh viễn hồ sơ cây giống và cẩm nang canh tác liên quan khỏi MySQL, không thể hoàn tác.'
+      ];
+      if (v && Number(v.batchCount) > 0) {
+        warnings.unshift(`Cảnh báo: Cây giống này hiện đang có ${v.batchCount} cây trồng (GiongTrong) liên kết — hệ thống sẽ chặn xóa cho đến khi bạn xóa hết cây trồng liên quan trước.`);
+      } else {
+        warnings.push('Nếu giống này đang được tham chiếu bởi cây trồng ở bảng GiongTrong, hệ thống sẽ tự động ngăn xóa để đảm bảo toàn vẹn dữ liệu.');
+      }
+
+      const confirmed = await showDeleteConfirmModal({
+        title: 'Xác nhận xóa cây giống?',
+        targetLabel: label,
+        targetMeta: meta,
+        warnings,
+        confirmText: 'Xóa cây giống'
+      });
+      if (!confirmed) return;
+
+      if (isApiConnected) {
+        try {
+          const res = await fetch(`${API_BASE}/api/guides/varieties/${varietyId}`, {
+            method: 'DELETE'
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(data.detail || 'Không thể xóa cây giống này!', 'error');
+            return;
+          }
+          if (String(document.getElementById('varietyEditId')?.value || '') === String(varietyId)) {
+            resetVarietyForm();
+          }
+          await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
+          showToast(data.message || `Đã xóa cây giống ${label}!`, 'success');
+          return;
+        } catch (e) {
+          showToast('Lỗi kết nối máy chủ khi xóa cây giống!', 'error');
+          return;
+        }
+      }
+
+      showToast('Vui lòng kết nối Backend API để xóa cây giống!', 'error');
+    }
+
+    function closeHandbookForm() {
+      document.getElementById('handbookFormCard')?.classList.add('hidden');
+      renderGuideHandbookList();
+    }
+
+    function openHandbookEditorForGuide(guideId) {
+      switchSubTab('guide', 'handbook');
+      populateGuidePlantSelect(guideId);
+      loadGuideIntoForm(guideId, true, true);
+    }
+
+    function populateGuidePlantSelect(preferredGuideId = null) {
+      const sel = document.getElementById('guideSelectPlant');
+      if (!sel) return;
+      const prevVal = preferredGuideId !== null ? String(preferredGuideId) : sel.value;
+      sel.innerHTML = GUIDES.map(g => `<option value="${g.id}">#${g.productId || g.id} - ${escGuideHtml(g.plantName)}</option>`).join('');
+      if (GUIDES.length > 0) {
+        const targetId = prevVal && GUIDES.some(g => String(g.id) === prevVal) ? prevVal : String(GUIDES[0].id);
+        sel.value = targetId;
+        const isFormOpen = !document.getElementById('handbookFormCard')?.classList.contains('hidden');
+        if (isFormOpen) {
+          loadGuideIntoForm(targetId, false, true);
+        }
+      }
+    }
+
+    function loadGuideIntoForm(guideId, scrollToForm = false, showForm = true) {
+      const g = GUIDES.find(item => String(item.id) === String(guideId));
+      if (!g) return;
+      const sel = document.getElementById('guideSelectPlant');
+      if (sel) sel.value = String(g.id);
+      const titleInput = document.getElementById('guideEditTitle');
+      if (titleInput) titleInput.value = g.title || `Cẩm nang trồng ${g.plantName}`;
+      const summaryInput = document.getElementById('guideEditSummary');
+      if (summaryInput) summaryInput.value = g.guideSummary || '';
+      const detailInput = document.getElementById('guideEditDetail');
+      if (detailInput) detailInput.value = g.guideDetail || '';
+      const pestInput = document.getElementById('guideEditPest');
+      if (pestInput) pestInput.value = g.pestManagement || '';
+
+      const formTitle = document.getElementById('handbookFormTitle');
+      if (formTitle) {
+        formTitle.innerHTML = `<i class="fa-solid fa-book-open text-emerald-600"></i> Đang Chỉnh Sửa Cẩm Nang: <span class="text-emerald-700">${escGuideHtml(g.plantName)}</span>`;
+      }
+      const formCard = document.getElementById('handbookFormCard');
+      if (showForm && formCard) {
+        formCard.classList.remove('hidden');
+      }
+      renderGuideHandbookList();
+      if (scrollToForm && formCard) {
+        formCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function renderGuideHandbookList() {
+      const listEl = document.getElementById('guideHandbookList');
+      if (!listEl) return;
+
+      const q = (document.getElementById('handbookSearchInput')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('handbookFilterCategory')?.value || 'all';
+      const isFormOpen = !document.getElementById('handbookFormCard')?.classList.contains('hidden');
+      const activeGuideId = isFormOpen ? (document.getElementById('guideSelectPlant')?.value || '') : '';
+
+      const filtered = GUIDES.filter(g => {
+        const okCat = catFilter === 'all' || String(g.category) === String(catFilter);
+        const hay = `${g.plantName || ''} ${g.title || ''} ${g.guideSummary || ''} ${g.pestManagement || ''} ${g.scientificName || ''} ${g.updatedBy || ''}`.toLowerCase();
+        const okSearch = !q || hay.includes(q);
+        return okCat && okSearch;
+      });
+
+      const badgeEl = document.getElementById('handbookCountBadge');
+      if (badgeEl) {
+        badgeEl.textContent = `(${filtered.length}/${GUIDES.length} cẩm nang)`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+            Không tìm thấy cây trồng / cẩm nang nào khớp bộ lọc.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(g => {
+        const isSelected = isFormOpen && String(g.id) === String(activeGuideId);
+        const stepCount = Array.isArray(g.steps) ? g.steps.length : 0;
+        const catObj = CATEGORIES.find(c => String(c.maDanhMuc || c.id) === String(g.category));
+        const catName = catObj ? catObj.name : 'Danh mục giống cây';
+
+        return `
+          <div class="p-4 rounded-2xl bg-white border ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-emerald-300'} shadow-sm space-y-2 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">#CN-${String(g.id).padStart(2, '0')}</span>
+                  <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(g.plantName)}</h5>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${escGuideHtml(catName)}</span>
+                  ${isSelected ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Đang chỉnh sửa</span>` : ''}
+                </div>
+                <p class="text-xs font-semibold text-emerald-800 mt-1">${escGuideHtml(g.title || `Cẩm nang trồng ${g.plantName}`)}</p>
+              </div>
+              <button type="button" onclick="loadGuideIntoForm(${g.id}, true, true)" class="px-3 py-1.5 rounded-xl ${isSelected ? 'bg-emerald-600 text-white' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'} text-xs font-bold transition whitespace-nowrap">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Chỉnh sửa cẩm nang
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-3 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl">
+              <span><i class="fa-solid fa-list-ol text-emerald-600 mr-1"></i><strong>${stepCount}</strong> bước hướng dẫn</span>
+              <span><i class="fa-solid fa-clock text-emerald-600 mr-1"></i>${escGuideHtml(g.growingPeriod || '—')}</span>
+              <span><i class="fa-solid fa-user-pen text-slate-400 mr-1"></i>${escGuideHtml(g.updatedBy || 'Kỹ sư Hoa Nông')}</span>
+              ${g.updatedAt ? `<span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>${escGuideHtml(g.updatedAt)}</span>` : ''}
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escGuideHtml(g.guideSummary || '')}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleGuideSaveHandbook() {
+      const gid = parseInt(document.getElementById('guideSelectPlant')?.value || '0', 10);
+      const g = GUIDES.find(item => Number(item.id) === gid);
+      if (!g) {
+        showToast('Vui lòng chọn một cây giống để cập nhật cẩm nang!', 'error');
+        return;
+      }
+
+      const title = (document.getElementById('guideEditTitle')?.value || '').trim();
+      const guideSummary = (document.getElementById('guideEditSummary')?.value || '').trim();
+      const guideDetail = (document.getElementById('guideEditDetail')?.value || '').trim();
+      const pestManagement = (document.getElementById('guideEditPest')?.value || '').trim();
+      const staffName = currentUser?.fullName || 'Kỹ sư Trần Thị Bích';
+
+      if (!guideDetail) {
+        showToast('Nội dung các bước gieo trồng chi tiết không được để trống!', 'error');
+        return;
+      }
+
+      if (isApiConnected) {
+        try {
+          const res = await fetch(`${API_BASE}/api/guides/${gid}/detail`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: title || `Cẩm nang trồng ${g.plantName}`,
+              guideSummary,
+              guideDetail,
+              pestManagement,
+              staffName
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(data.detail || 'Không thể lưu cập nhật cẩm nang!', 'error');
+            return;
+          }
+          closeHandbookForm();
+          await syncActorsDataFromApi();
+          renderGuideHandbookList();
+          renderGuides();
+          showToast(data.message || `Đã cập nhật cẩm nang cho '${g.plantName}' thành công!`, 'success');
+          return;
+        } catch (e) {
+          showToast('Lỗi kết nối máy chủ khi lưu cẩm nang!', 'error');
+          return;
+        }
+      }
+
+      g.title = title || g.title;
+      g.guideSummary = guideSummary;
+      g.guideDetail = guideDetail;
+      g.pestManagement = pestManagement;
+      g.updatedBy = staffName;
+      closeHandbookForm();
       renderGuides();
       showToast(`Đã cập nhật chi tiết cẩm nang cho '${g.plantName}'`, 'success');
     }
 
-    async function handleGuideCreatePlant() {
-      const plantName = document.getElementById('guideNewName').value.trim();
-      const scientificName = document.getElementById('guideNewScientific').value.trim();
-      const category = document.getElementById('guideNewCategory').value;
-      const growingPeriod = document.getElementById('guideNewPeriod').value.trim();
-      const soilType = document.getElementById('guideNewSoil').value.trim();
-      const climate = document.getElementById('guideNewClimate').value.trim();
-      const guideSummary = document.getElementById('guideNewSummary').value.trim();
-
-      if (!plantName || !scientificName) {
-        showToast('Vui lòng nhập tên giống cây và tên khoa học', 'error');
-        return;
-      }
-
-      const newGuide = {
-        id: GUIDES.length + 1,
-        plantName,
-        scientificName,
-        category,
-        growingPeriod,
-        soilType,
-        climate,
-        watering: "Tưới giữ ẩm 1-2 lần/ngày",
-        guideSummary,
-        guideDetail: "Xuống bầu cây giống và chăm sóc đúng quy trình nông trại hữu cơ chuẩn sinh thái.",
-        pestManagement: "Dùng chế phẩm sinh học tỏi ớt xua đuổi sâu rầy.",
-        updatedBy: "Kỹ sư Nông học Trần Minh",
-        updatedAt: new Date().toLocaleDateString('vi-VN') + " 15:00:00"
-      };
-
-      GUIDES.push(newGuide);
-
-      if (isApiConnected) {
-        try {
-          await fetch(`${API_BASE}/api/guides`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              plantName,
-              scientificName,
-              category,
-              growingPeriod,
-              soilType,
-              climate,
-              watering: newGuide.watering,
-              guideSummary,
-              guideDetail: newGuide.guideDetail,
-              pestManagement: newGuide.pestManagement
-            })
-          });
-        } catch (e) {}
-      }
-
-      document.getElementById('guideNewName').value = '';
-      document.getElementById('guideNewScientific').value = '';
-      document.getElementById('guideNewSummary').value = '';
-
-      populateGuidePlantSelect();
-      renderGuidePlants();
-      renderGuides();
-      showToast(`Đã thêm giống cây '${plantName}' vào hồ sơ nông trại!`, 'success');
-      switchSubTab('guide', 'plants');
-    }
-
-    // ================= 4B. QUẢN LÝ & CẬP NHẬT LÔ SẢN PHẨM (LoSanPham) =================
+    // ================= 4B. QUẢN LÝ & CẬP NHẬT ĐỢT GIỐNG TRỒNG (GiongTrong) =================
     let BATCHES = [];
 
     const BATCH_STATUS_META = {
@@ -6790,8 +7902,27 @@
       DaThuHoach: { label: 'Đã thu hoạch', cls: 'bg-teal-100 text-teal-800 border-teal-200', icon: 'fa-circle-check' },
       DangBan: { label: 'Đang bán', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: 'fa-store' },
       HetHang: { label: 'Hết hàng', cls: 'bg-slate-100 text-slate-700 border-slate-300', icon: 'fa-box-open' },
+      HetHan: { label: 'Hết hạn 1 tháng (Hỏng)', cls: 'bg-rose-100 text-rose-800 border-rose-300', icon: 'fa-triangle-exclamation' },
       DaHuy: { label: 'Đã hủy', cls: 'bg-rose-100 text-rose-800 border-rose-200', icon: 'fa-ban' }
     };
+
+    function addOneMonthIso(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const nextYear = m === 12 ? y + 1 : y;
+      const nextMonth = m === 12 ? 1 : m + 1;
+      const maxDay = new Date(nextYear, nextMonth, 0).getDate();
+      const safeDay = Math.min(d, maxDay);
+      return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+    }
+
+    function syncBatchConsumeDateFromHarvest() {
+      const harvestVal = document.getElementById('batchHarvestDate')?.value || '';
+      const consumeInput = document.getElementById('batchConsumeDate');
+      if (consumeInput) {
+        consumeInput.value = harvestVal ? addOneMonthIso(harvestVal) : '';
+      }
+    }
 
     function populateBatchProductSelects() {
       const formSel = document.getElementById('batchProductSelect');
@@ -6804,7 +7935,7 @@
       }
       if (filterSel && Array.isArray(PRODUCTS)) {
         const currentFilter = filterSel.value || 'all';
-        filterSel.innerHTML = `<option value="all">Tất cả giống cây</option>` +
+        filterSel.innerHTML = `<option value="all">Tất cả cây giống</option>` +
           PRODUCTS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
         filterSel.value = currentFilter;
       }
@@ -6831,9 +7962,10 @@
       if ((st === 'DaThuHoach' || st === 'DangBan') && harvestInput && !harvestInput.value) {
         harvestInput.value = new Date().toISOString().split('T')[0];
       }
+      syncBatchConsumeDateFromHarvest();
     }
 
-    function resetBatchForm() {
+    function resetBatchForm(hideCard = true) {
       document.getElementById('batchEditId').value = '';
       document.getElementById('batchArea').value = '';
       document.getElementById('batchSownDate').value = new Date().toISOString().split('T')[0];
@@ -6844,9 +7976,22 @@
       document.getElementById('batchStatus').value = 'DangGieo';
       document.getElementById('batchImage').value = '';
       handleBatchProductSelectChange();
-      document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Lô Sản Phẩm Mới (LoSanPham)`;
-      document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Lô Sản Phẩm`;
-      document.getElementById('batchCancelEditBtn').classList.add('hidden');
+      document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Cây Trồng Mới (GiongTrong)`;
+      document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Trồng`;
+      if (hideCard) {
+        document.getElementById('batchFormCard')?.classList.add('hidden');
+      }
+    }
+
+    function openBatchFormForCreate() {
+      populateBatchProductSelects();
+      resetBatchForm(false);
+      const card = document.getElementById('batchFormCard');
+      if (card) {
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      setTimeout(() => document.getElementById('batchArea')?.focus(), 120);
     }
 
     function loadBatchIntoForm(batchId) {
@@ -6864,10 +8009,13 @@
       document.getElementById('batchPrice').value = b.price ?? 0;
       document.getElementById('batchStatus').value = b.status || 'DangGieo';
       document.getElementById('batchImage').value = b.imageRaw || '';
-      document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Lô Sản Phẩm #${b.batchCode} (${b.plantName})`;
-      document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Lô #${b.batchCode}`;
-      document.getElementById('batchCancelEditBtn').classList.remove('hidden');
-      document.getElementById('batchFormCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.batchCode} (${b.plantName})`;
+      document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Trồng #${b.batchCode}`;
+      const card = document.getElementById('batchFormCard');
+      if (card) {
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
 
     function renderCultivationBatches() {
@@ -6887,11 +8035,11 @@
       if (statsEl) {
         statsEl.innerHTML = `
           <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-            <span class="text-[11px] font-semibold text-slate-500 block">Tổng lô sản phẩm</span>
+            <span class="text-[11px] font-semibold text-slate-500 block">Tổng cây trồng</span>
             <span class="font-heading font-extrabold text-xl text-slate-900">${total}</span>
           </div>
           <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-            <span class="text-[11px] font-semibold text-emerald-700 block">🛒 Lô đang bán</span>
+            <span class="text-[11px] font-semibold text-emerald-700 block">🛒 Cây trồng đang bán</span>
             <span class="font-heading font-extrabold text-xl text-emerald-900">${cntDangBan}</span>
           </div>
           <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
@@ -6907,17 +8055,20 @@
 
       const statusFilter = document.getElementById('batchFilterStatus')?.value || 'all';
       const productFilter = document.getElementById('batchFilterProduct')?.value || 'all';
+      const batchSearch = (document.getElementById('batchSearchInput')?.value || '').trim().toLowerCase();
 
       const filtered = BATCHES.filter(b => {
         const okStatus = statusFilter === 'all' || b.status === statusFilter;
         const okProd = productFilter === 'all' || String(b.productId) === String(productFilter);
-        return okStatus && okProd;
+        const hay = `${b.batchCode || ''} ${b.plantName || ''} ${b.area || ''}`.toLowerCase();
+        const okSearch = !batchSearch || hay.includes(batchSearch);
+        return okStatus && okProd && okSearch;
       });
 
       if (filtered.length === 0) {
         listEl.innerHTML = `
           <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
-            Chưa có lô sản phẩm nào khớp bộ lọc. Hãy tạo lô mới ở form phía trên.
+            Chưa có cây trồng nào khớp bộ lọc. Hãy tạo cây trồng mới ở form phía trên.
           </div>
         `;
         return;
@@ -6974,9 +8125,9 @@
               <span class="text-[11px] text-slate-500">Tổng SL đang mở bán của giống: <strong class="text-brand-700">${b.currentStock ?? INVENTORY[b.productId] ?? 0}</strong></span>
               <div class="flex items-center gap-2">
                 <button onclick="loadBatchIntoForm(${b.id})" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
-                  <i class="fa-solid fa-pen-to-square mr-1"></i> Cập nhật lô
+                  <i class="fa-solid fa-pen-to-square mr-1"></i> Cập nhật cây trồng
                 </button>
-                <button onclick="handleDeleteCultivationBatch(${b.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa lô sản phẩm">
+                <button onclick="handleDeleteCultivationBatch(${b.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa cây trồng">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
               </div>
@@ -7037,11 +8188,11 @@
           });
           const data = await res.json();
           if (!res.ok) {
-            showToast(data.detail || 'Không thể lưu lô sản phẩm!', 'error');
+            showToast(data.detail || 'Không thể lưu cây trồng!', 'error');
             return;
           }
-          showToast(data.message || 'Đã lưu lô sản phẩm vào MySQL!', 'success');
-          // Tải lại danh sách lô & tồn kho sản phẩm mới nhất từ MySQL
+          showToast(data.message || 'Đã lưu cây trồng vào MySQL!', 'success');
+          // Tải lại danh sách cây trồng & tồn kho sản phẩm mới nhất từ MySQL
           await syncActorsDataFromApi();
           await loadProductsFromApi();
           if (typeof renderSalesInventory === 'function') renderSalesInventory();
@@ -7049,7 +8200,7 @@
           renderCultivationBatches();
           return;
         } catch (e) {
-          showToast('Lỗi kết nối máy chủ khi lưu lô sản phẩm!', 'error');
+          showToast('Lỗi kết nối máy chủ khi lưu cây trồng!', 'error');
           return;
         }
       }
@@ -7060,26 +8211,40 @@
     async function handleDeleteCultivationBatch(batchId) {
       const b = BATCHES.find(item => item.id === batchId);
       if (!b) return;
-      if (!confirm(`Bạn có chắc chắn muốn xóa lô sản phẩm #${b.batchCode} (${b.plantName} - ${b.area}) khỏi cơ sở dữ liệu?`)) {
-        return;
+      const meta = `Khu vực: ${b.area || '—'} • SL thu hoạch/bán: ${(b.harvestQty || 0).toLocaleString('vi-VN')} • Trạng thái: ${(BATCH_STATUS_META[b.status]?.label || b.status)}`;
+      const warnings = [
+        'Hành động này sẽ xóa vĩnh viễn đợt cây trồng khỏi bảng GiongTrong và không thể khôi phục.'
+      ];
+      if ((b.status === 'DangBan' || b.status === 'DaThuHoach') && (b.harvestQty || 0) > 0) {
+        warnings.unshift(`Cảnh báo: Đợt cây trồng này đang mở bán ${b.harvestQty.toLocaleString('vi-VN')} cây — sau khi xóa, số lượng mở bán trên cửa hàng sẽ giảm tương ứng.`);
       }
+      warnings.push('Nếu đợt cây trồng này đã có đơn hàng hoặc đánh giá liên kết, hệ thống sẽ chặn xóa để bảo vệ lịch sử giao dịch.');
+
+      const confirmed = await showDeleteConfirmModal({
+        title: 'Xác nhận xóa cây trồng?',
+        targetLabel: `#${b.batchCode} — ${b.plantName}`,
+        targetMeta: meta,
+        warnings,
+        confirmText: 'Xóa cây trồng'
+      });
+      if (!confirmed) return;
 
       if (isApiConnected) {
         try {
           const res = await fetch(`${API_BASE}/api/guides/batches/${batchId}`, { method: 'DELETE' });
           const data = await res.json();
           if (!res.ok) {
-            showToast(data.detail || 'Không thể xóa lô sản phẩm', 'error');
+            showToast(data.detail || 'Không thể xóa cây trồng', 'error');
             return;
           }
           BATCHES = BATCHES.filter(item => item.id !== batchId);
           await loadProductsFromApi();
           if (typeof renderSalesInventory === 'function') renderSalesInventory();
           renderCultivationBatches();
-          showToast(data.message || 'Đã xóa lô sản phẩm!', 'info');
+          showToast(data.message || 'Đã xóa cây trồng!', 'info');
           return;
         } catch (e) {
-          showToast('Lỗi kết nối máy chủ khi xóa lô!', 'error');
+          showToast('Lỗi kết nối máy chủ khi xóa cây trồng!', 'error');
           return;
         }
       }
@@ -7219,28 +8384,11 @@
         let descHtml = '';
 
         if (validOrder) {
-          badgeHtml = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Đã Thanh Toán (#${validOrder.orderId})</span>`;
+          badgeHtml = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Đã Mở Khóa</span>`;
           descHtml = `<p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${g.guideSummary}</p>`;
           btnHtml = `
             <button onclick="openGuideDetailModal(${g.id}, '${validOrder.orderId}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
               <i class="fa-solid fa-book-open text-amber-300"></i> Xem cẩm nang
-            </button>
-          `;
-        } else if (lockedOrder) {
-          const reason = getOrderGuideLockReason(lockedOrder);
-          const isCancel = reason === 'cancelled';
-          const isQr = reason === 'unpaid_qr';
-          badgeHtml = isCancel
-            ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-ban"></i> Đơn đã hủy (Đã khóa)</span>`
-            : `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-lock"></i> ${isQr ? 'Chờ thanh toán QR' : 'COD chờ xác nhận tiền'}</span>`;
-          descHtml = isCancel
-            ? `<p class="text-xs text-rose-600 italic line-clamp-3 leading-relaxed">🔒 Đơn hàng đã hủy nên cẩm nang gieo trồng chuyên sâu của giống cây này đã bị khóa.</p>`
-            : isQr
-              ? `<p class="text-xs text-amber-700 italic line-clamp-3 leading-relaxed">🔒 Đơn #${lockedOrder.orderId} chưa thanh toán VietQR/SePay thành công. Thanh toán xong sẽ mở khóa cẩm nang ngay!</p>`
-              : `<p class="text-xs text-amber-700 italic line-clamp-3 leading-relaxed">🔒 Đơn COD #${lockedOrder.orderId} đang chờ Nhân viên bán hàng xác nhận đã nhận tiền để mở khóa cẩm nang.</p>`;
-          btnHtml = `
-            <button onclick="openGuideDetailModal(${g.id}, '${lockedOrder.orderId}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-lock text-amber-500"></i> ${isCancel ? 'Đã khóa (Đơn hủy)' : 'Chưa mở khóa'}
             </button>
           `;
         } else if (isStaffOrAdmin) {
@@ -7253,12 +8401,12 @@
             </button>
           `;
         } else {
-          // Guest or user who has not purchased this seedling
-          badgeHtml = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-lock text-[10px] text-amber-600"></i> Mở Khi Thanh Toán</span>`;
-          descHtml = `<p class="text-xs text-slate-500 italic line-clamp-3 leading-relaxed">🔒 Cẩm nang kỹ thuật mở khóa ngay khi thanh toán QR/SePay thành công, hoặc sau khi Nhân viên bán hàng xác nhận nhận tiền đơn COD.</p>`;
+          // Không hiển thị mã hay trạng thái đơn hàng trên thẻ giống cây/cẩm nang
+          badgeHtml = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-lock text-[10px] text-amber-600"></i> Độc Quyền Khách Mua</span>`;
+          descHtml = `<p class="text-xs text-slate-500 italic line-clamp-3 leading-relaxed">🔒 Cẩm nang kỹ thuật canh tác chuyên sâu sẽ tự động mở khóa sau khi bạn nhận cây giống và xác nhận đã nhận hàng trong mục Lịch sử đơn hàng.</p>`;
           btnHtml = `
             <button onclick="openGuideDetailModal(${g.id})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-lock text-amber-500"></i> Thanh toán để mở
+              <i class="fa-solid fa-lock text-amber-500"></i> Xem chi tiết
             </button>
           `;
         }
@@ -7384,86 +8532,26 @@
         image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
       };
 
-      const isCancelled = reason === 'cancelled';
-      const isAwaitingConfirm = reason === 'awaiting_confirm_received';
-      const isUnpaidQr = reason === 'unpaid_qr';
-      const isNotDelivered = reason === 'not_delivered' || reason === 'unpaid_cod';
       const isGuest = reason === 'guest';
+      const prodStock = Number(prod.stock ?? INVENTORY[prod.id] ?? 0);
+      const isOutOfBatch = prodStock <= 0;
 
-      let statusNotice = '';
-      if (isCancelled) {
-        statusNotice = `
-          <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 text-left flex items-start gap-2.5">
-            <i class="fa-solid fa-circle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
-            <div>
-              <p class="font-bold">Đơn hàng #${order?.orderId || ''} đã bị HỦY</p>
-              <p class="text-[11px] text-rose-600 mt-0.5">Theo quy định bảo hộ kỹ thuật giống, quyền truy cập cẩm nang của giống cây này đã bị khóa. Quý khách vui lòng đặt mua lại cây giống và xác nhận đã nhận hàng để xem tài liệu.</p>
-            </div>
+      // Không hiển thị mã hay trạng thái đơn hàng cụ thể trên thẻ chi tiết giống cây
+      const statusNotice = `
+        <div class="p-4 bg-gradient-to-r from-amber-50 via-emerald-50/50 to-orange-50 border-2 border-dashed border-amber-300 rounded-2xl text-xs text-slate-800 text-left space-y-2 shadow-sm">
+          <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
+            <i class="fa-solid fa-gift text-amber-600 text-base"></i>
+            <span>ĐẶC QUYỀN KHI MUA &amp; NHẬN CÂY GIỐNG F1</span>
           </div>
-        `;
-      } else if (isAwaitingConfirm) {
-        statusNotice = `
-          <div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs text-emerald-950 text-left space-y-2.5">
-            <div class="flex items-center gap-2 font-bold text-emerald-900">
-              <i class="fa-solid fa-box-open text-emerald-600 text-base"></i>
-              <span>Đơn hàng #${order?.orderId || ''} đã Giao thành công — Chờ bạn xác nhận nhận hàng</span>
-            </div>
-            <p class="text-[11px] text-emerald-800 leading-relaxed">
-              Bạn đã nhận giống <strong>${g.plantName}</strong>! Hãy bấm nút <strong>Xác nhận đã nhận hàng</strong> ngay bên dưới để mở khóa toàn bộ cẩm nang canh tác và đánh giá sản phẩm.
-            </p>
-            ${order?.orderId ? `
-              <button onclick="closeGuideDetailModal(); handleConfirmOrderReceived('${order.orderId}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-box-open"></i> Xác Nhận Đã Nhận Hàng Đơn #${order.orderId}
-              </button>
-            ` : ''}
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Cẩm nang canh tác chuyên sâu của <strong>${g.plantName}</strong> là tài liệu độc quyền từ Kỹ sư Nông học Hoa Nông. Toàn bộ phác đồ từng bước sẽ <strong>MỞ KHÓA TỰ ĐỘNG</strong> tại mục <strong>Lịch sử đơn hàng</strong> sau khi bạn nhận cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>.
+          </p>
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 pt-0.5">
+            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+            <span>Bảo hành chuẩn giống 100% • Hỗ trợ kỹ thuật trọn đời vụ mùa</span>
           </div>
-        `;
-      } else if (isUnpaidQr) {
-        statusNotice = `
-          <div class="p-4 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 text-left space-y-2">
-            <div class="flex items-center gap-2 font-bold text-amber-900">
-              <i class="fa-solid fa-qrcode text-pink-600 text-base"></i>
-              <span>Đơn hàng #${order?.orderId || ''} đang chờ thanh toán VietQR / SePay</span>
-            </div>
-            <p class="text-[11px] text-amber-800 leading-relaxed">
-              Bạn đã đặt giống <strong>${g.plantName}</strong> nhưng chưa hoàn tất chuyển khoản. Sau khi thanh toán, nhận hàng thành công và bấm <strong>Xác nhận đã nhận hàng</strong>, cẩm nang sẽ được mở khóa!
-            </p>
-            ${order?.orderId ? `
-              <button onclick="closeGuideDetailModal(); reopenOrderQrPayment('${order.orderId}')" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs shadow transition inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-qrcode"></i> Quét QR Thanh Toán Đơn #${order.orderId} Ngay
-              </button>
-            ` : ''}
-          </div>
-        `;
-      } else if (isNotDelivered) {
-        statusNotice = `
-          <div class="p-4 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 text-left flex items-start gap-2.5">
-            <i class="fa-solid fa-truck-fast text-amber-600 text-base mt-0.5 shrink-0"></i>
-            <div>
-              <p class="font-bold text-amber-900">Đơn hàng #${order?.orderId || ''} chưa hoàn tất nhận hàng</p>
-              <p class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
-                Đơn hàng giống <strong>${g.plantName}</strong> hiện đang ở trạng thái <em>${order?.status || 'Chờ xác nhận'}</em>. Cẩm nang sẽ <strong>tự động mở khóa ngay sau khi đơn được Giao thành công và bạn bấm "Xác nhận đã nhận hàng"</strong>!
-              </p>
-            </div>
-          </div>
-        `;
-      } else {
-        statusNotice = `
-          <div class="p-4 bg-gradient-to-r from-amber-50 via-emerald-50/50 to-orange-50 border-2 border-dashed border-amber-300 rounded-2xl text-xs text-slate-800 text-left space-y-2 shadow-sm">
-            <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
-              <i class="fa-solid fa-gift text-amber-600 text-base"></i>
-              <span>ĐẶC QUYỀN KHI MUA & NHẬN CÂY GIỐNG F1</span>
-            </div>
-            <p class="text-xs text-slate-700 leading-relaxed">
-              Cẩm nang canh tác chuyên sâu của <strong>${g.plantName}</strong> là tài liệu độc quyền từ Kỹ sư Nông học Hoa Nông. Toàn bộ phác đồ từng bước sẽ <strong>MỞ KHÓA NGAY LẬP TỨC</strong> sau khi đơn hàng của bạn được <strong>Giao thành công</strong> và bạn bấm <strong>Xác nhận đã nhận hàng</strong>.
-            </p>
-            <div class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 pt-0.5">
-              <i class="fa-solid fa-circle-check text-emerald-600"></i>
-              <span>Bảo hành chuẩn giống 100% • Hỗ trợ kỹ thuật trọn đời vụ mùa</span>
-            </div>
-          </div>
-        `;
-      }
+        </div>
+      `;
 
       contentEl.innerHTML = `
         <div class="space-y-4">
@@ -7552,34 +8640,46 @@
           <!-- Purchase Call to Action Advisory -->
           ${statusNotice}
 
-          <!-- Action Buttons -->
-          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-            <button 
-              onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1); openCheckoutModal();" 
-              class="w-full sm:w-auto flex-1 px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
-            >
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span>Đặt Mua Cây Giống Này Ngay (${formatVND(prod.price)})</span>
-            </button>
-
-            <button 
-              onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1);" 
-              class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1.5"
-            >
-              <i class="fa-solid fa-cart-plus"></i>
-              <span>Thêm Giỏ Hàng</span>
-            </button>
-
-            ${isGuest ? `
+          <!-- Action Buttons or Out-of-Batch Warning -->
+          ${isOutOfBatch ? `
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs text-left flex items-start gap-2.5">
+              <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
+              <div class="space-y-0.5">
+                <p class="font-bold text-rose-800">Tạm ngưng bán — Hết đợt thu hoạch / Đang chờ đợt mới</p>
+                <p class="text-[11px] text-rose-700 leading-relaxed">
+                  Giống cây <strong>${g.plantName}</strong> hiện đã hết số lượng hoặc quá hạn tiêu thụ 1 tháng của đợt gần nhất. Không thể đặt mua cho tới khi nông trại mở bán đợt thu hoạch tiếp theo.
+                </p>
+              </div>
+            </div>
+          ` : `
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button 
-                onclick="closeGuideDetailModal(); openLoginModal('customer');" 
-                class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition flex items-center justify-center gap-1.5"
+                onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1); openCheckoutModal();" 
+                class="w-full sm:w-auto flex-1 px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
               >
-                <i class="fa-solid fa-right-to-bracket"></i>
-                <span>Đăng Nhập</span>
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span>Đặt Mua Cây Giống Này Ngay (${formatVND(prod.price)})</span>
               </button>
-            ` : ''}
-          </div>
+
+              <button 
+                onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1);" 
+                class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1.5"
+              >
+                <i class="fa-solid fa-cart-plus"></i>
+                <span>Thêm Giỏ Hàng</span>
+              </button>
+
+              ${isGuest ? `
+                <button 
+                  onclick="closeGuideDetailModal(); openLoginModal('customer');" 
+                  class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition flex items-center justify-center gap-1.5"
+                >
+                  <i class="fa-solid fa-right-to-bracket"></i>
+                  <span>Đăng Nhập</span>
+                </button>
+              ` : ''}
+            </div>
+          `}
         </div>
       `;
     }
@@ -7746,6 +8846,106 @@
         setTimeout(() => toast.remove(), 300);
       }, 3500);
     }
+
+    // ================= HERO NURSERY SMOOTH SLIDESHOW =================
+    const HERO_NURSERY_CAPTIONS = [
+      {
+        badge: 'Mùa Ươm Giống 2026',
+        title: 'Vườn Ươm Cây Giống Đầu Dòng F1',
+        subtitle: 'Bầu ươm rễ khỏe, mầm mập, sẵn sàng xuất vườn'
+      },
+      {
+        badge: 'Công Nghệ Cao',
+        title: 'Nhà Màng Ươm Mầm Chuẩn Sạch Bệnh',
+        subtitle: 'Kiểm soát nhiệt độ, độ ẩm và ánh sáng tự động 24/7'
+      },
+      {
+        badge: 'Tuyển Chọn F1',
+        title: 'Khay Bầu Giống Tỷ Lệ Sống >95%',
+        subtitle: 'Giá thể xơ dừa & phân trùn quế hữu cơ giúp cây bén rễ nhanh'
+      },
+      {
+        badge: 'Canh Tác Sạch',
+        title: 'Khu Nhà Kính Nhân Giống Hoa Nông',
+        subtitle: 'Tưới phun sương vi sinh, an toàn tuyệt đối cho vườn nhà'
+      },
+      {
+        badge: 'Xuất Vườn Mỗi Ngày',
+        title: 'Vườn Giống Rau Hoa Quả Bốn Mùa',
+        subtitle: 'Cập nhật liên tục các đợt cây trồng mới theo từng mùa vụ'
+      }
+    ];
+
+    let heroNurseryIndex = 0;
+    let heroNurseryTimer = null;
+
+    function applyHeroNurserySlide(nextIndex) {
+      const container = document.getElementById('heroNurserySlider');
+      if (!container) return;
+      const slides = container.querySelectorAll('.hero-nursery-slide');
+      const dots = container.querySelectorAll('.hero-dot');
+      if (!slides.length) return;
+
+      const total = slides.length;
+      const targetIdx = ((nextIndex % total) + total) % total;
+      if (targetIdx === heroNurseryIndex && slides[targetIdx].classList.contains('is-active')) return;
+
+      heroNurseryIndex = targetIdx;
+
+      slides.forEach((img, idx) => {
+        img.classList.toggle('is-active', idx === heroNurseryIndex);
+      });
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === heroNurseryIndex);
+      });
+
+      const capBox = document.getElementById('heroCaptionBox');
+      const cap = HERO_NURSERY_CAPTIONS[heroNurseryIndex] || HERO_NURSERY_CAPTIONS[0];
+      if (capBox) {
+        capBox.classList.add('is-switching');
+        setTimeout(() => {
+          const b = document.getElementById('heroSlideBadge');
+          const t = document.getElementById('heroSlideTitle');
+          const s = document.getElementById('heroSlideSubtitle');
+          if (b) b.innerText = cap.badge;
+          if (t) t.innerText = cap.title;
+          if (s) s.innerText = cap.subtitle;
+          capBox.classList.remove('is-switching');
+        }, 260);
+      }
+    }
+
+    function startHeroNurseryAutoplay() {
+      stopHeroNurseryAutoplay();
+      heroNurseryTimer = setInterval(() => {
+        applyHeroNurserySlide(heroNurseryIndex + 1);
+      }, 4500);
+    }
+
+    function stopHeroNurseryAutoplay() {
+      if (heroNurseryTimer) {
+        clearInterval(heroNurseryTimer);
+        heroNurseryTimer = null;
+      }
+    }
+
+    function goToHeroNurserySlide(idx) {
+      applyHeroNurserySlide(idx);
+      startHeroNurseryAutoplay();
+    }
+
+    function stepHeroNurserySlide(delta) {
+      applyHeroNurserySlide(heroNurseryIndex + delta);
+      startHeroNurseryAutoplay();
+    }
+
+    (function initHeroNurserySlider() {
+      const container = document.getElementById('heroNurserySlider');
+      if (!container) return;
+      container.addEventListener('mouseenter', stopHeroNurseryAutoplay);
+      container.addEventListener('mouseleave', startHeroNurseryAutoplay);
+      startHeroNurseryAutoplay();
+    })();
   </script>
 
 </body>

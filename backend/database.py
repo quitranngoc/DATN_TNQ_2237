@@ -1,5 +1,7 @@
+import calendar
 from typing import List, Dict, Optional, Any
-from datetime import datetime
+from datetime import datetime, date
+import pymysql
 from backend.db_mysql import db_cursor
 from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
@@ -52,7 +54,7 @@ CATEGORY_ICONS: Dict[int, str] = {
 }
 
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
-ALLOWED_BATCH_STATUSES = {"DangGieo", "DangChamSoc", "DaThuHoach", "DangBan", "HetHang", "DaHuy"}
+ALLOWED_BATCH_STATUSES = {"DangGieo", "DangChamSoc", "DaThuHoach", "DangBan", "HetHang", "HetHan", "DaHuy"}
 
 BADGE_COLORS: List[str] = [
     "bg-emerald-600",
@@ -147,6 +149,31 @@ def _format_date_vn(val: Any) -> Optional[str]:
     if hasattr(val, "strftime"):
         return val.strftime("%d/%m/%Y")
     return str(val)
+
+
+def _add_one_month(date_str: Optional[str]) -> Optional[str]:
+    """Tính thời hạn tiêu thụ = đúng 1 tháng sau ngày thu hoạch (khớp MySQL DATE_ADD +1 MONTH)."""
+    if not date_str:
+        return None
+    try:
+        dt = datetime.strptime(str(date_str).strip()[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    year = dt.year + (1 if dt.month == 12 else 0)
+    month = 1 if dt.month == 12 else dt.month + 1
+    last_day = calendar.monthrange(year, month)[1]
+    day = min(dt.day, last_day)
+    return date(year, month, day).strftime("%Y-%m-%d")
+
+
+def _is_date_expired(date_str: Optional[str]) -> bool:
+    if not date_str:
+        return False
+    try:
+        dt = datetime.strptime(str(date_str).strip()[:10], "%Y-%m-%d").date()
+        return dt < date.today()
+    except ValueError:
+        return False
 
 
 def _split_step_chunks(text: str, max_len: int = 200) -> List[str]:
@@ -264,53 +291,99 @@ class MySQLDatabase:
                 return None
         return {"id": str(cid), "maDanhMuc": cid, "name": name}
 
-    # ================= GIỐNG CÂY TRỒNG & LÔ SẢN PHẨM =================
+    # ================= GIỐNG CÂY & ĐỢT GIỐNG TRỒNG (GiongCay / GiongTrong) =================
+    def _sync_expired_batches(self, cur: Any) -> None:
+        """Tự động chuyển các đợt giống trồng đã quá hạn tiêu thụ 1 tháng sang trạng thái HetHan."""
+        cur.execute(
+            """
+            UPDATE GiongTrong
+            SET trangThai = 'HetHan'
+            WHERE thoiGianTieuThu IS NOT NULL
+              AND thoiGianTieuThu < CURDATE()
+              AND trangThai IN ('DangBan', 'DaThuHoach')
+            """
+        )
+
     def _product_select_sql(self) -> str:
         return """
             SELECT
-                g.maGiong, g.maDanhMuc, g.tenGiong, g.xuatXu,
+                g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu,
                 g.dacDiem, g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop,
                 g.nhietDoPhuHop, g.moTa,
                 d.tenDanhMuc,
                 COALESCE(
-                    (SELECT l.donGia FROM LoSanPham l
-                     WHERE l.maGiong = g.maGiong
-                     ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                    (SELECT gt.donGia FROM GiongTrong gt
+                     WHERE gt.maGiongCay = g.maGiongCay
+                     ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                               AND gt.soLuongThuHoach > 0
+                               AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                              gt.maGiongTrong DESC
                      LIMIT 1),
                     0
                 ) AS donGia,
-                (SELECT COALESCE(SUM(l.soLuongThuHoach), 0)
-                 FROM LoSanPham l
-                 WHERE l.maGiong = g.maGiong AND l.trangThai IN ('DangBan', 'DaThuHoach')
+                (SELECT COALESCE(SUM(gt.soLuongThuHoach), 0)
+                 FROM GiongTrong gt
+                 WHERE gt.maGiongCay = g.maGiongCay
+                   AND gt.trangThai IN ('DangBan', 'DaThuHoach')
+                   AND gt.soLuongThuHoach > 0
+                   AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())
                 ) AS soLuong,
-                (SELECT l.hinhAnh FROM LoSanPham l
-                 WHERE l.maGiong = g.maGiong AND l.hinhAnh IS NOT NULL AND l.hinhAnh <> ''
-                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                (SELECT gt.maGiongTrong FROM GiongTrong gt
+                 WHERE gt.maGiongCay = g.maGiongCay
+                 ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                           AND gt.soLuongThuHoach > 0
+                           AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                          (gt.thoiGianTieuThu IS NULL) ASC,
+                          gt.thoiGianTieuThu ASC,
+                          gt.maGiongTrong DESC
+                 LIMIT 1) AS activeGiongTrongId,
+                (SELECT gt.hinhAnh FROM GiongTrong gt
+                 WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND gt.hinhAnh <> ''
+                 ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                           AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                          gt.maGiongTrong DESC
                  LIMIT 1) AS hinhAnh,
-                (SELECT l.thoiGianTieuThu FROM LoSanPham l
-                 WHERE l.maGiong = g.maGiong
-                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                (SELECT gt.thoiGianTieuThu FROM GiongTrong gt
+                 WHERE gt.maGiongCay = g.maGiongCay
+                 ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                           AND gt.soLuongThuHoach > 0
+                           AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                          (gt.thoiGianTieuThu IS NULL) ASC,
+                          gt.thoiGianTieuThu ASC,
+                          gt.maGiongTrong DESC
                  LIMIT 1) AS thoiGianTieuThu,
-                (SELECT l.trangThai FROM LoSanPham l
-                 WHERE l.maGiong = g.maGiong
-                 ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
+                (SELECT gt.trangThai FROM GiongTrong gt
+                 WHERE gt.maGiongCay = g.maGiongCay
+                 ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                           AND gt.soLuongThuHoach > 0
+                           AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                          gt.maGiongTrong DESC
                  LIMIT 1) AS loTrangThai,
-                (SELECT AVG(dg.soSao) FROM DanhGia dg WHERE dg.maGiong = g.maGiong AND dg.trangThai = 'HienThi') AS avgSao,
-                (SELECT COUNT(*) FROM DanhGia dg WHERE dg.maGiong = g.maGiong AND dg.trangThai = 'HienThi') AS reviewCnt,
-                (SELECT COALESCE(SUM(ct.soLuong), 0) FROM ChiTietDonHang ct WHERE ct.maGiong = g.maGiong) AS soldCnt
-            FROM GiongCayTrong g
+                (SELECT AVG(dg.soSao)
+                 FROM DanhGia dg
+                 JOIN GiongTrong gt ON dg.maGiongTrong = gt.maGiongTrong
+                 WHERE gt.maGiongCay = g.maGiongCay AND dg.trangThai = 'HienThi') AS avgSao,
+                (SELECT COUNT(*)
+                 FROM DanhGia dg
+                 JOIN GiongTrong gt ON dg.maGiongTrong = gt.maGiongTrong
+                 WHERE gt.maGiongCay = g.maGiongCay AND dg.trangThai = 'HienThi') AS reviewCnt,
+                (SELECT COALESCE(SUM(ct.soLuong), 0)
+                 FROM ChiTietDonHang ct
+                 JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                 WHERE gt.maGiongCay = g.maGiongCay) AS soldCnt
+            FROM GiongCay g
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
         """
 
     def _row_to_product(self, r: Dict, idx: int = 0) -> Dict:
-        pid = r["maGiong"]
+        pid = r["maGiongCay"]
         cat_id = r["maDanhMuc"]
         price = int(float(r.get("donGia") or 0))
         orig_price = int(round(price * 1.2 / 1000.0) * 1000) if price > 0 else 0
         if orig_price <= price:
             orig_price = price + 10000
 
-        # Số lượng thu hoạch ở các lô đang mở bán chính là số lượng tồn kho bán ra
+        # Số lượng thu hoạch ở các đợt đang mở bán (GiongTrong) chính là số lượng bán ra
         stock = int(r.get("soLuong") or 0)
         days = r.get("thoiGianSinhTruong")
         unit_text = r.get("moTa") or "Gói hạt / bầu cây giống chuẩn F1"
@@ -339,7 +412,7 @@ class MySQLDatabase:
 
         return {
             "id": pid,
-            "name": r["tenGiong"],
+            "name": r["tenGiongCay"],
             "category": str(cat_id),
             "categoryLabel": r.get("tenDanhMuc") or "Giống cây trồng",
             "price": price,
@@ -384,17 +457,17 @@ class MySQLDatabase:
 
         if search:
             s = f"%{search.strip()}%"
-            query += " AND (g.tenGiong LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            query += " AND (g.tenGiongCay LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
             params.extend([s, s, s, s])
 
         if sort_by == "price-asc":
-            query += " ORDER BY donGia ASC, g.maGiong ASC"
+            query += " ORDER BY donGia ASC, g.maGiongCay ASC"
         elif sort_by == "price-desc":
-            query += " ORDER BY donGia DESC, g.maGiong ASC"
+            query += " ORDER BY donGia DESC, g.maGiongCay ASC"
         elif sort_by == "name":
-            query += " ORDER BY g.tenGiong ASC"
+            query += " ORDER BY g.tenGiongCay ASC"
         else:
-            query += " ORDER BY g.maGiong ASC"
+            query += " ORDER BY g.maGiongCay ASC"
 
         with db_cursor() as cur:
             cur.execute(query, params)
@@ -405,7 +478,7 @@ class MySQLDatabase:
     def get_product_by_id(self, product_id: int) -> Optional[Dict]:
         with db_cursor() as cur:
             cur.execute(
-                self._product_select_sql() + " WHERE g.maGiong = %s",
+                self._product_select_sql() + " WHERE g.maGiongCay = %s",
                 (product_id,),
             )
             row = cur.fetchone()
@@ -421,8 +494,8 @@ class MySQLDatabase:
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
-                INSERT INTO GiongCayTrong
-                    (maDanhMuc, tenGiong, xuatXu, dacDiem, thoiGianSinhTruong,
+                INSERT INTO GiongCay
+                    (maDanhMuc, tenGiongCay, xuatXu, dacDiem, thoiGianSinhTruong,
                      muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
@@ -440,19 +513,20 @@ class MySQLDatabase:
             )
             new_id = cur.lastrowid
 
-            # Tạo lô sản phẩm ban đầu trong LoSanPham (số lượng thu hoạch = số lượng bán)
+            # Tạo đợt thu hoạch ban đầu trong GiongTrong (số lượng thu hoạch = số lượng bán, hạn tiêu thụ = 1 tháng)
             cur.execute(
                 """
-                INSERT INTO LoSanPham
-                    (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                INSERT INTO GiongTrong
+                    (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
                      soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
-                VALUES (%s, %s, CURDATE(), %s, DATE_ADD(CURDATE(), INTERVAL 6 MONTH),
+                VALUES (%s, %s, CURDATE(), %s, %s,
                         %s, %s, %s, %s, %s)
                 """,
                 (
                     new_id,
-                    "Nhà màng Hoa Nông - Lô mới",
+                    "Nhà màng Hoa Nông - Đợt mới",
                     datetime.now().strftime("%Y-%m-%d") if init_stock > 0 else None,
+                    _add_one_month(datetime.now().strftime("%Y-%m-%d")) if init_stock > 0 else None,
                     max(init_stock, 1),
                     init_stock,
                     product.image,
@@ -691,7 +765,7 @@ class MySQLDatabase:
                 "content": s["noiDungBuoc"],
                 "image": _resolve_image(
                     s.get("hinhAnhBuoc"),
-                    FALLBACK_PRODUCT_IMAGES.get(r["maGiong"], FALLBACK_ARTICLE_IMAGES[0]),
+                    FALLBACK_PRODUCT_IMAGES.get(r["maGiongCay"], FALLBACK_ARTICLE_IMAGES[0]),
                 ),
             }
             for s in steps
@@ -699,9 +773,9 @@ class MySQLDatabase:
 
         return {
             "id": r["maCamNang"],
-            "productId": r["maGiong"],
+            "productId": r["maGiongCay"],
             "title": r["tieuDe"],
-            "plantName": r.get("tenGiong") or r["tieuDe"],
+            "plantName": r.get("tenGiongCay") or r["tieuDe"],
             "scientificName": f"{r.get('xuatXu') or 'Hoa Nông Farm'} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}",
             "category": str(r.get("maDanhMuc") or "1"),
             "growingPeriod": growing_period,
@@ -718,12 +792,12 @@ class MySQLDatabase:
 
     def get_guides(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
         query = """
-            SELECT c.maCamNang, c.maGiong, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
+            SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                    c.tacGia, c.ngayDang, c.trangThai,
-                   g.tenGiong, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                   g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
                    g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
             FROM CamNang c
-            JOIN GiongCayTrong g ON c.maGiong = g.maGiong
+            JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
             WHERE c.trangThai = 'HienThi'
         """
@@ -737,7 +811,7 @@ class MySQLDatabase:
                 params.append(f"%{category.lower()}%")
         if search:
             s = f"%{search.strip()}%"
-            query += " AND (g.tenGiong LIKE %s OR c.tieuDe LIKE %s OR c.moTaNgan LIKE %s)"
+            query += " AND (g.tenGiongCay LIKE %s OR c.tieuDe LIKE %s OR c.moTaNgan LIKE %s)"
             params.extend([s, s, s])
         query += " ORDER BY c.maCamNang ASC"
 
@@ -757,12 +831,12 @@ class MySQLDatabase:
         with db_cursor() as cur:
             cur.execute(
                 """
-                SELECT c.maCamNang, c.maGiong, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
+                SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                        c.tacGia, c.ngayDang, c.trangThai,
-                       g.tenGiong, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                       g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
                        g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
                 FROM CamNang c
-                JOIN GiongCayTrong g ON c.maGiong = g.maGiong
+                JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
                 LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
                 WHERE c.maCamNang = %s
                 """,
@@ -780,7 +854,7 @@ class MySQLDatabase:
 
     def get_guide_by_product_id(self, product_id: int) -> Optional[Dict]:
         with db_cursor() as cur:
-            cur.execute("SELECT maCamNang FROM CamNang WHERE maGiong = %s LIMIT 1", (product_id,))
+            cur.execute("SELECT maCamNang FROM CamNang WHERE maGiongCay = %s LIMIT 1", (product_id,))
             row = cur.fetchone()
         return self.get_guide_by_id(row["maCamNang"]) if row else None
 
@@ -791,8 +865,8 @@ class MySQLDatabase:
                 cat_id = int(payload.category) if str(payload.category).isdigit() else 1
                 cur.execute(
                     """
-                    INSERT INTO GiongCayTrong
-                        (maDanhMuc, tenGiong, xuatXu, dacDiem, thoiGianSinhTruong,
+                    INSERT INTO GiongCay
+                        (maDanhMuc, tenGiongCay, xuatXu, dacDiem, thoiGianSinhTruong,
                          muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
                     VALUES (%s, %s, 'Nông trại Hoa Nông', %s, 45, 'Quanh năm', %s, %s, %s)
                     """,
@@ -802,10 +876,10 @@ class MySQLDatabase:
 
                 cur.execute(
                     """
-                    INSERT INTO LoSanPham
-                        (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                    INSERT INTO GiongTrong
+                        (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
                          soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
-                    VALUES (%s, 'Nhà màng Hoa Nông', CURDATE(), CURDATE(), DATE_ADD(CURDATE(), INTERVAL 6 MONTH),
+                    VALUES (%s, 'Nhà màng Hoa Nông', CURDATE(), CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 MONTH),
                             50, 50, NULL, 45000, 'DangBan')
                     """,
                     (prod_id,),
@@ -813,7 +887,7 @@ class MySQLDatabase:
 
             cur.execute(
                 """
-                INSERT INTO CamNang (maGiong, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
+                INSERT INTO CamNang (maGiongCay, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
                 VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
                 """,
                 (
@@ -847,15 +921,15 @@ class MySQLDatabase:
         staff_name: str = "Kỹ sư Trần Thị Bích",
     ) -> Optional[Dict]:
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maGiong FROM CamNang WHERE maCamNang = %s", (guide_id,))
+            cur.execute("SELECT maGiongCay FROM CamNang WHERE maCamNang = %s", (guide_id,))
             row = cur.fetchone()
             if not row:
                 return None
-            ma_giong = row["maGiong"]
+            ma_giong = row["maGiongCay"]
             fields = []
             params: List[Any] = []
             if plant_name:
-                fields.append("tenGiong = %s")
+                fields.append("tenGiongCay = %s")
                 params.append(plant_name)
             if soil_type:
                 fields.append("loaiDatPhuHop = %s")
@@ -865,7 +939,7 @@ class MySQLDatabase:
                 params.append(climate)
             if fields:
                 params.append(ma_giong)
-                cur.execute(f"UPDATE GiongCayTrong SET {', '.join(fields)} WHERE maGiong = %s", params)
+                cur.execute(f"UPDATE GiongCay SET {', '.join(fields)} WHERE maGiongCay = %s", params)
             cur.execute("UPDATE CamNang SET tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s", (staff_name, guide_id))
         return self.get_guide_by_id(guide_id)
 
@@ -885,18 +959,27 @@ class MySQLDatabase:
         guide_detail: str,
         pest_management: Optional[str],
         staff_name: str,
+        guide_summary: Optional[str] = None,
+        title: Optional[str] = None,
     ) -> Optional[Dict]:
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maCamNang FROM CamNang WHERE maCamNang = %s", (guide_id,))
             if not cur.fetchone():
                 return None
-            if pest_management:
-                cur.execute(
-                    "UPDATE CamNang SET noiDung = %s, tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s",
-                    (pest_management, staff_name, guide_id),
-                )
-            else:
-                cur.execute("UPDATE CamNang SET tacGia = %s, ngayDang = NOW() WHERE maCamNang = %s", (staff_name, guide_id))
+
+            fields = ["tacGia = %s", "ngayDang = NOW()"]
+            params: List[Any] = [staff_name]
+            if title is not None and title.strip():
+                fields.append("tieuDe = %s")
+                params.append(title.strip()[:255])
+            if guide_summary is not None:
+                fields.append("moTaNgan = %s")
+                params.append(guide_summary.strip()[:500])
+            if pest_management is not None:
+                fields.append("noiDung = %s")
+                params.append(pest_management.strip())
+            params.append(guide_id)
+            cur.execute(f"UPDATE CamNang SET {', '.join(fields)} WHERE maCamNang = %s", params)
 
             # Cập nhật lại các bước trong ChiTietCamNang (tự chia đoạn <= 200 ký tự theo VARCHAR(200))
             cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
@@ -911,7 +994,182 @@ class MySQLDatabase:
                 )
         return self.get_guide_by_id(guide_id)
 
-    # ================= LÔ SẢN PHẨM (LoSanPham) =================
+    # ================= CRUD CÂY GIỐNG (GiongCay) =================
+    def _row_to_variety(self, r: Dict) -> Dict:
+        return {
+            "id": r["maGiongCay"],
+            "categoryId": r["maDanhMuc"],
+            "categoryName": r.get("tenDanhMuc") or "Danh mục giống cây",
+            "name": r["tenGiongCay"],
+            "origin": r.get("xuatXu") or "",
+            "characteristics": r.get("dacDiem") or "",
+            "growingDays": r.get("thoiGianSinhTruong"),
+            "season": r.get("muaVuTrong") or "",
+            "soilType": r.get("loaiDatPhuHop") or "",
+            "temperature": r.get("nhietDoPhuHop") or "",
+            "description": r.get("moTa") or "",
+            "guideId": r.get("maCamNang"),
+            "batchCount": int(r.get("batchCnt") or 0),
+        }
+
+    def get_varieties(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
+        query = """
+            SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
+                   g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                   d.tenDanhMuc,
+                   (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
+                   (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
+            FROM GiongCay g
+            LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+            WHERE 1=1
+        """
+        params: List[Any] = []
+        if category and category != "all":
+            if str(category).isdigit():
+                query += " AND g.maDanhMuc = %s"
+                params.append(int(category))
+            else:
+                query += " AND LOWER(d.tenDanhMuc) LIKE %s"
+                params.append(f"%{category.lower()}%")
+        if search:
+            s = f"%{search.strip()}%"
+            query += " AND (g.tenGiongCay LIKE %s OR g.xuatXu LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            params.extend([s, s, s, s, s])
+        query += " ORDER BY g.maGiongCay DESC"
+        with db_cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+        return [self._row_to_variety(r) for r in rows]
+
+    def get_variety_by_id(self, variety_id: int) -> Optional[Dict]:
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
+                       g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                       d.tenDanhMuc,
+                       (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
+                       (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
+                FROM GiongCay g
+                LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+                WHERE g.maGiongCay = %s
+                """,
+                (variety_id,),
+            )
+            row = cur.fetchone()
+        return self._row_to_variety(row) if row else None
+
+    def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
+            if not cur.fetchone():
+                raise ValueError("Danh mục cây giống được chọn không tồn tại")
+
+            cur.execute(
+                """
+                INSERT INTO GiongCay
+                    (maDanhMuc, tenGiongCay, xuatXu, dacDiem, thoiGianSinhTruong,
+                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    payload.categoryId,
+                    payload.name.strip(),
+                    (payload.origin or "Nông trại Hoa Nông").strip(),
+                    (payload.characteristics or "").strip() or None,
+                    payload.growingDays,
+                    (payload.season or "Quanh năm").strip(),
+                    (payload.soilType or "Đất tơi xốp, giàu mùn").strip(),
+                    (payload.temperature or "20°C - 30°C").strip(),
+                    (payload.description or "").strip() or None,
+                ),
+            )
+            new_id = cur.lastrowid
+
+            # Tạo kèm cẩm nang mặc định trong CamNang để có thể biên soạn ngay ở tab Cập nhật cẩm nang
+            summary = (payload.description or payload.characteristics or f"Quy trình gieo trồng và chăm sóc {payload.name.strip()}.").strip()[:500]
+            cur.execute(
+                """
+                INSERT INTO CamNang (maGiongCay, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
+                VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
+                """,
+                (
+                    new_id,
+                    f"Cẩm nang trồng {payload.name.strip()}",
+                    summary,
+                    "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh bằng chế phẩm sinh học.",
+                    staff_name,
+                ),
+            )
+            new_guide_id = cur.lastrowid
+            cur.execute(
+                """
+                INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
+                VALUES (%s, 1, 'Chuẩn bị giá thể và xuống giống', %s)
+                """,
+                (new_guide_id, f"Chuẩn bị đất tơi xốp ({(payload.soilType or 'giàu mùn')[:80]}), gieo giống và giữ ẩm đều."[:200]),
+            )
+        return self.get_variety_by_id(new_id)  # type: ignore
+
+    def update_variety(self, variety_id: int, payload: Any) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
+            existing = cur.fetchone()
+            if not existing:
+                return None
+
+            if payload.categoryId is not None:
+                cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
+                if not cur.fetchone():
+                    raise ValueError("Danh mục cây giống không tồn tại")
+
+            cur.execute(
+                """
+                UPDATE GiongCay
+                SET maDanhMuc = %s,
+                    tenGiongCay = %s,
+                    xuatXu = %s,
+                    dacDiem = %s,
+                    thoiGianSinhTruong = %s,
+                    muaVuTrong = %s,
+                    loaiDatPhuHop = %s,
+                    nhietDoPhuHop = %s,
+                    moTa = %s
+                WHERE maGiongCay = %s
+                """,
+                (
+                    payload.categoryId if payload.categoryId is not None else existing["maDanhMuc"],
+                    payload.name.strip() if payload.name is not None else existing["tenGiongCay"],
+                    payload.origin.strip() if payload.origin is not None else existing["xuatXu"],
+                    payload.characteristics.strip() if payload.characteristics is not None else existing["dacDiem"],
+                    payload.growingDays if payload.growingDays is not None else existing["thoiGianSinhTruong"],
+                    payload.season.strip() if payload.season is not None else existing["muaVuTrong"],
+                    payload.soilType.strip() if payload.soilType is not None else existing["loaiDatPhuHop"],
+                    payload.temperature.strip() if payload.temperature is not None else existing["nhietDoPhuHop"],
+                    payload.description.strip() if payload.description is not None else existing["moTa"],
+                    variety_id,
+                ),
+            )
+        return self.get_variety_by_id(variety_id)
+
+    def delete_variety(self, variety_id: int) -> bool:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maGiongCay FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
+            if not cur.fetchone():
+                return False
+            cur.execute("SELECT COUNT(*) AS cnt FROM GiongTrong WHERE maGiongCay = %s", (variety_id,))
+            if int(cur.fetchone()["cnt"]) > 0:
+                raise ValueError(
+                    "Không thể xóa cây giống này vì đang có dữ liệu cây trồng (GiongTrong) liên kết! Hãy xóa hoặc xử lý cây trồng liên quan trước."
+                )
+            try:
+                cur.execute("DELETE FROM CamNang WHERE maGiongCay = %s", (variety_id,))
+                cur.execute("DELETE FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
+                return cur.rowcount > 0
+            except pymysql.err.IntegrityError:
+                raise ValueError("Không thể xóa cây giống này vì đang được dữ liệu khác tham chiếu!")
+
+    # ================= ĐỢT GIỐNG TRỒNG / THU HOẠCH (GiongTrong) =================
     def _row_to_batch(self, r: Dict) -> Dict:
         sown_qty = int(r["soLuongGieo"] or 0)
         harvest_qty = int(r["soLuongThuHoach"] or 0)
@@ -922,13 +1180,13 @@ class MySQLDatabase:
         sown_vn = _format_date_vn(r.get("ngayGieo")) or sown_raw
         harvest_vn = _format_date_vn(r.get("ngayThuHoach"))
         consume_vn = _format_date_vn(r.get("thoiGianTieuThu"))
-        pid = r["maGiong"]
+        pid = r["maGiongCay"]
         fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_ARTICLE_IMAGES[0])
         return {
-            "id": r["maLo"],
-            "batchCode": f"LO-{r['maLo']:02d}",
+            "id": r["maGiongTrong"],
+            "batchCode": f"GT-{r['maGiongTrong']:02d}",
             "productId": pid,
-            "plantName": r["tenGiong"],
+            "plantName": r["tenGiongCay"],
             "currentStock": int(r.get("tonKhoHienTai") or 0),
             "area": r["khuVucTrong"],
             "sownDate": sown_vn,
@@ -937,6 +1195,7 @@ class MySQLDatabase:
             "harvestDateRaw": harvest_raw,
             "consumeDate": consume_vn,
             "consumeDateRaw": consume_raw,
+            "isExpired": _is_date_expired(consume_raw),
             "sownQty": sown_qty,
             "harvestQty": harvest_qty,
             "survivalRate": rate,
@@ -949,46 +1208,54 @@ class MySQLDatabase:
 
     def get_batches(self, product_id: Optional[int] = None, status_filter: Optional[str] = None) -> List[Dict]:
         query = """
-            SELECT l.maLo, l.maGiong, l.khuVucTrong, l.ngayGieo, l.ngayThuHoach,
-                   l.thoiGianTieuThu, l.soLuongGieo, l.soLuongThuHoach,
-                   l.hinhAnh, l.donGia, l.trangThai,
-                   g.tenGiong,
-                   (SELECT COALESCE(SUM(l2.soLuongThuHoach), 0)
-                    FROM LoSanPham l2
-                    WHERE l2.maGiong = l.maGiong AND l2.trangThai IN ('DangBan', 'DaThuHoach')
+            SELECT gt.maGiongTrong, gt.maGiongCay, gt.khuVucTrong, gt.ngayGieo, gt.ngayThuHoach,
+                   gt.thoiGianTieuThu, gt.soLuongGieo, gt.soLuongThuHoach,
+                   gt.hinhAnh, gt.donGia, gt.trangThai,
+                   g.tenGiongCay,
+                   (SELECT COALESCE(SUM(gt2.soLuongThuHoach), 0)
+                    FROM GiongTrong gt2
+                    WHERE gt2.maGiongCay = gt.maGiongCay
+                      AND gt2.trangThai IN ('DangBan', 'DaThuHoach')
+                      AND gt2.soLuongThuHoach > 0
+                      AND (gt2.thoiGianTieuThu IS NULL OR gt2.thoiGianTieuThu >= CURDATE())
                    ) AS tonKhoHienTai
-            FROM LoSanPham l
-            JOIN GiongCayTrong g ON l.maGiong = g.maGiong
+            FROM GiongTrong gt
+            JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
             WHERE 1=1
         """
         params: List[Any] = []
         if product_id:
-            query += " AND l.maGiong = %s"
+            query += " AND gt.maGiongCay = %s"
             params.append(product_id)
         if status_filter and status_filter != "all":
-            query += " AND l.trangThai = %s"
+            query += " AND gt.trangThai = %s"
             params.append(status_filter)
-        query += " ORDER BY l.maLo DESC"
-        with db_cursor() as cur:
+        query += " ORDER BY gt.maGiongTrong DESC"
+        with db_cursor(commit=True) as cur:
+            self._sync_expired_batches(cur)
             cur.execute(query, params)
             rows = cur.fetchall()
         return [self._row_to_batch(r) for r in rows]
 
     def get_batch_by_id(self, batch_id: int) -> Optional[Dict]:
-        with db_cursor() as cur:
+        with db_cursor(commit=True) as cur:
+            self._sync_expired_batches(cur)
             cur.execute(
                 """
-                SELECT l.maLo, l.maGiong, l.khuVucTrong, l.ngayGieo, l.ngayThuHoach,
-                       l.thoiGianTieuThu, l.soLuongGieo, l.soLuongThuHoach,
-                       l.hinhAnh, l.donGia, l.trangThai,
-                       g.tenGiong,
-                       (SELECT COALESCE(SUM(l2.soLuongThuHoach), 0)
-                        FROM LoSanPham l2
-                        WHERE l2.maGiong = l.maGiong AND l2.trangThai IN ('DangBan', 'DaThuHoach')
+                SELECT gt.maGiongTrong, gt.maGiongCay, gt.khuVucTrong, gt.ngayGieo, gt.ngayThuHoach,
+                       gt.thoiGianTieuThu, gt.soLuongGieo, gt.soLuongThuHoach,
+                       gt.hinhAnh, gt.donGia, gt.trangThai,
+                       g.tenGiongCay,
+                       (SELECT COALESCE(SUM(gt2.soLuongThuHoach), 0)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = gt.maGiongCay
+                          AND gt2.trangThai IN ('DangBan', 'DaThuHoach')
+                          AND gt2.soLuongThuHoach > 0
+                          AND (gt2.thoiGianTieuThu IS NULL OR gt2.thoiGianTieuThu >= CURDATE())
                        ) AS tonKhoHienTai
-                FROM LoSanPham l
-                JOIN GiongCayTrong g ON l.maGiong = g.maGiong
-                WHERE l.maLo = %s
+                FROM GiongTrong gt
+                JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
+                WHERE gt.maGiongTrong = %s
                 """,
                 (batch_id,),
             )
@@ -998,17 +1265,21 @@ class MySQLDatabase:
     def create_batch(self, payload: Any) -> Dict:
         status_val = payload.status if payload.status in ALLOWED_BATCH_STATUSES else "DangGieo"
         harvest_date = (payload.harvestDate or "").strip() or None
-        consume_date = (payload.consumeDate or "").strip() or None
         if status_val in ("DaThuHoach", "DangBan") and not harvest_date:
             harvest_date = datetime.now().strftime("%Y-%m-%d")
         if harvest_date and payload.sownDate and harvest_date < payload.sownDate:
             raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
-        if consume_date and harvest_date and consume_date < harvest_date:
-            raise ValueError("Hạn tiêu thụ không được nhỏ hơn ngày thu hoạch")
+
+        # Thời gian tiêu thụ cố định = đúng 1 tháng sau ngày thu hoạch (quá 1 tháng giống cây sẽ hỏng)
+        consume_date = _add_one_month(harvest_date) if harvest_date else None
+        if consume_date and _is_date_expired(consume_date) and status_val in SELLABLE_BATCH_STATUSES:
+            status_val = "HetHan"
 
         harvest_qty = max(0, int(payload.harvestQty or 0))
+        if status_val == "DangBan" and harvest_qty <= 0:
+            status_val = "HetHang"
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maGiong FROM GiongCayTrong WHERE maGiong = %s", (payload.productId,))
+            cur.execute("SELECT maGiongCay FROM GiongCay WHERE maGiongCay = %s", (payload.productId,))
             if not cur.fetchone():
                 raise ValueError("Giống cây trồng được chọn không tồn tại")
 
@@ -1016,7 +1287,7 @@ class MySQLDatabase:
             price_val = payload.price
             if price_val is None:
                 cur.execute(
-                    "SELECT donGia FROM LoSanPham WHERE maGiong = %s ORDER BY maLo DESC LIMIT 1",
+                    "SELECT donGia FROM GiongTrong WHERE maGiongCay = %s ORDER BY maGiongTrong DESC LIMIT 1",
                     (payload.productId,),
                 )
                 prev_lot = cur.fetchone()
@@ -1025,7 +1296,7 @@ class MySQLDatabase:
             image_val = (payload.image or "").strip() or None
             if not image_val:
                 cur.execute(
-                    "SELECT hinhAnh FROM LoSanPham WHERE maGiong = %s AND hinhAnh IS NOT NULL AND hinhAnh <> '' ORDER BY maLo DESC LIMIT 1",
+                    "SELECT hinhAnh FROM GiongTrong WHERE maGiongCay = %s AND hinhAnh IS NOT NULL AND hinhAnh <> '' ORDER BY maGiongTrong DESC LIMIT 1",
                     (payload.productId,),
                 )
                 prev_img = cur.fetchone()
@@ -1033,8 +1304,8 @@ class MySQLDatabase:
 
             cur.execute(
                 """
-                INSERT INTO LoSanPham
-                    (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                INSERT INTO GiongTrong
+                    (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
                      soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
@@ -1057,12 +1328,12 @@ class MySQLDatabase:
 
     def update_batch(self, batch_id: int, payload: Any) -> Optional[Dict]:
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT * FROM LoSanPham WHERE maLo = %s", (batch_id,))
+            cur.execute("SELECT * FROM GiongTrong WHERE maGiongTrong = %s", (batch_id,))
             existing = cur.fetchone()
             if not existing:
                 return None
 
-            new_product_id = payload.productId if payload.productId is not None else existing["maGiong"]
+            new_product_id = payload.productId if payload.productId is not None else existing["maGiongCay"]
             new_area = payload.area.strip() if payload.area is not None else existing["khuVucTrong"]
             old_sown_str = _format_date_raw(existing["ngayGieo"]) or ""
             new_sown_date = payload.sownDate if payload.sownDate else old_sown_str
@@ -1085,8 +1356,11 @@ class MySQLDatabase:
 
             if new_harvest_date and new_sown_date and new_harvest_date < new_sown_date:
                 raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
-            if new_consume_date and new_harvest_date and new_consume_date < new_harvest_date:
-                raise ValueError("Hạn tiêu thụ không được nhỏ hơn ngày thu hoạch")
+
+            # Hạn tiêu thụ luôn là đúng 1 tháng sau ngày thu hoạch
+            new_consume_date = _add_one_month(new_harvest_date) if new_harvest_date else None
+            if new_consume_date and _is_date_expired(new_consume_date) and new_status in SELLABLE_BATCH_STATUSES:
+                new_status = "HetHan"
 
             new_sown_qty = payload.sownQty if payload.sownQty is not None else int(existing["soLuongGieo"])
             old_harvest_qty = int(existing["soLuongThuHoach"] or 0)
@@ -1097,18 +1371,21 @@ class MySQLDatabase:
             else:
                 new_image = existing["hinhAnh"]
 
-            # Tính chênh lệch tồn kho mở bán thực tế (soLuongThuHoach của các lô DangBan/DaThuHoach)
-            old_sellable = old_harvest_qty if existing["trangThai"] in SELLABLE_BATCH_STATUSES else 0
-            new_sellable = new_harvest_qty if new_status in SELLABLE_BATCH_STATUSES else 0
-            stock_delta = new_sellable - old_sellable if new_product_id == existing["maGiong"] else new_sellable
+            # Nếu số lượng thu hoạch = 0 khi đang DangBan -> tự chuyển sang HetHang
+            if new_status == "DangBan" and new_harvest_qty <= 0:
+                new_status = "HetHang"
+
+            old_sellable = old_harvest_qty if (existing["trangThai"] in SELLABLE_BATCH_STATUSES and not _is_date_expired(old_consume_str)) else 0
+            new_sellable = new_harvest_qty if (new_status in SELLABLE_BATCH_STATUSES and not _is_date_expired(new_consume_date)) else 0
+            stock_delta = new_sellable - old_sellable if new_product_id == existing["maGiongCay"] else new_sellable
 
             cur.execute(
                 """
-                UPDATE LoSanPham
-                SET maGiong = %s, khuVucTrong = %s, ngayGieo = %s, ngayThuHoach = %s,
+                UPDATE GiongTrong
+                SET maGiongCay = %s, khuVucTrong = %s, ngayGieo = %s, ngayThuHoach = %s,
                     thoiGianTieuThu = %s, soLuongGieo = %s, soLuongThuHoach = %s,
                     hinhAnh = %s, donGia = %s, trangThai = %s
-                WHERE maLo = %s
+                WHERE maGiongTrong = %s
                 """,
                 (
                     new_product_id,
@@ -1131,25 +1408,31 @@ class MySQLDatabase:
         return updated
 
     def delete_batch(self, batch_id: int) -> bool:
-        with db_cursor(commit=True) as cur:
-            cur.execute("DELETE FROM LoSanPham WHERE maLo = %s", (batch_id,))
-            return cur.rowcount > 0
+        try:
+            with db_cursor(commit=True) as cur:
+                cur.execute("DELETE FROM GiongTrong WHERE maGiongTrong = %s", (batch_id,))
+                return cur.rowcount > 0
+        except pymysql.err.IntegrityError:
+            raise ValueError(
+                "Không thể xóa đợt giống trồng này vì đã có đơn hàng hoặc đánh giá liên kết! Hãy chuyển trạng thái sang 'Hết hàng' hoặc 'Đã hủy'."
+            )
 
-    # ================= ĐÁNH GIÁ =================
+    # ================= ĐÁNH GIÁ (FK -> GiongTrong.maGiongTrong) =================
     def get_reviews(self, product_id: Optional[int] = None) -> List[Dict]:
         query = """
-            SELECT dg.maDanhGia, dg.maNguoiDung, dg.maGiong, dg.noiDung,
+            SELECT dg.maDanhGia, dg.maNguoiDung, dg.maGiongTrong, dg.noiDung,
                    dg.ngayDanhGia, dg.trangThai, dg.soSao,
-                   u.hoTen AS tenKhachHang, g.tenGiong AS tenSanPham
+                   u.hoTen AS tenKhachHang, g.maGiongCay, g.tenGiongCay AS tenSanPham
             FROM DanhGia dg
             JOIN NguoiDung u ON dg.maNguoiDung = u.maNguoiDung
-            JOIN GiongCayTrong g ON dg.maGiong = g.maGiong
+            JOIN GiongTrong gt ON dg.maGiongTrong = gt.maGiongTrong
+            JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
             WHERE dg.trangThai = 'HienThi'
         """
         params: List[Any] = []
         if product_id:
-            query += " AND dg.maGiong = %s"
-            params.append(product_id)
+            query += " AND (g.maGiongCay = %s OR dg.maGiongTrong = %s)"
+            params.extend([product_id, product_id])
         query += " ORDER BY dg.ngayDanhGia DESC, dg.maDanhGia DESC"
 
         with db_cursor() as cur:
@@ -1162,7 +1445,8 @@ class MySQLDatabase:
             rep = self._review_replies.get(rid, {})
             result.append({
                 "id": rid,
-                "productId": r["maGiong"],
+                "productId": r["maGiongCay"],
+                "giongTrongId": r["maGiongTrong"],
                 "productName": r["tenSanPham"],
                 "customerId": r["maNguoiDung"],
                 "customerName": r["tenKhachHang"],
@@ -1177,12 +1461,38 @@ class MySQLDatabase:
 
     def create_review(self, payload: Any, customer_id: int) -> Dict:
         with db_cursor(commit=True) as cur:
+            # Ưu tiên lấy đúng maGiongTrong mà khách đã mua trong đơn Giao thành công
             cur.execute(
                 """
-                INSERT INTO DanhGia (maNguoiDung, maGiong, noiDung, ngayDanhGia, trangThai, soSao)
+                SELECT ct.maGiongTrong
+                FROM ChiTietDonHang ct
+                JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
+                JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                WHERE dh.maNguoiDung = %s
+                  AND gt.maGiongCay = %s
+                  AND dh.trangThai = 'HoanThanh'
+                ORDER BY dh.maDonHang DESC
+                LIMIT 1
+                """,
+                (customer_id, payload.productId),
+            )
+            lot_row = cur.fetchone()
+            if not lot_row:
+                cur.execute(
+                    "SELECT maGiongTrong FROM GiongTrong WHERE maGiongCay = %s ORDER BY maGiongTrong DESC LIMIT 1",
+                    (payload.productId,),
+                )
+                lot_row = cur.fetchone()
+            if not lot_row:
+                raise ValueError("Không tìm thấy đợt giống trồng tương ứng để gửi đánh giá")
+
+            ma_giong_trong = int(lot_row["maGiongTrong"])
+            cur.execute(
+                """
+                INSERT INTO DanhGia (maNguoiDung, maGiongTrong, noiDung, ngayDanhGia, trangThai, soSao)
                 VALUES (%s, %s, %s, NOW(), 'HienThi', %s)
                 """,
-                (customer_id, payload.productId, payload.comment, payload.rating),
+                (customer_id, ma_giong_trong, payload.comment, payload.rating),
             )
             new_id = cur.lastrowid
         reviews = self.get_reviews(payload.productId)
@@ -1297,24 +1607,60 @@ class MySQLDatabase:
             cur.execute("UPDATE TheGiamGia SET soLuong = %s WHERE maTheGiamGia = %s", (new_qty, row["maTheGiamGia"]))
         return {"code": code_upper, "isActive": new_qty > 0, "quantity": new_qty}
 
-    # ================= TỒN KHO (TRỰC TIẾP TỪ LoSanPham.soLuongThuHoach) =================
-    def _deduct_product_stock(self, cur: Any, product_id: int, qty: int) -> None:
-        """Trừ số lượng bán trực tiếp từ các lô đang mở bán (ưu tiên hạn tiêu thụ gần nhất)."""
+    # ================= TỒN KHO THEO ĐỢT THU HOẠCH (GiongTrong.soLuongThuHoach) =================
+    def _deduct_product_stock(self, cur: Any, product_id: int, qty: int, strict: bool = True) -> List[tuple]:
+        """
+        Trừ số lượng bán trực tiếp từ các đợt thu hoạch đang mở bán (ưu tiên hạn tiêu thụ gần nhất).
+        Trả về danh sách [(maGiongTrong, soLuongDaTru), ...] để lưu chính xác vào ChiTietDonHang.maGiongTrong.
+        Khi strict=True, chặn đặt mua nếu hết đợt thu hoạch hoặc vượt quá số lượng còn lại.
+        """
         remaining = max(0, int(qty))
         if remaining <= 0:
-            return
+            return []
+        self._sync_expired_batches(cur)
         cur.execute(
             """
-            SELECT maLo, soLuongThuHoach
-            FROM LoSanPham
-            WHERE maGiong = %s
-              AND trangThai IN ('DangBan', 'DaThuHoach')
-              AND soLuongThuHoach > 0
-            ORDER BY (thoiGianTieuThu IS NULL) ASC, thoiGianTieuThu ASC, maLo ASC
+            SELECT gt.maGiongTrong, gt.soLuongThuHoach, g.tenGiongCay
+            FROM GiongTrong gt
+            JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
+            WHERE gt.maGiongCay = %s
+              AND gt.trangThai IN ('DangBan', 'DaThuHoach')
+              AND gt.soLuongThuHoach > 0
+              AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())
+            ORDER BY (gt.thoiGianTieuThu IS NULL) ASC, gt.thoiGianTieuThu ASC, gt.maGiongTrong ASC
+            FOR UPDATE
             """,
             (product_id,),
         )
         batches = cur.fetchall()
+        total_avail = sum(int(b["soLuongThuHoach"] or 0) for b in batches)
+        if strict:
+            if total_avail <= 0:
+                cur.execute("SELECT tenGiongCay FROM GiongCay WHERE maGiongCay = %s", (product_id,))
+                g_row = cur.fetchone()
+                plant_name = g_row["tenGiongCay"] if g_row else f"Giống #{product_id}"
+                cur.execute(
+                    """
+                    SELECT maGiongTrong FROM GiongTrong
+                    WHERE maGiongCay = %s AND (trangThai = 'HetHan' OR (thoiGianTieuThu IS NOT NULL AND thoiGianTieuThu < CURDATE()))
+                    LIMIT 1
+                    """,
+                    (product_id,),
+                )
+                if cur.fetchone():
+                    raise ValueError(
+                        f"Đợt thu hoạch của giống '{plant_name}' đã quá thời hạn tiêu thụ 1 tháng (hỏng), vui lòng chờ đợt thu hoạch tiếp theo!"
+                    )
+                raise ValueError(
+                    f"Giống '{plant_name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch tiếp theo!"
+                )
+            if remaining > total_avail:
+                plant_name = batches[0]["tenGiongCay"]
+                raise ValueError(
+                    f"Giống '{plant_name}' chỉ còn {total_avail} sản phẩm trong đợt thu hoạch hiện tại (bạn chọn {remaining})!"
+                )
+
+        allocations: List[tuple] = []
         for b in batches:
             if remaining <= 0:
                 break
@@ -1323,37 +1669,49 @@ class MySQLDatabase:
             new_qty = avail - take
             next_status = "HetHang" if new_qty <= 0 else "DangBan"
             cur.execute(
-                "UPDATE LoSanPham SET soLuongThuHoach = %s, trangThai = %s WHERE maLo = %s",
-                (new_qty, next_status, b["maLo"]),
+                "UPDATE GiongTrong SET soLuongThuHoach = %s, trangThai = %s WHERE maGiongTrong = %s",
+                (new_qty, next_status, b["maGiongTrong"]),
             )
+            allocations.append((int(b["maGiongTrong"]), take))
             remaining -= take
+        return allocations
 
-    def _restore_product_stock(self, cur: Any, product_id: int, qty: int) -> None:
-        """Hoàn trả số lượng vào lô bán gần nhất của giống cây khi hủy đơn chờ thanh toán."""
+    def _restore_batch_stock(self, cur: Any, ma_giong_trong: int, qty: int) -> None:
+        """Hoàn trả số lượng trực tiếp về đúng đợt thu hoạch GiongTrong.maGiongTrong (chỉ mở bán lại nếu còn hạn 1 tháng)."""
         add_qty = max(0, int(qty))
         if add_qty <= 0:
             return
         cur.execute(
             """
-            SELECT maLo
-            FROM LoSanPham
-            WHERE maGiong = %s
-            ORDER BY (trangThai IN ('DangBan', 'HetHang', 'DaThuHoach')) DESC, maLo DESC
+            UPDATE GiongTrong
+            SET soLuongThuHoach = COALESCE(soLuongThuHoach, 0) + %s,
+                trangThai = CASE
+                    WHEN thoiGianTieuThu IS NOT NULL AND thoiGianTieuThu < CURDATE() THEN 'HetHan'
+                    ELSE 'DangBan'
+                END
+            WHERE maGiongTrong = %s
+            """,
+            (add_qty, ma_giong_trong),
+        )
+
+    def _restore_product_stock(self, cur: Any, product_id: int, qty: int) -> None:
+        """Hoàn trả số lượng vào đợt thu hoạch gần nhất của giống cây (maGiongCay)."""
+        add_qty = max(0, int(qty))
+        if add_qty <= 0:
+            return
+        cur.execute(
+            """
+            SELECT maGiongTrong
+            FROM GiongTrong
+            WHERE maGiongCay = %s
+            ORDER BY (trangThai IN ('DangBan', 'HetHang', 'DaThuHoach')) DESC, maGiongTrong DESC
             LIMIT 1
             """,
             (product_id,),
         )
         lot = cur.fetchone()
         if lot:
-            cur.execute(
-                """
-                UPDATE LoSanPham
-                SET soLuongThuHoach = COALESCE(soLuongThuHoach, 0) + %s,
-                    trangThai = 'DangBan'
-                WHERE maLo = %s
-                """,
-                (add_qty, lot["maLo"]),
-            )
+            self._restore_batch_stock(cur, int(lot["maGiongTrong"]), add_qty)
 
     def get_inventory(self) -> List[Dict]:
         products = self.get_all_products()
@@ -1378,16 +1736,18 @@ class MySQLDatabase:
     def update_stock(self, product_id: int, new_stock: int) -> Optional[Dict]:
         target_stock = max(0, int(new_stock))
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maGiong FROM GiongCayTrong WHERE maGiong = %s", (product_id,))
+            cur.execute("SELECT maGiongCay FROM GiongCay WHERE maGiongCay = %s", (product_id,))
             if not cur.fetchone():
                 return None
 
             cur.execute(
                 """
-                SELECT maLo, soLuongThuHoach, trangThai
-                FROM LoSanPham
-                WHERE maGiong = %s AND trangThai IN ('DangBan', 'DaThuHoach')
-                ORDER BY maLo DESC
+                SELECT maGiongTrong, soLuongThuHoach, trangThai
+                FROM GiongTrong
+                WHERE maGiongCay = %s
+                  AND trangThai IN ('DangBan', 'DaThuHoach')
+                  AND (thoiGianTieuThu IS NULL OR thoiGianTieuThu >= CURDATE())
+                ORDER BY maGiongTrong DESC
                 """,
                 (product_id,),
             )
@@ -1400,43 +1760,49 @@ class MySQLDatabase:
                     newest = active_batches[0]
                     cur.execute(
                         """
-                        UPDATE LoSanPham
+                        UPDATE GiongTrong
                         SET soLuongThuHoach = COALESCE(soLuongThuHoach, 0) + %s,
                             trangThai = 'DangBan'
-                        WHERE maLo = %s
+                        WHERE maGiongTrong = %s
                         """,
-                        (delta, newest["maLo"]),
+                        (delta, newest["maGiongTrong"]),
                     )
                 else:
                     cur.execute(
-                        "SELECT maLo FROM LoSanPham WHERE maGiong = %s ORDER BY maLo DESC LIMIT 1",
+                        """
+                        SELECT maGiongTrong FROM GiongTrong
+                        WHERE maGiongCay = %s
+                          AND (thoiGianTieuThu IS NULL OR thoiGianTieuThu >= CURDATE())
+                        ORDER BY maGiongTrong DESC LIMIT 1
+                        """,
                         (product_id,),
                     )
                     any_lot = cur.fetchone()
                     if any_lot:
                         cur.execute(
                             """
-                            UPDATE LoSanPham
+                            UPDATE GiongTrong
                             SET soLuongThuHoach = %s,
                                 ngayThuHoach = COALESCE(ngayThuHoach, CURDATE()),
+                                thoiGianTieuThu = DATE_ADD(COALESCE(ngayThuHoach, CURDATE()), INTERVAL 1 MONTH),
                                 trangThai = 'DangBan'
-                            WHERE maLo = %s
+                            WHERE maGiongTrong = %s
                             """,
-                            (target_stock, any_lot["maLo"]),
+                            (target_stock, any_lot["maGiongTrong"]),
                         )
                     else:
                         cur.execute(
                             """
-                            INSERT INTO LoSanPham
-                                (maGiong, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
+                            INSERT INTO GiongTrong
+                                (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
                                  soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
                             VALUES (%s, 'Kho giống Hoa Nông', CURDATE(), CURDATE(),
-                                    DATE_ADD(CURDATE(), INTERVAL 6 MONTH), %s, %s, NULL, 30000, 'DangBan')
+                                    DATE_ADD(CURDATE(), INTERVAL 1 MONTH), %s, %s, NULL, 30000, 'DangBan')
                             """,
                             (product_id, max(target_stock, 1), target_stock),
                         )
             elif delta < 0:
-                self._deduct_product_stock(cur, product_id, -delta)
+                self._deduct_product_stock(cur, product_id, -delta, strict=False)
 
         return self.get_product_by_id(product_id)
 
@@ -1467,14 +1833,12 @@ class MySQLDatabase:
             placeholders = ",".join(["%s"] * len(order_ids))
             cur.execute(
                 f"""
-                SELECT ct.maDonHang, ct.maGiong, ct.soLuong, ct.donGia,
-                       g.tenGiong, g.moTa, g.maDanhMuc,
-                       (SELECT l.hinhAnh FROM LoSanPham l
-                        WHERE l.maGiong = ct.maGiong AND l.hinhAnh IS NOT NULL AND l.hinhAnh <> ''
-                        ORDER BY (l.trangThai IN ('DangBan', 'DaThuHoach')) DESC, l.maLo DESC
-                        LIMIT 1) AS hinhAnh
+                SELECT ct.maDonHang, ct.maGiongTrong, ct.soLuong, ct.donGia,
+                       gt.maGiongCay, gt.hinhAnh,
+                       g.tenGiongCay, g.moTa, g.maDanhMuc
                 FROM ChiTietDonHang ct
-                LEFT JOIN GiongCayTrong g ON ct.maGiong = g.maGiong
+                LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                LEFT JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
                 WHERE ct.maDonHang IN ({placeholders})
                 """,
                 order_ids,
@@ -1483,11 +1847,12 @@ class MySQLDatabase:
 
         items_by_order: Dict[int, List[Dict]] = {}
         for it in item_rows:
-            pid = it["maGiong"]
+            pid = it.get("maGiongCay") or it["maGiongTrong"]
             fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_CATEGORY_IMAGES.get(it.get("maDanhMuc") or 1, ""))
             items_by_order.setdefault(it["maDonHang"], []).append({
                 "id": pid,
-                "name": it.get("tenGiong") or f"Giống #{pid}",
+                "giongTrongId": it["maGiongTrong"],
+                "name": it.get("tenGiongCay") or f"Giống #{pid}",
                 "price": int(float(it["donGia"])),
                 "unit": (it.get("moTa") or "Gói giống F1")[:45],
                 "qty": int(it["soLuong"]),
@@ -1598,14 +1963,16 @@ class MySQLDatabase:
             )
 
             for item in order_data.items:
-                cur.execute(
-                    """
-                    INSERT INTO ChiTietDonHang (maDonHang, maGiong, soLuong, donGia)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (new_order_id, item.id, item.qty, item.price),
-                )
-                self._deduct_product_stock(cur, item.id, item.qty)
+                # Trừ tồn trực tiếp trên các đợt thu hoạch GiongTrong đang mở bán (chặn nếu hết đợt / vượt số lượng)
+                allocations = self._deduct_product_stock(cur, item.id, item.qty, strict=True)
+                for ma_giong_trong, taken_qty in allocations:
+                    cur.execute(
+                        """
+                        INSERT INTO ChiTietDonHang (maDonHang, maGiongTrong, soLuong, donGia)
+                        VALUES (%s, %s, %s, %s)
+                        """,
+                        (new_order_id, ma_giong_trong, taken_qty, item.price),
+                    )
 
             if coupon_id:
                 cur.execute(
@@ -1662,7 +2029,26 @@ class MySQLDatabase:
         return self.get_order(f"DH-{oid}")
 
     def cancel_order(self, order_id: str) -> Optional[Dict]:
-        return self.update_order_status(order_id, "Đã hủy")
+        """Hủy đơn chưa hoàn thành và hoàn trả số lượng về đúng đợt thu hoạch GiongTrong."""
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return None
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT trangThai FROM DonHang WHERE maDonHang = %s", (oid,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            if row["trangThai"] == "DaHuy":
+                return self.get_order(f"DH-{oid}")
+            if row["trangThai"] == "HoanThanh":
+                raise ValueError("Đơn hàng đã giao thành công, không thể hủy đơn")
+
+            cur.execute("SELECT maGiongTrong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
+            for it in cur.fetchall():
+                self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
+
+            cur.execute("UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s", (oid,))
+        return self.get_order(f"DH-{oid}")
 
     def confirm_order_received(self, order_id: str, customer_id: Optional[int] = None) -> Dict[str, Any]:
         """Khách hàng bấm 'Xác nhận đã nhận hàng' sau khi đơn đã ở trạng thái Giao thành công."""
@@ -1717,11 +2103,11 @@ class MySQLDatabase:
             if row["trangThai"] != "ChoThanhToan":
                 return self.get_order(f"DH-{oid}")
 
-            # Hoàn lại số lượng bán vào LoSanPham cho từng giống cây trong đơn chưa thanh toán
-            cur.execute("SELECT maGiong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
+            # Hoàn lại số lượng bán về đúng đợt thu hoạch GiongTrong cho đơn chưa thanh toán
+            cur.execute("SELECT maGiongTrong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
             items = cur.fetchall()
             for it in items:
-                self._restore_product_stock(cur, int(it["maGiong"]), int(it["soLuong"]))
+                self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
 
             cur.execute(
                 "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai = 'ChoThanhToan'",
@@ -1818,14 +2204,15 @@ class MySQLDatabase:
             customer_count = cur.fetchone()["cnt"]
             cur.execute(
                 """
-                SELECT g.tenGiong AS name,
+                SELECT g.tenGiongCay AS name,
                        COALESCE(SUM(ct.soLuong), 0) AS sold,
                        COALESCE(SUM(ct.soLuong * ct.donGia), 0) AS revenue
                 FROM ChiTietDonHang ct
-                JOIN GiongCayTrong g ON ct.maGiong = g.maGiong
+                JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
                 JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
                 WHERE dh.trangThai <> 'DaHuy'
-                GROUP BY g.maGiong, g.tenGiong
+                GROUP BY g.maGiongCay, g.tenGiongCay
                 ORDER BY sold DESC, revenue DESC
                 LIMIT 5
                 """

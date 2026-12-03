@@ -13,11 +13,11 @@ DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
 DB_PORT = int(os.getenv("DB_PORT", "3306"))
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "19052004")
-DB_NAME = os.getenv("DB_NAME", "hoanong_erd_1")
+DB_NAME = os.getenv("DB_NAME", "hoanong_erd_2")
 
 
 def get_connection():
-    """Tạo kết nối mới tới cơ sở dữ liệu MySQL (mặc định hoanong_erd_1)."""
+    """Tạo kết nối mới tới cơ sở dữ liệu MySQL (mặc định hoanong_erd_2)."""
     return pymysql.connect(
         host=DB_HOST,
         port=DB_PORT,
@@ -53,7 +53,7 @@ def test_connection() -> Dict[str, Any]:
         with db_cursor() as cur:
             cur.execute("SELECT DATABASE() AS db_name, VERSION() AS version")
             info = cur.fetchone()
-            cur.execute("SELECT COUNT(*) AS total FROM GiongCayTrong")
+            cur.execute("SELECT COUNT(*) AS total FROM GiongCay")
             prod_count = cur.fetchone()["total"]
         return {
             "connected": True,
