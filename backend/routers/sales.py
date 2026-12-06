@@ -3,7 +3,6 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.models import (
     InventoryItem,
-    InventoryUpdate,
     OrderStatusUpdate,
     CouponManage,
     ProductReview,
@@ -33,20 +32,6 @@ def get_product_details_for_sales(product_id: int):
 @router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongCayTrong")
 def get_inventory_status():
     return db.get_inventory()
-
-
-@router.put("/inventory/{product_id}", summary="Cập nhật số lượng tồn kho vào GiongCayTrong")
-def update_stock(product_id: int, payload: InventoryUpdate):
-    updated = db.update_stock(product_id, payload.stock)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm này")
-    return {
-        "success": True,
-        "productId": product_id,
-        "productName": updated["name"],
-        "newStock": payload.stock,
-        "message": f"Đã cập nhật tồn kho '{updated['name']}' thành {payload.stock}"
-    }
 
 
 @router.get("/orders", summary="Xem danh sách đơn hàng từ bảng DonHang")
