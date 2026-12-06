@@ -30,6 +30,16 @@ class Product(BaseModel):
     muaVuTrong: Optional[str] = None
     loaiDatPhuHop: Optional[str] = None
     nhietDoPhuHop: Optional[str] = None
+    englishName: Optional[str] = ""
+    scientificName: Optional[str] = ""
+    plantApiSource: Optional[str] = ""
+    plantApiId: Optional[str] = ""
+    plantSyncStatus: Optional[str] = "ChuaDongBo"
+    lifeCycle: Optional[str] = ""
+    sunlight: Optional[str] = ""
+    watering: Optional[str] = ""
+    soilPh: Optional[str] = ""
+    toxicityNote: Optional[str] = ""
 
 
 # ================= GIỎ HÀNG & MÃ KHUYẾN MÃI =================
@@ -170,7 +180,23 @@ class UserStatusUpdate(BaseModel):
     status: str = Field(..., description="'active' hoặc 'blocked'")
 
 
-# ================= BÀI VIẾN & TIN TỨC =================
+class UserRoleUpdate(BaseModel):
+    role: str = Field(..., description="'customer', 'sales', hoặc 'guide'")
+
+
+class CategoryCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    subName: Optional[str] = Field(None, max_length=150)
+    description: Optional[str] = ""
+
+
+class CategoryUpdate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    subName: Optional[str] = Field(None, max_length=150)
+    description: Optional[str] = None
+
+
+# ================= BÀI VIẾT & TIN TỨC =================
 class Article(BaseModel):
     id: int
     title: str
@@ -181,6 +207,12 @@ class Article(BaseModel):
     thumbnail: str
     publishedAt: str
     views: int = 0
+    status: str = "HienThi"
+    sourceUrl: Optional[str] = None
+    sourceName: Optional[str] = None
+    metaDescription: Optional[str] = None
+    relatedProductIds: List[int] = []
+    relatedProducts: List[dict] = []
 
 
 class ArticleCreate(BaseModel):
@@ -189,6 +221,43 @@ class ArticleCreate(BaseModel):
     summary: str
     content: str
     thumbnail: Optional[str] = None
+
+
+class ArticleUpdate(BaseModel):
+    title: Optional[str] = None
+    category: Optional[str] = None
+    summary: Optional[str] = None
+    content: Optional[str] = None
+    thumbnail: Optional[str] = None
+    status: Optional[str] = None
+
+
+class ArticleStatusUpdate(BaseModel):
+    status: str = Field(..., description="'HienThi', 'ChoDuyet', hoặc 'TuChoi'")
+
+
+class RssSourceCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    url: str = Field(..., min_length=8, max_length=500)
+    category: str = Field("Kỹ thuật canh tác", max_length=100)
+    enabled: bool = True
+
+
+class RssSourceToggle(BaseModel):
+    enabled: bool
+
+
+class RssConfigUpdate(BaseModel):
+    autoEnabled: Optional[bool] = None
+    scheduleHours: Optional[List[int]] = None
+    publishMode: Optional[str] = None  # "ChoDuyet" hoặc "HienThi"
+    maxPerRun: Optional[int] = Field(None, ge=1, le=15)
+
+
+class RssRunRequest(BaseModel):
+    publishMode: Optional[str] = None  # override tạm thời cho lần chạy này
+    maxArticles: Optional[int] = Field(None, ge=1, le=15)
+    sourceId: Optional[int] = None
 
 
 # ================= CẨM NANG & GIỐNG CÂY TRỒNG =================
@@ -236,6 +305,8 @@ class PlantGuideCreate(BaseModel):
 class PlantVarietyCreate(BaseModel):
     categoryId: int = Field(..., gt=0, description="Mã danh mục (maDanhMuc)")
     name: str = Field(..., min_length=2, max_length=200, description="Tên cây giống (tenGiongCay)")
+    englishName: Optional[str] = Field(None, max_length=200, description="Tên tiếng Anh (tenTiengAnh)")
+    scientificName: Optional[str] = Field(None, max_length=200, description="Tên khoa học (tenKhoaHoc)")
     origin: Optional[str] = Field("Nông trại Hoa Nông", max_length=255)
     characteristics: Optional[str] = Field("", description="Đặc điểm (dacDiem)")
     growingDays: Optional[int] = Field(45, gt=0, description="Thời gian sinh trưởng (ngày)")
@@ -243,11 +314,14 @@ class PlantVarietyCreate(BaseModel):
     soilType: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
     temperature: Optional[str] = Field("20°C - 30°C", max_length=100)
     description: Optional[str] = Field("", description="Mô tả ngắn (moTa)")
+    autoSyncPlant: bool = Field(False, description="Tự động đồng bộ thông số & cẩm nang từ Plant API ngay sau khi thêm")
 
 
 class PlantVarietyUpdate(BaseModel):
     categoryId: Optional[int] = Field(None, gt=0)
     name: Optional[str] = Field(None, min_length=2, max_length=200)
+    englishName: Optional[str] = Field(None, max_length=200)
+    scientificName: Optional[str] = Field(None, max_length=200)
     origin: Optional[str] = Field(None, max_length=255)
     characteristics: Optional[str] = None
     growingDays: Optional[int] = Field(None, gt=0)
@@ -255,6 +329,15 @@ class PlantVarietyUpdate(BaseModel):
     soilType: Optional[str] = Field(None, max_length=255)
     temperature: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
+
+
+class PlantAutoSyncRequest(BaseModel):
+    query: Optional[str] = None
+    selectedApiId: Optional[str] = None
+    selectedSource: Optional[str] = None
+    selectedScientificName: Optional[str] = None
+    selectedEnglishName: Optional[str] = None
+    force: bool = False
 
 
 class GuideFullUpdate(BaseModel):
@@ -297,6 +380,11 @@ class CultivationBatchUpdate(BaseModel):
 
 
 # ================= ĐÁNH GIÁ & PHẢN HỒI =================
+class ReviewMediaItem(BaseModel):
+    url: str
+    type: str = "image"  # "image" hoặc "video"
+
+
 class ProductReview(BaseModel):
     id: int
     productId: int
@@ -305,6 +393,7 @@ class ProductReview(BaseModel):
     customerName: str
     rating: int = Field(..., ge=1, le=5)
     comment: str
+    media: List[ReviewMediaItem] = []
     createdAt: str
     reply: Optional[str] = None
     repliedBy: Optional[str] = None
@@ -315,6 +404,7 @@ class ReviewCreate(BaseModel):
     productId: int
     rating: int = Field(..., ge=1, le=5)
     comment: str
+    media: Optional[List[ReviewMediaItem]] = []
 
 
 class ReviewReply(BaseModel):
@@ -352,10 +442,19 @@ class CouponManage(BaseModel):
 # ================= BÁO CÁO DOANH THU =================
 class RevenueReport(BaseModel):
     totalRevenue: int
+    confirmedRevenue: int = 0
+    pendingRevenue: int = 0
+    cancelledRevenue: int = 0
     totalOrders: int
     completedOrders: int
+    processingOrders: int = 0
+    cancelledOrders: int = 0
     totalCustomers: int
+    totalUsers: int = 0
+    totalSoldQuantity: int = 0
     topSellingProducts: List[dict]
+    statusBreakdown: List[dict] = []
+    paymentBreakdown: List[dict] = []
     recentOrders: List[dict]
 
 class NewsletterRequest(BaseModel):

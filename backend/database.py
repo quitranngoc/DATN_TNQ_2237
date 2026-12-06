@@ -1,4 +1,5 @@
 import calendar
+import json
 from typing import List, Dict, Optional, Any
 from datetime import datetime, date
 import pymysql
@@ -112,6 +113,10 @@ def _format_dt(val: Any) -> str:
 def _map_db_role_to_app(vai_tro: str, email: str = "") -> str:
     if vai_tro == "QuanTriVien":
         return "admin"
+    if vai_tro == "NhanVienBanHang":
+        return "sales"
+    if vai_tro == "NhanVienCanhTac":
+        return "guide"
     if vai_tro == "NhanVien":
         em = (email or "").lower()
         if "canhtac" in em or "huongdan" in em or "guide" in em:
@@ -245,15 +250,16 @@ class MySQLDatabase:
         with db_cursor() as cur:
             cur.execute(
                 """
-                SELECT maDanhMuc, tenDanhMuc, tenDanhMucCayGiong, moTa, trangThai
-                FROM DanhMucGiongCay
-                WHERE trangThai = 'HienThi'
-                ORDER BY maDanhMuc ASC
+                SELECT d.maDanhMuc, d.tenDanhMuc, d.tenDanhMucCayGiong, d.moTa, d.trangThai,
+                       (SELECT COUNT(*) FROM GiongCay g WHERE g.maDanhMuc = d.maDanhMuc) AS plantCnt
+                FROM DanhMucGiongCay d
+                WHERE d.trangThai = 'HienThi'
+                ORDER BY d.maDanhMuc ASC
                 """
             )
             rows = cur.fetchall()
 
-        result = [{"id": "all", "name": "Tất cả giống cây", "icon": "fa-layer-group", "description": ""}]
+        result = [{"id": "all", "name": "Tất cả giống cây", "icon": "fa-layer-group", "description": "", "plantCount": 0}]
         for r in rows:
             cat_id = r["maDanhMuc"]
             result.append({
@@ -263,33 +269,87 @@ class MySQLDatabase:
                 "subName": r.get("tenDanhMucCayGiong") or "",
                 "description": r.get("moTa") or "",
                 "icon": CATEGORY_ICONS.get(cat_id, "fa-seedling"),
+                "plantCount": int(r.get("plantCnt") or 0),
             })
         return result
 
     def create_category(self, name: str, sub_name: Optional[str] = None, description: Optional[str] = None) -> Dict:
+        clean_name = (name or "").strip()
+        if len(clean_name) < 2:
+            raise ValueError("Tên danh mục phải có ít nhất 2 ký tự")
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
                 INSERT INTO DanhMucGiongCay (tenDanhMuc, tenDanhMucCayGiong, moTa, trangThai)
                 VALUES (%s, %s, %s, 'HienThi')
                 """,
-                (name, sub_name or name, description or f"Danh mục {name}"),
+                (clean_name, (sub_name or clean_name).strip(), (description or f"Danh mục {clean_name}").strip()),
             )
             new_id = cur.lastrowid
-        return {"id": str(new_id), "maDanhMuc": new_id, "name": name, "icon": "fa-seedling"}
+        return {
+            "id": str(new_id),
+            "maDanhMuc": new_id,
+            "name": clean_name,
+            "subName": (sub_name or clean_name).strip(),
+            "description": (description or f"Danh mục {clean_name}").strip(),
+            "icon": CATEGORY_ICONS.get(new_id, "fa-seedling"),
+            "plantCount": 0,
+        }
 
-    def update_category(self, category_id: str, name: str) -> Optional[Dict]:
+    def update_category(
+        self,
+        category_id: str,
+        name: str,
+        sub_name: Optional[str] = None,
+        description: Optional[str] = None,
+    ) -> Optional[Dict]:
+        cid = int(category_id) if str(category_id).isdigit() else None
+        if cid is None:
+            return None
+        clean_name = (name or "").strip()
+        if len(clean_name) < 2:
+            raise ValueError("Tên danh mục phải có ít nhất 2 ký tự")
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maDanhMuc, tenDanhMucCayGiong, moTa FROM DanhMucGiongCay WHERE maDanhMuc = %s", (cid,))
+            existing = cur.fetchone()
+            if not existing:
+                return None
+            new_sub = sub_name.strip() if sub_name is not None and sub_name.strip() else (existing.get("tenDanhMucCayGiong") or clean_name)
+            new_desc = description.strip() if description is not None else (existing.get("moTa") or "")
+            cur.execute(
+                """
+                UPDATE DanhMucGiongCay
+                SET tenDanhMuc = %s, tenDanhMucCayGiong = %s, moTa = %s
+                WHERE maDanhMuc = %s
+                """,
+                (clean_name, new_sub, new_desc, cid),
+            )
+        return {
+            "id": str(cid),
+            "maDanhMuc": cid,
+            "name": clean_name,
+            "subName": new_sub,
+            "description": new_desc,
+            "icon": CATEGORY_ICONS.get(cid, "fa-seedling"),
+        }
+
+    def delete_category(self, category_id: str) -> Optional[str]:
         cid = int(category_id) if str(category_id).isdigit() else None
         if cid is None:
             return None
         with db_cursor(commit=True) as cur:
-            cur.execute(
-                "UPDATE DanhMucGiongCay SET tenDanhMuc = %s WHERE maDanhMuc = %s",
-                (name, cid),
-            )
-            if cur.rowcount == 0:
+            cur.execute("SELECT tenDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (cid,))
+            row = cur.fetchone()
+            if not row:
                 return None
-        return {"id": str(cid), "maDanhMuc": cid, "name": name}
+            cur.execute("SELECT COUNT(*) AS cnt FROM GiongCay WHERE maDanhMuc = %s", (cid,))
+            cnt = int(cur.fetchone()["cnt"] or 0)
+            if cnt > 0:
+                raise ValueError(
+                    f"Không thể xóa danh mục '{row['tenDanhMuc']}' vì đang có {cnt} cây giống thuộc danh mục này! Hãy chuyển hoặc xóa cây giống liên quan trước."
+                )
+            cur.execute("DELETE FROM DanhMucGiongCay WHERE maDanhMuc = %s", (cid,))
+            return row["tenDanhMuc"]
 
     # ================= GIỐNG CÂY & ĐỢT GIỐNG TRỒNG (GiongCay / GiongTrong) =================
     def _sync_expired_batches(self, cur: Any) -> None:
@@ -310,6 +370,8 @@ class MySQLDatabase:
                 g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu,
                 g.dacDiem, g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop,
                 g.nhietDoPhuHop, g.moTa,
+                g.tenTiengAnh, g.tenKhoaHoc, g.plantApiSource, g.plantApiId, g.plantSyncStatus,
+                g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                 d.tenDanhMuc,
                 COALESCE(
                     (SELECT gt.donGia FROM GiongTrong gt
@@ -437,6 +499,16 @@ class MySQLDatabase:
             "muaVuTrong": r.get("muaVuTrong"),
             "loaiDatPhuHop": r.get("loaiDatPhuHop"),
             "nhietDoPhuHop": r.get("nhietDoPhuHop"),
+            "englishName": r.get("tenTiengAnh") or "",
+            "scientificName": r.get("tenKhoaHoc") or "",
+            "plantApiSource": r.get("plantApiSource") or "",
+            "plantApiId": r.get("plantApiId") or "",
+            "plantSyncStatus": r.get("plantSyncStatus") or "ChuaDongBo",
+            "lifeCycle": r.get("chuKySong") or "",
+            "sunlight": r.get("anhSang") or "",
+            "watering": r.get("nhuCauNuoc") or "",
+            "soilPh": r.get("doPhDat") or "",
+            "toxicityNote": r.get("luuYDocTinh") or "",
         }
 
     def get_all_products(
@@ -630,11 +702,73 @@ class MySQLDatabase:
     def update_user_status(self, user_id: int, status_val: str) -> bool:
         db_status = "BiKhoa" if status_val in ("blocked", "BiKhoa") else "HoatDong"
         with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maNguoiDung, vaiTro FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
+            row = cur.fetchone()
+            if not row:
+                return False
+            if row["vaiTro"] == "QuanTriVien" and db_status == "BiKhoa":
+                raise ValueError("Không thể khóa tài khoản Quản trị viên!")
             cur.execute(
                 "UPDATE NguoiDung SET trangThai = %s WHERE maNguoiDung = %s",
                 (db_status, user_id),
             )
-            return cur.rowcount > 0
+            return True
+
+    def update_user_role(self, user_id: int, role_val: str) -> Optional[Dict]:
+        role_map = {
+            "customer": "KhachHang",
+            "sales": "NhanVienBanHang",
+            "guide": "NhanVienCanhTac",
+            "KhachHang": "KhachHang",
+            "NhanVienBanHang": "NhanVienBanHang",
+            "NhanVienCanhTac": "NhanVienCanhTac",
+        }
+        db_role = role_map.get((role_val or "").strip())
+        if not db_role:
+            raise ValueError("Vai trò không hợp lệ! Chỉ hỗ trợ: Khách hàng, Nhân viên bán hàng, Nhân viên canh tác.")
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maNguoiDung, vaiTro FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            if row["vaiTro"] == "QuanTriVien":
+                raise ValueError("Không thể thay đổi vai trò của tài khoản Quản trị viên!")
+            cur.execute(
+                "UPDATE NguoiDung SET vaiTro = %s WHERE maNguoiDung = %s",
+                (db_role, user_id),
+            )
+        return self.get_user_by_id(user_id)
+
+    def delete_user(self, user_id: int) -> Optional[str]:
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maNguoiDung, hoTen, email, vaiTro FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            if row["vaiTro"] == "QuanTriVien":
+                raise ValueError("Không thể xóa tài khoản Quản trị viên!")
+
+            cur.execute("SELECT COUNT(*) AS cnt FROM DonHang WHERE maNguoiDung = %s", (user_id,))
+            ord_cnt = int(cur.fetchone()["cnt"] or 0)
+            cur.execute("SELECT COUNT(*) AS cnt FROM DanhGia WHERE maNguoiDung = %s", (user_id,))
+            rev_cnt = int(cur.fetchone()["cnt"] or 0)
+            cur.execute("SELECT COUNT(*) AS cnt FROM BaiViet WHERE maNguoiDung = %s", (user_id,))
+            art_cnt = int(cur.fetchone()["cnt"] or 0)
+
+            reasons = []
+            if ord_cnt > 0:
+                reasons.append(f"{ord_cnt} đơn hàng")
+            if rev_cnt > 0:
+                reasons.append(f"{rev_cnt} đánh giá")
+            if art_cnt > 0:
+                reasons.append(f"{art_cnt} bài viết")
+            if reasons:
+                raise ValueError(
+                    f"Không thể xóa tài khoản '{row['hoTen']}' vì đang gắn với {', '.join(reasons)} trong lịch sử hệ thống. Hãy dùng chức năng Khóa tài khoản để vô hiệu hóa thay thế!"
+                )
+
+            cur.execute("DELETE FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
+            return row["hoTen"]
 
     def update_user_profile(self, user_id: int, payload: Any) -> Optional[Dict]:
         fields = []
@@ -660,11 +794,38 @@ class MySQLDatabase:
         return self.get_user_by_id(user_id)
 
     # ================= BÀI VIẾT & TIN TỨC =================
+    def _attach_related_products(self, articles: List[Dict]) -> List[Dict]:
+        all_ids = set()
+        for a in articles:
+            for pid in a.get("relatedProductIds") or []:
+                all_ids.add(pid)
+        if not all_ids:
+            return articles
+        prod_map = {p["id"]: p for p in self.get_all_products()}
+        for a in articles:
+            rel = []
+            for pid in a.get("relatedProductIds") or []:
+                p = prod_map.get(pid)
+                if p:
+                    rel.append({
+                        "id": p["id"],
+                        "name": p["name"],
+                        "price": p["price"],
+                        "unit": p["unit"],
+                        "image": p["image"],
+                        "stock": p.get("stock", 0),
+                    })
+            a["relatedProducts"] = rel
+        return articles
+
     def _row_to_article(self, r: Dict, idx: int = 0) -> Dict:
         aid = r["maBaiViet"]
         content = r.get("noiDung") or ""
-        summary = content[:160] + ("..." if len(content) > 160 else "")
+        meta_desc = (r.get("metaDescription") or "").strip()
+        summary = meta_desc or (content[:160] + ("..." if len(content) > 160 else ""))
         fallback_img = FALLBACK_ARTICLE_IMAGES[idx % len(FALLBACK_ARTICLE_IMAGES)]
+        raw_rel = (r.get("relatedProductIds") or "").strip()
+        rel_ids = [int(x) for x in raw_rel.split(",") if x.strip().isdigit()] if raw_rel else []
         return {
             "id": aid,
             "title": r["tieuDe"],
@@ -675,31 +836,46 @@ class MySQLDatabase:
             "thumbnail": _resolve_image(r.get("hinhAnh"), fallback_img),
             "publishedAt": _format_dt(r.get("ngayDang")),
             "views": self._article_views.get(aid, 120 + aid * 45),
+            "status": r.get("trangThai") or "HienThi",
+            "sourceUrl": r.get("sourceUrl"),
+            "sourceName": r.get("sourceName"),
+            "metaDescription": meta_desc or None,
+            "relatedProductIds": rel_ids,
+            "relatedProducts": [],
         }
 
-    def get_articles(self, category: Optional[str] = None) -> List[Dict]:
+    def get_articles(self, category: Optional[str] = None, status_filter: Optional[str] = "HienThi") -> List[Dict]:
         query = """
             SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
-                   b.loaiBaiViet, b.ngayDang, u.hoTen AS tacGiaTen
+                   b.loaiBaiViet, b.ngayDang,
+                   b.trangThai, b.sourceUrl, b.sourceName, b.metaDescription, b.relatedProductIds,
+                   u.hoTen AS tacGiaTen
             FROM BaiViet b
             LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
+            WHERE 1=1
         """
         params: List[Any] = []
+        if status_filter and status_filter != "all":
+            query += " AND b.trangThai = %s"
+            params.append(status_filter)
         if category:
-            query += " WHERE b.loaiBaiViet = %s"
+            query += " AND b.loaiBaiViet = %s"
             params.append(category)
         query += " ORDER BY b.ngayDang DESC, b.maBaiViet DESC"
         with db_cursor() as cur:
             cur.execute(query, params)
             rows = cur.fetchall()
-        return [self._row_to_article(r, idx) for idx, r in enumerate(rows)]
+        articles = [self._row_to_article(r, idx) for idx, r in enumerate(rows)]
+        return self._attach_related_products(articles)
 
     def get_article_by_id(self, article_id: int) -> Optional[Dict]:
         with db_cursor() as cur:
             cur.execute(
                 """
                 SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
-                       b.loaiBaiViet, b.ngayDang, u.hoTen AS tacGiaTen
+                       b.loaiBaiViet, b.ngayDang,
+                       b.trangThai, b.sourceUrl, b.sourceName, b.metaDescription, b.relatedProductIds,
+                       u.hoTen AS tacGiaTen
                 FROM BaiViet b
                 LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
                 WHERE b.maBaiViet = %s
@@ -710,28 +886,74 @@ class MySQLDatabase:
         if not row:
             return None
         self._article_views[article_id] = self._article_views.get(article_id, 120 + article_id * 45) + 1
-        return self._row_to_article(row, article_id)
+        art = self._row_to_article(row, article_id)
+        return self._attach_related_products([art])[0]
 
     def create_article(self, payload: Any, author_id: int = 1) -> Dict:
-        full_content = payload.content
-        if payload.summary and payload.summary not in payload.content:
-            full_content = f"{payload.summary}\n\n{payload.content}"
+        full_content = (payload.content or "").strip()
+        summary = (payload.summary or "").strip()
+        if summary and summary not in full_content:
+            full_content = f"{summary}\n\n{full_content}" if full_content else summary
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
-                INSERT INTO BaiViet (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang)
-                VALUES (%s, %s, %s, %s, %s, NOW())
+                INSERT INTO BaiViet (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang, trangThai, metaDescription)
+                VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi', %s)
                 """,
                 (
                     author_id,
-                    payload.title,
+                    payload.title.strip(),
                     full_content,
-                    payload.thumbnail or FALLBACK_ARTICLE_IMAGES[0],
-                    payload.category or "Tin tức",
+                    (payload.thumbnail or "").strip() or FALLBACK_ARTICLE_IMAGES[0],
+                    (payload.category or "Tin tức").strip(),
+                    summary[:500] if summary else None,
                 ),
             )
             new_id = cur.lastrowid
         return self.get_article_by_id(new_id)  # type: ignore
+
+    def update_article(self, article_id: int, payload: Any) -> Optional[Dict]:
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maBaiViet, tieuDe, noiDung, hinhAnh, loaiBaiViet, trangThai, metaDescription FROM BaiViet WHERE maBaiViet = %s",
+                (article_id,),
+            )
+            existing = cur.fetchone()
+            if not existing:
+                return None
+
+            new_title = payload.title.strip() if payload.title and payload.title.strip() else existing["tieuDe"]
+            new_cat = payload.category.strip() if payload.category and payload.category.strip() else existing["loaiBaiViet"]
+            new_thumb = payload.thumbnail.strip() if payload.thumbnail is not None and payload.thumbnail.strip() else existing["hinhAnh"]
+            new_status = existing.get("trangThai") or "HienThi"
+            if getattr(payload, "status", None) in ("HienThi", "ChoDuyet", "TuChoi"):
+                new_status = payload.status
+            new_meta = (payload.summary.strip()[:500] if payload.summary is not None and payload.summary.strip() else existing.get("metaDescription"))
+
+            if payload.content is not None:
+                body = payload.content.strip()
+                new_content = body or existing["noiDung"]
+            else:
+                new_content = existing["noiDung"]
+
+            cur.execute(
+                """
+                UPDATE BaiViet
+                SET tieuDe = %s, noiDung = %s, hinhAnh = %s, loaiBaiViet = %s, trangThai = %s, metaDescription = %s
+                WHERE maBaiViet = %s
+                """,
+                (new_title, new_content, new_thumb, new_cat, new_status, new_meta, article_id),
+            )
+        return self.get_article_by_id(article_id)
+
+    def update_article_status(self, article_id: int, new_status: str) -> Optional[Dict]:
+        if new_status not in ("HienThi", "ChoDuyet", "TuChoi"):
+            raise ValueError("Trạng thái bài viết không hợp lệ! Chỉ chấp nhận: HienThi, ChoDuyet, TuChoi.")
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE BaiViet SET trangThai = %s WHERE maBaiViet = %s", (new_status, article_id))
+            if cur.rowcount == 0:
+                return None
+        return self.get_article_by_id(article_id)
 
     def delete_article(self, article_id: int) -> Optional[str]:
         with db_cursor(commit=True) as cur:
@@ -771,17 +993,21 @@ class MySQLDatabase:
             for s in steps
         ]
 
+        sci_name = (r.get("tenKhoaHoc") or "").strip()
+        meta_fallback = f"{r.get('xuatXu') or 'Hoa Nông Farm'} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}"
+        scientific_display = f"{sci_name} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}" if sci_name else meta_fallback
+
         return {
             "id": r["maCamNang"],
             "productId": r["maGiongCay"],
             "title": r["tieuDe"],
             "plantName": r.get("tenGiongCay") or r["tieuDe"],
-            "scientificName": f"{r.get('xuatXu') or 'Hoa Nông Farm'} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}",
+            "scientificName": scientific_display,
             "category": str(r.get("maDanhMuc") or "1"),
             "growingPeriod": growing_period,
             "soilType": r.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
             "climate": r.get("nhietDoPhuHop") or "20°C - 30°C",
-            "watering": "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
+            "watering": r.get("nhuCauNuoc") or "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
             "guideSummary": r.get("moTaNgan") or r.get("noiDung") or "",
             "guideDetail": guide_detail,
             "pestManagement": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
@@ -795,7 +1021,7 @@ class MySQLDatabase:
             SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                    c.tacGia, c.ngayDang, c.trangThai,
                    g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
-                   g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
+                   g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc, d.tenDanhMuc
             FROM CamNang c
             JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
@@ -834,7 +1060,7 @@ class MySQLDatabase:
                 SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                        c.tacGia, c.ngayDang, c.trangThai,
                        g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
-                       g.loaiDatPhuHop, g.nhietDoPhuHop, d.tenDanhMuc
+                       g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc, d.tenDanhMuc
                 FROM CamNang c
                 JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
                 LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
@@ -1001,6 +1227,16 @@ class MySQLDatabase:
             "categoryId": r["maDanhMuc"],
             "categoryName": r.get("tenDanhMuc") or "Danh mục giống cây",
             "name": r["tenGiongCay"],
+            "englishName": r.get("tenTiengAnh") or "",
+            "scientificName": r.get("tenKhoaHoc") or "",
+            "plantApiSource": r.get("plantApiSource") or "",
+            "plantApiId": r.get("plantApiId") or "",
+            "plantSyncStatus": r.get("plantSyncStatus") or "ChuaDongBo",
+            "lifeCycle": r.get("chuKySong") or "",
+            "sunlight": r.get("anhSang") or "",
+            "watering": r.get("nhuCauNuoc") or "",
+            "soilPh": r.get("doPhDat") or "",
+            "toxicityNote": r.get("luuYDocTinh") or "",
             "origin": r.get("xuatXu") or "",
             "characteristics": r.get("dacDiem") or "",
             "growingDays": r.get("thoiGianSinhTruong"),
@@ -1016,6 +1252,8 @@ class MySQLDatabase:
         query = """
             SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
                    g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                   g.tenTiengAnh, g.tenKhoaHoc, g.plantApiSource, g.plantApiId, g.plantSyncStatus,
+                   g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                    d.tenDanhMuc,
                    (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
                    (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
@@ -1033,8 +1271,8 @@ class MySQLDatabase:
                 params.append(f"%{category.lower()}%")
         if search:
             s = f"%{search.strip()}%"
-            query += " AND (g.tenGiongCay LIKE %s OR g.xuatXu LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
-            params.extend([s, s, s, s, s])
+            query += " AND (g.tenGiongCay LIKE %s OR g.tenTiengAnh LIKE %s OR g.tenKhoaHoc LIKE %s OR g.xuatXu LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            params.extend([s, s, s, s, s, s, s])
         query += " ORDER BY g.maGiongCay DESC"
         with db_cursor() as cur:
             cur.execute(query, params)
@@ -1047,6 +1285,8 @@ class MySQLDatabase:
                 """
                 SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
                        g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                       g.tenTiengAnh, g.tenKhoaHoc, g.plantApiSource, g.plantApiId, g.plantSyncStatus,
+                       g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                        d.tenDanhMuc,
                        (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
                        (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
@@ -1068,13 +1308,15 @@ class MySQLDatabase:
             cur.execute(
                 """
                 INSERT INTO GiongCay
-                    (maDanhMuc, tenGiongCay, xuatXu, dacDiem, thoiGianSinhTruong,
-                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (maDanhMuc, tenGiongCay, tenTiengAnh, tenKhoaHoc, xuatXu, dacDiem, thoiGianSinhTruong,
+                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa, plantSyncStatus)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'ChuaDongBo')
                 """,
                 (
                     payload.categoryId,
                     payload.name.strip(),
+                    (getattr(payload, "englishName", None) or "").strip() or None,
+                    (getattr(payload, "scientificName", None) or "").strip() or None,
                     (payload.origin or "Nông trại Hoa Nông").strip(),
                     (payload.characteristics or "").strip() or None,
                     payload.growingDays,
@@ -1123,11 +1365,16 @@ class MySQLDatabase:
                 if not cur.fetchone():
                     raise ValueError("Danh mục cây giống không tồn tại")
 
+            new_en = payload.englishName.strip() if getattr(payload, "englishName", None) is not None else existing.get("tenTiengAnh")
+            new_sci = payload.scientificName.strip() if getattr(payload, "scientificName", None) is not None else existing.get("tenKhoaHoc")
+
             cur.execute(
                 """
                 UPDATE GiongCay
                 SET maDanhMuc = %s,
                     tenGiongCay = %s,
+                    tenTiengAnh = %s,
+                    tenKhoaHoc = %s,
                     xuatXu = %s,
                     dacDiem = %s,
                     thoiGianSinhTruong = %s,
@@ -1140,6 +1387,8 @@ class MySQLDatabase:
                 (
                     payload.categoryId if payload.categoryId is not None else existing["maDanhMuc"],
                     payload.name.strip() if payload.name is not None else existing["tenGiongCay"],
+                    new_en or None,
+                    new_sci or None,
                     payload.origin.strip() if payload.origin is not None else existing["xuatXu"],
                     payload.characteristics.strip() if payload.characteristics is not None else existing["dacDiem"],
                     payload.growingDays if payload.growingDays is not None else existing["thoiGianSinhTruong"],
@@ -1418,6 +1667,45 @@ class MySQLDatabase:
             )
 
     # ================= ĐÁNH GIÁ (FK -> GiongTrong.maGiongTrong) =================
+    @staticmethod
+    def _encode_review_content(comment: str, media: Optional[List[Any]] = None) -> str:
+        clean_comment = (comment or "").strip()
+        clean_media = []
+        for m in (media or []):
+            if isinstance(m, dict):
+                url = (m.get("url") or "").strip()
+                mtype = (m.get("type") or "image").strip().lower()
+            else:
+                url = (getattr(m, "url", "") or "").strip()
+                mtype = (getattr(m, "type", "image") or "image").strip().lower()
+            if url:
+                clean_media.append({"url": url, "type": "video" if mtype == "video" else "image"})
+        if not clean_media:
+            return clean_comment
+        return f"{clean_comment}\n[MEDIA_JSON:{json.dumps(clean_media, ensure_ascii=False)}]"
+
+    @staticmethod
+    def _decode_review_content(raw_text: Optional[str]) -> tuple:
+        txt = raw_text or ""
+        marker = "\n[MEDIA_JSON:"
+        if marker not in txt:
+            return txt, []
+        comment_part, rest = txt.split(marker, 1)
+        if rest.endswith("]"):
+            json_str = rest[:-1]
+            try:
+                parsed = json.loads(json_str)
+                if isinstance(parsed, list):
+                    valid_media = [
+                        {"url": str(item.get("url")), "type": "video" if item.get("type") == "video" else "image"}
+                        for item in parsed
+                        if isinstance(item, dict) and item.get("url")
+                    ]
+                    return comment_part.strip(), valid_media
+            except Exception:
+                pass
+        return txt, []
+
     def get_reviews(self, product_id: Optional[int] = None) -> List[Dict]:
         query = """
             SELECT dg.maDanhGia, dg.maNguoiDung, dg.maGiongTrong, dg.noiDung,
@@ -1443,6 +1731,7 @@ class MySQLDatabase:
         for r in rows:
             rid = r["maDanhGia"]
             rep = self._review_replies.get(rid, {})
+            clean_comment, media_list = self._decode_review_content(r.get("noiDung"))
             result.append({
                 "id": rid,
                 "productId": r["maGiongCay"],
@@ -1451,7 +1740,8 @@ class MySQLDatabase:
                 "customerId": r["maNguoiDung"],
                 "customerName": r["tenKhachHang"],
                 "rating": int(r["soSao"]),
-                "comment": r["noiDung"] or "",
+                "comment": clean_comment,
+                "media": media_list,
                 "createdAt": _format_dt(r["ngayDanhGia"]),
                 "reply": rep.get("reply"),
                 "repliedBy": rep.get("repliedBy"),
@@ -1487,12 +1777,16 @@ class MySQLDatabase:
                 raise ValueError("Không tìm thấy đợt giống trồng tương ứng để gửi đánh giá")
 
             ma_giong_trong = int(lot_row["maGiongTrong"])
+            encoded_content = self._encode_review_content(
+                payload.comment,
+                getattr(payload, "media", None),
+            )
             cur.execute(
                 """
                 INSERT INTO DanhGia (maNguoiDung, maGiongTrong, noiDung, ngayDanhGia, trangThai, soSao)
                 VALUES (%s, %s, %s, NOW(), 'HienThi', %s)
                 """,
-                (customer_id, ma_giong_trong, payload.comment, payload.rating),
+                (customer_id, ma_giong_trong, encoded_content, payload.rating),
             )
             new_id = cur.lastrowid
         reviews = self.get_reviews(payload.productId)
@@ -2194,17 +2488,63 @@ class MySQLDatabase:
     # ================= BÁO CÁO DOANH THU =================
     def get_revenue_report(self) -> Dict:
         all_orders = self.get_all_orders()
-        total_revenue = sum(
-            o["finalTotal"] for o in all_orders if o["status"] != "Đã hủy"
+
+        valid_orders = [o for o in all_orders if o["status"] != "Đã hủy"]
+        completed_list = [o for o in all_orders if o["status"] == "Giao thành công"]
+        cancelled_list = [o for o in all_orders if o["status"] == "Đã hủy"]
+        processing_list = [o for o in valid_orders if o["status"] != "Giao thành công"]
+
+        # Doanh thu thực nhận = đơn Giao thành công + đơn đã thanh toán VietQR / đã nhận COD (không hủy)
+        confirmed_revenue = sum(
+            int(o.get("finalTotal") or 0)
+            for o in valid_orders
+            if o["status"] == "Giao thành công" or bool(o.get("isPaid"))
         )
-        completed_orders = sum(1 for o in all_orders if o["status"] == "Giao thành công")
+        total_revenue = sum(int(o.get("finalTotal") or 0) for o in valid_orders)
+        pending_revenue = max(0, total_revenue - confirmed_revenue)
+        cancelled_revenue = sum(int(o.get("finalTotal") or 0) for o in cancelled_list)
+
+        # Thống kê theo trạng thái
+        status_map: Dict[str, Dict[str, Any]] = {}
+        for o in all_orders:
+            st = o.get("status") or "Khác"
+            entry = status_map.setdefault(st, {"status": st, "count": 0, "revenue": 0})
+            entry["count"] += 1
+            entry["revenue"] += int(o.get("finalTotal") or 0)
+        status_order = ["Giao thành công", "Đang vận chuyển", "Đã xác nhận", "Chờ xác nhận", "Chờ thanh toán", "Đã hủy"]
+        status_breakdown = sorted(
+            status_map.values(),
+            key=lambda x: status_order.index(x["status"]) if x["status"] in status_order else 99,
+        )
+
+        # Thống kê theo phương thức thanh toán (trên các đơn không hủy)
+        pm_map: Dict[str, Dict[str, Any]] = {}
+        for o in valid_orders:
+            pm = (o.get("paymentMethod") or "COD").upper()
+            label = "Chuyển khoản VietQR" if pm in ("CHUYENKHOAN", "VIETQR", "BANK", "CK") else "Thanh toán khi nhận hàng (COD)"
+            entry = pm_map.setdefault(label, {"method": label, "count": 0, "revenue": 0})
+            entry["count"] += 1
+            entry["revenue"] += int(o.get("finalTotal") or 0)
+        payment_breakdown = list(pm_map.values())
 
         with db_cursor() as cur:
             cur.execute("SELECT COUNT(*) AS cnt FROM NguoiDung WHERE vaiTro = 'KhachHang'")
-            customer_count = cur.fetchone()["cnt"]
+            customer_count = int(cur.fetchone()["cnt"] or 0)
+            cur.execute("SELECT COUNT(*) AS cnt FROM NguoiDung")
+            total_users = int(cur.fetchone()["cnt"] or 0)
             cur.execute(
                 """
-                SELECT g.tenGiongCay AS name,
+                SELECT COALESCE(SUM(ct.soLuong), 0) AS total_sold
+                FROM ChiTietDonHang ct
+                JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
+                WHERE dh.trangThai <> 'DaHuy'
+                """
+            )
+            total_sold_qty = int(cur.fetchone()["total_sold"] or 0)
+            cur.execute(
+                """
+                SELECT g.maGiongCay AS productId,
+                       g.tenGiongCay AS name,
                        COALESCE(SUM(ct.soLuong), 0) AS sold,
                        COALESCE(SUM(ct.soLuong * ct.donGia), 0) AS revenue
                 FROM ChiTietDonHang ct
@@ -2220,16 +2560,30 @@ class MySQLDatabase:
             top_rows = cur.fetchall()
 
         top_products = [
-            {"name": r["name"], "sold": int(r["sold"]), "revenue": int(float(r["revenue"]))}
+            {
+                "productId": int(r["productId"]),
+                "name": r["name"],
+                "sold": int(r["sold"]),
+                "revenue": int(float(r["revenue"])),
+            }
             for r in top_rows
         ]
         return {
             "totalRevenue": total_revenue,
+            "confirmedRevenue": confirmed_revenue,
+            "pendingRevenue": pending_revenue,
+            "cancelledRevenue": cancelled_revenue,
             "totalOrders": len(all_orders),
-            "completedOrders": completed_orders,
+            "completedOrders": len(completed_list),
+            "processingOrders": len(processing_list),
+            "cancelledOrders": len(cancelled_list),
             "totalCustomers": customer_count,
+            "totalUsers": total_users,
+            "totalSoldQuantity": total_sold_qty,
             "topSellingProducts": top_products,
-            "recentOrders": all_orders[:5],
+            "statusBreakdown": status_breakdown,
+            "paymentBreakdown": payment_breakdown,
+            "recentOrders": all_orders[:8],
         }
 
     # ================= LIÊN HỆ & BẢN TIN =================

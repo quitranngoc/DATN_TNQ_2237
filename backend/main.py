@@ -1,10 +1,16 @@
 import os
-from fastapi import FastAPI
+import uuid
+from datetime import datetime
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.db_mysql import test_connection
 from backend.database import db
+from backend.services.rss_news_service import rss_news_service
+from backend.services.plant_api_service import plant_api_service
+from backend.services.scheduler import rss_scheduler
 from backend.routers import (
     products,
     cart,
@@ -48,18 +54,128 @@ app.include_router(cart.router)
 app.include_router(contact.router)
 app.include_router(payment.router)
 
-# Đường dẫn tới thư mục gốc chứa file index.html
+# Đường dẫn tới thư mục gốc chứa file index.html và thư mục ảnh uploads
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
+UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif"}
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".ogg", ".m4v"}
+MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024   # 10 MB
+MAX_MEDIA_SIZE_BYTES = 30 * 1024 * 1024   # 30 MB (cho ảnh hoặc video)
+
+
+@app.post("/api/uploads/image", summary="Tải lên hình ảnh từ máy tính lên máy chủ", tags=["Hệ Thống"])
+async def upload_image(file: UploadFile = File(...)):
+    """Lưu file ảnh tải từ File Explorer vào thư mục uploads/ và trả về URL truy cập."""
+    orig_name = file.filename or "image.jpg"
+    ext = os.path.splitext(orig_name)[1].lower()
+    content_type = (file.content_type or "").lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        if content_type == "image/png":
+            ext = ".png"
+        elif content_type == "image/webp":
+            ext = ".webp"
+        elif content_type == "image/gif":
+            ext = ".gif"
+        elif content_type.startswith("image/"):
+            ext = ".jpg"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Định dạng tệp không hợp lệ! Chỉ hỗ trợ ảnh JPG, PNG, WEBP, GIF.",
+            )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Tệp ảnh trống, vui lòng chọn tệp khác!")
+    if len(raw_bytes) > MAX_IMAGE_SIZE_BYTES:
+        raise HTTPException(status_code=400, detail="Kích thước ảnh vượt quá 10MB, vui lòng chọn ảnh nhẹ hơn!")
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    saved_name = f"img_{ts}_{uuid.uuid4().hex[:8]}{ext}"
+    save_path = os.path.join(UPLOADS_DIR, saved_name)
+    with open(save_path, "wb") as f:
+        f.write(raw_bytes)
+
+    return {
+        "success": True,
+        "filename": saved_name,
+        "url": f"/uploads/{saved_name}",
+        "mediaType": "image",
+        "size": len(raw_bytes),
+        "message": "Đã tải hình ảnh lên hệ thống thành công!",
+    }
+
+
+@app.post("/api/uploads/media", summary="Tải lên ảnh hoặc video từ máy tính (dùng cho đánh giá sản phẩm)", tags=["Hệ Thống"])
+async def upload_media(file: UploadFile = File(...)):
+    """Lưu file ảnh hoặc video tải từ File Explorer vào uploads/ và trả về URL + loại media."""
+    orig_name = file.filename or "media"
+    ext = os.path.splitext(orig_name)[1].lower()
+    content_type = (file.content_type or "").lower()
+
+    media_type = None
+    if ext in ALLOWED_IMAGE_EXTENSIONS or content_type.startswith("image/"):
+        media_type = "image"
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            ext = ".png" if "png" in content_type else (".webp" if "webp" in content_type else ".jpg")
+    elif ext in ALLOWED_VIDEO_EXTENSIONS or content_type.startswith("video/"):
+        media_type = "video"
+        if ext not in ALLOWED_VIDEO_EXTENSIONS:
+            ext = ".webm" if "webm" in content_type else (".mov" if "quicktime" in content_type else ".mp4")
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Định dạng tệp không được hỗ trợ! Chỉ chấp nhận ảnh (JPG, PNG, WEBP, GIF) hoặc video (MP4, WEBM, MOV).",
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Tệp trống, vui lòng chọn tệp khác!")
+    if len(raw_bytes) > MAX_MEDIA_SIZE_BYTES:
+        raise HTTPException(status_code=400, detail="Dung lượng tệp vượt quá 30MB, vui lòng chọn tệp nhẹ hơn!")
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    prefix = "vid" if media_type == "video" else "img"
+    saved_name = f"{prefix}_{ts}_{uuid.uuid4().hex[:8]}{ext}"
+    save_path = os.path.join(UPLOADS_DIR, saved_name)
+    with open(save_path, "wb") as f:
+        f.write(raw_bytes)
+
+    return {
+        "success": True,
+        "filename": saved_name,
+        "url": f"/uploads/{saved_name}",
+        "mediaType": media_type,
+        "size": len(raw_bytes),
+        "message": f"Đã tải {'video' if media_type == 'video' else 'hình ảnh'} lên thành công!",
+    }
 
 
 @app.on_event("startup")
 def on_startup_seed_accounts():
-    """Tự động đảm bảo tài khoản Nhân viên bán hàng mặc định tồn tại trong MySQL."""
+    """Tự động đảm bảo tài khoản nhân viên mặc định, schema tự động hóa và khởi chạy lịch RSS."""
     try:
         db.ensure_default_staff_accounts()
     except Exception as exc:
         print(f"[Startup] Không thể kiểm tra/khởi tạo tài khoản nhân viên bán hàng: {exc}")
+    try:
+        rss_news_service.ensure_schema()
+        plant_api_service.ensure_schema()
+        rss_scheduler.start()
+    except Exception as exc:
+        print(f"[Startup] Không thể khởi tạo dịch vụ tự động hóa: {exc}")
+
+
+@app.on_event("shutdown")
+def on_shutdown_stop_scheduler():
+    try:
+        rss_scheduler.stop()
+    except Exception:
+        pass
 
 
 # ================= ROOT & HEALTH CHECK =================

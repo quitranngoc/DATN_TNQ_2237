@@ -6,11 +6,13 @@ from backend.models import (
     PlantGuideCreate,
     PlantVarietyCreate,
     PlantVarietyUpdate,
+    PlantAutoSyncRequest,
     GuideFullUpdate,
     CultivationBatchCreate,
     CultivationBatchUpdate,
 )
 from backend.database import db
+from backend.services.plant_api_service import plant_api_service
 
 router = APIRouter(
     prefix="/api/guides",
@@ -35,17 +37,67 @@ def list_plant_varieties(
     return db.get_varieties(category=category, search=search)
 
 
-@router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay")
+@router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay (hỗ trợ tự đồng bộ Plant API)")
 def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
     try:
         variety = db.create_variety(payload, staff_name=staff_name)
+        sync_res = None
+        if payload.autoSyncPlant:
+            sync_res = plant_api_service.sync_variety(
+                variety_id=variety["id"],
+                selected_english_name=payload.englishName,
+                selected_scientific_name=payload.scientificName,
+            )
+            variety = db.get_variety_by_id(variety["id"]) or variety
         return {
             "success": True,
             "message": f"Đã thêm cây giống '{variety['name']}' vào cơ sở dữ liệu thành công!",
             "data": variety,
+            "syncResult": sync_res,
         }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+# ================= LUỒNG 2: TỰ ĐỘNG TẠO THÔNG SỐ & CẨM NANG TỪ PLANT API + GEMINI AI =================
+@router.get("/plant-api/presets", summary="Thư viện gợi ý nhanh ~45 loài cây trồng phổ biến VN (Cách 2)")
+def list_plant_presets(q: Optional[str] = Query(None, description="Từ khóa tìm kiếm tên Việt / Anh / Khoa học")):
+    return plant_api_service.get_presets(q=q)
+
+
+@router.get("/plant-api/search", summary="Tra cứu ứng viên loài trực tiếp trên Perenual / Trefle / GBIF")
+def search_plant_api_species(
+    q: str = Query(..., min_length=2, description="Tên tiếng Anh hoặc tên khoa học loài cây"),
+    scientificHint: str = Query("", description="Gợi ý tên khoa học (nếu có)"),
+):
+    return {
+        "query": q,
+        "candidates": plant_api_service.search_candidates(q, scientific_hint=scientificHint),
+    }
+
+
+@router.post("/varieties/batch-sync", summary="Quét hàng loạt các giống cây chưa đồng bộ Plant API")
+def batch_sync_missing_varieties(maxItems: int = Query(3, ge=1, le=10)):
+    return plant_api_service.batch_sync_missing(max_items=maxItems)
+
+
+@router.post("/varieties/{variety_id}/auto-sync", summary="Đồng bộ thông số sinh trưởng & cẩm nang 4 phần cho 1 cây giống (Luồng 2)")
+def auto_sync_plant_variety(variety_id: int, payload: Optional[PlantAutoSyncRequest] = None):
+    try:
+        req_obj = payload or PlantAutoSyncRequest()
+        res = plant_api_service.sync_variety(
+            variety_id=variety_id,
+            query=req_obj.query,
+            selected_api_id=req_obj.selectedApiId,
+            selected_source=req_obj.selectedSource,
+            selected_scientific_name=req_obj.selectedScientificName,
+            selected_english_name=req_obj.selectedEnglishName,
+            force=req_obj.force,
+        )
+        res["variety"] = db.get_variety_by_id(variety_id)
+        return res
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @router.put("/varieties/{variety_id}", summary="Cập nhật thông tin cây giống trong bảng GiongCay")
