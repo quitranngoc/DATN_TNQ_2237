@@ -14,6 +14,7 @@ class Product(BaseModel):
     unit: str
     rating: float = 5.0
     reviewsCount: int = 0
+    soldCount: int = 0
     image: str
     badge: Optional[str] = None
     badgeColor: Optional[str] = "bg-brand-600"
