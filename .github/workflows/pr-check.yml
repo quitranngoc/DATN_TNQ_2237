@@ -1,0 +1,105 @@
+name: PR Quality Check
+
+on:
+  pull_request:
+    branches:
+      - Develop
+      - main
+
+jobs:
+  validate:
+    name: Check Python, Frontend JS/HTML & Secrets
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Ensure .env is not committed
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "ERROR: File .env dang bi commit len Git! Hay xoa khoi git tracking ngay."
+            exit 1
+          fi
+          echo "OK: Khong co file .env nao bi theo doi trong Git."
+
+      - name: Check Python syntax (backend/)
+        run: |
+          python3 - <<'EOF'
+          import pathlib, py_compile
+
+          py_files = sorted(pathlib.Path("backend").rglob("*.py"))
+          assert py_files, "Khong tim thay file Python nao trong backend/"
+          for p in py_files:
+              py_compile.compile(str(p), doraise=True)
+          print(f"OK: {len(py_files)} file Python hop le cu phap.")
+          EOF
+
+      - name: Check inline JS syntax & HTML div balance (index.html)
+        run: |
+          python3 - <<'EOF'
+          import os, re, subprocess, tempfile
+          from html.parser import HTMLParser
+
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
+          checked = 0
+          for idx, sc in enumerate(scripts):
+              if not sc.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                  tf.write(sc)
+                  tmp_path = tf.name
+              try:
+                  res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print(f"ERROR: Loi cu phap JS trong <script> #{idx}:")
+                      print(res.stderr)
+                      raise SystemExit(1)
+                  checked += 1
+              finally:
+                  os.unlink(tmp_path)
+
+          class DivChecker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.depth = 0
+                  self.in_script = False
+                  self.in_style = False
+              def handle_starttag(self, tag, attrs):
+                  t = tag.lower()
+                  if t == "script":
+                      self.in_script = True
+                  elif t == "style":
+                      self.in_style = True
+                  if not self.in_script and not self.in_style and t == "div":
+                      self.depth += 1
+              def handle_endtag(self, tag):
+                  t = tag.lower()
+                  if t == "script":
+                      self.in_script = False
+                  elif t == "style":
+                      self.in_style = False
+                  if not self.in_script and not self.in_style and t == "div":
+                      self.depth -= 1
+
+          chk = DivChecker()
+          chk.feed(html)
+          if chk.depth != 0:
+              print(f"ERROR: The <div> trong index.html khong can bang (depth={chk.depth}).")
+              raise SystemExit(1)
+
+          print(f"OK: {checked} khoi JS trong index.html hop le & the <div> can bang (depth=0).")
+          EOF
