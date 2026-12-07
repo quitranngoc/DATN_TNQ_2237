@@ -21,16 +21,13 @@ FALLBACK_PRODUCT_IMAGES: Dict[int, str] = {
 }
 
 FALLBACK_CATEGORY_IMAGES: Dict[int, str] = {
-    1: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
-    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
-    3: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",
-    4: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=80",
-    5: "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",
-    6: "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=600&q=80",
-    7: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80",
-    8: "https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=600&q=80",
-    9: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
-    10: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80",
+    1: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80", # 1. Rau ăn lá
+    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80", # 2. Rau ăn quả
+    3: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80", # 3. Cây dây leo & Bầu bí dưa
+    4: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=600&q=80", # 4. Rau ăn củ
+    5: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80", # 5. Cây ăn trái
+    6: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80", # 6. Hoa & Cây cảnh
+    7: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80", # 7. Gia vị & Thảo mộc
 }
 
 FALLBACK_ARTICLE_IMAGES: List[str] = [
@@ -448,9 +445,7 @@ class MySQLDatabase:
         # Số lượng thu hoạch ở các đợt đang mở bán (GiongTrong) chính là số lượng bán ra
         stock = int(r.get("soLuong") or 0)
         days = r.get("thoiGianSinhTruong")
-        unit_text = r.get("moTa") or "Gói hạt / bầu cây giống chuẩn F1"
-        if len(unit_text) > 45:
-            unit_text = unit_text.split(".")[0][:45]
+        unit_text = "Bầu cây chuẩn F1"
 
         fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid) or FALLBACK_CATEGORY_IMAGES.get(
             cat_id, "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
@@ -1299,18 +1294,61 @@ class MySQLDatabase:
             row = cur.fetchone()
         return self._row_to_variety(row) if row else None
 
+    def _save_guide_steps_from_text(self, cur: Any, guide_id: int, detail_text: str) -> None:
+        """Tách nội dung hướng dẫn nhiều dòng (tên bước: nội dung) vào ChiTietCamNang an toàn <= 200 ký tự/dòng."""
+        cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
+        lines = [ln.strip() for ln in (detail_text or "").splitlines() if ln.strip()]
+        if not lines:
+            return
+        step_order = 1
+        for idx, line in enumerate(lines, 1):
+            if ":" in line and line.index(":") <= 90:
+                raw_title, raw_body = line.split(":", 1)
+                st_title = raw_title.strip()[:200] or f"Bước {idx}"
+                st_body = raw_body.strip() or st_title
+            else:
+                st_title = f"Bước {idx}"
+                st_body = line
+            while len(st_body) > 200:
+                cut = st_body.rfind(" ", 0, 200)
+                if cut < 100:
+                    cut = 200
+                chunk = st_body[:cut].strip()
+                cur.execute(
+                    "INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc) VALUES (%s, %s, %s, %s)",
+                    (guide_id, step_order, st_title, chunk),
+                )
+                step_order += 1
+                st_body = st_body[cut:].strip()
+            if st_body:
+                cur.execute(
+                    "INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc) VALUES (%s, %s, %s, %s)",
+                    (guide_id, step_order, st_title, st_body),
+                )
+                step_order += 1
+
     def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
             if not cur.fetchone():
                 raise ValueError("Danh mục cây giống được chọn không tồn tại")
 
+            has_prefilled_specs = any(
+                (getattr(payload, f, None) or "").strip()
+                for f in ("lifeCycle", "sunlight", "watering", "soilPh", "toxicityNote", "plantApiId")
+            )
+            sync_status = (getattr(payload, "plantSyncStatus", None) or "").strip() or (
+                "DaDongBo" if has_prefilled_specs else "ChuaDongBo"
+            )
+
             cur.execute(
                 """
                 INSERT INTO GiongCay
                     (maDanhMuc, tenGiongCay, tenTiengAnh, tenKhoaHoc, xuatXu, dacDiem, thoiGianSinhTruong,
-                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa, plantSyncStatus)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'ChuaDongBo')
+                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa,
+                     chuKySong, anhSang, nhuCauNuoc, doPhDat, luuYDocTinh,
+                     plantApiSource, plantApiId, plantSyncStatus)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     payload.categoryId,
@@ -1324,36 +1362,50 @@ class MySQLDatabase:
                     (payload.soilType or "Đất tơi xốp, giàu mùn").strip(),
                     (payload.temperature or "20°C - 30°C").strip(),
                     (payload.description or "").strip() or None,
+                    (getattr(payload, "lifeCycle", None) or "").strip()[:120] or None,
+                    (getattr(payload, "sunlight", None) or "").strip()[:255] or None,
+                    (getattr(payload, "watering", None) or "").strip()[:255] or None,
+                    (getattr(payload, "soilPh", None) or "").strip()[:100] or None,
+                    (getattr(payload, "toxicityNote", None) or "").strip() or None,
+                    (getattr(payload, "plantApiSource", None) or "").strip()[:30] or None,
+                    (getattr(payload, "plantApiId", None) or "").strip()[:64] or None,
+                    sync_status,
                 ),
             )
             new_id = cur.lastrowid
 
-            # Tạo kèm cẩm nang mặc định trong CamNang để có thể biên soạn ngay ở tab Cập nhật cẩm nang
-            summary = (payload.description or payload.characteristics or f"Quy trình gieo trồng và chăm sóc {payload.name.strip()}.").strip()[:500]
+            # Lưu cẩm nang (ưu tiên bản nháp đã AI điền & nhân viên duyệt trực tiếp trên form)
+            g_title = (getattr(payload, "guideTitle", None) or "").strip()[:255] or f"Cẩm nang trồng {payload.name.strip()}"
+            g_summary = (
+                (getattr(payload, "guideSummary", None) or "").strip()
+                or (payload.description or payload.characteristics or f"Quy trình gieo trồng và chăm sóc {payload.name.strip()}.").strip()
+            )[:500]
+            g_pest = (
+                (getattr(payload, "guidePestManagement", None) or "").strip()
+                or "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh bằng chế phẩm sinh học."
+            )
             cur.execute(
                 """
                 INSERT INTO CamNang (maGiongCay, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
                 VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
                 """,
-                (
-                    new_id,
-                    f"Cẩm nang trồng {payload.name.strip()}",
-                    summary,
-                    "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh bằng chế phẩm sinh học.",
-                    staff_name,
-                ),
+                (new_id, g_title, g_summary, g_pest, staff_name),
             )
             new_guide_id = cur.lastrowid
-            cur.execute(
-                """
-                INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
-                VALUES (%s, 1, 'Chuẩn bị giá thể và xuống giống', %s)
-                """,
-                (new_guide_id, f"Chuẩn bị đất tơi xốp ({(payload.soilType or 'giàu mùn')[:80]}), gieo giống và giữ ẩm đều."[:200]),
-            )
+            g_detail = (getattr(payload, "guideDetail", None) or "").strip()
+            if g_detail:
+                self._save_guide_steps_from_text(cur, new_guide_id, g_detail)
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
+                    VALUES (%s, 1, 'Chuẩn bị giá thể và xuống giống', %s)
+                    """,
+                    (new_guide_id, f"Chuẩn bị đất tơi xốp ({(payload.soilType or 'giàu mùn')[:80]}), gieo giống và giữ ẩm đều."[:200]),
+                )
         return self.get_variety_by_id(new_id)  # type: ignore
 
-    def update_variety(self, variety_id: int, payload: Any) -> Optional[Dict]:
+    def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Optional[Dict]:
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
             existing = cur.fetchone()
@@ -1365,8 +1417,28 @@ class MySQLDatabase:
                 if not cur.fetchone():
                     raise ValueError("Danh mục cây giống không tồn tại")
 
-            new_en = payload.englishName.strip() if getattr(payload, "englishName", None) is not None else existing.get("tenTiengAnh")
-            new_sci = payload.scientificName.strip() if getattr(payload, "scientificName", None) is not None else existing.get("tenKhoaHoc")
+            def _pick(attr: str, col: str, max_len: Optional[int] = None) -> Optional[str]:
+                val = getattr(payload, attr, None)
+                if val is None:
+                    return existing.get(col)
+                s = str(val).strip()
+                if max_len:
+                    s = s[:max_len]
+                return s or None
+
+            new_life = _pick("lifeCycle", "chuKySong", 120)
+            new_sun = _pick("sunlight", "anhSang", 255)
+            new_water = _pick("watering", "nhuCauNuoc", 255)
+            new_ph = _pick("soilPh", "doPhDat", 100)
+            new_tox = _pick("toxicityNote", "luuYDocTinh")
+            new_src = _pick("plantApiSource", "plantApiSource", 30)
+            new_api_id = _pick("plantApiId", "plantApiId", 64)
+            new_sync_status = getattr(payload, "plantSyncStatus", None)
+            if not new_sync_status:
+                if any([new_life, new_sun, new_water, new_ph, new_api_id]):
+                    new_sync_status = "DaDongBo"
+                else:
+                    new_sync_status = existing.get("plantSyncStatus") or "ChuaDongBo"
 
             cur.execute(
                 """
@@ -1381,14 +1453,22 @@ class MySQLDatabase:
                     muaVuTrong = %s,
                     loaiDatPhuHop = %s,
                     nhietDoPhuHop = %s,
-                    moTa = %s
+                    moTa = %s,
+                    chuKySong = %s,
+                    anhSang = %s,
+                    nhuCauNuoc = %s,
+                    doPhDat = %s,
+                    luuYDocTinh = %s,
+                    plantApiSource = %s,
+                    plantApiId = %s,
+                    plantSyncStatus = %s
                 WHERE maGiongCay = %s
                 """,
                 (
                     payload.categoryId if payload.categoryId is not None else existing["maDanhMuc"],
                     payload.name.strip() if payload.name is not None else existing["tenGiongCay"],
-                    new_en or None,
-                    new_sci or None,
+                    _pick("englishName", "tenTiengAnh", 200),
+                    _pick("scientificName", "tenKhoaHoc", 200),
                     payload.origin.strip() if payload.origin is not None else existing["xuatXu"],
                     payload.characteristics.strip() if payload.characteristics is not None else existing["dacDiem"],
                     payload.growingDays if payload.growingDays is not None else existing["thoiGianSinhTruong"],
@@ -1396,9 +1476,59 @@ class MySQLDatabase:
                     payload.soilType.strip() if payload.soilType is not None else existing["loaiDatPhuHop"],
                     payload.temperature.strip() if payload.temperature is not None else existing["nhietDoPhuHop"],
                     payload.description.strip() if payload.description is not None else existing["moTa"],
+                    new_life,
+                    new_sun,
+                    new_water,
+                    new_ph,
+                    new_tox,
+                    new_src,
+                    new_api_id,
+                    new_sync_status,
                     variety_id,
                 ),
             )
+
+            # Nếu form gửi kèm cẩm nang đã chỉnh sửa / AI điền trước -> cập nhật đồng thời CamNang & ChiTietCamNang
+            g_title = (getattr(payload, "guideTitle", None) or "").strip()
+            g_summary = (getattr(payload, "guideSummary", None) or "").strip()
+            g_detail = (getattr(payload, "guideDetail", None) or "").strip()
+            g_pest = (getattr(payload, "guidePestManagement", None) or "").strip()
+            if any([g_title, g_summary, g_detail, g_pest]):
+                cur.execute("SELECT maCamNang, tieuDe, moTaNgan, noiDung FROM CamNang WHERE maGiongCay = %s LIMIT 1", (variety_id,))
+                cn = cur.fetchone()
+                if cn:
+                    cn_id = int(cn["maCamNang"])
+                    cur.execute(
+                        """
+                        UPDATE CamNang
+                        SET tieuDe = %s, moTaNgan = %s, noiDung = %s, tacGia = %s, ngayDang = NOW(), trangThai = 'HienThi'
+                        WHERE maCamNang = %s
+                        """,
+                        (
+                            (g_title or cn["tieuDe"])[:255],
+                            (g_summary or cn["moTaNgan"] or "")[:500],
+                            g_pest or cn["noiDung"] or "",
+                            staff_name,
+                            cn_id,
+                        ),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO CamNang (maGiongCay, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
+                        VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
+                        """,
+                        (
+                            variety_id,
+                            (g_title or f"Cẩm nang trồng {payload.name or existing['tenGiongCay']}")[:255],
+                            g_summary[:500],
+                            g_pest or "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh sinh học.",
+                            staff_name,
+                        ),
+                    )
+                    cn_id = cur.lastrowid
+                if g_detail:
+                    self._save_guide_steps_from_text(cur, cn_id, g_detail)
         return self.get_variety_by_id(variety_id)
 
     def delete_variety(self, variety_id: int) -> bool:
