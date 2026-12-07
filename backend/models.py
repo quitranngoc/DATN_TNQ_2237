@@ -315,6 +315,18 @@ class PlantVarietyCreate(BaseModel):
     soilType: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
     temperature: Optional[str] = Field("20°C - 30°C", max_length=100)
     description: Optional[str] = Field("", description="Mô tả ngắn (moTa)")
+    lifeCycle: Optional[str] = Field(None, max_length=120)
+    sunlight: Optional[str] = Field(None, max_length=255)
+    watering: Optional[str] = Field(None, max_length=255)
+    soilPh: Optional[str] = Field(None, max_length=100)
+    toxicityNote: Optional[str] = None
+    plantApiSource: Optional[str] = Field(None, max_length=30)
+    plantApiId: Optional[str] = Field(None, max_length=64)
+    plantSyncStatus: Optional[str] = Field(None, max_length=30)
+    guideTitle: Optional[str] = Field(None, max_length=255)
+    guideSummary: Optional[str] = None
+    guideDetail: Optional[str] = None
+    guidePestManagement: Optional[str] = None
     autoSyncPlant: bool = Field(False, description="Tự động đồng bộ thông số & cẩm nang từ Plant API ngay sau khi thêm")
 
 
@@ -330,6 +342,27 @@ class PlantVarietyUpdate(BaseModel):
     soilType: Optional[str] = Field(None, max_length=255)
     temperature: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
+    lifeCycle: Optional[str] = Field(None, max_length=120)
+    sunlight: Optional[str] = Field(None, max_length=255)
+    watering: Optional[str] = Field(None, max_length=255)
+    soilPh: Optional[str] = Field(None, max_length=100)
+    toxicityNote: Optional[str] = None
+    plantApiSource: Optional[str] = Field(None, max_length=30)
+    plantApiId: Optional[str] = Field(None, max_length=64)
+    plantSyncStatus: Optional[str] = Field(None, max_length=30)
+    guideTitle: Optional[str] = Field(None, max_length=255)
+    guideSummary: Optional[str] = None
+    guideDetail: Optional[str] = None
+    guidePestManagement: Optional[str] = None
+
+
+class PlantPreviewRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    englishName: Optional[str] = None
+    scientificName: Optional[str] = None
+    query: Optional[str] = None
+    selectedApiId: Optional[str] = None
+    selectedSource: Optional[str] = None
 
 
 class PlantAutoSyncRequest(BaseModel):

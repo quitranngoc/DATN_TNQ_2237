@@ -90,8 +90,8 @@
       object-fit: cover;
       object-position: center;
       opacity: 0;
-      transform: scale(1.08);
-      transition: opacity 1100ms cubic-bezier(0.4, 0, 0.2, 1), transform 6000ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform: scale(1.06);
+      transition: opacity 600ms cubic-bezier(0.4, 0, 0.2, 1), transform 3000ms cubic-bezier(0.22, 1, 0.36, 1);
       will-change: opacity, transform;
     }
     .hero-nursery-slide.is-active {
@@ -100,7 +100,7 @@
       z-index: 1;
     }
     .hero-caption-box {
-      transition: opacity 450ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .hero-caption-box.is-switching {
       opacity: 0;
@@ -126,17 +126,25 @@
     input::placeholder, textarea::placeholder {
       color: #94a3b8 !important;
     }
+    /* Đồng bộ khoảng cách dọc 20px đều nhau cho mọi tab Workspace (tránh lỗi space-y tạo khoảng trắng thừa với phần tử ẩn) */
+    .subtab-content:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
   </style>
 </head>
 
 <body class="bg-[#fcfdfa] text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
 
+  <!-- ================= PERSISTENT SITE TOP SHELL (GIỮ CỐ ĐỊNH 3 THANH ĐẦU TRANG Ở MỌI TRANG) ================= -->
+  <div id="siteTopShell" class="sticky top-0 z-[58]">
   <!-- ================= TOP ANNOUNCEMENT BAR ================= -->
   <div class="bg-gradient-to-r from-brand-800 via-brand-700 to-brand-900 text-white text-[11px] py-1.5 px-4 shadow-sm">
     <div class="max-w-[1200px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 text-center sm:text-left">
       <div class="flex items-center gap-2">
         <span class="bg-earth-500 text-white font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider badge-pulse">Ưu đãi mùa giống</span>
-        <span>🌱 Miễn phí vận chuyển bảo đảm cây giống cho đơn từ <strong>300.000đ</strong> | Bảo hành chuẩn giống 100%</span>
+        <span>Miễn phí vận chuyển bảo đảm cây giống cho đơn từ <strong>300.000đ</strong> | Bảo hành chuẩn giống 100%</span>
       </div>
       <div class="flex items-center gap-3 text-emerald-100 flex-wrap justify-center sm:justify-end">
         <a href="tel:0988123456" class="hover:text-white transition flex items-center gap-1">
@@ -154,7 +162,7 @@
       <div class="hidden items-center gap-2" id="userAuthStatusContainer">
         <span class="text-slate-400 font-medium">Quyền quản trị:</span>
         <div id="userAuthStatusBadge" class="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
-          <span id="userAuthRoleIcon" class="text-xs">🌐</span>
+          <span id="userAuthRoleIcon" class="text-xs"><i class="fa-solid fa-globe"></i></span>
           <span id="userAuthName" class="font-bold text-slate-200 text-xs"></span>
           <span id="userAuthRolePill" class="bg-slate-700 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"></span>
         </div>
@@ -169,12 +177,12 @@
   </div>
 
   <!-- ================= HEADER / NAVBAR ================= -->
-  <header class="sticky top-0 z-50 glass-nav border-b border-emerald-100 transition-all duration-300 shadow-sm bg-white/95 backdrop-blur-md" id="mainHeader">
+  <header class="glass-nav border-b border-emerald-100 transition-all duration-300 shadow-sm bg-white/95 backdrop-blur-md" id="mainHeader">
     <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 gap-3 sm:gap-4">
         
         <!-- Logo -->
-        <a href="#" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+        <a href="#hero" onclick="return navigateHomeSection('hero', event)" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform duration-300 shrink-0">
             <i class="fa-solid fa-seedling text-lg text-emerald-100"></i>
           </div>
@@ -212,11 +220,11 @@
 
         <!-- Navigation Links -->
         <nav class="hidden md:flex items-center gap-3 lg:gap-4 text-xs lg:text-[13px] font-semibold text-slate-700 whitespace-nowrap">
-          <a href="#hero" class="text-brand-700 hover:text-brand-800 transition">Trang chủ</a>
-          <a href="#productsSection" class="hover:text-brand-600 transition">Cây Giống</a>
-          <a href="#articlesSection" class="hover:text-brand-600 transition">Tin tức</a>
-          <a href="#testimonialsSection" class="hover:text-brand-600 transition">Đánh giá</a>
-          <a href="#contactSection" class="hover:text-brand-600 transition">Liên hệ</a>
+          <a href="#hero" onclick="return navigateHomeSection('hero', event)" class="text-brand-700 hover:text-brand-800 transition">Trang chủ</a>
+          <a href="#productsSection" onclick="return navigateHomeSection('productsSection', event)" class="hover:text-brand-600 transition">Cây Giống</a>
+          <a href="#articlesSection" onclick="return navigateHomeSection('articlesSection', event)" class="hover:text-brand-600 transition">Tin tức</a>
+          <a href="#testimonialsSection" onclick="return navigateHomeSection('testimonialsSection', event)" class="hover:text-brand-600 transition">Đánh giá</a>
+          <a href="#contactSection" onclick="return navigateHomeSection('contactSection', event)" class="hover:text-brand-600 transition">Liên hệ</a>
         </nav>
 
         <!-- Action Buttons -->
@@ -269,16 +277,17 @@
 
     <!-- Mobile Drawer Navigation -->
     <div id="mobileMenu" class="hidden md:hidden border-t border-emerald-100 bg-white px-6 py-4 space-y-3 font-semibold text-slate-700 shadow-xl">
-      <a href="#hero" onclick="toggleMobileMenu()" class="block py-2 text-brand-700 border-b border-slate-100">Trang chủ</a>
-      <a href="#productsSection" onclick="toggleMobileMenu()" class="block py-2 border-b border-slate-100">Cây giống</a>
-      <a href="#articlesSection" onclick="toggleMobileMenu()" class="block py-2 border-b border-slate-100">Tin tức</a>
-      <a href="#testimonialsSection" onclick="toggleMobileMenu()" class="block py-2 border-b border-slate-100">Đánh giá</a>
+      <a href="#hero" onclick="toggleMobileMenu(); return navigateHomeSection('hero', event)" class="block py-2 text-brand-700 border-b border-slate-100">Trang chủ</a>
+      <a href="#productsSection" onclick="toggleMobileMenu(); return navigateHomeSection('productsSection', event)" class="block py-2 border-b border-slate-100">Cây giống</a>
+      <a href="#articlesSection" onclick="toggleMobileMenu(); return navigateHomeSection('articlesSection', event)" class="block py-2 border-b border-slate-100">Tin tức</a>
+      <a href="#testimonialsSection" onclick="toggleMobileMenu(); return navigateHomeSection('testimonialsSection', event)" class="block py-2 border-b border-slate-100">Đánh giá</a>
       <div id="mobileAuthRow" class="pt-2 flex flex-col gap-2">
-        <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs">🔑 Đăng Nhập</button>
-        <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">👤 Đăng ký tài khoản mới</button>
+        <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs">Đăng Nhập</button>
+        <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
       </div>
     </div>
   </header>
+  </div><!-- /#siteTopShell -->
 
   <!-- ================= HERO SECTION ================= -->
   <section id="hero" class="relative overflow-hidden pt-5 pb-10 lg:py-10 bg-gradient-to-b from-brand-50/70 via-white to-[#fcfdfa]">
@@ -751,11 +760,13 @@
         <div class="space-y-3">
           <h4 class="font-bold text-white text-sm">Danh Mục Cây Giống</h4>
           <ul class="space-y-2">
-            <li><a href="#productsSection" onclick="filterByCategory('giong-an-qua')" class="hover:text-emerald-400 transition">Cây giống ăn quả đầu dòng</a></li>
-            <li><a href="#productsSection" onclick="filterByCategory('cay-giong-rau')" class="hover:text-emerald-400 transition">Cây giống rau màu F1 chuẩn</a></li>
-            <li><a href="#productsSection" onclick="filterByCategory('giong-day-leo')" class="hover:text-emerald-400 transition">Cây giống dây leo & củ quả</a></li>
-            <li><a href="#productsSection" onclick="filterByCategory('giong-hoa-canh')" class="hover:text-emerald-400 transition">Cây giống hoa cảnh chất lượng</a></li>
-            <li><a href="#productsSection" onclick="filterByCategory('giong-duoc-lieu')" class="hover:text-emerald-400 transition">Cây giống dược liệu & thảo mộc</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('1')" class="hover:text-emerald-400 transition">Rau ăn lá</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('2')" class="hover:text-emerald-400 transition">Rau ăn quả</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('3')" class="hover:text-emerald-400 transition">Cây dây leo &amp; Bầu bí dưa</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('4')" class="hover:text-emerald-400 transition">Rau ăn củ</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('5')" class="hover:text-emerald-400 transition">Cây ăn trái</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('6')" class="hover:text-emerald-400 transition">Hoa &amp; Cây cảnh</a></li>
+            <li><a href="#productsSection" onclick="filterByCategory('7')" class="hover:text-emerald-400 transition">Gia vị &amp; Thảo mộc</a></li>
           </ul>
         </div>
 
@@ -894,11 +905,11 @@
 
   </div>
 
-  <!-- ================= FULL-SCREEN PRODUCT DETAIL VIEW (CHI TIẾT CÂY GIỐNG TOÀN MÀN HÌNH) ================= -->
-  <div id="quickViewBackdrop" class="fixed inset-0 bg-[#f6f9f4] z-[55] hidden flex flex-col overflow-hidden">
-    <!-- Top Sticky Bar -->
-    <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-xs shrink-0">
-      <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+  <!-- ================= FULL-SCREEN PRODUCT DETAIL VIEW (CHI TIẾT CÂY GIỐNG — NẰM DƯỚI 3 THANH ĐẦU TRANG) ================= -->
+  <div id="quickViewBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-[#f6f9f4] z-[52] hidden flex flex-col overflow-hidden">
+    <!-- Sub Breadcrumb Bar -->
+    <div class="bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-2xs shrink-0">
+      <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeQuickView()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>
@@ -910,12 +921,7 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="toggleCartDrawer()" class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 font-bold text-xs transition">
-            <i class="fa-solid fa-basket-shopping text-sm"></i>
-            <span class="hidden sm:inline">Giỏ hàng</span>
-            <span id="quickViewCartBadge" class="bg-brand-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">0</span>
-          </button>
-          <button type="button" onclick="closeQuickView()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition" title="Đóng (Esc)">
+          <button type="button" onclick="closeQuickView()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition" title="Đóng (Esc)">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -1058,7 +1064,7 @@
                     <p class="font-bold text-xs text-slate-800 flex items-center flex-wrap gap-1.5">
                       <span>Chuyển khoản VietQR / Quét bằng MoMo</span>
                       <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Tự động</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⚡ Mở cẩm nang ngay</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Mở cẩm nang ngay</span>
                     </p>
                     <p class="text-[11px] text-slate-500 mt-0.5">Quét mã bằng App MoMo hoặc Ngân hàng — tự động xác nhận sau 3–5 giây</p>
                   </div>
@@ -1066,7 +1072,7 @@
 
                 <!-- Banner khuyến khích thanh toán trước để xem sớm cẩm nang chuẩn bị đất trồng -->
                 <div class="p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/80 text-[11px] text-slate-700 leading-relaxed">
-                  <p class="font-bold text-emerald-900">🌱 Khuyến khích thanh toán trước để chuẩn bị kịp vụ trồng:</p>
+                  <p class="font-bold text-emerald-900">Khuyến khích thanh toán trước để chuẩn bị kịp vụ trồng:</p>
                   <p class="mt-0.5">
                     Quét <strong>VietQR</strong> để <strong>mở khóa Cẩm nang gieo trồng ngay lập tức</strong> — giúp bạn chủ động chuẩn bị trước đất, chậu, giá thể và phân bón lót trước khi cây giống giao tới!
                     <span class="text-slate-500 italic">(Thanh toán COD sẽ mở cẩm nang sau khi nhận hàng &amp; nhân viên xác nhận đã thu tiền.)</span>
@@ -1102,7 +1108,7 @@
   </div>
 
   <!-- ================= VIETQR LIVE PAYMENT MODAL (SEPAY AUTO-CHECK) ================= -->
-  <div id="vietqrPaymentModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+  <div id="vietqrPaymentModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[64] hidden flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 border border-emerald-100">
       <button type="button" onclick="closeVietQrModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
@@ -1164,7 +1170,7 @@
           </div>
         </div>
         <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 mt-1">
-          ⚠️ Vui lòng giữ nguyên <strong>số tiền</strong> và <strong>nội dung chuyển khoản</strong> để hệ thống tự động xác nhận sau 3–5 giây.
+          Vui lòng giữ nguyên <strong>số tiền</strong> và <strong>nội dung chuyển khoản</strong> để hệ thống tự động xác nhận sau 3–5 giây.
         </p>
       </div>
 
@@ -1192,7 +1198,7 @@
   </div>
 
   <!-- ================= ORDER SUCCESS MODAL ================= -->
-  <div id="successModalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="successModalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[64] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl relative animate-in zoom-in-95 duration-300">
       <div class="w-20 h-20 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-4xl mx-auto mb-4">
         <i class="fa-solid fa-check"></i>
@@ -1207,10 +1213,10 @@
       </p>
 
       <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 my-5 text-left text-xs space-y-1.5 text-slate-600">
-        <p>👤 Người nhận: <strong class="text-slate-800" id="successName"></strong></p>
-        <p>📞 Điện thoại: <strong class="text-slate-800" id="successPhone"></strong></p>
-        <p>📍 Địa chỉ: <strong class="text-slate-800" id="successAddress"></strong></p>
-        <p>🚚 Dự kiến giao: <strong class="text-brand-700">Trong vòng 2H tới</strong></p>
+        <p>Người nhận: <strong class="text-slate-800" id="successName"></strong></p>
+        <p>Điện thoại: <strong class="text-slate-800" id="successPhone"></strong></p>
+        <p>Địa chỉ: <strong class="text-slate-800" id="successAddress"></strong></p>
+        <p>Dự kiến giao: <strong class="text-brand-700">Trong vòng 2H tới</strong></p>
       </div>
 
       <!-- Unlocked Cultivation Guides Container -->
@@ -1227,26 +1233,16 @@
     </div>
   </div>
 
-  <!-- ================= FULL-PAGE WORKSPACE DASHBOARD (5 PHÂN HỆ) ================= -->
-  <div id="roleCenterModalBackdrop" class="fixed inset-0 bg-slate-100 z-50 hidden flex overflow-hidden">
+  <!-- ================= FULL-PAGE WORKSPACE DASHBOARD (5 PHÂN HỆ — NẰM DƯỚI 3 THANH ĐẦU TRANG) ================= -->
+  <div id="roleCenterModalBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-slate-100 z-[51] hidden flex overflow-hidden">
     
     <!-- Desktop Left Sidebar (Chuyên nghiệp, cố định bên trái) -->
     <aside class="hidden lg:flex lg:flex-col w-72 shrink-0 bg-slate-950 text-slate-200 border-r border-slate-800/80 shadow-xl">
-      <!-- Brand + Workspace Role Identity -->
-      <div class="px-5 py-5 border-b border-slate-800/90">
-        <button type="button" onclick="closeRoleModal()" class="flex items-center gap-3 group text-left w-full mb-4" title="Quay về trang chủ cửa hàng">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-600/20 group-hover:scale-105 transition">
-            <i class="fa-solid fa-seedling text-lg"></i>
-          </div>
-          <div>
-            <span class="font-heading font-extrabold text-base tracking-tight text-white block leading-none">HOA NÔNG</span>
-            <span class="text-[10px] font-bold tracking-widest text-brand-400 uppercase block mt-1">Workspace Portal</span>
-          </div>
-        </button>
-
+      <!-- Workspace Role Identity -->
+      <div class="px-4 py-4 border-b border-slate-800/90">
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-3">
-          <div id="modalRoleIcon" class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-md shrink-0">
-            👑
+          <div id="modalRoleIcon" class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center text-base shadow-md shrink-0">
+            <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div class="min-w-0">
             <span id="modalRoleTitle" class="font-heading font-bold text-sm text-white block truncate">Bảng Điều Khiển</span>
@@ -1317,23 +1313,23 @@
         </div>
       </header>
 
-      <!-- Workspace Scrollable Content Area (Rộng thoáng max-w-7xl) -->
+      <!-- Workspace Scrollable Content Area (Rộng thoáng max-w-7xl, padding dọc đồng bộ 20px) -->
       <div id="workspaceMainScroll" class="flex-1 overflow-y-auto bg-slate-50/90">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
         
         <!-- ================= 1. VIEW A: QUẢN TRỊ VIÊN ================= -->
-        <div id="view_admin" class="role-view space-y-6">
+        <div id="view_admin" class="role-view">
           <!-- Mobile Sub-tabs (Desktop dùng Sidebar bên trái) -->
-          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('admin', 'users')" id="subTabBtn_admin_users" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">👥 Quản lý người dùng</button>
-            <button onclick="switchSubTab('admin', 'categories')" id="subTabBtn_admin_categories" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📂 Cập nhật danh mục</button>
-            <button onclick="switchSubTab('admin', 'articles')" id="subTabBtn_admin_articles" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">✍️ Đăng tin</button>
-            <button onclick="switchSubTab('admin', 'revenue')" id="subTabBtn_admin_revenue" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📈 Xem báo cáo, doanh thu</button>
-            <button onclick="switchSubTab('admin', 'sepay'); loadAdminSepayTransactions();" id="subTabBtn_admin_sepay" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">💳 Lịch sử giao dịch (SePay)</button>
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
+            <button onclick="switchSubTab('admin', 'users')" id="subTabBtn_admin_users" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">Quản lý người dùng</button>
+            <button onclick="switchSubTab('admin', 'categories')" id="subTabBtn_admin_categories" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Cập nhật danh mục</button>
+            <button onclick="switchSubTab('admin', 'articles')" id="subTabBtn_admin_articles" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Đăng tin</button>
+            <button onclick="switchSubTab('admin', 'revenue')" id="subTabBtn_admin_revenue" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Xem báo cáo, doanh thu</button>
+            <button onclick="switchSubTab('admin', 'sepay'); loadAdminSepayTransactions();" id="subTabBtn_admin_sepay" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Lịch sử giao dịch (SePay)</button>
           </div>
 
           <!-- Sub-tab 1: Users -->
-          <div id="subTab_admin_users" class="subtab-content space-y-4">
+          <div id="subTab_admin_users" class="subtab-content">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -1384,7 +1380,7 @@
           </div>
 
           <!-- Sub-tab 2: Categories -->
-          <div id="subTab_admin_categories" class="subtab-content hidden space-y-5">
+          <div id="subTab_admin_categories" class="subtab-content hidden">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -1452,7 +1448,7 @@
           </div>
 
           <!-- Sub-tab 3: Articles / Đăng tin & Tự động hóa RSS + Gemini AI -->
-          <div id="subTab_admin_articles" class="subtab-content hidden space-y-5">
+          <div id="subTab_admin_articles" class="subtab-content hidden">
             <!-- Bảng Điều Khiển Tự Động Hóa Tin Tức RSS + Gemini AI (Luồng 1) -->
             <div class="bg-gradient-to-br from-emerald-50/90 via-white to-sky-50/70 p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
               <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -1473,8 +1469,8 @@
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <select id="rssPublishModeSelect" onchange="handleSaveRssConfig()" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs bg-white font-bold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none" title="Chế độ xuất bản cho tin tự động">
-                    <option value="ChoDuyet">🛡️ Chế độ: Chờ Admin duyệt</option>
-                    <option value="HienThi">🚀 Chế độ: Tự động công khai</option>
+                    <option value="ChoDuyet">Chế độ: Chờ Admin duyệt</option>
+                    <option value="HienThi">Chế độ: Tự động công khai</option>
                   </select>
                   <select id="rssMaxPerRunSelect" onchange="handleSaveRssConfig()" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700" title="Số bài mới tối đa mỗi lần quét">
                     <option value="1">1 bài / lượt</option>
@@ -1557,9 +1553,9 @@
                 </h4>
                 <div class="flex flex-wrap items-center gap-1.5 mt-2">
                   <button type="button" id="adminArtFilter_all" onclick="setAdminArticleStatusFilter('all')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition">Tất cả</button>
-                  <button type="button" id="adminArtFilter_ChoDuyet" onclick="setAdminArticleStatusFilter('ChoDuyet')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">⏳ Chờ duyệt <span id="adminPendingArtCount" class="ml-0.5 font-extrabold">(0)</span></button>
-                  <button type="button" id="adminArtFilter_HienThi" onclick="setAdminArticleStatusFilter('HienThi')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition">✅ Đang công khai</button>
-                  <button type="button" id="adminArtFilter_TuChoi" onclick="setAdminArticleStatusFilter('TuChoi')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-rose-50 transition">❌ Đã từ chối</button>
+                  <button type="button" id="adminArtFilter_ChoDuyet" onclick="setAdminArticleStatusFilter('ChoDuyet')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Chờ duyệt <span id="adminPendingArtCount" class="ml-0.5 font-extrabold">(0)</span></button>
+                  <button type="button" id="adminArtFilter_HienThi" onclick="setAdminArticleStatusFilter('HienThi')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition">Đang công khai</button>
+                  <button type="button" id="adminArtFilter_TuChoi" onclick="setAdminArticleStatusFilter('TuChoi')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-rose-50 transition">Đã từ chối</button>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -1648,7 +1644,7 @@
           </div>
 
           <!-- Sub-tab 4: Revenue & Reports -->
-          <div id="subTab_admin_revenue" class="subtab-content hidden space-y-5">
+          <div id="subTab_admin_revenue" class="subtab-content hidden">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -1711,7 +1707,7 @@
           </div>
 
           <!-- Sub-tab 5: SePay Bank Transactions & Order Reconciliation -->
-          <div id="subTab_admin_sepay" class="subtab-content hidden space-y-4">
+          <div id="subTab_admin_sepay" class="subtab-content hidden">
             <!-- Header & Bank Info -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -1791,15 +1787,15 @@
         </div>
 
         <!-- ================= 2. VIEW B: KHÁCH HÀNG ================= -->
-        <div id="view_customer" class="role-view hidden space-y-6">
-          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white whitespace-nowrap">📜 Lịch sử mua hàng</button>
-            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🚚 Trạng thái đơn hàng</button>
+        <div id="view_customer" class="role-view hidden">
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
+            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Lịch sử mua hàng</button>
+            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Trạng thái đơn hàng</button>
             <button onclick="switchSubTab('customer', 'review'); renderCustomerReviewOrders();" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">⭐ Đánh giá & phản hồi</button>
           </div>
 
           <!-- Customer Sub-tab 1: Order History -->
-          <div id="subTab_customer_orders" class="subtab-content space-y-4">
+          <div id="subTab_customer_orders" class="subtab-content">
             <h4 class="font-heading font-bold text-slate-900 text-sm">Lịch Sử Mua Hàng Của Bạn</h4>
             <div class="space-y-3" id="customerOrderHistoryList">
               <!-- Rendered by JS -->
@@ -1807,7 +1803,7 @@
           </div>
 
           <!-- Customer Sub-tab 3: Tracking -->
-          <div id="subTab_customer_tracking" class="subtab-content hidden space-y-4">
+          <div id="subTab_customer_tracking" class="subtab-content hidden">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xl mx-auto space-y-4">
               <h4 class="font-heading font-bold text-slate-900 text-sm">Tra Cứu Trạng Thái Đơn Hàng</h4>
               <div class="flex gap-2">
@@ -1821,7 +1817,7 @@
           </div>
 
           <!-- Customer Sub-tab 4: Reviews (Danh sách đơn hàng đã/chưa đánh giá + Form đánh giá có upload ảnh/video) -->
-          <div id="subTab_customer_review" class="subtab-content hidden space-y-5">
+          <div id="subTab_customer_review" class="subtab-content hidden">
             <!-- Thanh tiêu đề & bộ lọc Chưa đánh giá / Đã đánh giá -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
@@ -1837,7 +1833,7 @@
                   Tất cả đơn
                 </button>
                 <button type="button" id="custRevFilterBtn_unreviewed" onclick="setCustomerReviewFilter('unreviewed')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-amber-50 transition">
-                  ⏳ Chưa đánh giá
+                  Chưa đánh giá
                 </button>
                 <button type="button" id="custRevFilterBtn_reviewed" onclick="setCustomerReviewFilter('reviewed')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition">
                   ✓ Đã đánh giá
@@ -1932,15 +1928,15 @@
         </div>
 
         <!-- ================= 3. VIEW C: NHÂN VIÊN BÁN HÀNG ================= -->
-        <div id="view_sales" class="role-view hidden space-y-6">
-          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white whitespace-nowrap">🔄 Cập nhật đơn hàng</button>
-            <button onclick="switchSubTab('sales', 'coupons')" id="subTabBtn_sales_coupons" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🏷️ Thẻ giảm giá (Vouchers)</button>
-            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">💬 Phản hồi đánh giá</button>
+        <div id="view_sales" class="role-view hidden">
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
+            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white whitespace-nowrap">Cập nhật đơn hàng</button>
+            <button onclick="switchSubTab('sales', 'coupons')" id="subTabBtn_sales_coupons" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Thẻ giảm giá (Vouchers)</button>
+            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Phản hồi đánh giá</button>
           </div>
 
           <!-- Sales Sub-tab 1: Orders -->
-          <div id="subTab_sales_orders" class="subtab-content space-y-4">
+          <div id="subTab_sales_orders" class="subtab-content">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h4 class="font-heading font-bold text-slate-900 text-sm">Danh Sách Đơn Hàng Cần Xử Lý & Chuyển Trạng Thái</h4>
               <div class="flex flex-wrap items-center gap-2">
@@ -1964,7 +1960,7 @@
           </div>
 
           <!-- Sales Sub-tab 3: Coupons -->
-          <div id="subTab_sales_coupons" class="subtab-content hidden space-y-4">
+          <div id="subTab_sales_coupons" class="subtab-content hidden">
             <div class="grid md:grid-cols-12 gap-6">
               <div class="md:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <h4 class="font-heading font-bold text-slate-900 text-sm">Tạo / Cập Nhật Thẻ Giảm Giá (TheGiamGia)</h4>
@@ -2008,7 +2004,7 @@
           </div>
 
           <!-- Sales Sub-tab 4: Reviews & Replies -->
-          <div id="subTab_sales_reviews" class="subtab-content hidden space-y-4">
+          <div id="subTab_sales_reviews" class="subtab-content hidden">
             <h4 class="font-heading font-bold text-slate-900 text-sm">Xem Phản Hồi Của Khách & Soạn Câu Trả Lời</h4>
             <div class="space-y-4" id="salesReviewsManageList">
               <!-- Rendered by JS -->
@@ -2017,24 +2013,23 @@
         </div>
 
         <!-- ================= 4. VIEW D: NHÂN VIÊN CANH TÁC ================= -->
-        <div id="view_guide" class="role-view hidden space-y-6">
-          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
-            <button onclick="switchSubTab('guide', 'plants'); renderGuidePlants();" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap">🌿 Cập nhật cây giống</button>
-            <button onclick="switchSubTab('guide', 'handbook'); renderGuideHandbookList();" id="subTabBtn_guide_handbook" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">📖 Cập nhật cẩm nang</button>
-            <button onclick="switchSubTab('guide', 'batches'); renderCultivationBatches();" id="subTabBtn_guide_batches" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">🚜 Cập nhật cây trồng</button>
+        <div id="view_guide" class="role-view hidden">
+          <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
+            <button onclick="switchSubTab('guide', 'plants'); renderGuidePlants();" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap">Cây giống &amp; Cẩm nang</button>
+            <button onclick="switchSubTab('guide', 'batches'); renderCultivationBatches();" id="subTabBtn_guide_batches" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Cập nhật cây trồng</button>
           </div>
 
-          <!-- Guide Sub-tab 1: CRUD Cây Giống (GiongCay: Danh sách + Tìm kiếm/Lọc + Bấm để Thêm/Sửa/Xóa) -->
-          <div id="subTab_guide_plants" class="subtab-content space-y-5">
+          <!-- Guide Sub-tab 1: CRUD Cây Giống & Cẩm Nang (GiongCay + CamNang) -->
+          <div id="subTab_guide_plants" class="subtab-content">
             <!-- Thanh công cụ: Tiêu đề + Tìm kiếm + Lọc + Nút Thêm mới -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
                   <i class="fa-solid fa-seedling text-emerald-600"></i>
-                  <span>Danh Sách Cây Giống</span>
+                  <span>Danh Sách Cây Giống &amp; Cẩm Nang Canh Tác</span>
                   <span id="varietyCountBadge" class="text-xs font-semibold text-emerald-700"></span>
                 </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo danh mục hoặc bấm nút chức năng trên từng cây giống để cập nhật / xóa.</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Thêm/sửa cây giống kèm thông số sinh trưởng &amp; cẩm nang canh tác trong cùng 1 form, hoặc bấm xem cẩm nang trực tiếp.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <div class="relative flex-1 sm:flex-none sm:w-56">
@@ -2068,23 +2063,61 @@
               </div>
 
               <input type="hidden" id="varietyEditId" value="">
+              <input type="hidden" id="varietyPlantApiSource" value="">
+              <input type="hidden" id="varietyPlantApiId" value="">
+
+              <!-- Khung Bỏ Ảnh Cây Con -> AI Vision nhận diện & tự điền toàn bộ form (CHƯA lưu DB) -->
+              <div
+                id="seedlingVisionDropzone"
+                ondragover="event.preventDefault(); this.classList.add('border-emerald-500', 'bg-emerald-50');"
+                ondragleave="this.classList.remove('border-emerald-500', 'bg-emerald-50');"
+                ondrop="handleSeedlingDrop(event)"
+                class="p-3.5 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 transition space-y-2.5"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div id="seedlingVisionThumbWrap" class="w-12 h-12 rounded-xl bg-white border border-emerald-200 text-emerald-600 flex items-center justify-center text-lg shrink-0 overflow-hidden shadow-2xs">
+                      <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-emerald-950">Nhận diện cây con từ ảnh (AI tự điền toàn bộ dữ liệu)</p>
+                      <p id="seedlingVisionHint" class="text-[11px] text-emerald-800/80">Chọn ảnh, kéo-thả hoặc dán ảnh (Ctrl+V) cây con vào đây — AI sẽ nhận diện loài, chọn đúng danh mục &amp; tự điền thông số + cẩm nang từ nguồn Việt Nam.</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
+                    <button type="button" id="seedlingVisionPickBtn" onclick="document.getElementById('seedlingVisionFileInput').click()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                      <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây con
+                    </button>
+                    <button type="button" id="seedlingVisionClearBtn" onclick="clearSeedlingVisionBox()" class="hidden px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition" title="Xóa ảnh xem trước">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Kết quả nhận diện / Top 3 loài khả nghi để chọn 1-click -->
+                <div id="seedlingVisionResultBox" class="hidden p-3 rounded-xl bg-white border border-emerald-200 space-y-2 text-xs">
+                  <p id="seedlingVisionResultText" class="text-slate-700 leading-relaxed"></p>
+                  <div id="seedlingVisionCandidates" class="hidden flex flex-wrap gap-2 pt-1"></div>
+                </div>
+              </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Tên cây giống *</label>
-                  <input type="text" id="varietyName" oninput="onVarietyNameInputForPresets()" placeholder="VD: Dưa Leo Baby Nhật F1, Cà Chua Bi Đỏ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                  <!-- Gợi ý nhanh tức thì theo tên tiếng Việt (Cách 2) -->
-                  <div id="varietyPresetSuggestions" class="hidden mt-1.5 flex flex-wrap items-center gap-1.5"></div>
+                  <input type="text" id="varietyName" oninput="onVarietyNameInputForSuggestions()" placeholder="VD: Cà chua bi đỏ, Măng tây xanh, Chùm ngây, Bông thiên lý, Ớt chỉ thiên..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <!-- Gợi ý mở rộng toàn bộ giống cây trồng VN kèm danh mục tự xếp -->
+                  <div id="varietyLiveSuggestions" class="hidden mt-1.5 flex flex-wrap items-center gap-1.5"></div>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Danh mục *</label>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Danh mục * <span class="text-[10px] font-normal text-emerald-700">(tự xếp khi chọn/quét)</span></label>
                   <select id="varietyCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <!-- Rendered by JS from CATEGORIES -->
                   </select>
                 </div>
               </div>
 
-              <!-- Khu vực định danh loài thực vật (Cách 2: Thư viện 50 cây VN + Perenual/GBIF) -->
+              <!-- Khu vực tra cứu nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) & AI điền dữ liệu trước -->
               <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
@@ -2092,23 +2125,9 @@
                       <i class="fa-solid fa-dna"></i>
                     </span>
                     <div>
-                      <p class="text-xs font-bold text-indigo-950">Định danh loài thực vật (Perenual Plant API + AI)</p>
-                      <p class="text-[11px] text-indigo-700/80">Chọn nhanh từ thư viện cây Việt Nam hoặc nhập tên tiếng Anh / tên khoa học để đồng bộ chính xác 100%.</p>
+                      <p class="text-xs font-bold text-indigo-950">Tra cứu nguồn Việt Nam &amp; AI điền dữ liệu xem trước</p>
+                      <p class="text-[11px] text-indigo-700/80">Gõ tên tiếng Việt bất kỳ (phạm vi mở rộng toàn bộ cây trồng VN) — ưu tiên <strong>Cẩm nang Cây trồng VN</strong> &amp; <strong>Khuyến nông Quốc gia</strong>, tự xếp danh mục &amp; cho xem trước khi lưu.</p>
                     </div>
-                  </div>
-                  <button type="button" onclick="toggleVarietyPresetPicker()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px] transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-book-bookmark"></i> Chọn từ thư viện 50 cây VN
-                  </button>
-                </div>
-
-                <!-- Panel chọn nhanh từ thư viện 50 cây VN -->
-                <div id="varietyPresetPickerPanel" class="hidden p-3 rounded-xl bg-white border border-indigo-200 space-y-2">
-                  <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-                    <input type="text" id="varietyPresetSearchInput" oninput="renderVarietyPresetPickerList()" placeholder="Tìm nhanh: cà chua, dưa leo, ớt, hướng dương, húng quế, rau muống..." class="w-full pl-7 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-400 focus:outline-none">
-                  </div>
-                  <div id="varietyPresetPickerGrid" class="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 pr-1">
-                    <!-- Rendered by JS from PLANT_PRESETS -->
                   </div>
                 </div>
 
@@ -2123,48 +2142,103 @@
                   </div>
                 </div>
 
-                <label id="varietyAutoSyncRow" class="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
-                  <input type="checkbox" id="varietyAutoSyncPlant" checked class="mt-0.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-indigo-950 leading-snug">
-                    <strong>🤖 Tự động tra cứu Perenual API + Gemini AI</strong> ngay khi lưu để điền đầy đủ <em>Thông số sinh trưởng</em> (ánh sáng, tưới nước, pH đất, độc tính) và sinh <em>Cẩm nang canh tác 4 phần</em>.
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button type="button" id="varietyAiPrefillBtn" onclick="handleAiPrefillVarietyForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Điền Thông Tin &amp; Cẩm Nang Trước
+                  </button>
+                  <span id="varietyAiPrefillBanner" class="hidden text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl"></span>
+                </div>
+              </div>
+
+              <!-- Lưới Thông số sinh trưởng gọn 1 khối duy nhất (không trùng lặp) -->
+              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
+                  <span>Thông Số Sinh Trưởng &amp; Đặc Tính Giống</span>
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Xuất xứ</label>
+                    <input type="text" id="varietyOrigin" placeholder="VD: Đà Lạt - Việt Nam" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Thời gian sinh trưởng (ngày)</label>
+                    <input type="number" id="varietyGrowingDays" min="1" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Chu kỳ sống</label>
+                    <input type="text" id="varietyLifeCycle" placeholder="VD: Cây ngắn ngày / Lâu năm" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nhiệt độ phù hợp</label>
+                    <input type="text" id="varietyTemp" placeholder="VD: 18°C - 28°C" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Độ pH đất</label>
+                    <input type="text" id="varietySoilPh" placeholder="VD: 6.0 - 6.8" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mùa vụ trồng</label>
+                    <textarea id="varietySeason" rows="1" oninput="autoResizeTextarea(this)" placeholder="VD: Quanh năm / Đông Xuân" class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Loại đất phù hợp</label>
+                    <textarea id="varietySoil" rows="1" oninput="autoResizeTextarea(this)" placeholder="VD: Đất thịt nhẹ giàu mùn hữu cơ, thoát nước tốt" class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nhu cầu ánh sáng</label>
+                    <textarea id="varietySunlight" rows="1" oninput="autoResizeTextarea(this)" placeholder="VD: Ưa nắng toàn phần (6-8 tiếng/ngày)" class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nhu cầu tưới nước</label>
+                    <textarea id="varietyWatering" rows="1" oninput="autoResizeTextarea(this)" placeholder="VD: Tưới giữ ẩm đều 1-2 lần/ngày, tránh úng rễ" class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">An toàn với người &amp; vật nuôi</label>
+                    <textarea id="varietyToxicityNote" rows="1" oninput="autoResizeTextarea(this)" placeholder="VD: An toàn với người trồng và vật nuôi" class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đặc điểm nổi bật của giống</label>
+                  <textarea id="varietyCharacteristics" rows="2" oninput="autoResizeTextarea(this)" placeholder="1-2 câu mô tả hình thái thân, lá, hoa/quả và ưu điểm nổi bật..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+              </div>
+
+              <!-- Khối Cẩm nang canh tác đi kèm (Thu gọn mặc định, tự mở khi bấm AI Điền Trước hoặc bấm Xem/Sửa) -->
+              <div class="rounded-2xl bg-amber-50/40 border border-amber-200/80 overflow-hidden">
+                <button type="button" onclick="toggleVarietyGuideSection()" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-amber-50/80 transition">
+                  <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-open text-amber-600"></i>
+                    <span>Cẩm Nang Canh Tác Đi Kèm (4 bước thực hành &amp; phòng sâu bệnh)</span>
                   </span>
-                </label>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Xuất xứ</label>
-                  <input type="text" id="varietyOrigin" placeholder="VD: Đà Lạt - Việt Nam" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Thời gian sinh trưởng (ngày)</label>
-                  <input type="number" id="varietyGrowingDays" min="1" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Mùa vụ trồng</label>
-                  <input type="text" id="varietySeason" placeholder="VD: Quanh năm / Đông Xuân" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Loại đất phù hợp</label>
-                  <input type="text" id="varietySoil" placeholder="VD: Đất tơi xốp, thoát nước tốt, pH 6.0-6.5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nhiệt độ phù hợp</label>
-                  <input type="text" id="varietyTemp" placeholder="VD: 18°C - 28°C" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Đặc điểm giống</label>
-                  <textarea id="varietyCharacteristics" rows="2" placeholder="Đặc điểm thân, lá, quả, kháng bệnh..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Mô tả ngắn</label>
-                  <textarea id="varietyDescription" rows="2" placeholder="Mô tả tổng quan về giống cây..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                  <span id="varietyGuideToggleLabel" class="text-[11px] font-bold text-amber-700 flex items-center gap-1">
+                    <span>Mở rộng</span> <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                  </span>
+                </button>
+                <div id="varietyGuideSectionBody" class="hidden px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-amber-200/60">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tiêu đề cẩm nang</label>
+                    <input type="text" id="varietyGuideTitle" placeholder="VD: Cẩm nang trồng và chăm sóc ... chuẩn năng suất" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quy trình 4 bước thực hành (mỗi dòng 1 bước: Tên bước: Nội dung)</label>
+                    <textarea id="varietyGuideDetail" rows="4" oninput="autoResizeTextarea(this)" placeholder="Chuẩn bị đất &amp; Gieo ươm: ...&#10;Chăm sóc ánh sáng &amp; Tưới nước: ...&#10;Bón phân &amp; Tạo tán: ...&#10;Thu hoạch &amp; Bảo quản: ..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Phác đồ phòng trừ sâu bệnh sinh học</label>
+                    <textarea id="varietyGuidePest" rows="2" oninput="autoResizeTextarea(this)" placeholder="Hướng dẫn phòng trừ sâu bệnh bằng chế phẩm sinh học..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                  </div>
                 </div>
               </div>
 
@@ -2173,7 +2247,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleSaveVariety()" id="varietySubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang
                 </button>
               </div>
             </div>
@@ -2184,85 +2258,8 @@
             </div>
           </div>
 
-          <!-- Guide Sub-tab 2: Cập Nhật Cẩm Nang (Danh sách cây có lọc/tìm kiếm + Bấm để mở Form sửa) -->
-          <div id="subTab_guide_handbook" class="subtab-content hidden space-y-5">
-            <!-- Thanh công cụ: Tiêu đề + Tìm kiếm + Lọc danh mục -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div>
-                <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-book-open text-emerald-600"></i>
-                  <span>Danh Sách Cây Trồng &amp; Cẩm Nang Canh Tác</span>
-                  <span id="handbookCountBadge" class="text-xs font-semibold text-emerald-700"></span>
-                </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo danh mục và bấm <strong>Chỉnh sửa cẩm nang</strong> trên từng cây để cập nhật.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="relative flex-1 sm:flex-none sm:w-56">
-                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                  <input type="text" id="handbookSearchInput" oninput="renderGuideHandbookList()" placeholder="Tìm tên cây, tiêu đề cẩm nang..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-                <select id="handbookFilterCategory" onchange="renderGuideHandbookList()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                  <option value="all">Tất cả danh mục</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Form Chỉnh Sửa Cẩm Nang (Mặc định ẩn, chỉ hiện khi bấm Chỉnh sửa cẩm nang) -->
-            <div id="handbookFormCard" class="hidden bg-white p-5 rounded-2xl border-2 border-emerald-300 shadow-md space-y-3">
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                <div>
-                  <h4 id="handbookFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-book-open text-emerald-600"></i> Chỉnh Sửa Cẩm Nang Canh Tác &amp; Phòng Sâu Bệnh
-                  </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Chỉnh sửa tiêu đề, tóm tắt, từng bước gieo trồng và phác đồ phòng trừ sâu bệnh rồi bấm lưu.</p>
-                </div>
-                <button type="button" onclick="closeHandbookForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
-                  <i class="fa-solid fa-xmark"></i> Hủy
-                </button>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Cây giống đang chỉnh sửa</label>
-                  <select id="guideSelectPlant" onchange="loadGuideIntoForm(this.value, false, true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold">
-                    <!-- Rendered by JS -->
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tiêu đề cẩm nang (tieuDe)</label>
-                  <input type="text" id="guideEditTitle" placeholder="VD: Cẩm nang trồng Cải ngọt F1 tại nhà" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tóm tắt cẩm nang (moTaNgan)</label>
-                <textarea id="guideEditSummary" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Chi tiết từng bước gieo trồng (mỗi dòng 1 bước — lưu bảng ChiTietCamNang)</label>
-                <textarea id="guideEditDetail" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Phác đồ chăm sóc &amp; phòng trừ sâu bệnh (noiDung)</label>
-                <textarea id="guideEditPest" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
-              </div>
-              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeHandbookForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-                  Hủy
-                </button>
-                <button type="button" onclick="handleGuideSaveHandbook()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cập Nhật Cẩm Nang
-                </button>
-              </div>
-            </div>
-
-            <!-- Danh sách cây & cẩm nang -->
-            <div class="space-y-3" id="guideHandbookList">
-              <!-- Rendered by JS -->
-            </div>
-          </div>
-
-          <!-- Guide Sub-tab 3: Cập Nhật Cây Trồng (GiongTrong) -->
-          <div id="subTab_guide_batches" class="subtab-content hidden space-y-5">
+          <!-- Guide Sub-tab 2: Cập Nhật Cây Trồng (GiongTrong) -->
+          <div id="subTab_guide_batches" class="subtab-content hidden">
             <!-- KPI Summary Row -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="batchStatsCards">
               <!-- Rendered by JS -->
@@ -2361,13 +2358,13 @@
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Trạng thái cây trồng</label>
                   <select id="batchStatus" onchange="handleBatchStatusSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    <option value="DangGieo">🌱 Đang gieo (DangGieo)</option>
-                    <option value="DangChamSoc">💧 Đang chăm sóc (DangChamSoc)</option>
-                    <option value="DaThuHoach">✅ Đã thu hoạch (DaThuHoach)</option>
-                    <option value="DangBan">🛒 Đang bán (DangBan)</option>
-                    <option value="HetHang">📦 Hết hàng (HetHang)</option>
-                    <option value="HetHan">⚠️ Hết hạn 1 tháng / Hỏng (HetHan)</option>
-                    <option value="DaHuy">❌ Đã hủy (DaHuy)</option>
+                    <option value="DangGieo">Đang gieo (DangGieo)</option>
+                    <option value="DangChamSoc">Đang chăm sóc (DangChamSoc)</option>
+                    <option value="DaThuHoach">Đã thu hoạch (DaThuHoach)</option>
+                    <option value="DangBan">Đang bán (DangBan)</option>
+                    <option value="HetHang">Hết hàng (HetHang)</option>
+                    <option value="HetHan">Hết hạn 1 tháng / Hỏng (HetHan)</option>
+                    <option value="DaHuy">Đã hủy (DaHuy)</option>
                   </select>
                 </div>
               </div>
@@ -2413,7 +2410,7 @@
         </div>
 
         <!-- ================= 5. VIEW E: KHÁCH VÃNG LAI ================= -->
-        <div id="view_guest" class="role-view hidden space-y-6">
+        <div id="view_guest" class="role-view hidden space-y-5">
           <div class="grid md:grid-cols-2 gap-6">
             <!-- Feature 1: Register Account -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -2470,7 +2467,7 @@
 
       <!-- Subtle Workspace Status Bar -->
       <footer class="px-4 sm:px-6 lg:px-8 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
-        <span>🌿 Hệ thống Hoa Nông Seedlings • Không gian làm việc phân quyền</span>
+        <span>Hệ thống Hoa Nông Seedlings • Không gian làm việc phân quyền</span>
         <button type="button" onclick="closeRoleModal()" class="text-brand-700 hover:text-brand-800 font-bold transition flex items-center gap-1">
           <i class="fa-solid fa-store"></i> Quay lại cửa hàng
         </button>
@@ -2480,7 +2477,7 @@
   </div>
 
   <!-- ================= LOGIN MODAL (4 TÀI KHOẢN PHÂN QUYỀN) ================= -->
-  <div id="loginModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+  <div id="loginModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[68] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200 border border-emerald-100">
       <button onclick="closeLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg">
         <i class="fa-solid fa-xmark"></i>
@@ -2503,7 +2500,7 @@
         </span>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <button type="button" onclick="fillLoginForm('admin@hoanongfarm.vn', '123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition flex items-center gap-2 group">
-            <span class="text-base group-hover:scale-110 transition">👑</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-shield-halved"></i></span>
             <div class="min-w-0">
               <p class="font-bold text-slate-800 text-[11px] leading-tight truncate">Nguyễn Văn An</p>
               <p class="text-[10px] text-slate-400 font-mono truncate">Quản trị viên</p>
@@ -2511,7 +2508,7 @@
           </button>
 
           <button type="button" onclick="fillLoginForm('minhtuan.le@gmail.com', '123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition flex items-center gap-2 group">
-            <span class="text-base group-hover:scale-110 transition">🛒</span>
+            <span class="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user"></i></span>
             <div class="min-w-0">
               <p class="font-bold text-slate-800 text-[11px] leading-tight truncate">Lê Minh Tuấn</p>
               <p class="text-[10px] text-slate-400 font-mono truncate">Khách hàng (#DH-1)</p>
@@ -2519,7 +2516,7 @@
           </button>
 
           <button type="button" onclick="fillLoginForm('banhang@hoanongfarm.vn', '123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-left transition flex items-center gap-2 group">
-            <span class="text-base group-hover:scale-110 transition">📦</span>
+            <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-headset"></i></span>
             <div class="min-w-0">
               <p class="font-bold text-slate-800 text-[11px] leading-tight truncate">Lê Văn Bán Hàng</p>
               <p class="text-[10px] text-slate-400 font-mono truncate">NV Bán hàng</p>
@@ -2527,7 +2524,7 @@
           </button>
 
           <button type="button" onclick="fillLoginForm('bich.canhtac@hoanongfarm.vn', '123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition flex items-center gap-2 group">
-            <span class="text-base group-hover:scale-110 transition">🌾</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-seedling"></i></span>
             <div class="min-w-0">
               <p class="font-bold text-slate-800 text-[11px] leading-tight truncate">Trần Thị Bích</p>
               <p class="text-[10px] text-slate-400 font-mono truncate">NV Canh tác</p>
@@ -2569,7 +2566,7 @@
   </div>
 
   <!-- ================= GUEST REGISTER MODAL ================= -->
-  <div id="guestRegisterModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="guestRegisterModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[68] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200">
       <button onclick="closeGuestRegisterModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg">
         <i class="fa-solid fa-xmark"></i>
@@ -2619,13 +2616,13 @@
     </div>
   </div>
 
-  <!-- ================= FULL-SCREEN ARTICLE READER (TOÀN MÀN HÌNH + SIDEBAR BÀI BÁO BÊN TRÁI) ================= -->
-  <div id="articleDetailModalBackdrop" class="fixed inset-0 bg-white z-[65] hidden flex overflow-hidden">
+  <!-- ================= FULL-SCREEN ARTICLE READER (NẰM DƯỚI 3 THANH ĐẦU TRANG + SIDEBAR BÀI BÁO BÊN TRÁI) ================= -->
+  <div id="articleDetailModalBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-white z-[53] hidden flex overflow-hidden">
     <!-- Mobile Sidebar Backdrop -->
-    <div id="articleMobileSidebarBackdrop" onclick="toggleArticleReaderSidebar(false)" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-20 hidden lg:hidden"></div>
+    <div id="articleMobileSidebarBackdrop" onclick="toggleArticleReaderSidebar(false)" class="absolute inset-0 bg-slate-950/50 backdrop-blur-xs z-20 hidden lg:hidden"></div>
 
     <!-- Left Sidebar: Danh sách các bài báo khác để chuyển nhanh -->
-    <aside id="articleReaderSidebar" class="fixed inset-y-0 left-0 z-30 w-80 xl:w-[340px] shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col transform -translate-x-full lg:static lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
+    <aside id="articleReaderSidebar" class="absolute inset-y-0 left-0 z-30 w-80 xl:w-[340px] shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col transform -translate-x-full lg:static lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
       <!-- Sidebar Header -->
       <div class="px-4 py-4 bg-white border-b border-slate-200 space-y-3 shrink-0">
         <div class="flex items-center justify-between gap-2">
@@ -2867,9 +2864,9 @@
           </button>
         </div>
 
-        <!-- Gợi ý nhanh từ thư viện 50 cây VN -->
-        <div id="plantCandidatePresetBar" class="space-y-1.5">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Gợi ý nhanh từ thư viện cây Việt Nam:</p>
+        <!-- Gợi ý mở rộng các giống cây VN khớp từ khóa -->
+        <div id="plantCandidatePresetBar" class="hidden space-y-1.5">
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Gợi ý giống cây trồng Việt Nam:</p>
           <div id="plantCandidatePresetChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -2912,7 +2909,7 @@
   </div>
 
   <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
-  <div id="toastContainer" class="fixed top-24 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" style="top: calc(var(--site-top-offset, 132px) + 12px);" class="fixed right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ================= JAVASCRIPT APP LOGIC ================= -->
   <script>
@@ -3580,14 +3577,19 @@
         const mobileAuth = document.getElementById('mobileAuthRow');
         if (mobileAuth) {
           mobileAuth.innerHTML = `
-            <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs">🔑 Đăng Nhập</button>
-            <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">👤 Đăng ký tài khoản mới</button>
+            <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs">Đăng Nhập</button>
+            <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
           `;
         }
         if (headerRoleText) headerRoleText.innerText = "Bảng Tác Nhân (5 Vai Trò)";
       } else {
         // Authenticated user state
-        const roleIcons = { admin: "👑", customer: "🛒", sales: "📦", guide: "🌾" };
+        const roleIcons = {
+          admin: '<i class="fa-solid fa-shield-halved"></i>',
+          customer: '<i class="fa-solid fa-user"></i>',
+          sales: '<i class="fa-solid fa-headset"></i>',
+          guide: '<i class="fa-solid fa-seedling"></i>'
+        };
         const roleLabels = { 
           admin: "Quản Trị Viên", 
           customer: "Khách Hàng", 
@@ -3634,7 +3636,7 @@
             statusContainer.classList.remove('hidden');
             statusContainer.classList.add('flex');
           }
-          if (iconEl) iconEl.innerText = roleIcons[currentUser.role] || "👤";
+          if (iconEl) iconEl.innerHTML = roleIcons[currentUser.role] || '<i class="fa-solid fa-user"></i>';
           if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.role]}:</span> <strong>${currentUser.fullName}</strong> (@${currentUser.username})`;
           if (pillEl) {
             pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded-full uppercase`;
@@ -4013,7 +4015,7 @@
 
     async function syncActorsDataFromApi() {
       try {
-        const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes, varRes, presetRes] = await Promise.all([
+        const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes, varRes] = await Promise.all([
           fetch(`${API_BASE}/api/categories`),
           fetch(`${API_BASE}/api/guest/articles`),
           fetch(`${API_BASE}/api/guides`),
@@ -4023,8 +4025,7 @@
           fetch(`${API_BASE}/api/sales/inventory`),
           fetch(`${API_BASE}/api/sales/coupons`),
           fetch(`${API_BASE}/api/guides/batches`),
-          fetch(`${API_BASE}/api/guides/varieties`),
-          fetch(`${API_BASE}/api/guides/plant-api/presets`)
+          fetch(`${API_BASE}/api/guides/varieties`)
         ]);
 
         if (catRes.ok) {
@@ -4059,12 +4060,6 @@
         if (varRes.ok) {
           VARIETIES = await varRes.json();
         }
-        if (presetRes && presetRes.ok) {
-          const presetsData = await presetRes.json();
-          if (Array.isArray(presetsData)) {
-            PLANT_PRESETS = presetsData;
-          }
-        }
 
         renderGuides();
         renderArticles();
@@ -4072,8 +4067,6 @@
         renderCustomerOrders();
         populateVarietyCategorySelects();
         renderGuidePlants();
-        populateGuidePlantSelect();
-        renderGuideHandbookList();
         populateBatchProductSelects();
         renderCultivationBatches();
         loadCustomerProfile();
@@ -4112,7 +4105,6 @@
       startCountdownTimer();
       checkApiConnection();
       populateReviewProductSelect();
-      populateGuidePlantSelect();
       loadCustomerProfile();
     });
 
@@ -4211,7 +4203,7 @@
         const emptyDesc = emptyState.querySelector('p');
         if (isWishlistFilterActive) {
           if (emptyTitle) emptyTitle.innerText = 'Danh sách yêu thích trống';
-          if (emptyDesc) emptyDesc.innerText = 'Bạn chưa lưu sản phẩm nào vào danh sách yêu thích. Hãy bấm biểu tượng ❤️ trên sản phẩm để lưu lại!';
+          if (emptyDesc) emptyDesc.innerText = 'Bạn chưa lưu sản phẩm nào vào danh sách yêu thích. Hãy bấm biểu tượng trái tim trên sản phẩm để lưu lại!';
         } else {
           if (emptyTitle) emptyTitle.innerText = 'Không tìm thấy sản phẩm phù hợp';
           if (emptyDesc) emptyDesc.innerText = 'Hãy thử tìm kiếm với từ khóa khác hoặc chuyển danh mục sản phẩm.';
@@ -4242,7 +4234,7 @@
             <!-- Badges & Wishlist -->
             <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start">
               ${isOutOfBatch
-                ? `<span class="bg-slate-900/90 text-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">⏳ Chờ đợt thu hoạch mới</span>`
+                ? `<span class="bg-slate-900/90 text-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">Chờ đợt thu hoạch mới</span>`
                 : (product.badge ? `<span class="${product.badgeColor} text-white font-bold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">${product.badge}</span>` : '')
               }
               ${!isOutOfBatch && discountPercent > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>` : ''}
@@ -4308,7 +4300,7 @@
               <!-- Gợi ý kích cầu tặng cẩm nang (xem trong Lịch sử đơn hàng sau khi thanh toán) -->
               <div class="mt-2 pt-1.5 border-t border-dashed border-emerald-100/80">
                 <p class="text-[10px] text-emerald-800 bg-gradient-to-r from-amber-50/80 to-emerald-50/80 border border-emerald-100 rounded-lg px-2 py-1 leading-snug">
-                  <span class="font-bold text-amber-700">🎁 Quà tặng:</span> Tặng kèm cẩm nang gieo trồng chuẩn kỹ sư.
+                  <span class="font-bold text-amber-700">Quà tặng:</span> Tặng kèm cẩm nang gieo trồng chuẩn kỹ sư.
                 </p>
               </div>
 
@@ -4370,7 +4362,7 @@
             <div class="relative rounded-xl overflow-hidden aspect-[4/3] mb-2.5">
               <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
               <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : 'bg-rose-600 text-white'} text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase">
-                ${isOutOfBatch ? '⏳ Chờ đợt mới' : 'Flash Sale'}
+                ${isOutOfBatch ? 'Chờ đợt mới' : 'Flash Sale'}
               </span>
             </div>
 
@@ -4518,8 +4510,77 @@
       renderProducts();
     }
 
+    function syncSiteTopShellOffset() {
+      const shell = document.getElementById('siteTopShell');
+      if (!shell) return;
+      const h = Math.ceil(shell.getBoundingClientRect().height);
+      if (h > 40) {
+        document.documentElement.style.setProperty('--site-top-offset', `${h}px`);
+      }
+    }
+
+    function syncBodyScrollLock() {
+      const anyFullPageOpen = [
+        'quickViewBackdrop',
+        'roleCenterModalBackdrop',
+        'articleDetailModalBackdrop'
+      ].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      document.body.style.overflow = anyFullPageOpen ? 'hidden' : '';
+      document.body.classList.toggle('overflow-hidden', anyFullPageOpen);
+    }
+
+    function closeAllFullPageViews(exceptId = null) {
+      if (exceptId !== 'quickViewBackdrop') {
+        currentQuickViewProductId = null;
+        document.getElementById('quickViewBackdrop')?.classList.add('hidden');
+      }
+      if (exceptId !== 'roleCenterModalBackdrop') {
+        document.getElementById('roleCenterModalBackdrop')?.classList.add('hidden');
+      }
+      if (exceptId !== 'articleDetailModalBackdrop') {
+        document.getElementById('articleDetailModalBackdrop')?.classList.add('hidden');
+        if (typeof toggleArticleReaderSidebar === 'function') toggleArticleReaderSidebar(false);
+      }
+      syncBodyScrollLock();
+    }
+
+    function navigateHomeSection(sectionId, ev) {
+      if (ev) ev.preventDefault();
+      closeAllFullPageViews();
+      const dropdown = document.getElementById('searchLiveResults');
+      if (dropdown) dropdown.classList.add('hidden');
+      syncSiteTopShellOffset();
+      if (!sectionId || sectionId === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return false;
+      }
+      const target = document.getElementById(sectionId);
+      if (target) {
+        const offset = document.getElementById('siteTopShell')?.getBoundingClientRect().height || 132;
+        const y = target.getBoundingClientRect().top + window.scrollY - offset - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+      return false;
+    }
+
+    // Tự động cập nhật chiều cao 3 thanh đầu trang khi co giãn màn hình hoặc đổi trạng thái đăng nhập
+    window.addEventListener('resize', syncSiteTopShellOffset);
+    window.addEventListener('load', syncSiteTopShellOffset);
+    (function initTopShellObserver() {
+      const shell = document.getElementById('siteTopShell');
+      if (shell && typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => syncSiteTopShellOffset());
+        ro.observe(shell);
+      }
+      syncSiteTopShellOffset();
+    })();
+
     function handleSearchSubmit(e) {
       if (e) e.preventDefault();
+      closeAllFullPageViews();
       const dInput = document.getElementById('desktopSearchInput');
       const mInput = document.getElementById('mobileSearchInput');
       const term = (dInput?.value || mInput?.value || '').trim();
@@ -4528,10 +4589,7 @@
       if (dropdown) dropdown.classList.add('hidden');
       renderProducts();
       
-      const pSection = document.getElementById('productsSection');
-      if (pSection) {
-        pSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      navigateHomeSection('productsSection');
       if (term) {
         showToast(`Đang hiển thị kết quả cho từ khóa: "${term}"`, 'info');
       }
@@ -4558,7 +4616,7 @@
     // ================= CART OPERATIONS =================
     function addToCart(productId, quantity = 1) {
       if (!currentUser) {
-        showToast('🔔 Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng Đăng nhập tài khoản để đặt mua giống cây!', 'error');
+        showToast('Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng Đăng nhập tài khoản để đặt mua giống cây!', 'error');
         openLoginModal('customer');
         return;
       }
@@ -4567,7 +4625,7 @@
 
       const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
       if (availStock <= 0) {
-        showToast(`⏳ Giống '${product.name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới!`, 'error');
+        showToast(`Giống '${product.name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới!`, 'error');
         return;
       }
 
@@ -4645,7 +4703,7 @@
         const product = PRODUCTS.find(p => p.id === productId);
         const availStock = Number(product?.stock ?? INVENTORY[productId] ?? 0);
         if (availStock <= 0) {
-          showToast(`⏳ Giống '${cart[index].name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
+          showToast(`Giống '${cart[index].name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
           return;
         }
         if (cart[index].qty + delta > availStock) {
@@ -4750,7 +4808,7 @@
       // Freeship Progress
       const threshold = 300000;
       if (subtotal >= threshold) {
-        if (freeshipText) freeshipText.innerHTML = '🎉 Bạn đã đủ điều kiện <strong>Miễn phí vận chuyển!</strong>';
+        if (freeshipText) freeshipText.innerHTML = 'Bạn đã đủ điều kiện <strong>Miễn phí vận chuyển!</strong>';
         if (freeshipPercent) freeshipPercent.innerText = '100%';
         if (freeshipBar) freeshipBar.style.width = '100%';
       } else {
@@ -4911,7 +4969,7 @@
 
     function toggleWishlist(productId) {
       if (!currentUser) {
-        showToast('🔔 Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để lưu sản phẩm yêu thích!', 'error');
+        showToast('Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để lưu sản phẩm yêu thích!', 'error');
         openLoginModal('customer');
         return;
       }
@@ -4923,7 +4981,7 @@
         if (product) showToast(`Đã bỏ ${product.name} khỏi yêu thích`, 'info');
       } else {
         wishlist.push(productId);
-        if (product) showToast(`Đã thêm ${product.name} vào yêu thích ❤️`, 'success');
+        if (product) showToast(`Đã thêm ${product.name} vào yêu thích`, 'success');
       }
 
       saveUserWishlist();
@@ -4938,7 +4996,7 @@
 
     function toggleWishlistModal() {
       if (!currentUser) {
-        showToast('🔔 Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để xem danh sách sản phẩm yêu thích!', 'error');
+        showToast('Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để xem danh sách sản phẩm yêu thích!', 'error');
         openLoginModal('customer');
         return;
       }
@@ -4951,11 +5009,12 @@
       }
 
       if (wishlist.length === 0) {
-        showToast('Danh sách yêu thích của bạn chưa có sản phẩm nào. Hãy bấm biểu tượng ❤️ trên sản phẩm để lưu lại!', 'info');
+        showToast('Danh sách yêu thích của bạn chưa có sản phẩm nào. Hãy bấm biểu tượng trái tim trên sản phẩm để lưu lại!', 'info');
         return;
       }
 
       // Kích hoạt chế độ chỉ hiển thị sản phẩm yêu thích
+      closeAllFullPageViews();
       isWishlistFilterActive = true;
       currentCategory = 'all';
       currentSearchTerm = '';
@@ -4977,7 +5036,7 @@
       }
 
       const count = PRODUCTS.filter(p => wishlist.some(id => String(id) === String(p.id))).length;
-      showToast(`Đang hiển thị ${count} sản phẩm bạn đã yêu thích ❤️`, 'success');
+      showToast(`Đang hiển thị ${count} sản phẩm bạn đã yêu thích`, 'success');
     }
 
     function clearWishlistFilter() {
@@ -4996,7 +5055,7 @@
         backdrop.classList.add('hidden');
       } else {
         if (!currentUser) {
-          showToast('🔔 Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để sử dụng giỏ hàng riêng của bạn!', 'error');
+          showToast('Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng đăng nhập để sử dụng giỏ hàng riêng của bạn!', 'error');
           openLoginModal('customer');
           return;
         }
@@ -5209,7 +5268,7 @@
               ${!outOfBatch && disc > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-xs">-${disc}%</span>` : ''}
             </div>
             ${outOfBatch ? `
-              <span class="absolute bottom-2 left-2 bg-slate-900/85 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">⏳ Chờ đợt mới</span>
+              <span class="absolute bottom-2 left-2 bg-slate-900/85 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Chờ đợt mới</span>
             ` : ''}
           </div>
 
@@ -5244,6 +5303,8 @@
       const product = PRODUCTS.find(p => p.id === productId);
       if (!product) return;
 
+      closeAllFullPageViews('quickViewBackdrop');
+      syncSiteTopShellOffset();
       currentQuickViewProductId = product.id;
       quickReviewRating = 5;
       quickReviewUploadedMedia = [];
@@ -5413,9 +5474,9 @@
                   <p class="text-[10px] text-slate-500">Thuần giống 100%</p>
                 </div>
                 <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
-                  <i class="fa-solid fa-clock text-amber-600 text-sm block mb-1"></i>
-                  <p class="text-[11px] font-bold text-slate-800">Hạn 1 tháng</p>
-                  <p class="text-[10px] text-slate-500">Xuất vườn tươi khỏe</p>
+                  <i class="fa-solid fa-leaf text-amber-600 text-sm block mb-1"></i>
+                  <p class="text-[11px] font-bold text-slate-800">Tươi khỏe xuất vườn</p>
+                  <p class="text-[10px] text-slate-500">Tỷ lệ sống cao</p>
                 </div>
                 <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100">
                   <i class="fa-solid fa-book-open text-sky-600 text-sm block mb-1"></i>
@@ -5452,27 +5513,12 @@
 
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escGuideHtml(product.description)}</p>
 
-                <div class="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-100 text-xs space-y-1">
-                  <p>🌱 <strong>Đặc tính giống:</strong> ${escGuideHtml(product.nutrition)}</p>
-                  <p>📦 <strong>Đợt thu hoạch hiện tại:</strong> ${
-                    isOutOfBatch
-                      ? `<span class="text-rose-600 font-bold">Đã hết đợt / quá hạn tiêu thụ 1 tháng — Vui lòng chờ đợt thu hoạch mới</span>`
-                      : `<strong class="text-emerald-700">Còn ${availStock} sản phẩm</strong>${product.consumeDate ? ` • Hạn tiêu thụ (1 tháng): <strong>${product.consumeDate}</strong>` : ''}`
-                  }</p>
-                  <p>🌿 <strong>Bảo quản &amp; Gieo trồng:</strong> Mỗi đợt giống chỉ bán trong vòng 1 tháng sau thu hoạch để đảm bảo sức nảy mầm và tỷ lệ sống cao nhất.</p>
-                </div>
-
-                <!-- Bảng Thông Số Sinh Trưởng Chuẩn Nông Học (Đầu ra 1 - Luồng 2) -->
+                <!-- Bảng Thông Số Sinh Trưởng Chuẩn Nông Học + Đợt thu hoạch & Bảo quản (gộp gọn 1 khung) -->
                 ${(() => {
                   const pSoil = product.loaiDatPhuHop || product.soilType || '';
                   const pTemp = product.nhietDoPhuHop || product.temperature || '';
                   const pSeason = product.muaVuTrong || product.season || '';
                   const pDays = product.thoiGianSinhTruong || product.growingDays || '';
-                  const hasRichSpecs = Boolean(
-                    product.scientificName || product.lifeCycle || product.sunlight || product.watering ||
-                    product.soilPh || product.toxicityNote || pSoil || pTemp || pSeason
-                  );
-                  if (!hasRichSpecs) return '';
                   const isSynced = product.plantSyncStatus === 'DaDongBo';
                   return `
                     <div class="p-3.5 rounded-2xl bg-white border border-emerald-200/90 shadow-2xs space-y-2.5">
@@ -5483,13 +5529,13 @@
                         </h4>
                         ${isSynced ? `
                           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1">
-                            <i class="fa-solid fa-circle-check text-[9px]"></i> Chuẩn hóa ${escGuideHtml(product.plantApiSource || 'PlantAPI')}
+                            <i class="fa-solid fa-circle-check text-[9px]"></i> Chuẩn hóa nông học
                           </span>
                         ` : ''}
                       </div>
                       ${product.scientificName ? `
                         <div class="text-[11px] text-slate-600 flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100">
-                          <span class="font-bold text-slate-700">🧬 Tên khoa học:</span>
+                          <span class="font-bold text-slate-700">Tên khoa học:</span>
                           <span class="italic font-serif text-emerald-800 font-semibold">${escGuideHtml(product.scientificName)}</span>
                           ${product.englishName ? `<span class="text-slate-400">(${escGuideHtml(product.englishName)})</span>` : ''}
                         </div>
@@ -5497,53 +5543,62 @@
                       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                         ${product.lifeCycle ? `
                           <div class="p-2 rounded-xl bg-emerald-50/50 border border-emerald-100/80">
-                            <span class="text-[10px] font-bold text-emerald-700 block">🔄 Chu kỳ sống</span>
+                            <span class="text-[10px] font-bold text-emerald-700 block">Chu kỳ sống</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml(product.lifeCycle)}</span>
                           </div>
                         ` : ''}
                         ${product.sunlight ? `
                           <div class="p-2 rounded-xl bg-amber-50/50 border border-amber-100/80">
-                            <span class="text-[10px] font-bold text-amber-700 block">☀️ Ánh sáng</span>
+                            <span class="text-[10px] font-bold text-amber-700 block">Ánh sáng</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml(product.sunlight)}</span>
                           </div>
                         ` : ''}
                         ${product.watering ? `
                           <div class="p-2 rounded-xl bg-sky-50/50 border border-sky-100/80">
-                            <span class="text-[10px] font-bold text-sky-700 block">💧 Nhu cầu tưới nước</span>
+                            <span class="text-[10px] font-bold text-sky-700 block">Nhu cầu tưới nước</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml(product.watering)}</span>
                           </div>
                         ` : ''}
                         ${(product.soilPh || pSoil) ? `
                           <div class="p-2 rounded-xl bg-stone-50 border border-stone-200/70">
-                            <span class="text-[10px] font-bold text-stone-700 block">🪴 Đất &amp; Độ pH</span>
+                            <span class="text-[10px] font-bold text-stone-700 block">Đất &amp; Độ pH</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml([pSoil, product.soilPh ? (/^pH/i.test(product.soilPh) ? product.soilPh : `pH ${product.soilPh}`) : ''].filter(Boolean).join(' • '))}</span>
                           </div>
                         ` : ''}
                         ${pTemp ? `
                           <div class="p-2 rounded-xl bg-orange-50/50 border border-orange-100/80">
-                            <span class="text-[10px] font-bold text-orange-700 block">🌡️ Nhiệt độ lý tưởng</span>
+                            <span class="text-[10px] font-bold text-orange-700 block">Nhiệt độ lý tưởng</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml(pTemp)}</span>
                           </div>
                         ` : ''}
                         ${(pSeason || pDays) ? `
                           <div class="p-2 rounded-xl bg-lime-50/60 border border-lime-200/70">
-                            <span class="text-[10px] font-bold text-lime-800 block">📅 Mùa vụ &amp; Thu hoạch</span>
+                            <span class="text-[10px] font-bold text-lime-800 block">Mùa vụ &amp; Thu hoạch</span>
                             <span class="text-slate-800 font-semibold">${escGuideHtml([pSeason, pDays ? `~${pDays} ngày` : ''].filter(Boolean).join(' • '))}</span>
                           </div>
                         ` : ''}
                       </div>
                       ${product.toxicityNote ? `
                         <div class="p-2 rounded-xl bg-rose-50/70 border border-rose-100 text-[11px] text-rose-900">
-                          <strong class="text-rose-700">⚠️ Lưu ý an toàn &amp; sâu bệnh:</strong> ${escGuideHtml(product.toxicityNote)}
+                          <strong class="text-rose-700">An toàn với người &amp; vật nuôi:</strong> ${escGuideHtml(product.toxicityNote)}
                         </div>
                       ` : ''}
+                      <!-- Đợt thu hoạch hiện tại & Bảo quản gieo trồng nằm phía dưới khung thông số -->
+                      <div class="pt-2 border-t border-emerald-100 text-[11px] text-slate-700 space-y-1">
+                        <p><strong>Đợt thu hoạch hiện tại:</strong> ${
+                          isOutOfBatch
+                            ? `<span class="text-rose-600 font-bold">Tạm hết đợt — Vui lòng chờ đợt thu hoạch mới</span>`
+                            : `<strong class="text-emerald-700">Còn ${availStock} sản phẩm</strong>`
+                        }</p>
+                        <p><strong>Bảo quản &amp; Gieo trồng:</strong> Cây giống xuất vườn tươi mới theo từng đợt thu hoạch để đảm bảo sức nảy mầm và tỷ lệ sống cao nhất.</p>
+                      </div>
                     </div>
                   `;
                 })()}
 
                 <!-- Banner kích cầu tặng cẩm nang gieo trồng độc quyền -->
                 <div class="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/80 text-xs text-slate-700 leading-relaxed">
-                  <p class="font-bold text-amber-900 text-[11px] uppercase tracking-wide">🎁 Đặc quyền khi đặt mua giống cây F1</p>
+                  <p class="font-bold text-amber-900 text-[11px] uppercase tracking-wide">Đặc quyền khi đặt mua giống cây F1</p>
                   <p class="text-[11px] text-slate-600 mt-0.5">
                     Mua ngay để nhận <strong>cẩm nang gieo trồng chuyên sâu</strong> dành cho giống cây của bạn <span class="text-emerald-700 font-semibold">(mở xem tại Lịch sử đơn hàng sau khi xác nhận đã nhận hàng)</span>.
                   </p>
@@ -5558,7 +5613,7 @@
                     <div class="space-y-0.5">
                       <p class="font-bold text-rose-800">Tạm ngưng bán — Đang chờ đợt thu hoạch mới</p>
                       <p class="text-[11px] text-rose-700 leading-relaxed">
-                        Giống cây này hiện đã bán hết hoặc đã quá hạn tiêu thụ 1 tháng của đợt gần nhất nên không thể thêm vào giỏ hàng. Vui lòng quay lại khi nông trại xuất đợt thu hoạch tiếp theo!
+                        Giống cây này hiện đã tạm hết đợt thu hoạch nên chưa thể thêm vào giỏ hàng. Vui lòng quay lại khi nông trại xuất đợt thu hoạch tiếp theo!
                       </p>
                     </div>
                   </div>
@@ -5669,7 +5724,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               ${bestSellingProducts.map((item, idx) => _renderRecommendedSeedlingCard(
                 item,
-                `<span class="bg-gradient-to-r from-orange-500 to-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-xs">🔥 Top #${idx + 1} Bán chạy</span>`
+                `<span class="bg-gradient-to-r from-orange-500 to-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-xs">Top #${idx + 1} Bán chạy</span>`
               )).join('')}
             </div>
           </div>
@@ -5679,7 +5734,7 @@
       const backdrop = document.getElementById('quickViewBackdrop');
       const modalBox = document.getElementById('quickViewModalBox');
       backdrop.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
+      syncBodyScrollLock();
 
       if (scrollToReviews) {
         setTimeout(() => {
@@ -5694,7 +5749,7 @@
     function closeQuickView() {
       currentQuickViewProductId = null;
       document.getElementById('quickViewBackdrop').classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
+      syncBodyScrollLock();
     }
 
     function changeModalQty(delta) {
@@ -5735,7 +5790,7 @@
     // Checkout Modal
     function openCheckoutModal() {
       if (!currentUser) {
-        showToast('🔔 Vui lòng Đăng nhập tài khoản Khách Hàng để thanh toán đơn hàng!', 'error');
+        showToast('Vui lòng Đăng nhập tài khoản Khách Hàng để thanh toán đơn hàng!', 'error');
         openLoginModal('customer');
         return;
       }
@@ -6071,7 +6126,7 @@
             banner.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i><span>${data.message || 'Đã nhận tiền! Thanh toán thành công!'}</span>`;
           }
 
-          showToast(`🎉 ${data.message || 'Thanh toán chuyển khoản thành công!'}`, 'success');
+          showToast(`${data.message || 'Thanh toán chuyển khoản thành công!'}`, 'success');
 
           renderCustomerOrders();
           renderProducts();
@@ -6383,31 +6438,31 @@
     const ROLE_CONFIG = {
       admin: {
         title: "Bảng Quản Trị Hệ Thống",
-        icon: "👑",
+        icon: '<i class="fa-solid fa-shield-halved"></i>',
         desc: "Quản lý tài khoản người dùng, cập nhật danh mục giống cây, đăng tin và xem báo cáo doanh thu.",
         badgeClass: "bg-amber-500 text-slate-950 font-extrabold"
       },
       customer: {
         title: "Đơn Hàng & Tài Khoản",
-        icon: "🛒",
+        icon: '<i class="fa-solid fa-user"></i>',
         desc: "Cập nhật hồ sơ cá nhân, xem sản phẩm, đặt hàng, xem lịch sử mua hàng, tracking đơn & đánh giá.",
         badgeClass: "bg-brand-600 text-white font-bold"
       },
       sales: {
         title: "Bán Hàng",
-        icon: "📦",
+        icon: '<i class="fa-solid fa-headset"></i>',
         desc: "Cập nhật trạng thái đơn hàng, quản lý thẻ giảm giá (vouchers) & phản hồi đánh giá khách hàng.",
         badgeClass: "bg-blue-600 text-white font-bold"
       },
       guide: {
         title: "Nhân Viên Canh Tác",
-        icon: "🌾",
+        icon: '<i class="fa-solid fa-seedling"></i>',
         desc: "Quản lý giống cây, biên soạn cẩm nang kỹ thuật và cập nhật cây trồng (GiongTrong).",
         badgeClass: "bg-emerald-600 text-white font-bold"
       },
       guest: {
         title: "Cổng Thông Tin Khách Vãng Lai",
-        icon: "🌐",
+        icon: '<i class="fa-solid fa-globe"></i>',
         desc: "Đăng ký tài khoản thành viên mới, xem bài viết tin tức, xem đánh giá và tra cứu giống cây trồng.",
         badgeClass: "bg-slate-700 text-white font-bold"
       }
@@ -6447,8 +6502,7 @@
         accentIconBg: "bg-emerald-600 text-white",
         activeItemCls: "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
         items: [
-          { tab: "plants", label: "Cập nhật cây giống", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
-          { tab: "handbook", label: "Cập nhật cẩm nang", icon: "fa-book-open", onSelect: () => renderGuideHandbookList() },
+          { tab: "plants", label: "Cây giống & Cẩm nang", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
           { tab: "batches", label: "Cập nhật cây trồng", icon: "fa-tractor", onSelect: () => renderCultivationBatches() }
         ]
       },
@@ -6533,16 +6587,18 @@
         currentActiveRole = isPersonalPortal ? 'customer' : (requiredRole && currentUser.role === 'admin' ? requiredRole : currentUser.role);
       }
 
+      closeAllFullPageViews('roleCenterModalBackdrop');
+      syncSiteTopShellOffset();
       switchRoleView(currentActiveRole);
       document.getElementById('roleCenterModalBackdrop').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
+      syncBodyScrollLock();
       const scrollEl = document.getElementById('workspaceMainScroll');
       if (scrollEl) scrollEl.scrollTop = 0;
     }
 
     function closeRoleModal() {
       document.getElementById('roleCenterModalBackdrop').classList.add('hidden');
-      document.body.style.overflow = '';
+      syncBodyScrollLock();
     }
 
     function switchRoleView(role) {
@@ -6562,8 +6618,8 @@
       if (titleEl) titleEl.innerText = cfg.title;
       if (descEl) descEl.innerText = cfg.desc;
       if (iconEl) {
-        iconEl.innerText = cfg.icon;
-        iconEl.className = `w-10 h-10 rounded-xl ${menu.accentIconBg} flex items-center justify-center text-xl shadow-md shrink-0`;
+        iconEl.innerHTML = cfg.icon;
+        iconEl.className = `w-10 h-10 rounded-xl ${menu.accentIconBg} flex items-center justify-center text-base shadow-md shrink-0`;
       }
 
       if (currentUser) {
@@ -6607,8 +6663,6 @@
       } else if (role === 'guide') {
         populateVarietyCategorySelects();
         renderGuidePlants();
-        populateGuidePlantSelect();
-        renderGuideHandbookList();
         populateBatchProductSelects();
         renderCultivationBatches();
       }
@@ -6697,15 +6751,15 @@
                   u.role === 'guide' ? 'border-emerald-300 text-emerald-800 bg-emerald-50/40' :
                   'border-slate-200 text-slate-700'
                 }">
-                  <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>👤 Khách hàng</option>
-                  <option value="sales" ${u.role === 'sales' ? 'selected' : ''}>🛒 Nhân viên bán hàng</option>
-                  <option value="guide" ${u.role === 'guide' ? 'selected' : ''}>🌿 Nhân viên canh tác</option>
+                  <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Khách hàng</option>
+                  <option value="sales" ${u.role === 'sales' ? 'selected' : ''}>Nhân viên bán hàng</option>
+                  <option value="guide" ${u.role === 'guide' ? 'selected' : ''}>Nhân viên canh tác</option>
                 </select>
               `}
             </td>
             <td class="p-3">
               <span class="${isBlocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'} px-2.5 py-1 rounded-full font-bold text-[10px] whitespace-nowrap">
-                ${isBlocked ? '🔒 Đã khóa' : '● Hoạt động'}
+                ${isBlocked ? 'Đã khóa' : '● Hoạt động'}
               </span>
             </td>
             <td class="p-3 text-right">
@@ -7217,7 +7271,7 @@
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="font-bold text-[11px] text-slate-800">
-                  ${l.trigger === 'scheduled' ? '⏰ Chạy tự động' : '⚡ Quét thủ công'} •
+                  ${l.trigger === 'scheduled' ? 'Chạy tự động' : 'Quét thủ công'} •
                   <span class="${l.publishMode === 'HienThi' ? 'text-emerald-700' : 'text-amber-700'}">${l.publishMode === 'HienThi' ? 'Công khai' : 'Chờ duyệt'}</span>
                 </span>
                 <span class="text-[10px] text-slate-400">${escGuideHtml(l.createdAt)}</span>
@@ -7351,7 +7405,7 @@
             <li class="flex items-center justify-between gap-2">
               <span class="truncate">• <strong>${escGuideHtml(a.title)}</strong> <span class="text-slate-400">(${escGuideHtml(a.sourceName)})</span></span>
               <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${a.publishStatus === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                ${a.usedAI ? '✨ Gemini AI' : 'Fallback'} • ${a.relatedProductIds?.length || 0} SP liên kết
+                ${a.usedAI ? 'Gemini AI' : 'Fallback'} • ${a.relatedProductIds?.length || 0} SP liên kết
               </span>
             </li>
           `).join('');
@@ -7509,10 +7563,10 @@
       listEl.innerHTML = filtered.map(a => {
         const st = a.status || 'HienThi';
         const statusBadge = st === 'ChoDuyet'
-          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">⏳ Chờ duyệt</span>`
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">Chờ duyệt</span>`
           : st === 'TuChoi'
-            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">❌ Đã từ chối</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">✅ Công khai</span>`;
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Đã từ chối</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Công khai</span>`;
         const relCount = Array.isArray(a.relatedProducts) && a.relatedProducts.length > 0
           ? a.relatedProducts.length
           : (Array.isArray(a.relatedProductIds) ? a.relatedProductIds.length : 0);
@@ -7527,7 +7581,7 @@
                   ${statusBadge}
                   <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.category || 'Tin tức')}</span>
                   ${a.sourceName ? `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold"><i class="fa-solid fa-rss mr-0.5"></i>${escGuideHtml(a.sourceName)}</span>` : ''}
-                  ${relCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">🌱 ${relCount} SP liên kết</span>` : ''}
+                  ${relCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP liên kết</span>` : ''}
                   <span class="text-[11px] text-slate-400">${escGuideHtml(a.publishedAt || '')}</span>
                 </div>
                 <h5 class="font-heading font-bold text-sm text-slate-900 line-clamp-1">${escGuideHtml(a.title)}</h5>
@@ -7778,7 +7832,7 @@
             return `
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold text-slate-800">${isQr ? '🏦' : '💵'} ${escGuideHtml(item.method)}</span>
+                  <span class="font-bold text-slate-800">${escGuideHtml(item.method)}</span>
                   <span class="font-extrabold text-brand-700">${formatVND(item.revenue)} <span class="text-slate-400 font-semibold">(${item.count} đơn • ${pct}%)</span></span>
                 </div>
                 <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -8025,10 +8079,10 @@
         return;
       }
       const roleLabels = {
-        admin: '👑 Quản Trị Viên',
-        sales: '📦 Nhân Viên Bán Hàng',
-        guide: '🌾 Nhân Viên Canh Tác',
-        customer: '🛒 Khách Hàng'
+        admin: 'Quản Trị Viên',
+        sales: 'Nhân Viên Bán Hàng',
+        guide: 'Nhân Viên Canh Tác',
+        customer: 'Khách Hàng'
       };
       const initials = (currentUser.fullName || currentUser.username || 'HN')
         .trim().split(/\s+/).map(w => w[0]).slice(-2).join('').toUpperCase();
@@ -8138,7 +8192,7 @@
       if (!currentUser) {
         listEl.innerHTML = `
           <div class="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-            <div class="text-3xl text-slate-300">🔒</div>
+            <div class="text-3xl text-slate-300"><i class="fa-solid fa-lock"></i></div>
             <p class="text-xs text-slate-600 font-semibold">Vui lòng đăng nhập tài khoản để xem lịch sử mua hàng và cẩm nang gieo trồng.</p>
             <button onclick="openLoginModal('customer')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow transition">
               Đăng Nhập Tài Khoản
@@ -8154,7 +8208,7 @@
       if (userOrders.length === 0) {
         listEl.innerHTML = `
           <div class="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200">
-            <div class="text-3xl text-slate-300 mb-2">📦</div>
+            <div class="text-3xl text-slate-300 mb-2"><i class="fa-solid fa-box-open"></i></div>
             <p class="text-xs text-slate-500 font-semibold">Bạn chưa có đơn hàng nào.</p>
             <p class="text-[11px] text-slate-400 mt-1">Hãy đặt mua giống cây trồng F1 để nhận cẩm nang gieo trồng chuyên sâu!</p>
           </div>
@@ -8280,7 +8334,7 @@
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl ${!isGuideUnlocked ? 'bg-slate-50 border border-slate-200/80' : 'bg-emerald-50/30 border border-emerald-100/70 hover:border-emerald-300'} transition">
                     <div class="flex items-center gap-3">
                       <div class="w-10 h-10 rounded-xl ${!isGuideUnlocked ? 'bg-slate-200 text-slate-400' : 'bg-emerald-100 text-emerald-800'} flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
-                        ${!isGuideUnlocked ? '🔒' : '🌱'}
+                        ${!isGuideUnlocked ? '<i class="fa-solid fa-lock text-[10px]"></i>' : '<i class="fa-solid fa-book-open text-[10px]"></i>'}
                       </div>
                       <div>
                         <h5 class="text-xs font-bold text-slate-900">${item.name}</h5>
@@ -8327,8 +8381,8 @@
             <!-- Order Metadata Footer -->
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 gap-2">
               <div class="space-y-0.5">
-                <p>📍 Nhận hàng: <span class="text-slate-700">${o.customerAddress}</span></p>
-                <p>💳 Thanh toán: <span class="font-medium text-slate-700">${o.paymentMethod}</span> ${o.deliveryNote ? `• Ghi chú: <span class="italic text-slate-500">"${o.deliveryNote}"</span>` : ''}</p>
+                <p>Nhận hàng: <span class="text-slate-700">${o.customerAddress}</span></p>
+                <p>Thanh toán: <span class="font-medium text-slate-700">${o.paymentMethod}</span> ${o.deliveryNote ? `• Ghi chú: <span class="italic text-slate-500">"${o.deliveryNote}"</span>` : ''}</p>
               </div>
               <div class="text-left sm:text-right">
                 <span class="text-slate-400 text-[11px]">Tổng thanh toán:</span>
@@ -8404,19 +8458,19 @@
               : `Đơn hàng <strong class="text-amber-800">#${orderId}</strong> đang trong quá trình xử lý / giao hàng. Cẩm nang gieo trồng sẽ tự động mở khóa ngay sau khi đơn được <strong>Giao thành công</strong> và bạn bấm <strong>Xác nhận đã nhận hàng</strong>.`;
 
         const detailsHtml = isCancelled
-          ? `<p>🚫 <strong>Trạng thái đơn:</strong> Đã hủy</p>
-             <p>🔒 <strong>Quyền truy cập:</strong> Bị khóa không được xem</p>
-             <p>💡 <strong>Hướng dẫn:</strong> Quý khách vui lòng đặt mua lại giống cây và xác nhận nhận hàng để mở khóa tài liệu.</p>`
+          ? `<p><strong>Trạng thái đơn:</strong> Đã hủy</p>
+             <p><strong>Quyền truy cập:</strong> Bị khóa không được xem</p>
+             <p><strong>Hướng dẫn:</strong> Quý khách vui lòng đặt mua lại giống cây và xác nhận nhận hàng để mở khóa tài liệu.</p>`
           : isAwaitingConfirm
-            ? `<p>✅ <strong>Trạng thái đơn:</strong> Giao thành công</p>
-               <p>🔒 <strong>Quyền truy cập:</strong> Chờ bạn bấm Xác nhận đã nhận hàng</p>
-               <p>💡 <strong>Hướng dẫn:</strong> Bấm nút <strong>Xác nhận đã nhận hàng</strong> ngay bên dưới để mở khóa cả cẩm nang gieo trồng lẫn đánh giá sản phẩm!</p>`
+            ? `<p><strong>Trạng thái đơn:</strong> Giao thành công</p>
+               <p><strong>Quyền truy cập:</strong> Chờ bạn bấm Xác nhận đã nhận hàng</p>
+               <p><strong>Hướng dẫn:</strong> Bấm nút <strong>Xác nhận đã nhận hàng</strong> ngay bên dưới để mở khóa cả cẩm nang gieo trồng lẫn đánh giá sản phẩm!</p>`
             : isUnpaidQr
-              ? `<p>💳 <strong>Trạng thái đơn:</strong> Chờ thanh toán VietQR / SePay</p>
-                 <p>🔒 <strong>Quyền truy cập:</strong> Chỉ mở khóa sau khi giao thành công & xác nhận nhận hàng</p>
-                 <p>💡 <strong>Hướng dẫn:</strong> Bấm nút <strong>Quét QR Thanh Toán</strong> bên dưới để hoàn tất thanh toán trước.</p>`
-              : `<p>📦 <strong>Quyền truy cập:</strong> Tạm khóa trong quá trình chuẩn bị & vận chuyển</p>
-                 <p>💡 <strong>Hướng dẫn:</strong> Sau khi nhận được cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>, cẩm nang sẽ lập tức mở khóa.</p>`;
+              ? `<p><strong>Trạng thái đơn:</strong> Chờ thanh toán VietQR / SePay</p>
+                 <p><strong>Quyền truy cập:</strong> Chỉ mở khóa sau khi giao thành công & xác nhận nhận hàng</p>
+                 <p><strong>Hướng dẫn:</strong> Bấm nút <strong>Quét QR Thanh Toán</strong> bên dưới để hoàn tất thanh toán trước.</p>`
+              : `<p><strong>Quyền truy cập:</strong> Tạm khóa trong quá trình chuẩn bị & vận chuyển</p>
+                 <p><strong>Hướng dẫn:</strong> Sau khi nhận được cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>, cẩm nang sẽ lập tức mở khóa.</p>`;
 
         contentEl.innerHTML = `
           <div class="text-center py-6 px-4 space-y-4">
@@ -8462,7 +8516,7 @@
         return;
       }
 
-      const confirmCancel = confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderId}?\n\n⚠️ LƯU Ý QUAN TRỌNG:\nSau khi hủy đơn, cẩm nang gieo trồng chuyên sâu của tất cả giống cây trong đơn sẽ bị KHÓA ngay lập tức!`);
+      const confirmCancel = confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderId}?\n\nLƯU Ý QUAN TRỌNG:\nSau khi hủy đơn, cẩm nang gieo trồng chuyên sâu của tất cả giống cây trong đơn sẽ bị KHÓA ngay lập tức!`);
       if (!confirmCancel) return;
 
       order.status = 'Đã hủy';
@@ -8996,7 +9050,7 @@
 
     async function handleSubmitCustomerReview() {
       if (!currentUser) {
-        showToast('🔔 Vui lòng Đăng nhập tài khoản để gửi đánh giá sản phẩm!', 'error');
+        showToast('Vui lòng Đăng nhập tài khoản để gửi đánh giá sản phẩm!', 'error');
         openLoginModal('customer');
         return;
       }
@@ -9111,13 +9165,13 @@
         } else if (isDelivered && isConfirmedReceived) {
           paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Khách đã nhận hàng • Đã mở cẩm nang</span>`;
         } else if (isDelivered) {
-          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">📦 Đã giao • Chờ khách xác nhận nhận hàng</span>`;
+          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Đã giao • Chờ khách xác nhận nhận hàng</span>`;
         } else if (isCodReadyToComplete) {
-          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">💵 Đã nhận tiền COD • Chờ bấm Giao thành công</span>`;
+          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Đã nhận tiền COD • Chờ bấm Giao thành công</span>`;
         } else if (isPendingQr) {
-          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">⏳ Chờ thanh toán QR</span>`;
+          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Chờ thanh toán QR</span>`;
         } else if (isPendingCod) {
-          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">💵 COD • Chưa nhận tiền</span>`;
+          paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">COD • Chưa nhận tiền</span>`;
         } else {
           paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Đã thanh toán chuyển khoản</span>`;
         }
@@ -9143,18 +9197,18 @@
                 </button>
               ` : isPendingCod ? `
                 <button onclick="handleSalesConfirmPayment('${o.orderId}', true)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition shadow-sm">
-                  💵 1. Xác nhận đã nhận tiền (COD)
+                  1. Xác nhận đã nhận tiền (COD)
                 </button>
               ` : isCodReadyToComplete ? `
                 <button onclick="handleChangeOrderStatus('${o.orderId}', 'Giao thành công')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                  🚚 2. Giao hàng thành công
+                  2. Giao hàng thành công
                 </button>
               ` : ''}
               <select onchange="handleChangeOrderStatus('${o.orderId}', this.value)" class="flex-1 sm:flex-none px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white text-slate-800">
                 ${statusOptions.map(st => {
                   const lockedDelivered = (st === 'Giao thành công' && !canSelectDelivered);
                   const label = lockedDelivered
-                    ? (isOnline ? '🔒 Giao thành công (Chờ nhận tiền QR)' : '🔒 Giao thành công (Bấm nhận tiền COD trước)')
+                    ? (isOnline ? 'Giao thành công (Chờ nhận tiền QR)' : 'Giao thành công (Bấm nhận tiền COD trước)')
                     : st;
                   return `<option value="${st}" ${o.status === st ? 'selected' : ''} ${lockedDelivered ? 'disabled' : ''}>${label}</option>`;
                 }).join('')}
@@ -9477,9 +9531,40 @@
       }
     }
 
+    function autoResizeTextarea(el) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      el.style.height = 'auto';
+      const minH = Number(el.getAttribute('rows') || 1) * 20 + 18;
+      el.style.height = Math.max(minH, el.scrollHeight + 2) + 'px';
+    }
+
+    function autoResizeAllTextareas(rootEl) {
+      const scope = rootEl || document;
+      requestAnimationFrame(() => {
+        scope.querySelectorAll('textarea.auto-grow-textarea').forEach(el => autoResizeTextarea(el));
+      });
+    }
+
+    function toggleVarietyGuideSection(forceOpen = null) {
+      const body = document.getElementById('varietyGuideSectionBody');
+      const lbl = document.getElementById('varietyGuideToggleLabel');
+      if (!body) return;
+      const shouldOpen = forceOpen === null ? body.classList.contains('hidden') : Boolean(forceOpen);
+      if (shouldOpen) {
+        body.classList.remove('hidden');
+        if (lbl) lbl.innerHTML = `<span>Thu gọn</span> <i class="fa-solid fa-chevron-up text-[10px]"></i>`;
+        autoResizeAllTextareas(body);
+      } else {
+        body.classList.add('hidden');
+        if (lbl) lbl.innerHTML = `<span>Mở rộng</span> <i class="fa-solid fa-chevron-down text-[10px]"></i>`;
+      }
+    }
+
     function resetVarietyForm(hideCard = true) {
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       setVal('varietyEditId', '');
+      setVal('varietyPlantApiSource', '');
+      setVal('varietyPlantApiId', '');
       setVal('varietyName', '');
       setVal('varietyEnglishName', '');
       setVal('varietyScientificName', '');
@@ -9489,14 +9574,28 @@
       setVal('varietySoil', '');
       setVal('varietyTemp', '');
       setVal('varietyCharacteristics', '');
-      setVal('varietyDescription', '');
-      setVal('varietyPresetSearchInput', '');
+      setVal('varietyLifeCycle', '');
+      setVal('varietySoilPh', '');
+      setVal('varietySunlight', '');
+      setVal('varietyWatering', '');
+      setVal('varietyToxicityNote', '');
+      setVal('varietyGuideTitle', '');
+      setVal('varietyGuideDetail', '');
+      setVal('varietyGuidePest', '');
+      toggleVarietyGuideSection(false);
+      clearSeedlingVisionBox();
 
-      const autoSyncEl = document.getElementById('varietyAutoSyncPlant');
-      if (autoSyncEl) autoSyncEl.checked = true;
-      document.getElementById('varietyAutoSyncRow')?.classList.remove('hidden');
-      document.getElementById('varietyPresetPickerPanel')?.classList.add('hidden');
-      const sugEl = document.getElementById('varietyPresetSuggestions');
+      const bannerEl = document.getElementById('varietyAiPrefillBanner');
+      if (bannerEl) {
+        bannerEl.textContent = '';
+        bannerEl.classList.add('hidden');
+      }
+      _livePlantSuggestions = [];
+      if (_varietySuggestTimer) {
+        clearTimeout(_varietySuggestTimer);
+        _varietySuggestTimer = null;
+      }
+      const sugEl = document.getElementById('varietyLiveSuggestions');
       if (sugEl) {
         sugEl.innerHTML = '';
         sugEl.classList.add('hidden');
@@ -9509,10 +9608,13 @@
       const btnEl = document.getElementById('varietySubmitBtn');
       if (btnEl) {
         btnEl.disabled = false;
-        btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống`;
+        btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang`;
       }
+      const card = document.getElementById('varietyFormCard');
       if (hideCard) {
-        document.getElementById('varietyFormCard')?.classList.add('hidden');
+        card?.classList.add('hidden');
+      } else if (card) {
+        autoResizeAllTextareas(card);
       }
     }
 
@@ -9522,139 +9624,467 @@
       const card = document.getElementById('varietyFormCard');
       if (card) {
         card.classList.remove('hidden');
+        autoResizeAllTextareas(card);
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       setTimeout(() => document.getElementById('varietyName')?.focus(), 120);
     }
 
-    function _normalizeVnForPreset(str) {
-      return String(str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
+    let _varietySuggestTimer = null;
+    let _varietySuggestSeq = 0;
+    let _livePlantSuggestions = [];
 
-    function matchPlantPresetsLocally(queryText, limit = 6) {
-      const q = _normalizeVnForPreset(queryText);
-      if (!q || !Array.isArray(PLANT_PRESETS) || PLANT_PRESETS.length === 0) return [];
-      const scored = [];
-      for (const p of PLANT_PRESETS) {
-        const vn = _normalizeVnForPreset(p.viName || p.vnName);
-        const en = _normalizeVnForPreset(p.enName || p.englishName);
-        const sci = _normalizeVnForPreset(p.scientificName);
-        const aliases = (p.aliases || []).map(_normalizeVnForPreset);
-        let score = 0;
-        if (vn && (q.includes(vn) || vn.includes(q))) score = Math.max(score, 100 + vn.length);
-        for (const al of aliases) {
-          if (al && (q.includes(al) || al.includes(q))) score = Math.max(score, 90 + al.length);
-        }
-        if (en && (q.includes(en) || en.includes(q))) score = Math.max(score, 80);
-        if (sci && (q.includes(sci) || sci.includes(q))) score = Math.max(score, 80);
-        if (score > 0) scored.push({ score, preset: p });
+    function _selectVarietyCategoryById(categoryId) {
+      if (!categoryId) return '';
+      const catEl = document.getElementById('varietyCategory');
+      if (!catEl) return '';
+      const targetVal = String(categoryId);
+      if (Array.from(catEl.options).some(o => o.value === targetVal)) {
+        catEl.value = targetVal;
+        return catEl.options[catEl.selectedIndex]?.text || '';
       }
-      scored.sort((a, b) => b.score - a.score);
-      return scored.slice(0, limit).map(x => x.preset);
+      return '';
     }
 
-    function applyPlantPresetToForm(vnName, englishName, scientificName) {
+    async function applySuggestedPlantToForm(idx) {
+      const s = _livePlantSuggestions[idx];
+      if (!s) return;
+      const nameEl = document.getElementById('varietyName');
       const enEl = document.getElementById('varietyEnglishName');
       const sciEl = document.getElementById('varietyScientificName');
-      const nameEl = document.getElementById('varietyName');
-      if (enEl) enEl.value = englishName || '';
-      if (sciEl) sciEl.value = scientificName || '';
-      if (nameEl && !nameEl.value.trim()) nameEl.value = vnName || '';
-      document.getElementById('varietyPresetPickerPanel')?.classList.add('hidden');
-      const sugEl = document.getElementById('varietyPresetSuggestions');
+      if (nameEl) nameEl.value = s.vietnameseName || '';
+      if (enEl) enEl.value = s.englishName || '';
+      if (sciEl) sciEl.value = s.scientificName || '';
+      const catLabel = _selectVarietyCategoryById(s.categoryId);
+      const sugEl = document.getElementById('varietyLiveSuggestions');
       if (sugEl) sugEl.classList.add('hidden');
-      showToast(`Đã điền định danh loài: ${vnName} (${scientificName})`, 'success');
+      showToast(
+        `Đã chọn: ${s.vietnameseName}${s.scientificName ? ' (' + s.scientificName + ')' : ''}${catLabel ? ' • Danh mục: ' + catLabel : ''}. Đang tự điền dữ liệu...`,
+        'info'
+      );
+      await handleAiPrefillVarietyForm({
+        englishName: s.englishName || null,
+        scientificName: s.scientificName || null
+      });
     }
 
-    function onVarietyNameInputForPresets() {
+    function onVarietyNameInputForSuggestions() {
       const val = (document.getElementById('varietyName')?.value || '').trim();
-      const sugEl = document.getElementById('varietyPresetSuggestions');
+      const sugEl = document.getElementById('varietyLiveSuggestions');
       if (!sugEl) return;
-      if (val.length < 2) {
+      if (_varietySuggestTimer) {
+        clearTimeout(_varietySuggestTimer);
+        _varietySuggestTimer = null;
+      }
+      if (val.length < 2 || !isApiConnected) {
+        _livePlantSuggestions = [];
         sugEl.innerHTML = '';
         sugEl.classList.add('hidden');
         return;
       }
-      const matches = matchPlantPresetsLocally(val, 4);
-      if (matches.length === 0) {
-        sugEl.innerHTML = '';
-        sugEl.classList.add('hidden');
-        return;
-      }
+      const seq = ++_varietySuggestSeq;
       sugEl.classList.remove('hidden');
-      sugEl.innerHTML = `
-        <span class="text-[10px] font-bold text-indigo-700"><i class="fa-solid fa-sparkles mr-0.5"></i>Gợi ý loài:</span>
-        ${matches.map(p => {
-          const vn = p.viName || p.vnName || '';
-          const en = p.enName || p.englishName || '';
-          const sci = p.scientificName || '';
-          return `
-            <button type="button" onclick="applyPlantPresetToForm('${escGuideHtml(vn).replace(/'/g, "\\'")}', '${escGuideHtml(en).replace(/'/g, "\\'")}', '${escGuideHtml(sci).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-semibold transition">
-              ${escGuideHtml(vn)} <span class="italic text-indigo-500">(${escGuideHtml(sci)})</span>
-            </button>
+      sugEl.innerHTML = `<span class="text-[10px] text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang gợi ý các giống cây Việt Nam khớp "${escGuideHtml(val)}"...</span>`;
+      _varietySuggestTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/api/guides/plant-api/suggest?q=${encodeURIComponent(val)}&limit=6`);
+          if (seq !== _varietySuggestSeq) return;
+          const data = await res.json().catch(() => ({}));
+          const list = Array.isArray(data.suggestions) ? data.suggestions : [];
+          _livePlantSuggestions = list;
+          if (list.length === 0) {
+            sugEl.innerHTML = '';
+            sugEl.classList.add('hidden');
+            return;
+          }
+          sugEl.classList.remove('hidden');
+          sugEl.innerHTML = `
+            <span class="text-[10px] font-bold text-indigo-700"><i class="fa-solid fa-sparkles mr-0.5"></i>Gợi ý giống cây (bấm chọn để tự điền &amp; xếp danh mục):</span>
+            ${list.map((s, idx) => `
+              <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-600 text-indigo-900 hover:text-white border border-indigo-200 hover:border-indigo-600 text-[10px] font-semibold transition flex items-center gap-1">
+                <span>${escGuideHtml(s.vietnameseName)}</span>
+                ${s.scientificName ? `<span class="italic opacity-75">(${escGuideHtml(s.scientificName)})</span>` : ''}
+                ${s.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(s.categoryName)}</span>` : ''}
+              </button>
+            `).join('')}
           `;
-        }).join('')}
-      `;
+        } catch (e) {
+          if (seq !== _varietySuggestSeq) return;
+          sugEl.innerHTML = '';
+          sugEl.classList.add('hidden');
+        }
+      }, 420);
     }
 
-    function toggleVarietyPresetPicker() {
-      const panel = document.getElementById('varietyPresetPickerPanel');
-      if (!panel) return;
-      const willShow = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden');
-      if (willShow) {
-        renderVarietyPresetPickerList();
-        setTimeout(() => document.getElementById('varietyPresetSearchInput')?.focus(), 60);
+    function _formatGuideStepsToEditableText(guideObj) {
+      if (!guideObj) return '';
+      if (Array.isArray(guideObj.steps) && guideObj.steps.length > 0) {
+        const grouped = [];
+        for (const s of guideObj.steps) {
+          const t = (s.title || '').trim();
+          const last = grouped[grouped.length - 1];
+          if (last && last.title === t) {
+            last.contents.push(s.content || '');
+          } else {
+            grouped.push({ title: t || `Bước ${s.stepOrder}`, contents: [s.content || ''] });
+          }
+        }
+        return grouped.map(sec => `${sec.title}: ${sec.contents.join(' ')}`).join('\n');
+      }
+      return guideObj.guideDetail || '';
+    }
+
+    function _applyAiPreviewToVarietyForm(data) {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+      const specs = data.specs || {};
+      const guide = data.guide || {};
+
+      if (data.englishName) setVal('varietyEnglishName', data.englishName);
+      if (data.scientificName) setVal('varietyScientificName', data.scientificName);
+      if (data.plantApiSource || data.source) setVal('varietyPlantApiSource', data.plantApiSource || data.source);
+      if (data.plantApiId || data.apiId) setVal('varietyPlantApiId', data.plantApiId || data.apiId);
+
+      let assignedCatName = '';
+      if (data.suggestedCategoryId) {
+        assignedCatName = _selectVarietyCategoryById(data.suggestedCategoryId) || data.suggestedCategoryName || '';
+      }
+
+      if (specs.growingDays) setVal('varietyGrowingDays', specs.growingDays);
+      if (specs.season) setVal('varietySeason', specs.season);
+      if (specs.soilType) setVal('varietySoil', specs.soilType);
+      if (specs.temperature) setVal('varietyTemp', specs.temperature);
+      if (specs.characteristics) setVal('varietyCharacteristics', specs.characteristics);
+      if (specs.lifeCycle) setVal('varietyLifeCycle', specs.lifeCycle);
+      if (specs.soilPh) setVal('varietySoilPh', specs.soilPh);
+      if (specs.sunlight) setVal('varietySunlight', specs.sunlight);
+      if (specs.watering) setVal('varietyWatering', specs.watering);
+      if (specs.toxicityNote) setVal('varietyToxicityNote', specs.toxicityNote);
+
+      if (guide.title) setVal('varietyGuideTitle', guide.title);
+      if (guide.detail) setVal('varietyGuideDetail', guide.detail);
+      if (guide.pestManagement) setVal('varietyGuidePest', guide.pestManagement);
+      toggleVarietyGuideSection(true);
+
+      const bannerEl = document.getElementById('varietyAiPrefillBanner');
+      if (bannerEl) {
+        const srcLabel = data.sourceLabel || (data.plantApiSource || data.source || 'Nguồn VN').toUpperCase();
+        bannerEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Đã điền từ <strong>${escGuideHtml(srcLabel)}</strong>${data.scientificName ? ' (' + escGuideHtml(data.scientificName) + ')' : ''}${assignedCatName ? ' • Danh mục: <strong>' + escGuideHtml(assignedCatName) + '</strong>' : ''} — Kiểm tra lại rồi bấm Lưu!`;
+        bannerEl.classList.remove('hidden');
+      }
+
+      const card = document.getElementById('varietyFormCard');
+      if (card) autoResizeAllTextareas(card);
+    }
+
+    let _seedlingVisionCandidates = [];
+
+    function clearSeedlingVisionBox() {
+      _seedlingVisionCandidates = [];
+      const fileInput = document.getElementById('seedlingVisionFileInput');
+      if (fileInput) fileInput.value = '';
+      const thumbWrap = document.getElementById('seedlingVisionThumbWrap');
+      if (thumbWrap) thumbWrap.innerHTML = `<i class="fa-solid fa-camera"></i>`;
+      const clearBtn = document.getElementById('seedlingVisionClearBtn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      const resBox = document.getElementById('seedlingVisionResultBox');
+      if (resBox) resBox.classList.add('hidden');
+      const candBox = document.getElementById('seedlingVisionCandidates');
+      if (candBox) {
+        candBox.innerHTML = '';
+        candBox.classList.add('hidden');
+      }
+      const hintEl = document.getElementById('seedlingVisionHint');
+      if (hintEl) {
+        hintEl.textContent = 'Chọn ảnh, kéo-thả hoặc dán ảnh (Ctrl+V) cây con vào đây — AI sẽ nhận diện loài, chọn đúng danh mục & tự điền thông số + cẩm nang từ nguồn Việt Nam.';
       }
     }
 
-    function renderVarietyPresetPickerList() {
-      const grid = document.getElementById('varietyPresetPickerGrid');
-      if (!grid) return;
-      const q = (document.getElementById('varietyPresetSearchInput')?.value || '').trim();
-      const list = q ? matchPlantPresetsLocally(q, 50) : PLANT_PRESETS;
-      if (!Array.isArray(list) || list.length === 0) {
-        grid.innerHTML = `<p class="text-[11px] text-slate-400 italic py-2">Không tìm thấy loài khớp từ khóa. Bạn có thể tự nhập tên tiếng Anh / tên khoa học vào 2 ô bên dưới.</p>`;
+    function handleSeedlingDrop(ev) {
+      ev.preventDefault();
+      const dz = document.getElementById('seedlingVisionDropzone');
+      if (dz) dz.classList.remove('border-emerald-500', 'bg-emerald-50');
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) handleSeedlingImageFile(file);
+    }
+
+    async function handleSeedlingImageFile(file) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Vui lòng chọn đúng file ảnh (JPG, PNG, WEBP)!', 'error');
         return;
       }
-      grid.innerHTML = list.map(p => {
-        const vn = p.viName || p.vnName || '';
-        const en = p.enName || p.englishName || '';
-        const sci = p.scientificName || '';
-        return `
-          <button type="button" onclick="applyPlantPresetToForm('${escGuideHtml(vn).replace(/'/g, "\\'")}', '${escGuideHtml(en).replace(/'/g, "\\'")}', '${escGuideHtml(sci).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-900 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold transition flex items-center gap-1.5">
-            <span>🌿 ${escGuideHtml(vn)}</span>
-            <span class="text-[10px] italic text-slate-400">${escGuideHtml(sci)}</span>
-          </button>
-        `;
-      }).join('');
+      if (!isApiConnected) {
+        showToast('Vui lòng kết nối Backend API để dùng nhận diện ảnh cây con!', 'error');
+        return;
+      }
+
+      const thumbWrap = document.getElementById('seedlingVisionThumbWrap');
+      const clearBtn = document.getElementById('seedlingVisionClearBtn');
+      const pickBtn = document.getElementById('seedlingVisionPickBtn');
+      const resBox = document.getElementById('seedlingVisionResultBox');
+      const resText = document.getElementById('seedlingVisionResultText');
+      const candBox = document.getElementById('seedlingVisionCandidates');
+      const hintEl = document.getElementById('seedlingVisionHint');
+
+      // Hiển thị ảnh xem trước ngay lập tức
+      const objUrl = URL.createObjectURL(file);
+      if (thumbWrap) {
+        thumbWrap.innerHTML = `<img src="${objUrl}" alt="Seedling preview" class="w-full h-full object-cover">`;
+      }
+      if (clearBtn) clearBtn.classList.remove('hidden');
+
+      const prevBtnHtml = pickBtn ? pickBtn.innerHTML : '';
+      try {
+        if (pickBtn) {
+          pickBtn.disabled = true;
+          pickBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang nhận diện &amp; tra dữ liệu...`;
+        }
+        if (hintEl) {
+          hintEl.textContent = 'Đang phân tích hình thái lá/thân cây con bằng Gemini Vision và tra cứu tài liệu Việt Nam...';
+        }
+
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API_BASE}/api/guides/plant-api/identify-image`, {
+          method: 'POST',
+          body: fd
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.detail || 'Không thể nhận diện ảnh cây con!', 'error');
+          return;
+        }
+
+        if (data.status === 'not_a_plant' || data.status === 'vision_error') {
+          if (resBox && resText) {
+            resBox.classList.remove('hidden');
+            resText.innerHTML = `<span class="text-rose-700 font-semibold"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escGuideHtml(data.message || 'Không nhận diện được cây trồng trong ảnh.')}</span>`;
+          }
+          if (candBox) candBox.classList.add('hidden');
+          showToast(data.message || 'Không nhận diện được cây trồng trong ảnh!', 'error');
+          return;
+        }
+
+        const ident = data.identification || {};
+        _seedlingVisionCandidates = Array.isArray(ident.candidates) ? ident.candidates : [];
+
+        // Điền tên, danh mục, tên tiếng Anh/khoa học từ kết quả Vision
+        const nameEl = document.getElementById('varietyName');
+        const enEl = document.getElementById('varietyEnglishName');
+        const sciEl = document.getElementById('varietyScientificName');
+        const catEl = document.getElementById('varietyCategory');
+        if (ident.vietnameseName && nameEl) nameEl.value = ident.vietnameseName;
+        if (ident.englishName && enEl) enEl.value = ident.englishName;
+        if (ident.scientificName && sciEl) sciEl.value = ident.scientificName;
+        if (ident.suggestedCategoryId && catEl && Array.from(catEl.options).some(o => o.value === String(ident.suggestedCategoryId))) {
+          catEl.value = String(ident.suggestedCategoryId);
+        }
+
+        const confLabel = ident.confidence === 'cao'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Độ tin cậy cao</span>'
+          : ident.confidence === 'trung_binh'
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Độ tin cậy trung bình</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Độ tin cậy thấp</span>';
+
+        if (resBox && resText) {
+          resBox.classList.remove('hidden');
+          resText.innerHTML = `
+            <div class="flex items-center flex-wrap gap-2">
+              <strong class="text-emerald-900">AI nhận diện: ${escGuideHtml(ident.vietnameseName || '')}</strong>
+              ${ident.scientificName ? `<span class="italic font-serif text-indigo-700">(${escGuideHtml(ident.scientificName)})</span>` : ''}
+              ${confLabel}
+            </div>
+            ${ident.reasoning ? `<p class="text-[11px] text-slate-600 mt-1">${escGuideHtml(ident.reasoning)}</p>` : ''}
+          `;
+        }
+
+        if (data.status === 'identified_and_filled' && data.preview) {
+          _applyAiPreviewToVarietyForm(data.preview);
+          if (candBox && _seedlingVisionCandidates.length > 1) {
+            candBox.classList.remove('hidden');
+            candBox.innerHTML = `<span class="text-[10px] font-bold text-slate-500 w-full">Gợi ý các giống/loài gần giống khác (bấm chọn để đổi &amp; tự xếp danh mục):</span>` +
+              _seedlingVisionCandidates.map((c, idx) => `
+                <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold transition flex items-center gap-1">
+                  <span>${escGuideHtml(c.vietnameseName)}</span>
+                  ${c.scientificName ? `<span class="italic text-slate-400">(${escGuideHtml(c.scientificName)})</span>` : ''}
+                  ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
+                </button>
+              `).join('');
+          } else if (candBox) {
+            candBox.classList.add('hidden');
+          }
+          if (hintEl) hintEl.textContent = 'Đã tự động nhận diện, xếp danh mục & điền đầy đủ thông tin giống cây + cẩm nang. Hãy kiểm tra lại rồi bấm Lưu!';
+          showToast(data.message || 'AI đã nhận diện ảnh & điền đầy đủ dữ liệu xem trước!', 'success');
+        } else {
+          // Cây con còn nhỏ / cần nhân viên bấm chọn 1 trong các loài gợi ý
+          if (candBox && _seedlingVisionCandidates.length > 0) {
+            candBox.classList.remove('hidden');
+            candBox.innerHTML = `<span class="text-[11px] font-bold text-amber-800 w-full">Gợi ý các giống cây gần giống nhất — bấm chọn 1 giống để AI tự xếp danh mục &amp; điền toàn bộ dữ liệu:</span>` +
+              _seedlingVisionCandidates.map((c, idx) => `
+                <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-emerald-600 text-amber-950 hover:text-white border border-amber-300 hover:border-emerald-600 text-xs font-bold transition text-left">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span>${escGuideHtml(c.vietnameseName)}</span>
+                    ${c.scientificName ? `<span class="font-normal italic opacity-80">(${escGuideHtml(c.scientificName)})</span>` : ''}
+                    ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-white/80 text-emerald-800 text-[10px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
+                  </div>
+                  ${c.reason ? `<div class="text-[10px] font-normal opacity-80 mt-0.5">${escGuideHtml(c.reason)}</div>` : ''}
+                </button>
+              `).join('');
+          }
+          if (hintEl) hintEl.textContent = 'Hãy bấm chọn đúng 1 giống dự đoán bên dưới để AI tự xếp danh mục & điền thông số + cẩm nang.';
+          showToast(data.message || 'Hãy chọn đúng 1 loài dự đoán bên dưới!', 'info');
+        }
+      } catch (e) {
+        showToast('Lỗi kết nối máy chủ khi nhận diện ảnh cây con!', 'error');
+      } finally {
+        if (pickBtn) {
+          pickBtn.disabled = false;
+          pickBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây con`;
+        }
+      }
+    }
+
+    async function handlePickVisionCandidate(idx) {
+      const c = _seedlingVisionCandidates[idx];
+      if (!c) return;
+      const nameEl = document.getElementById('varietyName');
+      const enEl = document.getElementById('varietyEnglishName');
+      const sciEl = document.getElementById('varietyScientificName');
+      const catEl = document.getElementById('varietyCategory');
+      if (nameEl) nameEl.value = c.vietnameseName || '';
+      if (enEl) enEl.value = c.englishName || '';
+      if (sciEl) sciEl.value = c.scientificName || '';
+      if (c.categoryId && catEl && Array.from(catEl.options).some(o => o.value === String(c.categoryId))) {
+        catEl.value = String(c.categoryId);
+      }
+      await handleAiPrefillVarietyForm({
+        englishName: c.englishName || null,
+        scientificName: c.scientificName || null
+      });
+    }
+
+    // Hỗ trợ dán trực tiếp ảnh (Ctrl+V) khi đang mở Form Thêm / Sửa Cây Giống
+    document.addEventListener('paste', (ev) => {
+      const formCard = document.getElementById('varietyFormCard');
+      if (!formCard || formCard.classList.contains('hidden')) return;
+      const items = ev.clipboardData?.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) {
+            ev.preventDefault();
+            handleSeedlingImageFile(f);
+            break;
+          }
+        }
+      }
+    });
+
+    async function handleAiPrefillVarietyForm(overrideChoice = null) {
+      if (!isApiConnected) {
+        showToast('Vui lòng kết nối Backend API để dùng AI điền dữ liệu trước!', 'error');
+        return;
+      }
+      const name = (document.getElementById('varietyName')?.value || '').trim();
+      const englishName = (overrideChoice?.englishName ?? (document.getElementById('varietyEnglishName')?.value || '')).trim() || null;
+      const scientificName = (overrideChoice?.scientificName ?? (document.getElementById('varietyScientificName')?.value || '')).trim() || null;
+      if (!name && !englishName && !scientificName) {
+        showToast('Vui lòng nhập tên cây giống hoặc tải ảnh cây con trước!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('varietyAiPrefillBtn');
+      const prevHtml = btn ? btn.innerHTML : '';
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang tra cứu &amp; điền dữ liệu...`;
+        }
+        const payload = {
+          name: name || englishName || scientificName,
+          englishName,
+          scientificName
+        };
+        if (overrideChoice?.apiId && overrideChoice?.source && overrideChoice.source !== 'preset') {
+          payload.selectedApiId = String(overrideChoice.apiId);
+          payload.selectedSource = String(overrideChoice.source);
+        }
+        const res = await fetch(`${API_BASE}/api/guides/plant-api/preview`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.detail || 'Không thể gọi AI điền dữ liệu trước!', 'error');
+          return;
+        }
+        if (data.status === 'ambiguous' || data.status === 'needs_manual') {
+          openPlantCandidateModal(
+            0,
+            name || englishName || scientificName,
+            data.candidates || [],
+            data.message || '',
+            'preview'
+          );
+          return;
+        }
+        _applyAiPreviewToVarietyForm(data);
+        closePlantCandidateModal();
+        showToast(data.message || 'AI đã điền sẵn thông tin cây giống & cẩm nang. Hãy kiểm tra rồi bấm Lưu!', 'success');
+      } catch (e) {
+        showToast('Lỗi kết nối máy chủ khi gọi AI điền dữ liệu trước!', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml || `<i class="fa-solid fa-wand-magic-sparkles"></i> AI Điền Thông Tin &amp; Cẩm Nang Trước`;
+        }
+      }
     }
 
     function loadVarietyIntoForm(varietyId) {
       const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
       if (!v) return;
       populateVarietyCategorySelects();
-      document.getElementById('varietyEditId').value = v.id;
-      document.getElementById('varietyName').value = v.name || '';
-      document.getElementById('varietyEnglishName').value = v.englishName || '';
-      document.getElementById('varietyScientificName').value = v.scientificName || '';
-      document.getElementById('varietyCategory').value = String(v.categoryId || '1');
-      document.getElementById('varietyOrigin').value = v.origin || '';
-      document.getElementById('varietyGrowingDays').value = v.growingDays || 45;
-      document.getElementById('varietySeason').value = v.season || '';
-      document.getElementById('varietySoil').value = v.soilType || '';
-      document.getElementById('varietyTemp').value = v.temperature || '';
-      document.getElementById('varietyCharacteristics').value = v.characteristics || '';
-      document.getElementById('varietyDescription').value = v.description || '';
-      document.getElementById('varietyAutoSyncRow')?.classList.add('hidden');
-      document.getElementById('varietyPresetPickerPanel')?.classList.add('hidden');
-      const sugEl = document.getElementById('varietyPresetSuggestions');
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      setVal('varietyEditId', v.id);
+      setVal('varietyPlantApiSource', v.plantApiSource || '');
+      setVal('varietyPlantApiId', v.plantApiId || '');
+      setVal('varietyName', v.name || '');
+      setVal('varietyEnglishName', v.englishName || '');
+      setVal('varietyScientificName', v.scientificName || '');
+      setVal('varietyCategory', String(v.categoryId || '1'));
+      setVal('varietyOrigin', v.origin || '');
+      setVal('varietyGrowingDays', v.growingDays || 45);
+      setVal('varietySeason', v.season || '');
+      setVal('varietySoil', v.soilType || '');
+      setVal('varietyTemp', v.temperature || '');
+      setVal('varietyCharacteristics', v.characteristics || v.description || '');
+      setVal('varietyLifeCycle', v.lifeCycle || '');
+      setVal('varietySoilPh', v.soilPh || '');
+      setVal('varietySunlight', v.sunlight || '');
+      setVal('varietyWatering', v.watering || '');
+      setVal('varietyToxicityNote', v.toxicityNote || '');
+
+      const linkedGuide = v.guideId
+        ? GUIDES.find(g => Number(g.id) === Number(v.guideId))
+        : GUIDES.find(g => Number(g.productId) === Number(v.id));
+      setVal('varietyGuideTitle', linkedGuide?.title || '');
+      setVal('varietyGuideDetail', _formatGuideStepsToEditableText(linkedGuide));
+      setVal('varietyGuidePest', linkedGuide?.pestManagement || '');
+      toggleVarietyGuideSection(Boolean(linkedGuide?.title || linkedGuide?.guideDetail));
+
+      const bannerEl = document.getElementById('varietyAiPrefillBanner');
+      if (bannerEl) {
+        if (v.plantSyncStatus === 'DaDongBo') {
+          bannerEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Đã đồng bộ (${escGuideHtml((v.plantApiSource || 'PlantAPI').toUpperCase())}${v.plantApiId ? ' #' + escGuideHtml(v.plantApiId) : ''})`;
+          bannerEl.classList.remove('hidden');
+        } else {
+          bannerEl.classList.add('hidden');
+        }
+      }
+      const sugEl = document.getElementById('varietyLiveSuggestions');
       if (sugEl) sugEl.classList.add('hidden');
 
       const titleEl = document.getElementById('varietyFormTitle');
@@ -9664,11 +10094,12 @@
       const btnEl = document.getElementById('varietySubmitBtn');
       if (btnEl) {
         btnEl.disabled = false;
-        btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Giống #${v.id}`;
+        btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Giống &amp; Cẩm Nang #${v.id}`;
       }
       const card = document.getElementById('varietyFormCard');
       if (card) {
         card.classList.remove('hidden');
+        autoResizeAllTextareas(card);
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
@@ -9783,19 +10214,19 @@
             ` : ''}
 
             ${v.characteristics ? `<p class="text-xs text-slate-700"><strong class="text-slate-800">Đặc điểm:</strong> ${escGuideHtml(v.characteristics)}</p>` : ''}
-            ${v.description ? `<p class="text-xs text-slate-500 leading-relaxed">${escGuideHtml(v.description)}</p>` : ''}
+            ${linkedGuide ? `<p class="text-[11px] text-amber-800 bg-amber-50/70 border border-amber-200/70 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-book-open text-amber-600"></i><strong>Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
 
             <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
               <button type="button" id="autoSyncBtn_${v.id}" onclick="handleAutoSyncVariety(${v.id}, ${syncStatus === 'DaDongBo' ? 'true' : 'false'})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${autoSyncBtnClass}">
                 ${autoSyncBtnLabel}
               </button>
               ${targetGuideId ? `
-                <button type="button" onclick="openHandbookEditorForGuide(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition">
-                  <i class="fa-solid fa-book-open mr-1"></i> Sửa cẩm nang
+                <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition">
+                  <i class="fa-solid fa-eye mr-1"></i> Xem cẩm nang
                 </button>
               ` : ''}
               <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition">
-                <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa giống &amp; cẩm nang
               </button>
               <button type="button" onclick="handleDeleteVariety(${v.id})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition">
                 <i class="fa-solid fa-trash-can mr-1"></i> Xóa
@@ -9807,20 +10238,31 @@
     }
 
     async function handleSaveVariety() {
-      const editId = (document.getElementById('varietyEditId')?.value || '').trim();
-      const name = (document.getElementById('varietyName')?.value || '').trim();
-      const englishName = (document.getElementById('varietyEnglishName')?.value || '').trim() || null;
-      const scientificName = (document.getElementById('varietyScientificName')?.value || '').trim() || null;
-      const autoSyncPlant = !editId && Boolean(document.getElementById('varietyAutoSyncPlant')?.checked);
-      const categoryId = parseInt(document.getElementById('varietyCategory')?.value || '0', 10);
-      const origin = (document.getElementById('varietyOrigin')?.value || '').trim() || 'Nông trại Hoa Nông';
-      const growingDaysRaw = parseInt(document.getElementById('varietyGrowingDays')?.value || '45', 10);
+      const getVal = id => (document.getElementById(id)?.value || '').trim();
+      const editId = getVal('varietyEditId');
+      const name = getVal('varietyName');
+      const englishName = getVal('varietyEnglishName') || null;
+      const scientificName = getVal('varietyScientificName') || null;
+      const plantApiSource = getVal('varietyPlantApiSource') || null;
+      const plantApiId = getVal('varietyPlantApiId') || null;
+      const categoryId = parseInt(getVal('varietyCategory') || '0', 10);
+      const origin = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
+      const growingDaysRaw = parseInt(getVal('varietyGrowingDays') || '45', 10);
       const growingDays = Number.isFinite(growingDaysRaw) && growingDaysRaw > 0 ? growingDaysRaw : 45;
-      const season = (document.getElementById('varietySeason')?.value || '').trim() || 'Quanh năm';
-      const soilType = (document.getElementById('varietySoil')?.value || '').trim() || 'Đất tơi xốp, giàu mùn';
-      const temperature = (document.getElementById('varietyTemp')?.value || '').trim() || '20°C - 30°C';
-      const characteristics = (document.getElementById('varietyCharacteristics')?.value || '').trim();
-      const description = (document.getElementById('varietyDescription')?.value || '').trim();
+      const season = getVal('varietySeason') || 'Quanh năm';
+      const soilType = getVal('varietySoil') || 'Đất tơi xốp, giàu mùn';
+      const temperature = getVal('varietyTemp') || '20°C - 30°C';
+      const characteristics = getVal('varietyCharacteristics');
+      const description = characteristics;
+      const lifeCycle = getVal('varietyLifeCycle') || null;
+      const soilPh = getVal('varietySoilPh') || null;
+      const sunlight = getVal('varietySunlight') || null;
+      const watering = getVal('varietyWatering') || null;
+      const toxicityNote = getVal('varietyToxicityNote') || null;
+      const guideTitle = getVal('varietyGuideTitle') || null;
+      const guideSummary = characteristics ? characteristics.slice(0, 220) : null;
+      const guideDetail = getVal('varietyGuideDetail') || null;
+      const guidePestManagement = getVal('varietyGuidePest') || null;
 
       if (name.length < 2) {
         showToast('Vui lòng nhập tên cây giống (tối thiểu 2 ký tự)!', 'error');
@@ -9842,10 +10284,21 @@
         soilType,
         temperature,
         characteristics,
-        description
+        description,
+        lifeCycle,
+        sunlight,
+        watering,
+        soilPh,
+        toxicityNote,
+        plantApiSource,
+        plantApiId,
+        guideTitle,
+        guideSummary,
+        guideDetail,
+        guidePestManagement
       };
       if (!editId) {
-        payload.autoSyncPlant = autoSyncPlant;
+        payload.autoSyncPlant = false;
       }
 
       const staffName = currentUser?.fullName || 'Kỹ sư Trần Thị Bích';
@@ -9856,12 +10309,10 @@
         try {
           if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.innerHTML = autoSyncPlant
-              ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu &amp; đồng bộ Plant API + AI...`
-              : `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...`;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu cây giống &amp; cẩm nang...`;
           }
           const url = editId
-            ? `${API_BASE}/api/guides/varieties/${editId}`
+            ? `${API_BASE}/api/guides/varieties/${editId}?staff_name=${encodeURIComponent(staffName)}`
             : `${API_BASE}/api/guides/varieties?staff_name=${encodeURIComponent(staffName)}`;
           const method = editId ? 'PUT' : 'POST';
           const res = await fetch(url, {
@@ -9876,23 +10327,7 @@
           }
           resetVarietyForm();
           await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
-
-          const sr = data.syncResult;
-          if (sr && (sr.status === 'ambiguous' || sr.status === 'needs_manual')) {
-            showToast(sr.message || 'Đã lưu giống cây. Vui lòng chọn đúng loài để hoàn tất đồng bộ!', 'info');
-            openPlantCandidateModal(
-              data.data?.id,
-              data.data?.name || name,
-              sr.candidates || [],
-              sr.message || ''
-            );
-            return;
-          }
-          if (sr && sr.status === 'synced') {
-            showToast(`✅ Đã lưu & đồng bộ thông số + cẩm nang 4 phần cho '${data.data?.name || name}' (${sr.plantApiSource || sr.source || 'PlantAPI'})!`, 'success');
-            return;
-          }
-          showToast(data.message || (editId ? 'Đã cập nhật cây giống thành công!' : 'Đã thêm cây giống mới thành công!'), 'success');
+          showToast(data.message || (editId ? 'Đã cập nhật cây giống & cẩm nang thành công!' : 'Đã lưu cây giống & cẩm nang mới thành công!'), 'success');
           return;
         } catch (e) {
           showToast('Lỗi kết nối máy chủ khi lưu cây giống!', 'error');
@@ -9900,7 +10335,7 @@
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống`;
+            submitBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang`;
           }
         }
       }
@@ -9983,7 +10418,7 @@
         }
         await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
         showToast(
-          `✨ Quét hoàn tất: ${data.synced || 0} đã đồng bộ, ${data.needsManual || 0} cần chọn loài thủ công (tổng xử lý ${data.processed || 0}).`,
+          `Quét hoàn tất: ${data.synced || 0} đã đồng bộ, ${data.needsManual || 0} cần chọn loài thủ công (tổng xử lý ${data.processed || 0}).`,
           (data.synced || 0) > 0 ? 'success' : 'info'
         );
       } catch (e) {
@@ -9996,12 +10431,13 @@
       }
     }
 
-    function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '') {
+    function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '', mode = 'sync') {
       _plantCandidateState = {
-        varietyId: Number(varietyId),
+        varietyId: Number(varietyId || 0),
         varietyName: varietyName || `#${varietyId}`,
         candidates: Array.isArray(candidates) ? candidates : [],
-        reason: reason || ''
+        reason: reason || '',
+        mode: mode || 'sync'
       };
       const titleEl = document.getElementById('plantCandidateModalTitle');
       const reasonEl = document.getElementById('plantCandidateReasonText');
@@ -10015,26 +10451,31 @@
       if (searchEl) searchEl.value = '';
       if (loadingEl) loadingEl.classList.add('hidden');
 
-      // Render gợi ý nhanh từ 50 cây VN phù hợp với tên giống
+      // Gợi ý mở rộng các giống cây VN khớp với tên giống (không giới hạn 50 loài)
       const presetBar = document.getElementById('plantCandidatePresetBar');
       const chipsEl = document.getElementById('plantCandidatePresetChips');
       if (presetBar && chipsEl) {
-        const matched = matchPlantPresetsLocally(varietyName, 6);
-        const showPresets = matched.length > 0 ? matched : PLANT_PRESETS.slice(0, 8);
-        if (showPresets.length > 0) {
-          presetBar.classList.remove('hidden');
-          chipsEl.innerHTML = showPresets.map(p => {
-            const vn = p.viName || p.vnName || '';
-            const en = p.enName || p.englishName || '';
-            const sci = p.scientificName || '';
-            return `
-              <button type="button" onclick="confirmPlantCandidate({ englishName: '${escGuideHtml(en).replace(/'/g, "\\'")}', scientificName: '${escGuideHtml(sci).replace(/'/g, "\\'")}', source: 'preset' })" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
-                🌿 ${escGuideHtml(vn)} <span class="italic text-emerald-600">(${escGuideHtml(sci)})</span>
-              </button>
-            `;
-          }).join('');
-        } else {
-          presetBar.classList.add('hidden');
+        presetBar.classList.add('hidden');
+        chipsEl.innerHTML = '';
+        if (varietyName && varietyName.trim().length >= 2 && isApiConnected) {
+          fetch(`${API_BASE}/api/guides/plant-api/suggest?q=${encodeURIComponent(varietyName.trim())}&limit=6`)
+            .then(r => r.json().catch(() => ({})))
+            .then(d => {
+              const list = Array.isArray(d.suggestions) ? d.suggestions : [];
+              if (list.length === 0) return;
+              presetBar.classList.remove('hidden');
+              chipsEl.innerHTML = list.map(p => {
+                const vn = p.vietnameseName || '';
+                const en = p.englishName || '';
+                const sci = p.scientificName || '';
+                return `
+                  <button type="button" onclick="confirmPlantCandidate({ englishName: '${escGuideHtml(en).replace(/'/g, "\\'")}', scientificName: '${escGuideHtml(sci).replace(/'/g, "\\'")}', source: 'ai_suggest' })" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
+                    ${escGuideHtml(vn)} ${sci ? `<span class="italic text-emerald-600">(${escGuideHtml(sci)})</span>` : ''}${p.categoryName ? ` • <span class="text-[10px] font-bold">${escGuideHtml(p.categoryName)}</span>` : ''}
+                  </button>
+                `;
+              }).join('');
+            })
+            .catch(() => {});
         }
       }
 
@@ -10141,6 +10582,21 @@
     }
 
     async function confirmPlantCandidate(choice) {
+      if (_plantCandidateState.mode === 'preview') {
+        const loadingEl = document.getElementById('plantCandidateLoadingBox');
+        const loadingText = document.getElementById('plantCandidateLoadingText');
+        try {
+          if (loadingEl) loadingEl.classList.remove('hidden');
+          if (loadingText) {
+            loadingText.textContent = `Đang lấy bản nháp cho ${choice.scientificName || choice.englishName} qua Gemini AI (chưa lưu vào DB)...`;
+          }
+          await handleAiPrefillVarietyForm(choice);
+        } finally {
+          if (loadingEl) loadingEl.classList.add('hidden');
+        }
+        return;
+      }
+
       const varietyId = _plantCandidateState.varietyId;
       if (!varietyId) return;
       const loadingEl = document.getElementById('plantCandidateLoadingBox');
@@ -10180,7 +10636,7 @@
           return;
         }
         closePlantCandidateModal();
-        showToast(data.message || '✅ Đã xác nhận loài & tạo thông số sinh trưởng + cẩm nang 4 phần!', 'success');
+        showToast(data.message || 'Đã xác nhận loài & tạo thông số sinh trưởng + cẩm nang 4 phần!', 'success');
       } catch (e) {
         showToast('Lỗi kết nối máy chủ khi xác nhận loài!', 'error');
       } finally {
@@ -10298,185 +10754,6 @@
       showToast('Vui lòng kết nối Backend API để xóa cây giống!', 'error');
     }
 
-    function closeHandbookForm() {
-      document.getElementById('handbookFormCard')?.classList.add('hidden');
-      renderGuideHandbookList();
-    }
-
-    function openHandbookEditorForGuide(guideId) {
-      switchSubTab('guide', 'handbook');
-      populateGuidePlantSelect(guideId);
-      loadGuideIntoForm(guideId, true, true);
-    }
-
-    function populateGuidePlantSelect(preferredGuideId = null) {
-      const sel = document.getElementById('guideSelectPlant');
-      if (!sel) return;
-      const prevVal = preferredGuideId !== null ? String(preferredGuideId) : sel.value;
-      sel.innerHTML = GUIDES.map(g => `<option value="${g.id}">#${g.productId || g.id} - ${escGuideHtml(g.plantName)}</option>`).join('');
-      if (GUIDES.length > 0) {
-        const targetId = prevVal && GUIDES.some(g => String(g.id) === prevVal) ? prevVal : String(GUIDES[0].id);
-        sel.value = targetId;
-        const isFormOpen = !document.getElementById('handbookFormCard')?.classList.contains('hidden');
-        if (isFormOpen) {
-          loadGuideIntoForm(targetId, false, true);
-        }
-      }
-    }
-
-    function loadGuideIntoForm(guideId, scrollToForm = false, showForm = true) {
-      const g = GUIDES.find(item => String(item.id) === String(guideId));
-      if (!g) return;
-      const sel = document.getElementById('guideSelectPlant');
-      if (sel) sel.value = String(g.id);
-      const titleInput = document.getElementById('guideEditTitle');
-      if (titleInput) titleInput.value = g.title || `Cẩm nang trồng ${g.plantName}`;
-      const summaryInput = document.getElementById('guideEditSummary');
-      if (summaryInput) summaryInput.value = g.guideSummary || '';
-      const detailInput = document.getElementById('guideEditDetail');
-      if (detailInput) detailInput.value = g.guideDetail || '';
-      const pestInput = document.getElementById('guideEditPest');
-      if (pestInput) pestInput.value = g.pestManagement || '';
-
-      const formTitle = document.getElementById('handbookFormTitle');
-      if (formTitle) {
-        formTitle.innerHTML = `<i class="fa-solid fa-book-open text-emerald-600"></i> Đang Chỉnh Sửa Cẩm Nang: <span class="text-emerald-700">${escGuideHtml(g.plantName)}</span>`;
-      }
-      const formCard = document.getElementById('handbookFormCard');
-      if (showForm && formCard) {
-        formCard.classList.remove('hidden');
-      }
-      renderGuideHandbookList();
-      if (scrollToForm && formCard) {
-        formCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
-
-    function renderGuideHandbookList() {
-      const listEl = document.getElementById('guideHandbookList');
-      if (!listEl) return;
-
-      const q = (document.getElementById('handbookSearchInput')?.value || '').trim().toLowerCase();
-      const catFilter = document.getElementById('handbookFilterCategory')?.value || 'all';
-      const isFormOpen = !document.getElementById('handbookFormCard')?.classList.contains('hidden');
-      const activeGuideId = isFormOpen ? (document.getElementById('guideSelectPlant')?.value || '') : '';
-
-      const filtered = GUIDES.filter(g => {
-        const okCat = catFilter === 'all' || String(g.category) === String(catFilter);
-        const hay = `${g.plantName || ''} ${g.title || ''} ${g.guideSummary || ''} ${g.pestManagement || ''} ${g.scientificName || ''} ${g.updatedBy || ''}`.toLowerCase();
-        const okSearch = !q || hay.includes(q);
-        return okCat && okSearch;
-      });
-
-      const badgeEl = document.getElementById('handbookCountBadge');
-      if (badgeEl) {
-        badgeEl.textContent = `(${filtered.length}/${GUIDES.length} cẩm nang)`;
-      }
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
-            Không tìm thấy cây trồng / cẩm nang nào khớp bộ lọc.
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(g => {
-        const isSelected = isFormOpen && String(g.id) === String(activeGuideId);
-        const stepCount = Array.isArray(g.steps) ? g.steps.length : 0;
-        const catObj = CATEGORIES.find(c => String(c.maDanhMuc || c.id) === String(g.category));
-        const catName = catObj ? catObj.name : 'Danh mục giống cây';
-
-        return `
-          <div class="p-4 rounded-2xl bg-white border ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-emerald-300'} shadow-sm space-y-2 transition">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">#CN-${String(g.id).padStart(2, '0')}</span>
-                  <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(g.plantName)}</h5>
-                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${escGuideHtml(catName)}</span>
-                  ${isSelected ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Đang chỉnh sửa</span>` : ''}
-                </div>
-                <p class="text-xs font-semibold text-emerald-800 mt-1">${escGuideHtml(g.title || `Cẩm nang trồng ${g.plantName}`)}</p>
-              </div>
-              <button type="button" onclick="loadGuideIntoForm(${g.id}, true, true)" class="px-3 py-1.5 rounded-xl ${isSelected ? 'bg-emerald-600 text-white' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'} text-xs font-bold transition whitespace-nowrap">
-                <i class="fa-solid fa-pen-to-square mr-1"></i> Chỉnh sửa cẩm nang
-              </button>
-            </div>
-
-            <div class="flex flex-wrap gap-3 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl">
-              <span><i class="fa-solid fa-list-ol text-emerald-600 mr-1"></i><strong>${stepCount}</strong> bước hướng dẫn</span>
-              <span><i class="fa-solid fa-clock text-emerald-600 mr-1"></i>${escGuideHtml(g.growingPeriod || '—')}</span>
-              <span><i class="fa-solid fa-user-pen text-slate-400 mr-1"></i>${escGuideHtml(g.updatedBy || 'Kỹ sư Hoa Nông')}</span>
-              ${g.updatedAt ? `<span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>${escGuideHtml(g.updatedAt)}</span>` : ''}
-            </div>
-
-            <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escGuideHtml(g.guideSummary || '')}</p>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function handleGuideSaveHandbook() {
-      const gid = parseInt(document.getElementById('guideSelectPlant')?.value || '0', 10);
-      const g = GUIDES.find(item => Number(item.id) === gid);
-      if (!g) {
-        showToast('Vui lòng chọn một cây giống để cập nhật cẩm nang!', 'error');
-        return;
-      }
-
-      const title = (document.getElementById('guideEditTitle')?.value || '').trim();
-      const guideSummary = (document.getElementById('guideEditSummary')?.value || '').trim();
-      const guideDetail = (document.getElementById('guideEditDetail')?.value || '').trim();
-      const pestManagement = (document.getElementById('guideEditPest')?.value || '').trim();
-      const staffName = currentUser?.fullName || 'Kỹ sư Trần Thị Bích';
-
-      if (!guideDetail) {
-        showToast('Nội dung các bước gieo trồng chi tiết không được để trống!', 'error');
-        return;
-      }
-
-      if (isApiConnected) {
-        try {
-          const res = await fetch(`${API_BASE}/api/guides/${gid}/detail`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: title || `Cẩm nang trồng ${g.plantName}`,
-              guideSummary,
-              guideDetail,
-              pestManagement,
-              staffName
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            showToast(data.detail || 'Không thể lưu cập nhật cẩm nang!', 'error');
-            return;
-          }
-          closeHandbookForm();
-          await syncActorsDataFromApi();
-          renderGuideHandbookList();
-          renderGuides();
-          showToast(data.message || `Đã cập nhật cẩm nang cho '${g.plantName}' thành công!`, 'success');
-          return;
-        } catch (e) {
-          showToast('Lỗi kết nối máy chủ khi lưu cẩm nang!', 'error');
-          return;
-        }
-      }
-
-      g.title = title || g.title;
-      g.guideSummary = guideSummary;
-      g.guideDetail = guideDetail;
-      g.pestManagement = pestManagement;
-      g.updatedBy = staffName;
-      closeHandbookForm();
-      renderGuides();
-      showToast(`Đã cập nhật chi tiết cẩm nang cho '${g.plantName}'`, 'success');
-    }
-
     // ================= 4B. QUẢN LÝ & CẬP NHẬT ĐỢT GIỐNG TRỒNG (GiongTrong) =================
     let BATCHES = [];
 
@@ -10511,16 +10788,32 @@
     function populateBatchProductSelects() {
       const formSel = document.getElementById('batchProductSelect');
       const filterSel = document.getElementById('batchFilterProduct');
-      if (formSel && Array.isArray(PRODUCTS) && PRODUCTS.length > 0) {
+      const sourceItems = (Array.isArray(VARIETIES) && VARIETIES.length > 0)
+        ? VARIETIES.map(v => {
+            const p = Array.isArray(PRODUCTS) ? PRODUCTS.find(item => Number(item.id) === Number(v.id)) : null;
+            return {
+              id: v.id,
+              name: v.name,
+              stock: p?.stock ?? INVENTORY[v.id] ?? 0
+            };
+          })
+        : (Array.isArray(PRODUCTS) ? PRODUCTS : []);
+
+      if (formSel) {
         const currentVal = formSel.value;
-        formSel.innerHTML = PRODUCTS.map(p => `<option value="${p.id}">#${p.id} - ${p.name} (SL bán: ${p.stock ?? INVENTORY[p.id] ?? 0})</option>`).join('');
-        if (currentVal) formSel.value = currentVal;
+        formSel.innerHTML = `<option value="">-- Chọn cây giống cần trồng --</option>` +
+          sourceItems.map(p => `<option value="${p.id}">#${p.id} - ${escGuideHtml(p.name)} (SL bán: ${p.stock ?? INVENTORY[p.id] ?? 0})</option>`).join('');
+        if (currentVal && sourceItems.some(p => String(p.id) === String(currentVal))) {
+          formSel.value = currentVal;
+        } else {
+          formSel.value = '';
+        }
         handleBatchProductSelectChange();
       }
-      if (filterSel && Array.isArray(PRODUCTS)) {
+      if (filterSel) {
         const currentFilter = filterSel.value || 'all';
         filterSel.innerHTML = `<option value="all">Tất cả cây giống</option>` +
-          PRODUCTS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+          sourceItems.map(p => `<option value="${p.id}">${escGuideHtml(p.name)}</option>`).join('');
         filterSel.value = currentFilter;
       }
       const sownInput = document.getElementById('batchSownDate');
@@ -10551,16 +10844,18 @@
 
     function resetBatchForm(hideCard = true) {
       document.getElementById('batchEditId').value = '';
+      const prodSel = document.getElementById('batchProductSelect');
+      if (prodSel) prodSel.value = '';
       document.getElementById('batchArea').value = '';
       document.getElementById('batchSownDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('batchHarvestDate').value = '';
       document.getElementById('batchConsumeDate').value = '';
       document.getElementById('batchSownQty').value = '100';
       document.getElementById('batchHarvestQty').value = '0';
+      document.getElementById('batchPrice').value = '30000';
       document.getElementById('batchStatus').value = 'DangGieo';
       document.getElementById('batchImage').value = '';
       updateImageFieldPreview('batchImage', 'batchImagePreview');
-      handleBatchProductSelectChange();
       document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Cây Trồng Mới (GiongTrong)`;
       document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Trồng`;
       if (hideCard) {
@@ -10576,7 +10871,7 @@
         card.classList.remove('hidden');
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-      setTimeout(() => document.getElementById('batchArea')?.focus(), 120);
+      setTimeout(() => document.getElementById('batchProductSelect')?.focus(), 120);
     }
 
     function loadBatchIntoForm(batchId) {
@@ -10625,15 +10920,15 @@
             <span class="font-heading font-extrabold text-xl text-slate-900">${total}</span>
           </div>
           <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-            <span class="text-[11px] font-semibold text-emerald-700 block">🛒 Cây trồng đang bán</span>
+            <span class="text-[11px] font-semibold text-emerald-700 block">Cây trồng đang bán</span>
             <span class="font-heading font-extrabold text-xl text-emerald-900">${cntDangBan}</span>
           </div>
           <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-            <span class="text-[11px] font-semibold text-amber-700 block">🌱 Gieo / Chăm sóc</span>
+            <span class="text-[11px] font-semibold text-amber-700 block">Gieo / Chăm sóc</span>
             <span class="font-heading font-extrabold text-xl text-amber-900">${cntChamSoc}</span>
           </div>
           <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
-            <span class="text-[11px] font-semibold text-sky-700 block">📦 Tổng SL mở bán</span>
+            <span class="text-[11px] font-semibold text-sky-700 block">Tổng SL mở bán</span>
             <span class="font-heading font-extrabold text-xl text-sky-900">${totalSellableQty.toLocaleString('vi-VN')}</span>
           </div>
         `;
@@ -11180,7 +11475,7 @@
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent"></div>
             <div class="absolute bottom-5 left-6 right-6 sm:left-10 sm:right-10 flex items-center gap-2 flex-wrap">
               <span class="text-xs font-bold px-3.5 py-1 rounded-full bg-brand-600 text-white uppercase tracking-wider shadow">${escGuideHtml(a.category)}</span>
-              ${a.status === 'ChoDuyet' ? `<span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow">⏳ Bản xem trước (Chờ duyệt)</span>` : ''}
+              ${a.status === 'ChoDuyet' ? `<span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow">Bản xem trước (Chờ duyệt)</span>` : ''}
             </div>
           </div>
 
@@ -11217,18 +11512,21 @@
       const scrollBox = document.getElementById('articleModalScrollBox');
       if (scrollBox) scrollBox.scrollTop = 0;
       toggleArticleReaderSidebar(false);
+      // Nếu mở bài báo từ ngoài trang chủ -> đóng các trang toàn màn hình khác; nếu mở từ Admin duyệt bài -> giữ Workspace phía sau để quay lại
+      if (!articleReaderState.fromAdmin) {
+        closeAllFullPageViews('articleDetailModalBackdrop');
+      } else {
+        document.getElementById('quickViewBackdrop')?.classList.add('hidden');
+      }
+      syncSiteTopShellOffset();
       document.getElementById('articleDetailModalBackdrop').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
+      syncBodyScrollLock();
     }
 
     function closeArticleModal() {
       document.getElementById('articleDetailModalBackdrop').classList.add('hidden');
       toggleArticleReaderSidebar(false);
-      // Chỉ mở lại cuộn trang nền nếu Workspace không đang mở phía sau
-      const wsOpen = !document.getElementById('roleCenterModalBackdrop')?.classList.contains('hidden');
-      if (!wsOpen) {
-        document.body.style.overflow = '';
-      }
+      syncBodyScrollLock();
     }
 
     document.addEventListener('keydown', (e) => {
@@ -11282,7 +11580,7 @@
         } else {
           // Không hiển thị mã hay trạng thái đơn hàng trên thẻ giống cây/cẩm nang
           badgeHtml = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-lock text-[10px] text-amber-600"></i> Độc Quyền Khách Mua</span>`;
-          descHtml = `<p class="text-xs text-slate-500 italic line-clamp-3 leading-relaxed">🔒 Cẩm nang kỹ thuật canh tác chuyên sâu sẽ tự động mở khóa sau khi bạn nhận cây giống và xác nhận đã nhận hàng trong mục Lịch sử đơn hàng.</p>`;
+          descHtml = `<p class="text-xs text-slate-500 italic line-clamp-3 leading-relaxed">Cẩm nang kỹ thuật canh tác chuyên sâu sẽ tự động mở khóa sau khi bạn nhận cây giống và xác nhận đã nhận hàng trong mục Lịch sử đơn hàng.</p>`;
           btnHtml = `
             <button onclick="openGuideDetailModal(${g.id})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5">
               <i class="fa-solid fa-lock text-amber-500"></i> Xem chi tiết
@@ -11526,7 +11824,7 @@
               <div class="space-y-0.5">
                 <p class="font-bold text-rose-800">Tạm ngưng bán — Hết đợt thu hoạch / Đang chờ đợt mới</p>
                 <p class="text-[11px] text-rose-700 leading-relaxed">
-                  Giống cây <strong>${g.plantName}</strong> hiện đã hết số lượng hoặc quá hạn tiêu thụ 1 tháng của đợt gần nhất. Không thể đặt mua cho tới khi nông trại mở bán đợt thu hoạch tiếp theo.
+                  Giống cây <strong>${g.plantName}</strong> hiện đã tạm hết đợt thu hoạch. Vui lòng chờ nông trại mở bán đợt thu hoạch tiếp theo!
                 </p>
               </div>
             </div>
@@ -11592,8 +11890,8 @@
       contentEl.innerHTML = `
         <div class="space-y-4">
           <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-brand-700 flex items-center justify-center text-2xl font-bold shrink-0">
-              🌾
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-brand-700 flex items-center justify-center text-xl font-bold shrink-0">
+              <i class="fa-solid fa-book-open"></i>
             </div>
             <div>
               <h3 class="font-heading font-extrabold text-xl text-slate-900">${g.plantName}</h3>
@@ -11823,6 +12121,8 @@
 
     let heroNurseryIndex = 0;
     let heroNurseryTimer = null;
+    let heroCaptionTimer = null;
+    const HERO_SLIDE_INTERVAL_MS = 2800;
 
     function applyHeroNurserySlide(nextIndex) {
       const container = document.getElementById('heroNurserySlider');
@@ -11847,8 +12147,9 @@
       const capBox = document.getElementById('heroCaptionBox');
       const cap = HERO_NURSERY_CAPTIONS[heroNurseryIndex] || HERO_NURSERY_CAPTIONS[0];
       if (capBox) {
+        if (heroCaptionTimer) clearTimeout(heroCaptionTimer);
         capBox.classList.add('is-switching');
-        setTimeout(() => {
+        heroCaptionTimer = setTimeout(() => {
           const b = document.getElementById('heroSlideBadge');
           const t = document.getElementById('heroSlideTitle');
           const s = document.getElementById('heroSlideSubtitle');
@@ -11856,7 +12157,8 @@
           if (t) t.innerText = cap.title;
           if (s) s.innerText = cap.subtitle;
           capBox.classList.remove('is-switching');
-        }, 260);
+          heroCaptionTimer = null;
+        }, 160);
       }
     }
 
@@ -11864,7 +12166,7 @@
       stopHeroNurseryAutoplay();
       heroNurseryTimer = setInterval(() => {
         applyHeroNurserySlide(heroNurseryIndex + 1);
-      }, 4500);
+      }, HERO_SLIDE_INTERVAL_MS);
     }
 
     function stopHeroNurseryAutoplay() {
@@ -11887,8 +12189,14 @@
     (function initHeroNurserySlider() {
       const container = document.getElementById('heroNurserySlider');
       if (!container) return;
-      container.addEventListener('mouseenter', stopHeroNurseryAutoplay);
-      container.addEventListener('mouseleave', startHeroNurseryAutoplay);
+      // Luôn tự động chạy luân phiên liên tục (không bị dừng khi di chuột ngang qua ảnh)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          startHeroNurseryAutoplay();
+        } else {
+          stopHeroNurseryAutoplay();
+        }
+      });
       startHeroNurseryAutoplay();
     })();
   </script>

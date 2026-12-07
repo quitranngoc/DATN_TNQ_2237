@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
 from backend.models import (
     PlantGuide,
@@ -7,6 +7,7 @@ from backend.models import (
     PlantVarietyCreate,
     PlantVarietyUpdate,
     PlantAutoSyncRequest,
+    PlantPreviewRequest,
     GuideFullUpdate,
     CultivationBatchCreate,
     CultivationBatchUpdate,
@@ -59,9 +60,22 @@ def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("K
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-# ================= LUỒNG 2: TỰ ĐỘNG TẠO THÔNG SỐ & CẨM NANG TỪ PLANT API + GEMINI AI =================
-@router.get("/plant-api/presets", summary="Thư viện gợi ý nhanh ~45 loài cây trồng phổ biến VN (Cách 2)")
+# ================= LUỒNG 2: TỰ ĐỘNG TẠO THÔNG SỐ & CẨM NANG TỪ NGUỒN VN + GEMINI AI =================
+@router.get("/plant-api/suggest", summary="Gợi ý mở rộng các loài/giống cây trồng VN khi gõ tên (không giới hạn 50 loài, kèm danh mục có sẵn)")
+def suggest_vn_plant_species(
+    q: str = Query(..., min_length=2, description="Từ khóa tên giống cây đang gõ"),
+    limit: int = Query(6, ge=1, le=10),
+):
+    return {
+        "query": q,
+        "suggestions": plant_api_service.suggest_species(query=q, limit=limit),
+    }
+
+
+@router.get("/plant-api/presets", summary="Endpoint tương thích cũ (trả danh sách gợi ý nếu cần)")
 def list_plant_presets(q: Optional[str] = Query(None, description="Từ khóa tìm kiếm tên Việt / Anh / Khoa học")):
+    if q and len(q.strip()) >= 2:
+        return plant_api_service.suggest_species(query=q, limit=8)
     return plant_api_service.get_presets(q=q)
 
 
@@ -74,6 +88,32 @@ def search_plant_api_species(
         "query": q,
         "candidates": plant_api_service.search_candidates(q, scientific_hint=scientificHint),
     }
+
+
+@router.post("/plant-api/preview", summary="AI điền sẵn thông số sinh trưởng & cẩm nang 4 phần để xem trước (CHƯA lưu DB)")
+def preview_plant_variety_ai(payload: PlantPreviewRequest):
+    return plant_api_service.preview_variety_data(
+        vn_name=payload.name,
+        english_name=payload.englishName,
+        scientific_name=payload.scientificName,
+        query=payload.query,
+        selected_api_id=payload.selectedApiId,
+        selected_source=payload.selectedSource,
+    )
+
+
+@router.post("/plant-api/identify-image", summary="Nhận diện ảnh cây con bằng Gemini Vision & tự điền toàn bộ dữ liệu chuẩn VN (CHƯA lưu DB)")
+async def identify_seedling_image_ai(file: UploadFile = File(...)):
+    allowed_mimes = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
+    mime = (file.content_type or "image/jpeg").lower().split(";")[0].strip()
+    if mime not in allowed_mimes:
+        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ file ảnh JPG, PNG, WEBP hoặc GIF.")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="File ảnh rỗng, vui lòng chọn lại.")
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Ảnh vượt quá dung lượng tối đa 10MB.")
+    return plant_api_service.identify_and_preview_image(image_bytes=data, mime_type=mime)
 
 
 @router.post("/varieties/batch-sync", summary="Quét hàng loạt các giống cây chưa đồng bộ Plant API")
@@ -101,9 +141,9 @@ def auto_sync_plant_variety(variety_id: int, payload: Optional[PlantAutoSyncRequ
 
 
 @router.put("/varieties/{variety_id}", summary="Cập nhật thông tin cây giống trong bảng GiongCay")
-def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate):
+def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
     try:
-        updated = db.update_variety(variety_id, payload)
+        updated = db.update_variety(variety_id, payload, staff_name=staff_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:

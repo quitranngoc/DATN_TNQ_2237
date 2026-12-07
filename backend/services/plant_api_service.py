@@ -1,3 +1,4 @@
+import html as html_lib
 import json
 import os
 import re
@@ -14,69 +15,147 @@ from backend.services.ai_client import ai_client
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
 
-# ================= CÁCH 2: THƯ VIỆN ~45 LOÀI CÂY TRỒNG PHỔ BIẾN VIỆT NAM =================
-# Giúp nhân viên chỉ cần gõ tên tiếng Việt là điền sẵn Tên tiếng Anh + Tên khoa học chuẩn (0 lượt AI)
+# ================= CÁCH 2: THƯ VIỆN 50 LOÀI CÂY TRỒNG PHỔ BIẾN VIỆT NAM =================
+# Khớp 100% với 7 danh mục chuẩn trong DanhMucGiongCay (1..7)
 VN_PLANT_PRESETS: List[Dict[str, Any]] = [
-    # Rau ăn lá
-    {"viName": "Cải ngọt", "enName": "Choy Sum", "scientificName": "Brassica rapa", "group": "Rau ăn lá", "aliases": ["cai ngot", "cải ngọt"]},
-    {"viName": "Cải thìa (Cải chip)", "enName": "Bok Choy", "scientificName": "Brassica rapa subsp. chinensis", "group": "Rau ăn lá", "aliases": ["cai thia", "cải thìa", "cai chip", "bok choy"]},
-    {"viName": "Cải thảo", "enName": "Napa Cabbage", "scientificName": "Brassica rapa subsp. pekinensis", "group": "Rau ăn lá", "aliases": ["cai thao", "cải thảo"]},
-    {"viName": "Cải xoăn Kale", "enName": "Kale", "scientificName": "Brassica oleracea var. sabellica", "group": "Rau ăn lá", "aliases": ["cai xoan", "kale", "cải xoăn"]},
-    {"viName": "Cải bó xôi (Rau chân vịt)", "enName": "Spinach", "scientificName": "Spinacia oleracea", "group": "Rau ăn lá", "aliases": ["cai bo xoi", "cải bó xôi", "chan vit", "spinach"]},
-    {"viName": "Bắp cải", "enName": "Cabbage", "scientificName": "Brassica oleracea var. capitata", "group": "Rau ăn lá", "aliases": ["bap cai", "bắp cải"]},
-    {"viName": "Xà lách mỡ / Xà lách", "enName": "Butterhead Lettuce", "scientificName": "Lactuca sativa", "group": "Rau ăn lá", "aliases": ["xa lach", "xà lách", "lettuce"]},
-    {"viName": "Rau muống", "enName": "Water Spinach", "scientificName": "Ipomoea aquatica", "group": "Rau ăn lá", "aliases": ["rau muong", "rau muống"]},
-    {"viName": "Mồng tơi", "enName": "Malabar Spinach", "scientificName": "Basella alba", "group": "Rau ăn lá", "aliases": ["mong toi", "mồng tơi"]},
-    {"viName": "Rau dền", "enName": "Amaranth", "scientificName": "Amaranthus tricolor", "group": "Rau ăn lá", "aliases": ["rau den", "rau dền"]},
-    {"viName": "Súp lơ xanh (Bông cải xanh)", "enName": "Broccoli", "scientificName": "Brassica oleracea var. italica", "group": "Rau ăn lá", "aliases": ["sup lo", "súp lơ", "bong cai", "bông cải"]},
+    # 1. Rau ăn lá (11 cây)
+    {"viName": "Cải ngọt", "enName": "Choy Sum", "scientificName": "Brassica rapa", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai ngot", "cải ngọt"]},
+    {"viName": "Cải thìa (Cải chip)", "enName": "Bok Choy", "scientificName": "Brassica rapa subsp. chinensis", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai thia", "cải thìa", "cai chip", "bok choy"]},
+    {"viName": "Cải thảo", "enName": "Napa Cabbage", "scientificName": "Brassica rapa subsp. pekinensis", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai thao", "cải thảo"]},
+    {"viName": "Cải xoăn Kale", "enName": "Kale", "scientificName": "Brassica oleracea var. sabellica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai xoan", "kale", "cải xoăn"]},
+    {"viName": "Cải bó xôi (Rau chân vịt)", "enName": "Spinach", "scientificName": "Spinacia oleracea", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai bo xoi", "cải bó xôi", "chan vit", "spinach"]},
+    {"viName": "Bắp cải", "enName": "Cabbage", "scientificName": "Brassica oleracea var. capitata", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["bap cai", "bắp cải"]},
+    {"viName": "Xà lách mỡ / Xà lách", "enName": "Butterhead Lettuce", "scientificName": "Lactuca sativa", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["xa lach", "xà lách", "lettuce"]},
+    {"viName": "Rau muống", "enName": "Water Spinach", "scientificName": "Ipomoea aquatica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["rau muong", "rau muống"]},
+    {"viName": "Mồng tơi", "enName": "Malabar Spinach", "scientificName": "Basella alba", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["mong toi", "mồng tơi"]},
+    {"viName": "Rau dền", "enName": "Amaranth", "scientificName": "Amaranthus tricolor", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["rau den", "rau dền"]},
+    {"viName": "Súp lơ xanh (Bông cải xanh)", "enName": "Broccoli", "scientificName": "Brassica oleracea var. italica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["sup lo", "súp lơ", "bong cai", "bông cải"]},
 
-    # Rau ăn quả & Dây leo
-    {"viName": "Cà chua bi / Cà chua", "enName": "Cherry Tomato", "scientificName": "Solanum lycopersicum", "group": "Rau ăn quả", "aliases": ["ca chua", "cà chua", "tomato"]},
-    {"viName": "Dưa lưới", "enName": "Cantaloupe Melon", "scientificName": "Cucumis melo", "group": "Dây leo", "aliases": ["dua luoi", "dưa lưới", "melon"]},
-    {"viName": "Dưa leo (Dưa chuột)", "enName": "Cucumber", "scientificName": "Cucumis sativus", "group": "Dây leo", "aliases": ["dua leo", "dưa leo", "dua chuot", "dưa chuột"]},
-    {"viName": "Dưa hấu", "enName": "Watermelon", "scientificName": "Citrullus lanatus", "group": "Dây leo", "aliases": ["dua hau", "dưa hấu"]},
-    {"viName": "Dâu tây", "enName": "Strawberry", "scientificName": "Fragaria × ananassa", "group": "Cây ăn quả", "aliases": ["dau tay", "dâu tây", "strawberry"]},
-    {"viName": "Ớt chuông", "enName": "Bell Pepper", "scientificName": "Capsicum annuum", "group": "Rau ăn quả", "aliases": ["ot chuong", "ớt chuông", "bell pepper"]},
-    {"viName": "Ớt chỉ thiên / Ớt cay", "enName": "Chili Pepper", "scientificName": "Capsicum frutescens", "group": "Rau ăn quả", "aliases": ["ot chi thien", "ớt chỉ thiên", "ot cay", "ớt cay", "chili"]},
-    {"viName": "Đậu bắp", "enName": "Okra", "scientificName": "Abelmoschus esculentus", "group": "Rau ăn quả", "aliases": ["dau bap", "đậu bắp"]},
-    {"viName": "Cà tím", "enName": "Eggplant", "scientificName": "Solanum melongena", "group": "Rau ăn quả", "aliases": ["ca tim", "cà tím"]},
-    {"viName": "Bí đỏ (Bí ngô)", "enName": "Pumpkin", "scientificName": "Cucurbita moschata", "group": "Dây leo", "aliases": ["bi do", "bí đỏ", "bi ngo", "bí ngô"]},
-    {"viName": "Bí đao (Bí xanh)", "enName": "Winter Melon", "scientificName": "Benincasa hispida", "group": "Dây leo", "aliases": ["bi dao", "bí đao", "bi xanh", "bí xanh"]},
-    {"viName": "Khổ qua (Mướp đắng)", "enName": "Bitter Melon", "scientificName": "Momordica charantia", "group": "Dây leo", "aliases": ["kho qua", "khổ qua", "muop dang", "mướp đắng"]},
-    {"viName": "Mướp hương", "enName": "Loofah", "scientificName": "Luffa cylindrica", "group": "Dây leo", "aliases": ["muop huong", "mướp hương", "mướp"]},
-    {"viName": "Đậu cô ve", "enName": "Green Bean", "scientificName": "Phaseolus vulgaris", "group": "Dây leo", "aliases": ["dau co ve", "đậu cô ve", "đậu que"]},
-    {"viName": "Cà rốt", "enName": "Carrot", "scientificName": "Daucus carota", "group": "Củ quả", "aliases": ["ca rot", "cà rốt"]},
-    {"viName": "Củ cải trắng", "enName": "Daikon Radish", "scientificName": "Raphanus sativus", "group": "Củ quả", "aliases": ["cu cai", "củ cải"]},
+    # 2. Rau ăn quả (5 cây)
+    {"viName": "Cà chua bi / Cà chua", "enName": "Cherry Tomato", "scientificName": "Solanum lycopersicum", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ca chua", "cà chua", "tomato"]},
+    {"viName": "Ớt chuông", "enName": "Bell Pepper", "scientificName": "Capsicum annuum", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ot chuong", "ớt chuông", "bell pepper"]},
+    {"viName": "Ớt chỉ thiên / Ớt cay", "enName": "Chili Pepper", "scientificName": "Capsicum frutescens", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ot chi thien", "ớt chỉ thiên", "ot cay", "ớt cay", "chili", "ớt"]},
+    {"viName": "Đậu bắp", "enName": "Okra", "scientificName": "Abelmoschus esculentus", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["dau bap", "đậu bắp"]},
+    {"viName": "Cà tím", "enName": "Eggplant", "scientificName": "Solanum melongena", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ca tim", "cà tím"]},
 
-    # Hoa cảnh
-    {"viName": "Hoa hướng dương", "enName": "Sunflower", "scientificName": "Helianthus annuus", "group": "Hoa cảnh", "aliases": ["huong duong", "hướng dương", "sunflower"]},
-    {"viName": "Hoa dạ yến thảo", "enName": "Petunia", "scientificName": "Petunia × atkinsiana", "group": "Hoa cảnh", "aliases": ["da yen thao", "dạ yến thảo", "petunia"]},
-    {"viName": "Hoa cúc mâm xôi / Hoa cúc", "enName": "Chrysanthemum", "scientificName": "Chrysanthemum × morifolium", "group": "Hoa cảnh", "aliases": ["cuc mam xoi", "cúc mâm xôi", "hoa cuc", "hoa cúc"]},
-    {"viName": "Hoa hồng leo / Hoa hồng", "enName": "Climbing Rose", "scientificName": "Rosa chinensis", "group": "Hoa cảnh", "aliases": ["hoa hong", "hoa hồng", "hong leo", "hồng leo"]},
-    {"viName": "Hoa vạn thọ", "enName": "Marigold", "scientificName": "Tagetes erecta", "group": "Hoa cảnh", "aliases": ["van tho", "vạn thọ", "marigold"]},
-    {"viName": "Hoa cẩm tú cầu", "enName": "Hydrangea", "scientificName": "Hydrangea macrophylla", "group": "Hoa cảnh", "aliases": ["cam tu cau", "cẩm tú cầu", "hydrangea"]},
-    {"viName": "Hoa oải hương (Lavender)", "enName": "Lavender", "scientificName": "Lavandula angustifolia", "group": "Hoa cảnh", "aliases": ["oai huong", "oải hương", "lavender"]},
-    {"viName": "Lan hồ điệp", "enName": "Moth Orchid", "scientificName": "Phalaenopsis amabilis", "group": "Hoa cảnh", "aliases": ["lan ho diep", "lan hồ điệp", "orchid"]},
+    # 3. Cây dây leo & Bầu bí dưa (8 cây)
+    {"viName": "Dưa lưới", "enName": "Cantaloupe Melon", "scientificName": "Cucumis melo", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua luoi", "dưa lưới", "melon"]},
+    {"viName": "Dưa leo (Dưa chuột)", "enName": "Cucumber", "scientificName": "Cucumis sativus", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua leo", "dưa leo", "dua chuot", "dưa chuột"]},
+    {"viName": "Dưa hấu", "enName": "Watermelon", "scientificName": "Citrullus lanatus", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua hau", "dưa hấu"]},
+    {"viName": "Bí đỏ (Bí ngô)", "enName": "Pumpkin", "scientificName": "Cucurbita moschata", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["bi do", "bí đỏ", "bi ngo", "bí ngô", "bí"]},
+    {"viName": "Bí đao (Bí xanh)", "enName": "Winter Melon", "scientificName": "Benincasa hispida", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["bi dao", "bí đao", "bi xanh", "bí xanh"]},
+    {"viName": "Khổ qua (Mướp đắng)", "enName": "Bitter Melon", "scientificName": "Momordica charantia", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["kho qua", "khổ qua", "muop dang", "mướp đắng"]},
+    {"viName": "Mướp hương", "enName": "Loofah", "scientificName": "Luffa cylindrica", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["muop huong", "mướp hương", "mướp"]},
+    {"viName": "Đậu cô ve", "enName": "Green Bean", "scientificName": "Phaseolus vulgaris", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dau co ve", "đậu cô ve", "đậu que"]},
 
-    # Cây ăn trái
-    {"viName": "Sầu riêng", "enName": "Durian", "scientificName": "Durio zibethinus", "group": "Cây ăn trái", "aliases": ["sau rieng", "sầu riêng", "durian"]},
-    {"viName": "Bưởi da xanh / Bưởi", "enName": "Pomelo", "scientificName": "Citrus maxima", "group": "Cây ăn trái", "aliases": ["buoi", "bưởi", "pomelo"]},
-    {"viName": "Bơ sáp / Bơ", "enName": "Avocado", "scientificName": "Persea americana", "group": "Cây ăn trái", "aliases": ["bo sap", "bơ sáp", "cây bơ", "avocado"]},
-    {"viName": "Mít ruột đỏ / Mít", "enName": "Jackfruit", "scientificName": "Artocarpus heterophyllus", "group": "Cây ăn trái", "aliases": ["mit", "mít", "jackfruit"]},
-    {"viName": "Xoài", "enName": "Mango", "scientificName": "Mangifera indica", "group": "Cây ăn trái", "aliases": ["xoai", "xoài", "mango"]},
-    {"viName": "Ổi lê / Ổi", "enName": "Guava", "scientificName": "Psidium guajava", "group": "Cây ăn trái", "aliases": ["oi le", "ổi lê", "cây ổi", "ổi", "guava"]},
-    {"viName": "Chanh dây", "enName": "Passion Fruit", "scientificName": "Passiflora edulis", "group": "Cây ăn trái", "aliases": ["chanh day", "chanh dây", "chanh leo"]},
-    {"viName": "Đu đủ", "enName": "Papaya", "scientificName": "Carica papaya", "group": "Cây ăn trái", "aliases": ["du du", "đu đủ", "papaya"]},
-    {"viName": "Thanh long", "enName": "Dragon Fruit", "scientificName": "Selenicereus undatus", "group": "Cây ăn trái", "aliases": ["thanh long", "dragon fruit"]},
+    # 4. Rau ăn củ (2 cây)
+    {"viName": "Cà rốt", "enName": "Carrot", "scientificName": "Daucus carota", "group": "Rau ăn củ", "categoryId": 4, "aliases": ["ca rot", "cà rốt"]},
+    {"viName": "Củ cải trắng", "enName": "Daikon Radish", "scientificName": "Raphanus sativus", "group": "Rau ăn củ", "categoryId": 4, "aliases": ["cu cai", "củ cải"]},
 
-    # Gia vị & Thảo mộc
-    {"viName": "Húng quế", "enName": "Sweet Basil", "scientificName": "Ocimum basilicum", "group": "Gia vị & Thảo mộc", "aliases": ["hung que", "húng quế", "basil"]},
-    {"viName": "Ngò rí (Rau mùi)", "enName": "Coriander", "scientificName": "Coriandrum sativum", "group": "Gia vị & Thảo mộc", "aliases": ["ngo ri", "ngò rí", "rau mui", "rau mùi", "cilantro"]},
-    {"viName": "Bạc hà", "enName": "Peppermint", "scientificName": "Mentha × piperita", "group": "Gia vị & Thảo mộc", "aliases": ["bac ha", "bạc hà", "mint"]},
-    {"viName": "Hương thảo (Rosemary)", "enName": "Rosemary", "scientificName": "Salvia rosmarinus", "group": "Gia vị & Thảo mộc", "aliases": ["huong thao", "hương thảo", "rosemary"]},
-    {"viName": "Hành lá", "enName": "Green Onion", "scientificName": "Allium fistulosum", "group": "Gia vị & Thảo mộc", "aliases": ["hanh la", "hành lá", "scallion"]},
-    {"viName": "Sả chanh", "enName": "Lemongrass", "scientificName": "Cymbopogon citratus", "group": "Gia vị & Thảo mộc", "aliases": ["sa chanh", "sả chanh", "cây sả", "lemongrass"]},
+    # 5. Cây ăn trái (10 cây)
+    {"viName": "Dâu tây", "enName": "Strawberry", "scientificName": "Fragaria × ananassa", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["dau tay", "dâu tây", "strawberry"]},
+    {"viName": "Sầu riêng", "enName": "Durian", "scientificName": "Durio zibethinus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["sau rieng", "sầu riêng", "durian"]},
+    {"viName": "Bưởi da xanh / Bưởi", "enName": "Pomelo", "scientificName": "Citrus maxima", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["buoi", "bưởi", "pomelo"]},
+    {"viName": "Bơ sáp / Bơ", "enName": "Avocado", "scientificName": "Persea americana", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["bo sap", "bơ sáp", "cây bơ", "avocado"]},
+    {"viName": "Mít ruột đỏ / Mít", "enName": "Jackfruit", "scientificName": "Artocarpus heterophyllus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["mit", "mít", "jackfruit"]},
+    {"viName": "Xoài", "enName": "Mango", "scientificName": "Mangifera indica", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["xoai", "xoài", "mango"]},
+    {"viName": "Ổi lê / Ổi", "enName": "Guava", "scientificName": "Psidium guajava", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["oi le", "ổi lê", "cây ổi", "ổi", "guava"]},
+    {"viName": "Chanh dây", "enName": "Passion Fruit", "scientificName": "Passiflora edulis", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["chanh day", "chanh dây", "chanh leo"]},
+    {"viName": "Đu đủ", "enName": "Papaya", "scientificName": "Carica papaya", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["du du", "đu đủ", "papaya"]},
+    {"viName": "Thanh long", "enName": "Dragon Fruit", "scientificName": "Selenicereus undatus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["thanh long", "dragon fruit"]},
+
+    # 6. Hoa & Cây cảnh (8 cây)
+    {"viName": "Hoa hướng dương", "enName": "Sunflower", "scientificName": "Helianthus annuus", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["huong duong", "hướng dương", "sunflower"]},
+    {"viName": "Hoa dạ yến thảo", "enName": "Petunia", "scientificName": "Petunia × atkinsiana", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["da yen thao", "dạ yến thảo", "petunia"]},
+    {"viName": "Hoa cúc mâm xôi / Hoa cúc", "enName": "Chrysanthemum", "scientificName": "Chrysanthemum × morifolium", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["cuc mam xoi", "cúc mâm xôi", "hoa cuc", "hoa cúc"]},
+    {"viName": "Hoa hồng leo / Hoa hồng", "enName": "Climbing Rose", "scientificName": "Rosa chinensis", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["hoa hong", "hoa hồng", "hong leo", "hồng leo"]},
+    {"viName": "Hoa vạn thọ", "enName": "Marigold", "scientificName": "Tagetes erecta", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["van tho", "vạn thọ", "marigold"]},
+    {"viName": "Hoa cẩm tú cầu", "enName": "Hydrangea", "scientificName": "Hydrangea macrophylla", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["cam tu cau", "cẩm tú cầu", "hydrangea"]},
+    {"viName": "Hoa oải hương (Lavender)", "enName": "Lavender", "scientificName": "Lavandula angustifolia", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["oai huong", "oải hương", "lavender"]},
+    {"viName": "Lan hồ điệp", "enName": "Moth Orchid", "scientificName": "Phalaenopsis amabilis", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["lan ho diep", "lan hồ điệp", "orchid"]},
+
+    # 7. Gia vị & Thảo mộc (6 cây)
+    {"viName": "Húng quế", "enName": "Sweet Basil", "scientificName": "Ocimum basilicum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["hung que", "húng quế", "basil"]},
+    {"viName": "Ngò rí (Rau mùi)", "enName": "Coriander", "scientificName": "Coriandrum sativum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["ngo ri", "ngò rí", "rau mui", "rau mùi", "cilantro"]},
+    {"viName": "Bạc hà", "enName": "Peppermint", "scientificName": "Mentha × piperita", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["bac ha", "bạc hà", "mint"]},
+    {"viName": "Hương thảo (Rosemary)", "enName": "Rosemary", "scientificName": "Salvia rosmarinus", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["huong thao", "hương thảo", "rosemary"]},
+    {"viName": "Hành lá", "enName": "Green Onion", "scientificName": "Allium fistulosum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["hanh la", "hành lá", "scallion"]},
+    {"viName": "Sả chanh", "enName": "Lemongrass", "scientificName": "Cymbopogon citratus", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["sa chanh", "sả chanh", "cây sả", "lemongrass"]},
 ]
+
+
+def _http_get_html(url: str, timeout: int = 12) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "vi-VN,vi;q=0.9",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status >= 400:
+                return ""
+            return resp.read().decode("utf-8", errors="ignore")
+    except Exception as exc:
+        print(f"[PlantVN] GET HTML failed ({url[:75]}): {exc}")
+        return ""
+
+
+def _extract_vn_paragraphs(raw_html: str, max_chars: int = 3200) -> str:
+    """Trích xuất các đoạn văn bản kỹ thuật nông học sạch từ HTML tiếng Việt (bỏ script/style/footer/JSON-LD)."""
+    if not raw_html:
+        return ""
+    cleaned = re.sub(r"<(script|style|noscript|header|footer|nav)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
+    blocks = re.findall(r"<(?:p|li|h2|h3|td)[^>]*>(.*?)</(?:p|li|h2|h3|td)>", cleaned, flags=re.S | re.I)
+    skip_words = (
+        "bản quyền", "copyright", "liên hệ quảng cáo", "tổng biên tập", "giấy phép",
+        "đăng nhập", "đăng ký", "chia sẻ bài viết", "cookie", "hotline", "fanpage",
+        "xem thêm:", "bài viết liên quan", "cẩm nang cây trồng không chịu trách nhiệm",
+    )
+    out: List[str] = []
+    seen = set()
+    total = 0
+    for b in blocks:
+        txt = html_lib.unescape(re.sub(r"<[^>]+>", " ", b))
+        txt = re.sub(r"\s+", " ", txt).strip()
+        if len(txt) < 35 or txt.startswith("{") or txt.startswith("["):
+            continue
+        low = txt.lower()
+        if any(sw in low for sw in skip_words):
+            continue
+        key = low[:70]
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(txt)
+        total += len(txt) + 1
+        if total >= max_chars:
+            break
+    return "\n".join(out)[:max_chars]
+
+
+def _clean_base_vn_crop_name(vn_name: str) -> str:
+    """Rút gọn tên thương mại/giống (VD: 'Cà chua bi đỏ lùn F1 HN-01') về tên cây gốc để tìm chính xác trên trang VN."""
+    s = (vn_name or "").strip()
+    if not s:
+        return ""
+    # Nếu khớp preset trong 50 cây VN -> ưu tiên tên Việt chuẩn của preset
+    low = s.lower()
+    best_preset_name = ""
+    best_len = 0
+    for p in VN_PLANT_PRESETS:
+        for al in p.get("aliases", []):
+            if al in low and len(al) > best_len:
+                best_len = len(al)
+                best_preset_name = p["viName"].split("/")[0].split("(")[0].strip()
+    if best_preset_name:
+        return best_preset_name
+    # Nếu không thuộc 50 preset -> bỏ hậu tố F1, mã giống, vùng miền phổ biến
+    s = re.sub(r"\b(?:f1|f2|hn-\d+|tl\d+|vn\d+|giống|cây giống|hạt giống|đầu dòng|chuẩn|chịu nhiệt|đà lạt|nhật bản|nhật|thái lan|mỹ|hà lan)\b", " ", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip(" -–—,/()")
+    return s or vn_name.strip()
 
 
 def _http_get_json(url: str, timeout: int = 12) -> Optional[Dict[str, Any]]:
@@ -138,6 +217,118 @@ class PlantApiService:
             os.getenv("TREFLE_API_TOKEN", "").strip(),
         )
 
+    def _get_db_categories(self) -> List[Dict[str, Any]]:
+        """Đọc danh sách danh mục đang hiển thị từ bảng DanhMucGiongCay (tự động thích ứng khi thêm/sửa danh mục)."""
+        try:
+            with db_cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT maDanhMuc, tenDanhMuc, moTa
+                    FROM DanhMucGiongCay
+                    WHERE trangThai = 'HienThi'
+                    ORDER BY maDanhMuc ASC
+                    """
+                )
+                rows = cur.fetchall()
+            cats = [
+                {
+                    "id": int(r["maDanhMuc"]),
+                    "name": str(r["tenDanhMuc"] or "").strip(),
+                    "description": str(r.get("moTa") or "").strip(),
+                }
+                for r in rows
+                if r.get("maDanhMuc") is not None
+            ]
+            if cats:
+                return cats
+        except Exception as exc:
+            print(f"[PlantAPI] Không đọc được DanhMucGiongCay: {exc}")
+        return [
+            {"id": 1, "name": "Rau ăn lá", "description": ""},
+            {"id": 2, "name": "Rau ăn quả", "description": ""},
+            {"id": 3, "name": "Cây dây leo & Bầu bí dưa", "description": ""},
+            {"id": 4, "name": "Rau ăn củ", "description": ""},
+            {"id": 5, "name": "Cây ăn trái", "description": ""},
+            {"id": 6, "name": "Hoa & Cây cảnh", "description": ""},
+            {"id": 7, "name": "Gia vị & Thảo mộc", "description": ""},
+        ]
+
+    def _search_camnangcaytrong_titles(self, vn_query: str, limit: int = 6) -> List[Dict[str, Any]]:
+        """Fallback nhẹ: lấy nhanh tên loài thực tế từ camnangcaytrong.com (-ctd*.html) khi AI gợi ý không phản hồi."""
+        q = (vn_query or "").strip()
+        if len(q) < 2:
+            return []
+        html = _http_get_html(f"https://camnangcaytrong.com/tim-kiem?q={urllib.parse.quote(q)}", timeout=8)
+        if not html:
+            return []
+        norm_tokens = [
+            t for t in re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(q)).split()
+            if t and t not in ("cay", "giong", "hat")
+        ]
+        links = re.findall(r'<a[^>]+href="(/[a-z0-9\-]+-ctd\d+\.html)"[^>]*>(.*?)</a>', html, flags=re.S | re.I)
+        out: List[Dict[str, Any]] = []
+        seen = set()
+        for href, raw_txt in links:
+            title = html_lib.unescape(re.sub(r"<[^>]+>", " ", raw_txt))
+            title = re.sub(r"\s+", " ", title).strip()
+            if len(title) < 3 or href in seen:
+                continue
+            slug = re.sub(r"-ctd\d+\.html$", "", href.lstrip("/").lower())
+            slug_words = set(slug.split("-"))
+            if norm_tokens and not any(tk in slug_words or any(w.startswith(tk) for w in slug_words) for tk in norm_tokens):
+                continue
+            seen.add(href)
+            clean_name = re.sub(r"^cây\s+", "", title, flags=re.I).strip() or title
+            out.append({
+                "vietnameseName": clean_name,
+                "englishName": "",
+                "scientificName": "",
+                "categoryId": None,
+                "categoryName": "",
+                "source": "camnangcaytrong",
+            })
+            if len(out) >= limit:
+                break
+        return out
+
+    def suggest_species(self, query: str, limit: int = 6) -> List[Dict[str, Any]]:
+        """Gợi ý mở rộng các loài/giống cây trồng phổ biến tại Việt Nam (không giới hạn 50 loài) kèm danh mục có sẵn."""
+        q = (query or "").strip()
+        if len(q) < 2:
+            return []
+        cache_key = f"{q.lower()}::{limit}"
+        cache = getattr(self, "_suggest_cache", None)
+        if cache is None:
+            self._suggest_cache: Dict[str, List[Dict[str, Any]]] = {}
+            cache = self._suggest_cache
+        if cache_key in cache:
+            return cache[cache_key]
+
+        categories = self._get_db_categories()
+        cat_name_map = {c["id"]: c["name"] for c in categories}
+
+        items = ai_client.suggest_vn_plants(query=q, categories=categories, limit=limit)
+        if not items:
+            items = self._search_camnangcaytrong_titles(q, limit=limit)
+
+        enriched: List[Dict[str, Any]] = []
+        for it in items[:limit]:
+            cid = it.get("categoryId")
+            enriched.append({
+                "vietnameseName": it.get("vietnameseName") or "",
+                "englishName": it.get("englishName") or "",
+                "scientificName": it.get("scientificName") or "",
+                "categoryId": cid,
+                "categoryName": cat_name_map.get(cid, "") if cid else "",
+                "source": it.get("source") or "ai_suggest",
+            })
+
+        if enriched:
+            if len(cache) >= 150:
+                cache.clear()
+            cache[cache_key] = enriched
+        return enriched
+
     def ensure_schema(self) -> None:
         with db_cursor(commit=True) as cur:
             cols = [
@@ -195,6 +386,252 @@ class PlantApiService:
         return result
 
     # ================= TRA CỨU PERENUAL / TREFLE / GBIF =================
+    # ================= NGUỒN CHÍNH VIỆT NAM: CAMNANGCAYTRONG.COM + KHUYENNONGVN.GOV.VN =================
+    def _fetch_camnangcaytrong(self, vn_query: str) -> Optional[Dict[str, Any]]:
+        """Tra cứu trực tiếp bằng tiếng Việt trên camnangcaytrong.com (hồ sơ từ điển -ctd*.html + bài kỹ thuật -nd*.html)."""
+        q = (vn_query or "").strip()
+        if len(q) < 2:
+            return None
+
+        # Xây danh sách truy vấn thử: tên gốc trước, nếu >=3 từ thì thử thêm cụm 2 từ gốc (VD: 'Cà chua bi' -> 'Cà chua')
+        queries_to_try = [q]
+        words_q = q.split()
+        if len(words_q) >= 3:
+            shorter = " ".join(words_q[:2]).strip()
+            if len(shorter) >= 3 and shorter.lower() != q.lower():
+                queries_to_try.append(shorter)
+
+        matched: List[str] = []
+        used_phrase = ""
+        for cur_q in queries_to_try:
+            search_url = f"https://camnangcaytrong.com/tim-kiem?q={urllib.parse.quote(cur_q)}"
+            html = _http_get_html(search_url, timeout=12)
+            if not html:
+                continue
+            all_links = list(dict.fromkeys(re.findall(r'href="(/[a-z0-9\-]+-(?:ctd|nd)\d+\.html)"', html, flags=re.I)))
+            if not all_links:
+                continue
+
+            norm_tokens = [t for t in re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(cur_q)).split() if t]
+            if not norm_tokens:
+                continue
+            # Bỏ tiền tố phân loại chung chỉ khi còn lại >=1 từ định danh rõ
+            core_tokens = [t for t in norm_tokens if t not in ("cay", "giong", "hat")]
+            if not core_tokens:
+                core_tokens = norm_tokens
+            phrase_slug = "-".join(core_tokens)
+
+            def _is_relevant_link(path: str) -> bool:
+                slug = re.sub(r"-(?:ctd|nd)\d+\.html$", "", path.lstrip("/").lower())
+                padded = f"-{slug}-"
+                if f"-{phrase_slug}-" in padded:
+                    return True
+                slug_words = set(slug.split("-"))
+                # Bắt buộc khớp TOÀN BỘ từ khóa lõi theo ranh giới từ (tránh 'bi' khớp nhầm 'binh'/'chuan-bi')
+                return all(tk in slug_words for tk in core_tokens)
+
+            rel_links = [p for p in all_links if _is_relevant_link(p)]
+            if rel_links:
+                matched = rel_links
+                used_phrase = phrase_slug
+                break
+
+        if not matched:
+            return None
+
+        def _score_link(path: str) -> int:
+            slug = re.sub(r"-(?:ctd|nd)\d+\.html$", "", path.lstrip("/").lower())
+            score = 0
+            if used_phrase and f"-{used_phrase}-" in f"-{slug}-":
+                score += 30
+            if "-ctd" in path.lower():
+                score += 20  # Ưu tiên trang hồ sơ từ điển loài chuẩn
+                # Ưu tiên slug ngắn sát tên loài (VD: cay-ca-chua-ctd...)
+                if slug in (used_phrase, f"cay-{used_phrase}", f"hoa-{used_phrase}"):
+                    score += 25
+            if "ky-thuat-trong" in slug or "cach-trong" in slug:
+                score += 12
+            return score
+
+        ranked = sorted(matched, key=_score_link, reverse=True)
+        profile_path = next((p for p in ranked if "-ctd" in p.lower()), None)
+        guide_path = next((p for p in ranked if "-nd" in p.lower() and ("ky-thuat" in p.lower() or "cach-trong" in p.lower() or "trong-" in p.lower())), None)
+        if not guide_path:
+            guide_path = next((p for p in ranked if "-nd" in p.lower()), None)
+
+        chosen_urls: List[str] = []
+        text_parts: List[str] = []
+        sci_found = ""
+        en_found = ""
+        api_id = ""
+
+        if profile_path:
+            u_prof = f"https://camnangcaytrong.com{profile_path}"
+            prof_html = _http_get_html(u_prof, timeout=12)
+            if prof_html:
+                chosen_urls.append(u_prof)
+                m_id = re.search(r"-(ctd\d+)\.html", profile_path, flags=re.I)
+                if m_id:
+                    api_id = m_id.group(1)
+                # Trích xuất Danh pháp hai phần & Tên tiếng Anh từ trang hồ sơ
+                plain_prof = html_lib.unescape(re.sub(r"<[^>]+>", " ", prof_html))
+                plain_prof = re.sub(r"\s+", " ", plain_prof)
+                m_sci = re.search(r"Danh pháp hai phần\s*:\s*([A-Z][a-z]+\s+[a-z×\-]+(?:\s+(?:subsp\.|var\.)\s+[a-z]+)?)", plain_prof)
+                if m_sci:
+                    sci_found = m_sci.group(1).strip()
+                m_en = re.search(r"Cẩm nang cây[^:(]{1,50}\(([A-Za-z][A-Za-z\s\-]{2,40})\)", plain_prof)
+                if m_en:
+                    en_found = m_en.group(1).strip()
+                prof_text = _extract_vn_paragraphs(prof_html, max_chars=2400)
+                if prof_text:
+                    text_parts.append(f"[Hồ sơ camnangcaytrong.com]\n{prof_text}")
+
+        if guide_path:
+            u_guide = f"https://camnangcaytrong.com{guide_path}"
+            guide_html = _http_get_html(u_guide, timeout=12)
+            if guide_html:
+                chosen_urls.append(u_guide)
+                if not api_id:
+                    m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
+                    if m_id:
+                        api_id = m_id.group(1)
+                guide_text = _extract_vn_paragraphs(guide_html, max_chars=2200)
+                if guide_text:
+                    text_parts.append(f"[Kỹ thuật canh tác camnangcaytrong.com]\n{guide_text}")
+
+        if not text_parts:
+            return None
+
+        return {
+            "source": "camnangcaytrong",
+            "apiId": api_id or "vn",
+            "scientificName": sci_found,
+            "englishName": en_found,
+            "urls": chosen_urls,
+            "text": "\n\n".join(text_parts),
+        }
+
+    def _fetch_khuyennongvn(self, vn_query: str) -> Optional[Dict[str, Any]]:
+        """Tra cứu quy trình kỹ thuật chính thống từ Trung tâm Khuyến nông Quốc gia (khuyennongvn.gov.vn)."""
+        q = (vn_query or "").strip()
+        if len(q) < 2:
+            return None
+        params = urllib.parse.urlencode({
+            "action": "search",
+            "q": f"kỹ thuật trồng {q}",
+            "type": "new",
+            "mode": "4",
+            "cat": "0",
+            "range": "all",
+            "page": "1",
+        })
+        data = _http_get_json(f"https://khuyennongvn.gov.vn/Services/home/timkiem.ashx?{params}", timeout=12)
+        hits = (data or {}).get("hits") if isinstance(data, dict) else None
+        if not hits or not isinstance(hits, list):
+            return None
+
+        norm_tokens = [
+            t for t in re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(q)).split()
+            if t and t not in ("cay", "giong")
+        ]
+        phrase = " ".join(norm_tokens)
+
+        def _hit_matches_crop(h: Dict[str, Any]) -> bool:
+            hay = re.sub(
+                r"[^a-z0-9]+",
+                " ",
+                self._strip_vn_accents(f"{h.get('title') or ''} {h.get('summary') or ''}"),
+            )
+            padded = f" {hay} "
+            if phrase and f" {phrase} " in padded:
+                return True
+            return bool(norm_tokens) and all(f" {tk} " in padded for tk in norm_tokens)
+
+        def _score_hit(h: Dict[str, Any]) -> int:
+            t_low = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
+            u_low = str(h.get("url") or "").lower()
+            sc = 0
+            if phrase and f" {phrase} " in f" {t_low} ":
+                sc += 35
+            sc += sum(10 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
+            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low:
+                sc += 12
+            if "ky thuat trong" in t_low or "huong dan" in t_low or "cham soc" in t_low:
+                sc += 8
+            return sc
+
+        relevant_hits = [h for h in hits[:12] if _hit_matches_crop(h)]
+        ranked_hits = sorted(relevant_hits, key=_score_hit, reverse=True)
+        top = ranked_hits[0] if ranked_hits else None
+        if not top or not top.get("url"):
+            return None
+
+        art_url = str(top["url"]).strip()
+        if art_url.startswith("/"):
+            art_url = f"https://khuyennongvn.gov.vn{art_url}"
+        art_html = _http_get_html(art_url, timeout=12)
+        art_text = _extract_vn_paragraphs(art_html, max_chars=2200) if art_html else ""
+        summary = str(top.get("summary") or "").strip()
+        combined = f"Tiêu đề: {top.get('title', '')}\n{summary}\n{art_text}".strip()
+        if len(combined) < 80:
+            return None
+
+        return {
+            "source": "khuyennongvn",
+            "apiId": f"kn{top.get('id', '')}",
+            "urls": [art_url],
+            "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:2300]}",
+        }
+
+    def _strip_vn_accents(self, s: str) -> str:
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d"))
+        return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+
+    def fetch_vn_primary_data(self, vn_name: str) -> Optional[Dict[str, Any]]:
+        """Kết hợp nguồn #1 (camnangcaytrong.com) và nguồn #2 (khuyennongvn.gov.vn) theo tên tiếng Việt."""
+        base_q = _clean_base_vn_crop_name(vn_name)
+        if len(base_q) < 2:
+            return None
+
+        cn_data = self._fetch_camnangcaytrong(base_q)
+        kn_data = self._fetch_khuyennongvn(base_q)
+
+        if not cn_data and not kn_data:
+            return None
+
+        parts: List[str] = []
+        urls: List[str] = []
+        sources: List[str] = []
+        api_id = ""
+        sci_name = ""
+        en_name = ""
+
+        if cn_data:
+            parts.append(cn_data["text"])
+            urls.extend(cn_data["urls"])
+            sources.append("camnangcaytrong")
+            api_id = cn_data.get("apiId") or ""
+            sci_name = cn_data.get("scientificName") or ""
+            en_name = cn_data.get("englishName") or ""
+
+        if kn_data:
+            parts.append(kn_data["text"])
+            urls.extend(kn_data["urls"])
+            sources.append("khuyennongvn")
+            if not api_id:
+                api_id = kn_data.get("apiId") or ""
+
+        source_tag = "+".join(sources)[:30]
+        return {
+            "source": source_tag,
+            "apiId": api_id or "vn",
+            "scientificName": sci_name,
+            "englishName": en_name,
+            "urls": urls,
+            "vnReferenceText": "\n\n".join(parts)[:5200],
+        }
+
     def _search_perenual(self, query: str, api_key: str) -> List[Dict[str, Any]]:
         if not api_key or not query:
             return []
@@ -471,12 +908,27 @@ class PlantApiService:
         search_q = (query or cur_en or cur_sci or "").strip()
         matched_detail: Optional[Dict[str, Any]] = None
 
-        # 3. Nếu nhân viên đã chọn đích danh 1 ứng viên từ Thẻ xác nhận (Cách 3)
-        if selected_api_id and selected_source:
+        # 3. Ưu tiên nguồn chính Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) khi không chỉ định đích danh nguồn quốc tế
+        vn_ref_text = ""
+        vn_urls: List[str] = []
+        if not (selected_api_id and selected_source in ("perenual", "trefle", "gbif")) and not query:
+            vn_primary = self.fetch_vn_primary_data(vn_name)
+            if vn_primary:
+                vn_ref_text = vn_primary["vnReferenceText"]
+                vn_urls = vn_primary["urls"]
+                matched_detail = {
+                    "apiId": vn_primary["apiId"],
+                    "source": vn_primary["source"],
+                    "commonName": cur_en or vn_primary.get("englishName") or vn_name,
+                    "scientificName": cur_sci or vn_primary.get("scientificName") or "",
+                    "urls": vn_urls,
+                }
+
+        # 4. Nếu nhân viên chọn đích danh ứng viên quốc tế hoặc 2 trang VN không có -> fallback Perenual / Trefle / GBIF
+        if matched_detail is None and selected_api_id and selected_source:
             if selected_source == "perenual" and perenual_key:
                 matched_detail = self._fetch_perenual_detail(selected_api_id, perenual_key)
                 if not matched_detail:
-                    # Fallback thông tin cơ bản nếu ID > 3000 paywall
                     matched_detail = {
                         "apiId": selected_api_id,
                         "source": "perenual",
@@ -500,8 +952,7 @@ class PlantApiService:
                     "scientificName": cur_sci or search_q,
                     "family": "",
                 }
-        else:
-            # 4. Tìm kiếm ứng viên qua Perenual -> Trefle -> GBIF
+        elif matched_detail is None:
             if not search_q:
                 with db_cursor(commit=True) as cur:
                     cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
@@ -509,7 +960,7 @@ class PlantApiService:
                     "success": False,
                     "status": "needs_manual",
                     "varietyId": variety_id,
-                    "message": f"Chưa có tên tiếng Anh hoặc tên khoa học cho '{vn_name}'. Hãy chọn nhanh loài trong danh sách gợi ý hoặc nhập tên tiếng Anh (VD: Cherry Tomato)!",
+                    "message": f"Chưa tìm thấy '{vn_name}' trên nguồn Việt Nam hoặc Plant API. Hãy chọn nhanh loài trong danh sách gợi ý hoặc nhập tên chuẩn!",
                     "candidates": [],
                 }
 
@@ -532,7 +983,7 @@ class PlantApiService:
                     "success": False,
                     "status": "needs_manual",
                     "varietyId": variety_id,
-                    "message": f"Không tìm thấy loài '{search_q}' trên Plant API. Đã đánh dấu 'Cần nhập tay' để bạn bổ sung hoặc chọn lại tên loài chuẩn.",
+                    "message": f"Không tìm thấy loài '{search_q}' trên các nguồn dữ liệu. Đã đánh dấu 'Cần nhập tay' để bạn bổ sung tên loài chuẩn.",
                     "candidates": [],
                 }
 
@@ -541,10 +992,11 @@ class PlantApiService:
             else:
                 matched_detail = chosen
 
-        # 5. Bản địa hóa nông học bằng Gemini AI (2 đầu ra: specs + guide 4 phần)
+        # 5. Tổng hợp & chuẩn hóa nông học Việt Nam bằng Gemini AI (2 đầu ra: specs + guide 4 bước)
+        categories = self._get_db_categories()
         final_sci = matched_detail.get("scientificName") or cur_sci or search_q
         final_en = cur_en or matched_detail.get("commonName") or search_q
-        final_source = matched_detail.get("source") or "perenual"
+        final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
 
         localized = ai_client.localize_plant_guide(
@@ -553,7 +1005,13 @@ class PlantApiService:
             english_name=final_en,
             raw_attributes=matched_detail,
             api_source=final_source,
+            vn_reference_text=vn_ref_text,
+            categories=categories,
         )
+        if not final_sci and localized.get("scientificName"):
+            final_sci = str(localized.get("scientificName")).strip()
+        if not final_en and localized.get("englishName"):
+            final_en = str(localized.get("englishName")).strip()
         specs = localized.get("specs") or {}
         guide = localized.get("guide") or {}
 
@@ -679,6 +1137,284 @@ class PlantApiService:
             "specs": specs,
             "guideTitle": guide_title,
             "message": f"Đã đồng bộ thông số sinh trưởng & cẩm nang 4 phần cho '{vn_name}' ({final_sci} • {final_source.upper()})!",
+        }
+
+    def preview_variety_data(
+        self,
+        vn_name: str,
+        english_name: Optional[str] = None,
+        scientific_name: Optional[str] = None,
+        query: Optional[str] = None,
+        selected_api_id: Optional[str] = None,
+        selected_source: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Tra cứu nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) & Gemini AI trả bản nháp xem trước (CHƯA ghi MySQL)."""
+        perenual_key, _ = self._keys()
+        vn_clean = (vn_name or "").strip()
+        cur_en = (english_name or "").strip()
+        cur_sci = (scientific_name or "").strip()
+        categories = self._get_db_categories()
+        cat_name_map = {c["id"]: c["name"] for c in categories}
+        suggested_cat_id: Optional[int] = None
+
+        search_q = (query or cur_en or cur_sci or "").strip()
+        matched_detail: Optional[Dict[str, Any]] = None
+        vn_ref_text = ""
+        source_urls: List[str] = []
+
+        # 1. Ưu tiên tra cứu trực tiếp bằng tiếng Việt trên camnangcaytrong.com + khuyennongvn.gov.vn
+        if not (selected_api_id and selected_source in ("perenual", "trefle", "gbif")) and vn_clean:
+            vn_primary = self.fetch_vn_primary_data(vn_clean)
+            if vn_primary:
+                vn_ref_text = vn_primary["vnReferenceText"]
+                source_urls = vn_primary["urls"]
+                matched_detail = {
+                    "apiId": vn_primary["apiId"],
+                    "source": vn_primary["source"],
+                    "commonName": cur_en or vn_primary.get("englishName") or "",
+                    "scientificName": cur_sci or vn_primary.get("scientificName") or "",
+                    "urls": source_urls,
+                }
+
+        # 2. Nếu nhân viên chọn đích danh nguồn quốc tế hoặc 2 trang VN chưa có bài -> thử Perenual/GBIF hoặc Gemini AI nông học VN
+        if matched_detail is None and selected_api_id and selected_source:
+            if selected_source == "perenual" and perenual_key:
+                matched_detail = self._fetch_perenual_detail(selected_api_id, perenual_key)
+            if not matched_detail:
+                matched_detail = {
+                    "apiId": selected_api_id,
+                    "source": selected_source,
+                    "commonName": cur_en or vn_clean,
+                    "scientificName": cur_sci or search_q,
+                    "family": "",
+                }
+        elif matched_detail is None and search_q:
+            hint_for_search = cur_sci if not query else (scientific_name or "").strip()
+            candidates = self.search_candidates(search_q, scientific_hint=hint_for_search)
+            chosen = self._pick_exact_single_match(candidates, expected_sci=hint_for_search, expected_en=query or cur_en or search_q)
+            if chosen:
+                if chosen["source"] == "perenual" and perenual_key:
+                    matched_detail = self._fetch_perenual_detail(chosen["apiId"], perenual_key) or chosen
+                else:
+                    matched_detail = chosen
+
+        # 3. Nếu giống cây đặc thù VN chưa có bài riêng trên 2 trang VN/Plant API -> vẫn cho Gemini AI chuẩn hóa (không báo lỗi bó hẹp 50 loài)
+        if matched_detail is None:
+            if not vn_clean and not search_q:
+                return {
+                    "success": False,
+                    "status": "needs_manual",
+                    "message": "Vui lòng nhập tên cây giống tiếng Việt hoặc tải ảnh cây con để AI tra cứu!",
+                    "candidates": [],
+                }
+            matched_detail = {
+                "apiId": "vn_ai",
+                "source": "vn_ai",
+                "commonName": cur_en or "",
+                "scientificName": cur_sci or "",
+            }
+
+        final_sci = (matched_detail.get("scientificName") or cur_sci or "").strip()
+        final_en = (cur_en or matched_detail.get("commonName") or "").strip()
+        final_source = matched_detail.get("source") or "camnangcaytrong"
+        final_api_id = str(matched_detail.get("apiId") or "")
+
+        localized = ai_client.localize_plant_guide(
+            vietnamese_name=vn_clean or final_en,
+            scientific_name=final_sci,
+            english_name=final_en,
+            raw_attributes=matched_detail,
+            api_source=final_source,
+            vn_reference_text=vn_ref_text,
+            categories=categories,
+        )
+        # Tự động gán danh mục có sẵn + tên khoa học/tiếng Anh chuẩn từ Gemini cho MỌI loài (kể cả ngoài 50 loài cũ)
+        if localized.get("suggestedCategoryId") in cat_name_map:
+            suggested_cat_id = localized.get("suggestedCategoryId")
+        if not final_sci and localized.get("scientificName"):
+            final_sci = str(localized.get("scientificName")).strip()
+        if not final_en and localized.get("englishName"):
+            final_en = str(localized.get("englishName")).strip()
+
+        specs = localized.get("specs") or {}
+        guide = localized.get("guide") or {}
+        raw_steps = guide.get("steps") if isinstance(guide.get("steps"), list) else []
+        steps_lines = []
+        for idx, st in enumerate(raw_steps, 1):
+            st_title = str(st.get("title") or f"Phần {idx}").strip()
+            st_content = str(st.get("content") or "").strip()
+            if st_content:
+                steps_lines.append(f"{st_title}: {st_content}")
+
+        growing_days = specs.get("thoiGianSinhTruong")
+        try:
+            growing_days_int = int(growing_days) if growing_days else 45
+            if growing_days_int <= 0:
+                growing_days_int = 45
+        except Exception:
+            growing_days_int = 45
+
+        source_label_map = {
+            "camnangcaytrong+khuyennongvn": "Cẩm nang Cây trồng + Khuyến nông Quốc gia",
+            "camnangcaytrong": "Cẩm nang Cây trồng VN",
+            "khuyennongvn": "Khuyến nông Quốc gia",
+            "vn_ai": "Nông học AI Việt Nam",
+            "perenual": "Perenual Plant API",
+            "gbif": "GBIF Botanical API",
+        }
+        readable_source = source_label_map.get(final_source, final_source.upper())
+        suggested_cat_name = cat_name_map.get(suggested_cat_id, "") if suggested_cat_id else ""
+
+        return {
+            "success": True,
+            "status": "preview",
+            "source": final_source,
+            "sourceLabel": readable_source,
+            "sourceUrls": source_urls,
+            "apiId": final_api_id,
+            "plantApiSource": final_source,
+            "plantApiId": final_api_id,
+            "scientificName": final_sci,
+            "englishName": final_en,
+            "suggestedCategoryId": suggested_cat_id,
+            "suggestedCategoryName": suggested_cat_name,
+            "usedAI": bool(localized.get("usedAI")),
+            "specs": {
+                "growingDays": growing_days_int,
+                "season": specs.get("muaVuTrong") or "Quanh năm",
+                "soilType": specs.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
+                "temperature": specs.get("nhietDoPhuHop") or "20°C - 30°C",
+                "characteristics": specs.get("dacDiem") or "",
+                "description": guide.get("summary") or specs.get("dacDiem") or "",
+                "lifeCycle": specs.get("chuKySong") or "",
+                "sunlight": specs.get("anhSang") or "",
+                "watering": specs.get("nhuCauNuoc") or "",
+                "soilPh": specs.get("doPhDat") or "",
+                "toxicityNote": specs.get("luuYDocTinh") or "",
+            },
+            "guide": {
+                "title": guide.get("title") or f"Cẩm nang trồng và chăm sóc {vn_clean}",
+                "summary": guide.get("summary") or "",
+                "detail": "\n".join(steps_lines),
+                "pestManagement": guide.get("pestManagement") or "",
+                "steps": raw_steps,
+            },
+            "message": (
+                f"AI đã điền sẵn thông số & cẩm nang 4 bước cho '{vn_clean}' từ {readable_source}"
+                + (f" • Tự xếp danh mục: {suggested_cat_name}" if suggested_cat_name else "")
+                + ". Hãy kiểm tra lại rồi bấm Lưu!"
+            ),
+        }
+
+    def identify_and_preview_image(self, image_bytes: bytes, mime_type: str = "image/jpeg") -> Dict[str, Any]:
+        """Nhận diện ảnh cây con bằng Gemini Vision (phạm vi mở rộng toàn bộ cây trồng VN), tự động xếp danh mục & điền form."""
+        categories = self._get_db_categories()
+        cat_name_map = {c["id"]: c["name"] for c in categories}
+
+        vision = ai_client.identify_plant_from_image(image_bytes, mime_type=mime_type, categories=categories)
+        if not vision:
+            return {
+                "success": False,
+                "status": "vision_error",
+                "message": "Không thể phân tích ảnh lúc này (kiểm tra kết nối Gemini AI). Bạn có thể thử lại hoặc nhập tên cây trực tiếp.",
+            }
+
+        if vision.get("isPlant") is False:
+            return {
+                "success": False,
+                "status": "not_a_plant",
+                "message": "Ảnh tải lên không giống cây trồng hoặc cây giống. Vui lòng chụp rõ lá/thân cây con rồi thử lại!",
+                "identification": vision,
+            }
+
+        vn_name = str(vision.get("vietnameseName") or "").strip()
+        en_name = str(vision.get("englishName") or "").strip()
+        sci_name = str(vision.get("scientificName") or "").strip()
+        confidence = str(vision.get("confidence") or "trung_binh").strip().lower()
+        reasoning = str(vision.get("reasoning") or "").strip()
+        cat_id = vision.get("suggestedCategoryId")
+        try:
+            cat_id = int(cat_id) if cat_id is not None and int(cat_id) in cat_name_map else None
+        except Exception:
+            cat_id = None
+
+        raw_cands = vision.get("candidates") if isinstance(vision.get("candidates"), list) else []
+        norm_cands = []
+        seen_names = set()
+        for c in raw_cands[:4]:
+            if not isinstance(c, dict):
+                continue
+            cname = str(c.get("vietnameseName") or "").strip()
+            if not cname or cname.lower() in seen_names:
+                continue
+            seen_names.add(cname.lower())
+            cid = c.get("categoryId")
+            try:
+                cid = int(cid) if cid is not None and int(cid) in cat_name_map else cat_id
+            except Exception:
+                cid = cat_id
+            norm_cands.append({
+                "vietnameseName": cname,
+                "englishName": str(c.get("englishName") or "").strip(),
+                "scientificName": str(c.get("scientificName") or "").strip(),
+                "categoryId": cid,
+                "categoryName": cat_name_map.get(cid, "") if cid else "",
+                "confidence": str(c.get("confidence") or "trung_binh").strip().lower(),
+                "reason": str(c.get("reason") or "").strip(),
+            })
+
+        if vn_name and vn_name.lower() not in seen_names:
+            norm_cands.insert(0, {
+                "vietnameseName": vn_name,
+                "englishName": en_name,
+                "scientificName": sci_name,
+                "categoryId": cat_id,
+                "categoryName": cat_name_map.get(cat_id, "") if cat_id else "",
+                "confidence": confidence,
+                "reason": reasoning,
+            })
+
+        identification = {
+            "vietnameseName": vn_name,
+            "englishName": en_name,
+            "scientificName": sci_name,
+            "suggestedCategoryId": cat_id,
+            "suggestedCategoryName": cat_name_map.get(cat_id, "") if cat_id else "",
+            "confidence": confidence,
+            "reasoning": reasoning,
+            "candidates": norm_cands[:4],
+        }
+
+        # Nếu độ tin cậy cao -> tự động tra cứu nguồn Việt Nam và điền trọn bộ dữ liệu luôn!
+        if confidence == "cao" and vn_name:
+            preview_res = self.preview_variety_data(
+                vn_name=vn_name,
+                english_name=en_name or None,
+                scientific_name=sci_name or None,
+            )
+            if preview_res.get("status") == "preview":
+                if not preview_res.get("suggestedCategoryId") and cat_id:
+                    preview_res["suggestedCategoryId"] = cat_id
+                    preview_res["suggestedCategoryName"] = cat_name_map.get(cat_id, "")
+                return {
+                    "success": True,
+                    "status": "identified_and_filled",
+                    "identification": identification,
+                    "preview": preview_res,
+                    "message": (
+                        f"AI nhận diện: {vn_name} ({sci_name}) và đã tự điền toàn bộ thông số + cẩm nang từ {preview_res.get('sourceLabel', 'nguồn VN')}"
+                        + (f" • Danh mục: {preview_res.get('suggestedCategoryName')}" if preview_res.get("suggestedCategoryName") else "")
+                        + ". Hãy kiểm tra lại rồi bấm Lưu!"
+                    ),
+                }
+
+        # Nếu cây con còn nhỏ / độ tin cậy trung bình-thấp -> trả 3-4 gợi ý để nhân viên bấm 1-click chọn chuẩn
+        return {
+            "success": True,
+            "status": "needs_confirmation",
+            "identification": identification,
+            "preview": None,
+            "message": f"AI dự đoán gần nhất là '{vn_name}' (độ tin cậy: {confidence}). Hãy bấm chọn 1 loài đúng nhất bên dưới để tự điền dữ liệu & xếp danh mục!",
         }
 
     def batch_sync_missing(self, max_items: int = 3) -> Dict[str, Any]:
