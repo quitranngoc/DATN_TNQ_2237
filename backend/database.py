@@ -7,7 +7,10 @@ import pymysql
 from backend.db_mysql import db_cursor
 from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
-# Ảnh minh họa dự phòng (chỉ dùng khi URL trong DB là domain mẫu không tải được)
+# Ảnh logo đại diện tạm của HOA NÔNG SEEDLINGS khi giống cây / đợt trồng chưa có ảnh thật
+DEFAULT_PLANT_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
+
+# Ảnh minh họa dự phòng (chỉ dùng cho bài viết/tin tức nếu thiếu thumbnail)
 FALLBACK_PRODUCT_IMAGES: Dict[int, str] = {
     1: "https://images.unsplash.com/photo-1606585333304-a7fa1ca4376c?auto=format&fit=crop&w=600&q=80",  # Cải ngọt
     2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",  # Cà chua bi
@@ -448,9 +451,7 @@ class MySQLDatabase:
         days = r.get("thoiGianSinhTruong")
         unit_text = "Bầu cây chuẩn F1"
 
-        fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid) or FALLBACK_CATEGORY_IMAGES.get(
-            cat_id, "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
-        )
+        fallback_img = DEFAULT_PLANT_PLACEHOLDER
         rev_cnt = int(r.get("reviewCnt") or 0)
         rating = round(float(r["avgSao"]), 1) if (r.get("avgSao") is not None and rev_cnt > 0) else 0.0
         sold_cnt = int(r.get("soldCnt") or 0)
@@ -1064,7 +1065,7 @@ class MySQLDatabase:
                 "content": s["noiDungBuoc"],
                 "image": _resolve_image(
                     s.get("hinhAnhBuoc"),
-                    FALLBACK_PRODUCT_IMAGES.get(r["maGiongCay"], FALLBACK_ARTICLE_IMAGES[0]),
+                    DEFAULT_PLANT_PLACEHOLDER,
                 ),
             }
             for s in steps
@@ -1079,12 +1080,21 @@ class MySQLDatabase:
             "productId": r["maGiongCay"],
             "title": r["tieuDe"],
             "plantName": r.get("tenGiongCay") or r["tieuDe"],
+            "englishName": (r.get("tenTiengAnh") or "").strip(),
             "scientificName": scientific_display,
+            "scientificNameRaw": sci_name,
             "category": str(r.get("maDanhMuc") or "1"),
+            "categoryName": r.get("tenDanhMuc") or "Giống cây trồng",
+            "origin": (r.get("xuatXu") or "").strip() or "Nông trại Hoa Nông",
             "growingPeriod": growing_period,
+            "lifeCycle": (r.get("chuKySong") or "").strip(),
             "soilType": r.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
+            "soilPh": (r.get("doPhDat") or "").strip(),
             "climate": r.get("nhietDoPhuHop") or "20°C - 30°C",
+            "sunlight": (r.get("anhSang") or "").strip(),
             "watering": r.get("nhuCauNuoc") or "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
+            "characteristics": (r.get("dacDiem") or "").strip(),
+            "toxicityNote": (r.get("luuYDocTinh") or "").strip(),
             "guideSummary": r.get("moTaNgan") or r.get("noiDung") or "",
             "guideDetail": guide_detail,
             "pestManagement": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
@@ -1097,8 +1107,10 @@ class MySQLDatabase:
         query = """
             SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                    c.tacGia, c.ngayDang, c.trangThai,
-                   g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
-                   g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc, d.tenDanhMuc
+                   g.tenGiongCay, g.tenTiengAnh, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                   g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc,
+                   g.chuKySong, g.anhSang, g.doPhDat, g.dacDiem, g.luuYDocTinh,
+                   d.tenDanhMuc
             FROM CamNang c
             JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
@@ -1136,8 +1148,10 @@ class MySQLDatabase:
                 """
                 SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                        c.tacGia, c.ngayDang, c.trangThai,
-                       g.tenGiongCay, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
-                       g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc, d.tenDanhMuc
+                       g.tenGiongCay, g.tenTiengAnh, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
+                       g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc,
+                       g.chuKySong, g.anhSang, g.doPhDat, g.dacDiem, g.luuYDocTinh,
+                       d.tenDanhMuc
                 FROM CamNang c
                 JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
                 LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
@@ -1203,16 +1217,7 @@ class MySQLDatabase:
             )
             new_guide_id = cur.lastrowid
 
-            chunks = _split_step_chunks(payload.guideDetail, max_len=200)
-            for idx, chunk in enumerate(chunks, start=1):
-                step_title = "Quy trình gieo trồng & chăm sóc" if len(chunks) == 1 else f"Bước {idx}"
-                cur.execute(
-                    """
-                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (new_guide_id, idx, step_title, chunk),
-                )
+            self._save_guide_steps_from_text(cur, new_guide_id, payload.guideDetail)
         return self.get_guide_by_id(new_guide_id)  # type: ignore
 
     def update_guide_plant_info(
@@ -1284,17 +1289,8 @@ class MySQLDatabase:
             params.append(guide_id)
             cur.execute(f"UPDATE CamNang SET {', '.join(fields)} WHERE maCamNang = %s", params)
 
-            # Cập nhật lại các bước trong ChiTietCamNang (tự chia đoạn <= 200 ký tự theo VARCHAR(200))
-            cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
-            lines = _split_step_chunks(guide_detail, max_len=200)
-            for idx, ln in enumerate(lines, start=1):
-                cur.execute(
-                    """
-                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (guide_id, idx, f"Bước {idx}", ln),
-                )
+            # Cập nhật lại các bước trong ChiTietCamNang (hỗ trợ nội dung chi tiết nhiều dòng - TEXT)
+            self._save_guide_steps_from_text(cur, guide_id, guide_detail)
         return self.get_guide_by_id(guide_id)
 
     # ================= CRUD CÂY GIỐNG (GiongCay) =================
@@ -1376,38 +1372,69 @@ class MySQLDatabase:
             row = cur.fetchone()
         return self._row_to_variety(row) if row else None
 
-    def _save_guide_steps_from_text(self, cur: Any, guide_id: int, detail_text: str) -> None:
-        """Tách nội dung hướng dẫn nhiều dòng (tên bước: nội dung) vào ChiTietCamNang an toàn <= 200 ký tự/dòng."""
-        cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
-        lines = [ln.strip() for ln in (detail_text or "").splitlines() if ln.strip()]
-        if not lines:
+    def _ensure_guide_step_text_column(self, cur: Any) -> None:
+        """Tự động nâng cấp ChiTietCamNang.noiDungBuoc từ VARCHAR(200) sang TEXT (chỉ chạy 1 lần)."""
+        if getattr(self, "_guide_step_text_ready", False):
             return
-        step_order = 1
-        for idx, line in enumerate(lines, 1):
-            if ":" in line and line.index(":") <= 90:
-                raw_title, raw_body = line.split(":", 1)
-                st_title = raw_title.strip()[:200] or f"Bước {idx}"
-                st_body = raw_body.strip() or st_title
+        cur.execute(
+            """
+            SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ChiTietCamNang' AND COLUMN_NAME = 'noiDungBuoc'
+            """
+        )
+        col = cur.fetchone()
+        if col and str(col.get("DATA_TYPE") or "").lower() == "varchar":
+            cur.execute("ALTER TABLE ChiTietCamNang MODIFY COLUMN noiDungBuoc TEXT NOT NULL")
+        self._guide_step_text_ready = True
+
+    def _save_guide_steps_from_text(self, cur: Any, guide_id: int, detail_text: str) -> None:
+        """
+        Phân tách nội dung hướng dẫn nhiều bước (hỗ trợ nhiều gạch đầu dòng chi tiết trong từng bước)
+        và lưu trọn vẹn vào ChiTietCamNang.noiDungBuoc (TEXT).
+        """
+        self._ensure_guide_step_text_column(cur)
+        cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
+        raw_lines = [ln.rstrip() for ln in (detail_text or "").splitlines()]
+        steps: List[Dict[str, str]] = []
+
+        for raw_ln in raw_lines:
+            ln = raw_ln.strip()
+            if not ln:
+                continue
+
+            is_bullet = ln.startswith(("-", "•", "+", "*"))
+            is_header_line = False
+            parsed_title = ""
+            parsed_body = ""
+
+            if not is_bullet and ":" in ln:
+                colon_idx = ln.index(":")
+                cand_title = ln[:colon_idx].strip()
+                cand_body = ln[colon_idx + 1:].strip()
+                # Chỉ xem là tiêu đề bước mới nếu ngắn gọn, không phải gạch đầu dòng con (VD: "Lần 1: ...")
+                is_sub_item = bool(re.match(r"^(?:Lần\s*\d+|Đợt\s*\d+|Lưu ý|Ghi chú|Cách\s+bón|Lượng\s+bón|Bón\s+lót|Bón\s+thúc|Phân\s+|Đạm\s+|Lân\s+|Kali\s+|Sâu\s+hại|Bệnh\s+hại)\b", cand_title, flags=re.I))
+                if 2 <= len(cand_title) <= 95 and not is_sub_item:
+                    is_header_line = True
+                    parsed_title = re.sub(r"^(?:Bước\s*\d+\s*[-–:\.]?\s*)", "", cand_title, flags=re.I).strip() or cand_title
+                    parsed_body = cand_body
+
+            if is_header_line:
+                steps.append({"title": parsed_title[:200], "body": parsed_body})
+            elif steps:
+                prev_body = steps[-1]["body"]
+                steps[-1]["body"] = f"{prev_body}\n{ln}" if prev_body else ln
             else:
-                st_title = f"Bước {idx}"
-                st_body = line
-            while len(st_body) > 200:
-                cut = st_body.rfind(" ", 0, 200)
-                if cut < 100:
-                    cut = 200
-                chunk = st_body[:cut].strip()
-                cur.execute(
-                    "INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc) VALUES (%s, %s, %s, %s)",
-                    (guide_id, step_order, st_title, chunk),
-                )
-                step_order += 1
-                st_body = st_body[cut:].strip()
-            if st_body:
-                cur.execute(
-                    "INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc) VALUES (%s, %s, %s, %s)",
-                    (guide_id, step_order, st_title, st_body),
-                )
-                step_order += 1
+                steps.append({"title": f"Bước {len(steps) + 1}", "body": ln})
+
+        step_order = 1
+        for st in steps:
+            st_title = (st["title"] or f"Bước {step_order}")[:200]
+            st_body = (st["body"] or st_title).strip()
+            cur.execute(
+                "INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc) VALUES (%s, %s, %s, %s)",
+                (guide_id, step_order, st_title, st_body),
+            )
+            step_order += 1
 
     def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
         with db_cursor(commit=True) as cur:
@@ -1642,7 +1669,7 @@ class MySQLDatabase:
         harvest_vn = _format_date_vn(r.get("ngayThuHoach"))
         consume_vn = _format_date_vn(r.get("thoiGianTieuThu"))
         pid = r["maGiongCay"]
-        fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_ARTICLE_IMAGES[0])
+        fallback_img = DEFAULT_PLANT_PLACEHOLDER
         return {
             "id": r["maGiongTrong"],
             "batchCode": f"GT-{r['maGiongTrong']:02d}",
@@ -2389,7 +2416,7 @@ class MySQLDatabase:
         items_by_order: Dict[int, List[Dict]] = {}
         for it in item_rows:
             pid = it.get("maGiongCay") or it["maGiongTrong"]
-            fallback_img = FALLBACK_PRODUCT_IMAGES.get(pid, FALLBACK_CATEGORY_IMAGES.get(it.get("maDanhMuc") or 1, ""))
+            fallback_img = DEFAULT_PLANT_PLACEHOLDER
             items_by_order.setdefault(it["maDonHang"], []).append({
                 "id": pid,
                 "giongTrongId": it["maGiongTrong"],
@@ -2622,14 +2649,38 @@ class MySQLDatabase:
                 )
         return {"ok": True, "order": self.get_order(f"DH-{oid}")}
 
-    def can_customer_review_product(self, customer_id: int, product_id: int) -> bool:
-        """Kiểm tra khách đã có đơn chứa product_id ở trạng thái Giao thành công VÀ đã bấm Xác nhận đã nhận hàng."""
+    def get_customer_review_quota(self, customer_id: int, product_id: int) -> Dict[str, Any]:
+        """Tính hạn mức đánh giá của khách cho 1 giống cây: mỗi đơn đã xác nhận nhận hàng = 1 lượt đánh giá."""
         orders = self.get_orders_by_customer(customer_id)
-        for o in orders:
-            if o.get("status") == "Giao thành công" and o.get("customerConfirmedReceived"):
-                if any(int(it["id"]) == int(product_id) for it in o.get("items", [])):
-                    return True
-        return False
+        purchased_count = sum(
+            1
+            for o in orders
+            if o.get("status") == "Giao thành công"
+            and o.get("customerConfirmedReceived")
+            and any(int(it["id"]) == int(product_id) for it in o.get("items", []))
+        )
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM DanhGia dg
+                JOIN GiongTrong gt ON dg.maGiongTrong = gt.maGiongTrong
+                WHERE dg.maNguoiDung = %s AND gt.maGiongCay = %s
+                """,
+                (customer_id, product_id),
+            )
+            reviewed_count = int((cur.fetchone() or {}).get("cnt") or 0)
+        remaining = max(0, purchased_count - reviewed_count)
+        return {
+            "purchasedCount": purchased_count,
+            "reviewedCount": reviewed_count,
+            "remainingCount": remaining,
+            "canReview": remaining > 0,
+        }
+
+    def can_customer_review_product(self, customer_id: int, product_id: int) -> bool:
+        """Kiểm tra khách còn lượt đánh giá hợp lệ (số đơn đã xác nhận nhận hàng > số lượt đã đánh giá)."""
+        return bool(self.get_customer_review_quota(customer_id, product_id)["canReview"])
 
     def cancel_pending_payment_order(self, order_id: str) -> Optional[Dict]:
         """Hủy đơn đang Chờ thanh toán QR và hoàn trả lại tồn kho đã trừ."""

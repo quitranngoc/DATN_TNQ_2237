@@ -76,15 +76,21 @@ def track_order_status(order_id: str):
     }
 
 
-@router.post("/reviews", response_model=ProductReview, status_code=status.HTTP_201_CREATED, summary="Gửi đánh giá vào bảng DanhGia (chỉ sản phẩm đã xác nhận nhận hàng)")
+@router.post("/reviews", response_model=ProductReview, status_code=status.HTTP_201_CREATED, summary="Gửi đánh giá vào bảng DanhGia (1 lượt mua đã nhận hàng = 1 lượt đánh giá)")
 def create_review(payload: ReviewCreate, customer_id: int = Query(3, description="ID tài khoản đánh giá")):
     product = db.get_product_by_id(payload.productId)
     if not product:
         raise HTTPException(status_code=404, detail="Sản phẩm đánh giá không tồn tại")
-    if not db.can_customer_review_product(customer_id, payload.productId):
+    quota = db.get_customer_review_quota(customer_id, payload.productId)
+    if quota["purchasedCount"] <= 0:
         raise HTTPException(
             status_code=403,
             detail="Bạn chỉ có thể đánh giá sản phẩm sau khi đơn hàng được giao thành công và bạn đã bấm 'Xác nhận đã nhận hàng'!",
+        )
+    if quota["remainingCount"] <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mỗi lượt mua chỉ được đánh giá 1 lần! Bạn đã đánh giá đủ {quota['reviewedCount']}/{quota['purchasedCount']} lượt mua cho giống cây này.",
         )
     return db.create_review(payload, customer_id=customer_id)
 

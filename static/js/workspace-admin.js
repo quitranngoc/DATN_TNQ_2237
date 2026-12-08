@@ -6,31 +6,31 @@
 const ROLE_CONFIG = {
   admin: {
     title: "Bảng Quản Trị Hệ Thống",
-    icon: '<i class="fa-solid fa-shield-halved"></i>',
+    icon: '',
     desc: "Quản lý tài khoản người dùng, cập nhật danh mục giống cây, đăng tin và xem báo cáo doanh thu.",
     badgeClass: "bg-amber-500 text-slate-950 font-extrabold"
   },
   customer: {
     title: "Đơn Hàng & Tài Khoản",
-    icon: '<i class="fa-solid fa-user"></i>',
+    icon: '',
     desc: "Cập nhật hồ sơ cá nhân, xem sản phẩm, đặt hàng, xem lịch sử mua hàng, tracking đơn & đánh giá.",
     badgeClass: "bg-brand-600 text-white font-bold"
   },
   sales: {
     title: "Bán Hàng",
-    icon: '<i class="fa-solid fa-headset"></i>',
+    icon: '',
     desc: "Cập nhật trạng thái đơn hàng, quản lý thẻ giảm giá (vouchers) & phản hồi đánh giá khách hàng.",
     badgeClass: "bg-blue-600 text-white font-bold"
   },
   guide: {
     title: "Nhân Viên Canh Tác",
-    icon: '<i class="fa-solid fa-seedling"></i>',
+    icon: '',
     desc: "Quản lý giống cây, biên soạn cẩm nang kỹ thuật và cập nhật cây trồng (GiongTrong).",
     badgeClass: "bg-emerald-600 text-white font-bold"
   },
   guest: {
     title: "Cổng Thông Tin Khách Vãng Lai",
-    icon: '<i class="fa-solid fa-globe"></i>',
+    icon: '',
     desc: "Đăng ký tài khoản thành viên mới, xem bài viết tin tức, xem đánh giá và tra cứu giống cây trồng.",
     badgeClass: "bg-slate-700 text-white font-bold"
   }
@@ -114,9 +114,9 @@ function renderWorkspaceSidebar(role) {
       return `
         <button type="button" onclick="handleWorkspaceSidebarClick('${role}', '${item.tab}')"
           class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition text-left ${cls}">
-          <i class="fa-solid ${item.icon} w-4 text-center text-sm shrink-0"></i>
+          
           <span class="truncate flex-1">${item.label}</span>
-          ${isActive ? `<i class="fa-solid fa-chevron-right text-[10px] opacity-80"></i>` : ""}
+          ${isActive ? `<span class="text-slate-300">/</span>` : ""}
         </button>
       `;
     }).join("");
@@ -160,13 +160,21 @@ function openRoleModal(requiredRole = null) {
   switchRoleView(currentActiveRole);
   document.getElementById('roleCenterModalBackdrop').classList.remove('hidden');
   syncBodyScrollLock();
+  if (typeof pushAppRoute === 'function') {
+    const activeTab = WORKSPACE_ACTIVE_TABS[currentActiveRole] || (WORKSPACE_MENUS[currentActiveRole]?.items?.[0]?.tab) || '';
+    pushAppRoute(activeTab ? `/phan-he/${currentActiveRole}/${activeTab}` : `/phan-he/${currentActiveRole}`);
+  }
   const scrollEl = document.getElementById('workspaceMainScroll');
   if (scrollEl) scrollEl.scrollTop = 0;
 }
 
 function closeRoleModal() {
-  document.getElementById('roleCenterModalBackdrop').classList.add('hidden');
+  if (typeof closeGuideDetailModal === 'function') closeGuideDetailModal(true);
+  const el = document.getElementById('roleCenterModalBackdrop');
+  const wasOpen = el && !el.classList.contains('hidden');
+  el?.classList.add('hidden');
   syncBodyScrollLock();
+  if (wasOpen && typeof pushAppRoute === 'function') pushAppRoute('/');
 }
 
 function switchRoleView(role) {
@@ -183,22 +191,23 @@ function switchRoleView(role) {
   const avatarEl = document.getElementById('workspaceUserAvatar');
   const topUserEl = document.getElementById('workspaceTopUserName');
 
+  const actorAvatarImgHtml = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
   if (titleEl) titleEl.innerText = cfg.title;
   if (descEl) descEl.innerText = cfg.desc;
   if (iconEl) {
-    iconEl.innerHTML = cfg.icon;
-    iconEl.className = `w-10 h-10 rounded-xl ${menu.accentIconBg} flex items-center justify-center text-base shadow-md shrink-0`;
+    iconEl.innerHTML = actorAvatarImgHtml;
+    iconEl.className = 'w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/20 shadow-md shrink-0';
   }
 
+  if (avatarEl) {
+    avatarEl.innerHTML = actorAvatarImgHtml;
+    avatarEl.className = 'w-9 h-9 rounded-full overflow-hidden ring-1 ring-white/20 shrink-0';
+  }
   if (currentUser) {
-    const initials = (currentUser.fullName || currentUser.username || "HN")
-      .trim().split(/\s+/).map(w => w[0]).slice(-2).join("").toUpperCase();
-    if (avatarEl) avatarEl.innerText = initials || "HN";
     if (userBadgeEl) userBadgeEl.innerText = currentUser.fullName;
     if (userSubEl) userSubEl.innerText = `@${currentUser.username}`;
     if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
   } else {
-    if (avatarEl) avatarEl.innerText = "KH";
     if (userBadgeEl) userBadgeEl.innerText = "Khách Vãng Lai";
     if (userSubEl) userSubEl.innerText = "Chưa đăng nhập";
     if (topUserEl) topUserEl.innerText = "Khách Vãng Lai";
@@ -240,6 +249,7 @@ function switchRoleView(role) {
 }
 
 function switchSubTab(role, tab) {
+  if (typeof closeGuideDetailModal === 'function') closeGuideDetailModal(true);
   WORKSPACE_ACTIVE_TABS[role] = tab;
 
   // Deactivate all mobile subtab buttons for this role
@@ -268,6 +278,10 @@ function switchSubTab(role, tab) {
 
   renderWorkspaceSidebar(role);
   updateWorkspaceHeader(role, tab);
+  if (typeof pushAppRoute === 'function') {
+    const roleOpen = !document.getElementById('roleCenterModalBackdrop')?.classList.contains('hidden');
+    if (roleOpen) pushAppRoute(`/phan-he/${role}/${tab}`);
+  }
 
   const scrollEl = document.getElementById('workspaceMainScroll');
   if (scrollEl) scrollEl.scrollTop = 0;
@@ -311,7 +325,7 @@ function renderAdminUsers() {
         <td class="p-3">
           ${isAdmin ? `
             <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
-              <i class="fa-solid fa-crown text-[10px]"></i> Quản trị viên
+              Quản trị viên
             </span>
           ` : `
             <select onchange="handleAdminChangeUserRole(${u.id}, this.value)" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
@@ -334,7 +348,7 @@ function renderAdminUsers() {
           ${!isAdmin ? `
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="toggleUserStatus(${u.id})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
-                ${isBlocked ? '<i class="fa-solid fa-lock-open mr-1"></i> Mở khóa' : '<i class="fa-solid fa-lock mr-1"></i> Khóa'}
+                ${isBlocked ? ' Mở khóa' : ' Khóa'}
               </button>
               <button type="button" onclick="handleAdminDeleteUser(${u.id})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
                 <i class="fa-solid fa-trash-can mr-1"></i> Xóa
@@ -462,9 +476,9 @@ function resetAdminCategoryForm(hideCard = true) {
   setVal('adminCatSubName', '');
   setVal('adminCatDesc', '');
   const titleEl = document.getElementById('adminCatFormTitle');
-  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-folder-plus text-brand-600"></i> Thêm Danh Mục Mới`;
+  if (titleEl) titleEl.innerHTML = ` Thêm Danh Mục Mới`;
   const btnEl = document.getElementById('adminCatSubmitBtn');
-  if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Danh Mục`;
+  if (btnEl) btnEl.innerHTML = ` Lưu Danh Mục`;
   if (hideCard) {
     document.getElementById('adminCategoryFormCard')?.classList.add('hidden');
   }
@@ -490,7 +504,7 @@ function loadAdminCategoryIntoForm(catId) {
   const titleEl = document.getElementById('adminCatFormTitle');
   if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Danh Mục #DM-${String(c.maDanhMuc || c.id).padStart(2, '0')} (${escGuideHtml(c.name)})`;
   const btnEl = document.getElementById('adminCatSubmitBtn');
-  if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Danh Mục`;
+  if (btnEl) btnEl.innerHTML = ` Cập Nhật Danh Mục`;
   const card = document.getElementById('adminCategoryFormCard');
   if (card) {
     card.classList.remove('hidden');
@@ -952,7 +966,7 @@ async function handleRunRssNow() {
   }
   if (resultBox) {
     resultBox.classList.remove('hidden');
-    resultBox.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-brand-600 mr-1.5"></i> Đang đọc các nguồn RSS nông nghiệp, chạy bộ lọc 3 lớp, biên tập SEO bằng Gemini AI và gắn thẻ sản phẩm liên quan...`;
+    resultBox.innerHTML = ` Đang đọc các nguồn RSS nông nghiệp, chạy bộ lọc 3 lớp, biên tập SEO bằng Gemini AI và gắn thẻ sản phẩm liên quan...`;
   }
 
   try {
@@ -979,7 +993,7 @@ async function handleRunRssNow() {
       `).join('');
       resultBox.innerHTML = `
         <div class="space-y-1.5">
-          <p class="font-bold text-emerald-800"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> ${escGuideHtml(data.message)}</p>
+          <p class="font-bold text-emerald-800">${escGuideHtml(data.message)}</p>
           ${artsHtml ? `<ul class="space-y-1 text-[11px] text-slate-600">${artsHtml}</ul>` : ''}
         </div>
       `;
@@ -1048,9 +1062,9 @@ function resetAdminArticleForm(hideCard = true) {
   setVal('adminPostContent', '');
   updateImageFieldPreview('adminPostThumb', 'adminPostThumbPreview');
   const titleEl = document.getElementById('adminArticleFormTitle');
-  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-nib text-slate-800"></i> Soạn Thảo Bài Viết &amp; Đăng Tin Mới`;
+  if (titleEl) titleEl.innerHTML = ` Soạn Thảo Bài Viết &amp; Đăng Tin Mới`;
   const btnEl = document.getElementById('adminPostSubmitBtn');
-  if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Xuất Bản Bài Viết`;
+  if (btnEl) btnEl.innerHTML = ` Xuất Bản Bài Viết`;
   if (hideCard) {
     document.getElementById('adminArticleFormCard')?.classList.add('hidden');
   }
@@ -1090,7 +1104,7 @@ function loadAdminArticleIntoForm(articleId) {
   const titleEl = document.getElementById('adminArticleFormTitle');
   if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Chỉnh Sửa Bài Viết #${a.id}`;
   const btnEl = document.getElementById('adminPostSubmitBtn');
-  if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Lưu Chỉnh Sửa Bài Viết`;
+  if (btnEl) btnEl.innerHTML = ` Lưu Chỉnh Sửa Bài Viết`;
 
   const card = document.getElementById('adminArticleFormCard');
   if (card) {
@@ -1148,7 +1162,7 @@ function renderAdminArticles() {
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">#BV-${String(a.id).padStart(2, '0')}</span>
               ${statusBadge}
               <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.category || 'Tin tức')}</span>
-              ${a.sourceName ? `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold"><i class="fa-solid fa-rss mr-0.5"></i>${escGuideHtml(a.sourceName)}</span>` : ''}
+              ${a.sourceName ? `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">${escGuideHtml(a.sourceName)}</span>` : ''}
               ${relCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP liên kết</span>` : ''}
               <span class="text-[11px] text-slate-400">${escGuideHtml(a.publishedAt || '')}</span>
             </div>
@@ -1159,12 +1173,12 @@ function renderAdminArticles() {
         <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
           ${st !== 'HienThi' ? `
             <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'HienThi')" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition whitespace-nowrap">
-              <i class="fa-solid fa-check mr-1"></i> Duyệt đăng
+              Duyệt đăng
             </button>
           ` : ''}
           ${st === 'ChoDuyet' ? `
             <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'TuChoi')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
-              <i class="fa-solid fa-ban mr-1"></i> Từ chối
+              Từ chối
             </button>
           ` : ''}
           <button type="button" onclick="openArticleModal(${a.id}, true)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap" title="Xem trước nội dung & sản phẩm liên kết">
@@ -1484,7 +1498,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
 
   if (refreshIcon) refreshIcon.classList.add('fa-spin');
   if (tbody && showFeedback) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-brand-600"></i> Đang tải lịch sử giao dịch mới nhất từ SePay...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Đang tải lịch sử giao dịch mới nhất từ SePay...</td></tr>`;
   }
 
   try {
@@ -1599,7 +1613,7 @@ function renderAdminSepayTransactions() {
         matchHtml = `
           <div class="space-y-0.5">
             <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <i class="fa-solid fa-circle-check text-emerald-600"></i> ${tx.matchedOrderId}
+              ${tx.matchedOrderId}
             </span>
             <p class="text-[10px] text-slate-500">${tx.matchedOrderStatus} • ${tx.matchedCustomerName || ''}</p>
           </div>
@@ -1652,12 +1666,9 @@ function openAccountProfileModal() {
     guide: 'Nhân Viên Canh Tác',
     customer: 'Khách Hàng'
   };
-  const initials = (currentUser.fullName || currentUser.username || 'HN')
-    .trim().split(/\s+/).map(w => w[0]).slice(-2).join('').toUpperCase();
-
   const avatarEl = document.getElementById('accountProfileAvatar');
   const badgeEl = document.getElementById('accountProfileRoleBadge');
-  if (avatarEl) avatarEl.textContent = initials || 'HN';
+  if (avatarEl) avatarEl.innerHTML = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
   if (badgeEl) badgeEl.textContent = `${roleLabels[currentUser.role] || currentUser.role} • @${currentUser.username}`;
 
   document.getElementById('accountProfileName').value = currentUser.fullName || '';
@@ -1773,7 +1784,7 @@ async function handleChangeAccountPassword(e) {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-key"></i> <span>Cập Nhật Mật Khẩu</span>';
+      btn.innerHTML = ' <span>Cập Nhật Mật Khẩu</span>';
     }
   }
 }
@@ -1837,11 +1848,9 @@ async function handleSaveAccountProfile() {
   const badgeEl = document.getElementById('modalUserBadge');
   const topUserEl = document.getElementById('workspaceTopUserName');
   const avatarEl = document.getElementById('workspaceUserAvatar');
-  const initials = (currentUser.fullName || currentUser.username || 'HN')
-    .trim().split(/\s+/).map(w => w[0]).slice(-2).join('').toUpperCase();
   if (badgeEl) badgeEl.innerText = currentUser.fullName;
   if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
-  if (avatarEl) avatarEl.innerText = initials || 'HN';
+  if (avatarEl) avatarEl.innerHTML = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
   if (typeof renderAdminUsers === 'function') renderAdminUsers();
 
   closeAccountProfileModal();

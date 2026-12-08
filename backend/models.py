@@ -298,12 +298,21 @@ class PlantGuide(BaseModel):
     productId: Optional[int] = None
     title: Optional[str] = None
     plantName: str
+    englishName: Optional[str] = None
     scientificName: str
+    scientificNameRaw: Optional[str] = None
     category: str
+    categoryName: Optional[str] = None
+    origin: Optional[str] = None
     growingPeriod: str
+    lifeCycle: Optional[str] = None
     soilType: str
+    soilPh: Optional[str] = None
     climate: str
+    sunlight: Optional[str] = None
     watering: str
+    characteristics: Optional[str] = None
+    toxicityNote: Optional[str] = None
     guideSummary: str
     guideDetail: str
     pestManagement: str
