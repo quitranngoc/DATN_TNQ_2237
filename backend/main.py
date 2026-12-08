@@ -12,6 +12,7 @@ from backend.services.rss_news_service import rss_news_service
 from backend.services.plant_api_service import plant_api_service
 from backend.services.scheduler import rss_scheduler
 from backend.routers import (
+    auth,
     products,
     cart,
     contact,
@@ -41,7 +42,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Đăng ký các Router chức năng theo 5 Tác nhân chính (Actors)
+# Đăng ký các Router chức năng theo 5 Tác nhân chính (Actors) & Xác thực
+app.include_router(auth.router)        # Xác thực, OAuth Google, OTP Quên/Đổi mật khẩu
 app.include_router(admin.router)       # A) Quản trị viên
 app.include_router(customer.router)    # B) Khách hàng
 app.include_router(sales.router)       # C) Nhân viên bán hàng
@@ -54,12 +56,15 @@ app.include_router(cart.router)
 app.include_router(contact.router)
 app.include_router(payment.router)
 
-# Đường dẫn tới thư mục gốc chứa file index.html và thư mục ảnh uploads
+# Đường dẫn tới thư mục gốc chứa file index.html, static/ và thư mục ảnh uploads/
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
+os.makedirs(STATIC_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif"}
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".ogg", ".m4v"}

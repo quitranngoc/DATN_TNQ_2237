@@ -136,11 +136,11 @@ class UserRole:
 
 
 class UserRegister(BaseModel):
-    username: str = Field(..., min_length=3, description="Tên đăng nhập")
-    password: str = Field(..., min_length=6, description="Mật khẩu")
-    fullName: str = Field(..., description="Họ và tên")
-    email: str
-    phone: str
+    username: Optional[str] = Field(None, description="Tên đăng nhập (tùy chọn, tự lấy theo email nếu bỏ trống)")
+    password: str = Field(..., min_length=6, description="Mật khẩu tối thiểu 6 ký tự")
+    fullName: str = Field(..., min_length=2, description="Họ và tên")
+    email: str = Field(..., description="Địa chỉ email")
+    phone: Optional[str] = Field("", description="Số điện thoại")
     address: Optional[str] = ""
 
 
@@ -158,8 +158,9 @@ class UserResponse(BaseModel):
 
 
 class UserLogin(BaseModel):
-    username: str = Field(..., description="Tên đăng nhập: admin, khachhang01, banhang01, huongdan01")
-    password: str = Field(..., description="Mật khẩu: 123")
+    username: str = Field(..., description="Email hoặc số điện thoại đăng nhập")
+    password: str = Field(..., description="Mật khẩu")
+    rememberMe: bool = Field(default=False, description="Ghi nhớ phiên đăng nhập 7 ngày")
 
 
 class LoginResponse(BaseModel):
@@ -167,6 +168,28 @@ class LoginResponse(BaseModel):
     message: str
     user: Optional[UserResponse] = None
     role: str = "guest"
+    accessToken: Optional[str] = None
+    expiresAt: Optional[int] = None
+
+
+class GoogleLoginRequest(BaseModel):
+    idToken: str = Field(..., min_length=20, description="Google Identity Services ID Token (credential)")
+    rememberMe: bool = True
+
+
+class ChangePasswordRequest(BaseModel):
+    currentPassword: str = Field(..., min_length=1, description="Mật khẩu hiện tại")
+    newPassword: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
+
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=3, description="Email hoặc số điện thoại đã đăng ký")
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(..., description="Email tài khoản cần đặt lại mật khẩu")
+    otp: str = Field(..., min_length=6, max_length=6, description="Mã OTP 6 chữ số")
+    newPassword: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
 
 
 class UserProfileUpdate(BaseModel):
