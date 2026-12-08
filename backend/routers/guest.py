@@ -11,6 +11,7 @@ from backend.models import (
     PlantGuide
 )
 from backend.database import db
+from backend.services.auth_security import create_access_token
 
 router = APIRouter(
     prefix="/api/guest",
@@ -22,16 +23,19 @@ router = APIRouter(
 def login_user(payload: UserLogin):
     user = db.authenticate_user(payload.username, payload.password)
     if not user:
-        raise HTTPException(status_code=401, detail="Email/tài khoản hoặc mật khẩu không chính xác")
+        raise HTTPException(status_code=401, detail="Email/số điện thoại hoặc mật khẩu không chính xác")
 
     if user.get("status") == "blocked":
         raise HTTPException(status_code=403, detail="Tài khoản này đã bị khóa bởi Quản trị viên")
 
+    token_info = create_access_token(user["id"], user["role"], remember_me=payload.rememberMe)
     return LoginResponse(
         success=True,
         message=f"Đăng nhập thành công với vai trò: {user['role'].upper()}",
         user=UserResponse(**user),
-        role=user["role"]
+        role=user["role"],
+        accessToken=token_info["accessToken"],
+        expiresAt=token_info["expiresAt"],
     )
 
 

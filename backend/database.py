@@ -1,5 +1,6 @@
 import calendar
 import json
+import re
 from typing import List, Dict, Optional, Any
 from datetime import datetime, date
 import pymysql
@@ -635,8 +636,11 @@ class MySQLDatabase:
             row = cur.fetchone()
         return self._row_to_user(row) if row else None
 
-    def authenticate_user(self, identifier: str, password: str) -> Optional[Dict]:
-        ident = identifier.strip().lower()
+    def find_user_row_by_identifier(self, identifier: str) -> Optional[Dict]:
+        ident_raw = (identifier or "").strip()
+        if not ident_raw:
+            return None
+        ident = ident_raw.lower()
         with db_cursor() as cur:
             cur.execute(
                 """
@@ -646,37 +650,55 @@ class MySQLDatabase:
                    OR soDienThoai = %s
                 LIMIT 1
                 """,
-                (ident, ident, identifier.strip()),
+                (ident, ident, ident_raw),
             )
-            row = cur.fetchone()
+            return cur.fetchone()
 
+    def authenticate_user(self, identifier: str, password: str) -> Optional[Dict]:
+        from backend.services.auth_security import verify_password
+
+        row = self.find_user_row_by_identifier(identifier)
         if not row:
             return None
 
         stored = row.get("matKhau") or ""
-        valid = False
-        if password == stored:
-            valid = True
-        elif stored == LARAVEL_DEMO_BCRYPT and password in ("password", "123"):
-            valid = True
-        elif stored.startswith(("$2a$", "$2b$", "$2y$")):
-            try:
-                import bcrypt  # type: ignore
-                normalized = stored.replace("$2y$", "$2b$", 1).encode("utf-8")
-                valid = bcrypt.checkpw(password.encode("utf-8"), normalized)
-            except Exception:
-                valid = password in ("password", "123")
-
+        valid = verify_password(password, stored, demo_bcrypt_hash=LARAVEL_DEMO_BCRYPT)
         return self._row_to_user(row) if valid else None
 
     def register_user(self, payload: Any) -> Dict:
+        from backend.services.auth_security import hash_password
+
+        email_clean = (payload.email or "").strip().lower()
+        phone_clean = (payload.phone or "").strip()
+        full_name_clean = (payload.fullName or "").strip()
+        raw_pw = str(payload.password or "")
+
+        if len(full_name_clean) < 2:
+            raise ValueError("Họ và tên phải có ít nhất 2 ký tự")
+        if "@" not in email_clean or "." not in email_clean.split("@")[-1]:
+            raise ValueError("Địa chỉ email không đúng định dạng")
+        if len(raw_pw) < 6:
+            raise ValueError("Mật khẩu phải có tối thiểu 6 ký tự")
+        if phone_clean and (len(re.sub(r"\D", "", phone_clean)) < 9):
+            raise ValueError("Số điện thoại phải có ít nhất 9 chữ số")
+
+        hashed_pw = hash_password(raw_pw)
         with db_cursor(commit=True) as cur:
-            cur.execute(
-                "SELECT maNguoiDung FROM NguoiDung WHERE LOWER(email) = %s OR soDienThoai = %s",
-                (payload.email.strip().lower(), payload.phone.strip()),
-            )
-            if cur.fetchone():
-                raise ValueError("Email hoặc số điện thoại đã được sử dụng")
+            if phone_clean:
+                cur.execute(
+                    "SELECT maNguoiDung, email, soDienThoai FROM NguoiDung WHERE LOWER(email) = %s OR soDienThoai = %s LIMIT 1",
+                    (email_clean, phone_clean),
+                )
+            else:
+                cur.execute(
+                    "SELECT maNguoiDung, email, soDienThoai FROM NguoiDung WHERE LOWER(email) = %s LIMIT 1",
+                    (email_clean,),
+                )
+            dup = cur.fetchone()
+            if dup:
+                if (dup.get("email") or "").strip().lower() == email_clean:
+                    raise ValueError("Địa chỉ email này đã được đăng ký tài khoản")
+                raise ValueError("Số điện thoại này đã được đăng ký tài khoản")
 
             cur.execute(
                 """
@@ -684,12 +706,72 @@ class MySQLDatabase:
                 VALUES ('KhachHang', %s, %s, %s, %s, %s, 'HoatDong')
                 """,
                 (
-                    payload.fullName.strip(),
-                    payload.email.strip(),
-                    payload.password,
-                    payload.phone.strip() or None,
-                    payload.address or "",
+                    full_name_clean,
+                    email_clean,
+                    hashed_pw,
+                    phone_clean or None,
+                    (payload.address or "").strip(),
                 ),
+            )
+            new_id = cur.lastrowid
+        return self.get_user_by_id(new_id)  # type: ignore
+
+    def change_user_password(self, user_id: int, current_password: str, new_password: str) -> bool:
+        from backend.services.auth_security import hash_password, verify_password
+
+        if len(new_password or "") < 6:
+            raise ValueError("Mật khẩu mới phải có tối thiểu 6 ký tự")
+        if current_password == new_password:
+            raise ValueError("Mật khẩu mới phải khác mật khẩu hiện tại")
+
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maNguoiDung, matKhau, trangThai FROM NguoiDung WHERE maNguoiDung = %s LIMIT 1", (user_id,))
+            row = cur.fetchone()
+            if not row:
+                raise ValueError("Không tìm thấy tài khoản người dùng")
+            if row.get("trangThai") == "BiKhoa":
+                raise ValueError("Tài khoản đã bị khóa, không thể đổi mật khẩu")
+            if not verify_password(current_password, row.get("matKhau") or "", demo_bcrypt_hash=LARAVEL_DEMO_BCRYPT):
+                raise ValueError("Mật khẩu hiện tại không chính xác")
+            cur.execute(
+                "UPDATE NguoiDung SET matKhau = %s WHERE maNguoiDung = %s",
+                (hash_password(new_password), user_id),
+            )
+        return True
+
+    def reset_user_password(self, user_id: int, new_password: str) -> bool:
+        from backend.services.auth_security import hash_password
+
+        if len(new_password or "") < 6:
+            raise ValueError("Mật khẩu mới phải có tối thiểu 6 ký tự")
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE NguoiDung SET matKhau = %s WHERE maNguoiDung = %s", (hash_password(new_password), user_id))
+            if cur.rowcount == 0:
+                raise ValueError("Không tìm thấy tài khoản cần đặt lại mật khẩu")
+        return True
+
+    def find_or_create_google_user(self, email: str, full_name: str) -> Dict:
+        import secrets
+        from backend.services.auth_security import hash_password
+
+        email_clean = (email or "").strip().lower()
+        name_clean = (full_name or email_clean.split("@")[0]).strip()
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT * FROM NguoiDung WHERE LOWER(email) = %s LIMIT 1", (email_clean,))
+            existing = cur.fetchone()
+            if existing:
+                user_dict = self._row_to_user(existing)
+                if user_dict.get("status") == "blocked":
+                    raise ValueError("Tài khoản này đã bị khóa bởi Quản trị viên")
+                return user_dict
+
+            random_pw = hash_password(secrets.token_urlsafe(24))
+            cur.execute(
+                """
+                INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
+                VALUES ('KhachHang', %s, %s, %s, NULL, '', 'HoatDong')
+                """,
+                (name_clean, email_clean, random_pw),
             )
             new_id = cur.lastrowid
         return self.get_user_by_id(new_id)  # type: ignore
@@ -1938,7 +2020,28 @@ class MySQLDatabase:
         return True
 
     # ================= THẺ GIẢM GIÁ (VOUCHER) =================
+    _coupon_schema_ready: bool = False
+
+    def ensure_coupon_schema(self) -> None:
+        if self._coupon_schema_ready:
+            return
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'TheGiamGia' AND COLUMN_NAME = 'donToiThieu'
+                """
+            )
+            if int(cur.fetchone()["cnt"] or 0) == 0:
+                cur.execute("ALTER TABLE TheGiamGia ADD COLUMN donToiThieu INT NOT NULL DEFAULT 0 AFTER khuyenMai")
+                # Đồng bộ mức đơn tối thiểu cho các mã mẫu đã nêu rõ trong mô tả
+                cur.execute("UPDATE TheGiamGia SET donToiThieu = 100000 WHERE UPPER(maGiamGia) = 'HOANONG10' AND donToiThieu = 0")
+                cur.execute("UPDATE TheGiamGia SET donToiThieu = 250000 WHERE UPPER(maGiamGia) = 'CHAOHE30' AND donToiThieu = 0")
+                cur.execute("UPDATE TheGiamGia SET donToiThieu = 500000 WHERE UPPER(maGiamGia) = 'VIP50K' AND donToiThieu = 0")
+        self._coupon_schema_ready = True
+
     def get_coupons(self) -> List[Dict]:
+        self.ensure_coupon_schema()
         with db_cursor() as cur:
             cur.execute("SELECT * FROM TheGiamGia ORDER BY maTheGiamGia ASC")
             rows = cur.fetchall()
@@ -1946,6 +2049,7 @@ class MySQLDatabase:
         for r in rows:
             km = int(r["khuyenMai"])
             qty = int(r["soLuong"])
+            min_order = max(0, int(r.get("donToiThieu") or 0))
             is_percent = km <= 100
             result.append({
                 "id": r["maTheGiamGia"],
@@ -1953,14 +2057,15 @@ class MySQLDatabase:
                 "discountPercent": km if is_percent else 0,
                 "maxDiscount": 100000 if is_percent else km,
                 "discountAmount": km,
-                "minOrderValue": 0,
+                "minOrderValue": min_order,
                 "quantity": qty,
                 "isActive": qty > 0,
-                "description": r.get("moTa") or f"Giảm {km:,}đ",
+                "description": r.get("moTa") or (f"Giảm {km}%" if is_percent else f"Giảm {km:,}đ"),
             })
         return result
 
     def calculate_coupon_discount(self, code: Optional[str], subtotal: int) -> Dict:
+        self.ensure_coupon_schema()
         if not code:
             return {"valid": False, "code": "", "discount": 0, "couponId": None, "message": ""}
         code_upper = code.strip().upper()
@@ -1983,6 +2088,16 @@ class MySQLDatabase:
                 "couponId": None,
                 "message": f"Mã giảm giá {code_upper} đã hết lượt sử dụng",
             }
+        min_order = max(0, int(row.get("donToiThieu") or 0))
+        if min_order > 0 and subtotal < min_order:
+            missing = min_order - subtotal
+            return {
+                "valid": False,
+                "code": row["maGiamGia"],
+                "discount": 0,
+                "couponId": None,
+                "message": f"Đơn hàng từ {min_order:,}đ trở lên mới dùng được mã {row['maGiamGia']} (cần mua thêm {missing:,}đ)".replace(",", "."),
+            }
         km = int(row["khuyenMai"])
         discount = int(subtotal * km / 100) if km <= 100 else min(km, subtotal)
         return {
@@ -1994,6 +2109,7 @@ class MySQLDatabase:
         }
 
     def save_coupon(self, payload: Any) -> Dict:
+        self.ensure_coupon_schema()
         code_upper = payload.code.strip().upper()
         if payload.discountPercent > 0 and payload.maxDiscount <= 100:
             km = min(payload.discountPercent, 100)
@@ -2002,18 +2118,19 @@ class MySQLDatabase:
         else:
             km = max(payload.discountPercent, 1)
         qty = payload.quantity if payload.isActive else 0
+        min_order = max(0, int(getattr(payload, "minOrderValue", 0) or 0))
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maTheGiamGia FROM TheGiamGia WHERE UPPER(maGiamGia) = %s", (code_upper,))
             existing = cur.fetchone()
             if existing:
                 cur.execute(
-                    "UPDATE TheGiamGia SET soLuong = %s, khuyenMai = %s, moTa = %s WHERE maTheGiamGia = %s",
-                    (qty, km, payload.description, existing["maTheGiamGia"]),
+                    "UPDATE TheGiamGia SET soLuong = %s, khuyenMai = %s, donToiThieu = %s, moTa = %s WHERE maTheGiamGia = %s",
+                    (qty, km, min_order, payload.description, existing["maTheGiamGia"]),
                 )
             else:
                 cur.execute(
-                    "INSERT INTO TheGiamGia (maGiamGia, soLuong, khuyenMai, moTa) VALUES (%s, %s, %s, %s)",
-                    (code_upper, qty, km, payload.description),
+                    "INSERT INTO TheGiamGia (maGiamGia, soLuong, khuyenMai, donToiThieu, moTa) VALUES (%s, %s, %s, %s, %s)",
+                    (code_upper, qty, km, min_order, payload.description),
                 )
         for c in self.get_coupons():
             if c["code"].upper() == code_upper:

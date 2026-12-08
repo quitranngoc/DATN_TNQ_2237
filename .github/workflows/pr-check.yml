@@ -45,16 +45,25 @@ jobs:
           print(f"OK: {len(py_files)} file Python hop le cu phap.")
           EOF
 
-      - name: Check inline JS syntax & HTML div balance (index.html)
+      - name: Check JS syntax (static/js + index.html) & HTML div balance
         run: |
           python3 - <<'EOF'
-          import os, re, subprocess, tempfile
+          import os, pathlib, re, subprocess, tempfile
           from html.parser import HTMLParser
+
+          # 1. Kiem tra cu phap tat ca file JS trong static/js/
+          static_js_files = sorted(pathlib.Path("static/js").glob("*.js")) if pathlib.Path("static/js").exists() else []
+          for js_path in static_js_files:
+              res = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True)
+              if res.returncode != 0:
+                  print(f"ERROR: Loi cu phap JS trong {js_path}:")
+                  print(res.stderr)
+                  raise SystemExit(1)
 
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
+          scripts = re.findall(r"<script(?![^>]*\bsrc=)(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
           checked = 0
           for idx, sc in enumerate(scripts):
               if not sc.strip():
@@ -101,5 +110,5 @@ jobs:
               print(f"ERROR: The <div> trong index.html khong can bang (depth={chk.depth}).")
               raise SystemExit(1)
 
-          print(f"OK: {checked} khoi JS trong index.html hop le & the <div> can bang (depth=0).")
+          print(f"OK: {len(static_js_files)} file static/js & {checked} khoi JS inline hop le; the <div> can bang (depth=0).")
           EOF

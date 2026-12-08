@@ -1,11 +1,23 @@
-# 🌱 HOA NÔNG SEEDLINGS - Hệ Thống Quản Lý Cây Giống Chuẩn F1
+# HOA NÔNG SEEDLINGS — Hệ Thống Quản Lý & Thương Mại Điện Tử Cây Giống Chuẩn F1
 
-> Hệ thống website thương mại điện tử và quản lý giống cây trồng chuyên nghiệp cho **Trung Tâm Giống Cây Trồng HOA NÔNG SEEDLINGS**, được thiết kế theo kiến trúc **Modular Routers Architecture** kết hợp phân quyền chặt chẽ theo **5 Tác nhân (Actors)** và 4 tài khoản đăng nhập chuyên biệt.
+> Đồ án tốt nghiệp (`DATN_TNQ_2237`) xây dựng nền tảng thương mại điện tử và quản trị trung tâm giống cây trồng **HOA NÔNG SEEDLINGS**, áp dụng kiến trúc **FastAPI Modular Routers**, cơ sở dữ liệu quan hệ **MySQL (`hoanong_erd_2`)**, thanh toán trực tuyến **VietQR + SePay**, và **2 luồng tự động hóa AI** (biên tập tin tức nông nghiệp RSS & nhận diện ảnh cây con / tra cứu thông số nông học Việt Nam).
 
 ---
 
+## 1. Tiến Độ Thực Hiện Đồ Án (Milestones)
 
-## 👥 PHÂN TÍCH TÁC NHÂN & CHỨC NĂNG HỆ THỐNG
+| Giai đoạn / Nhánh | Hạng mục đã hoàn thành | Trạng thái |
+|:---|:---|:---:|
+| **`DEMO_1`** | Khởi tạo kiến trúc Modular Routers theo 5 tác nhân, giao diện cửa hàng & Swagger UI | Hoàn thành |
+| **`DEMO_2`** | Kết nối MySQL (`hoanong_erd_2`), thanh toán **VietQR + SePay** đối soát tự động, **COD 2 bước**, mở khóa cẩm nang sau khi nhận hàng, phân hệ Nhân viên Bán hàng | Hoàn thành |
+| **`UPDATE_3`** | Phân hệ **Nhân viên Canh tác**: quản lý giống cây (`GiongCay`), đợt cây trồng (`GiongTrong` kèm hạn tiêu thụ 1 tháng), cẩm nang (`CamNang` & `ChiTietCamNang`), tải ảnh/video đánh giá thực tế | Hoàn thành |
+| **`UPDATE_4`** | Triển khai **2 luồng tự động hóa AI**: (1) Quét RSS báo nông nghiệp Việt Nam + biên tập SEO bằng Gemini AI + lập lịch tự động; (2) Tự động tạo thông số sinh trưởng & cẩm nang 4 bước (Dual-Output) | Hoàn thành |
+| **`Develop` + `PR #1`** | Thiết lập quy trình Git nhánh `Develop`, PR template & GitHub Actions CI (`pr-check.yml`); đại tu trang chủ & trang **Chi tiết cây giống toàn màn hình** (có sản phẩm liên quan, bán chạy nhất); chuẩn hóa **7 danh mục giống cây**; bỏ tab tồn kho tay thừa ở NV Bán hàng | Hoàn thành |
+| **`Develop` + `PR #2`** | Chuyển nguồn dữ liệu cây trồng ưu tiên **Việt Nam** (`camnangcaytrong.com` + `khuyennongvn.gov.vn`); thêm **nhận diện ảnh cây con bằng Gemini Vision** (kéo-thả / `Ctrl+V`) & **gợi ý mở rộng toàn bộ cây trồng VN** tự xếp vào danh mục MySQL; giữ cố định **3 thanh đầu trang** xuyên suốt mọi trang, chuẩn hóa UI & đồng bộ khoảng cách 5 phân hệ | Hoàn thành |
+
+---
+
+## 2. Kiến Trúc Tác Nhân & Chức Năng Hệ Thống
 
 ```mermaid
 flowchart TD
@@ -13,16 +25,16 @@ flowchart TD
         A["A) Quản Trị Viên (Admin)"]
         B["B) Khách Hàng (Customer)"]
         C["C) Nhân Viên Bán Hàng (Sales)"]
-        D["D) Nhân Viên Hướng Dẫn (Guide)"]
+        D["D) Nhân Viên Canh Tác (Cultivation)"]
         E["E) Khách Vãng Lai (Guest)"]
     end
 
-    subgraph SYSTEM ["Hệ Thống Hoa Nông Seedlings"]
-        F1["Quản lý người dùng, Danh mục giống, Đăng tin, Doanh thu"]
-        F2["Thông tin cá nhân, Xem sản phẩm, Đặt hàng, Lịch sử, Đánh giá"]
-        F3["Tồn kho, Cập nhật đơn hàng, Voucher, Phản hồi đánh giá"]
-        F4["Giống cây trồng, Cẩm nang, Chi tiết cẩm nang canh tác"]
-        F5["Đăng ký tài khoản, Xem bài viết, Đánh giá, Giống cây"]
+    subgraph SYSTEM ["Hệ Thống Hoa Nông Seedlings (FastAPI + MySQL + AI)"]
+        F1["Người dùng, 7 Danh mục giống, Duyệt tin RSS AI, SePay, Doanh thu"]
+        F2["Hồ sơ cá nhân, Mua hàng VietQR/COD 2 bước, Cẩm nang đã mở khóa, Đánh giá ảnh/video"]
+        F3["Xử lý đơn hàng, Quản lý Voucher, Phản hồi đánh giá khách hàng"]
+        F4["Quản lý Cây giống & Cẩm nang (AI Vision + Nguồn VN), Cập nhật đợt Cây trồng"]
+        F5["Đăng ký tài khoản, Tra cứu cây giống, Đọc tin tức & đánh giá công khai"]
     end
 
     A --> F1
@@ -32,207 +44,203 @@ flowchart TD
     E --> F5
 ```
 
----
-
 ### A) Quản trị viên (Admin)
-Quản trị viên là người nắm toàn quyền điều hành, thiết lập nền tảng và theo dõi hoạt động kinh doanh của nông trại:
-1. **Quản lý tài khoản người dùng:**
-   - Xem toàn bộ danh sách tài khoản theo từng vai trò (*Admin, Khách hàng, Nhân viên bán hàng, Nhân viên hướng dẫn*).
-   - Khóa (`blocked`) hoặc mở khóa (`active`) tài khoản người dùng khi vi phạm hoặc có yêu cầu.
-2. **Cập nhật danh mục giống cây trồng:**
-   - Thêm mới danh mục giống cây (*Rau xanh lá, Củ & Quả, Trái cây hữu cơ, Giống cây đặc sản...*).
-   - Đổi tên danh mục, cập nhật icon hiển thị và cấu trúc phân loại.
-3. **Đăng tin:**
-   - Soạn thảo, xuất bản tin tức trang trại, thông báo mùa vụ, thành tựu nông nghiệp sạch.
-   - Quản lý và xóa các bài viết không còn phù hợp.
-4. **Xem báo cáo, doanh thu:**
-   - Xem tổng doanh thu bán hàng thực tế và doanh thu tạm tính.
-   - Thống kê tổng số đơn hàng, tỷ lệ đơn hoàn thành, số lượng khách hàng đã đăng ký.
-   - Bảng xếp hạng các mặt hàng / giống cây bán chạy nhất.
-
----
+1. **Quản lý tài khoản người dùng:** Xem danh sách theo vai trò, khóa/mở khóa trạng thái hoạt động.
+2. **Quản lý danh mục giống cây (`DanhMucGiongCay`):** Chuẩn hóa 7 danh mục không chồng lấn (*Rau ăn lá, Rau ăn quả, Cây dây leo & Bầu bí dưa, Rau ăn củ, Cây ăn trái, Hoa & Cây cảnh, Gia vị & Thảo mộc*).
+3. **Quản trị tin tức & Luồng RSS AI:** Quản lý nguồn RSS báo nông nghiệp Việt Nam, chạy quét thủ công hoặc theo lịch (`scheduler.py`), xem trước toàn màn hình và duyệt đăng bài viết đã biên tập SEO (ẩn thông tin người duyệt ở giao diện công khai).
+4. **Cấu hình thanh toán SePay & Báo cáo doanh thu:** Theo dõi doanh thu thực thu (chỉ tính đơn đã hoàn thành/xác nhận), lịch sử đối soát giao dịch SePay, thống kê đơn hàng và top giống cây bán chạy.
 
 ### B) Khách hàng (Customer)
-Khách hàng là người đã có tài khoản thành viên trong hệ thống để mua sắm và tương tác:
-1. **Cập nhật thông tin cá nhân:**
-   - Xem và chỉnh sửa hồ sơ: Họ tên, số điện thoại, email, địa chỉ giao hàng mặc định.
-2. **Xem thông tin sản phẩm:**
-   - Xem danh sách nông sản & giống cây trồng, hình ảnh độ phân giải cao, giá bán, giá niêm yết.
-   - Tra cứu nguồn gốc xuất xứ trang trại, giá trị dinh dưỡng và hướng dẫn bảo quản.
-3. **Đặt hàng:**
-   - Tạo đơn hàng từ giỏ hàng đã chọn, áp dụng mã giảm giá / voucher freeship.
-   - Lựa chọn phương thức thanh toán: COD (thanh toán khi nhận hàng) hoặc Chuyển khoản VietQR 24/7.
-4. **Xem lịch sử mua hàng:**
-   - Xem lại toàn bộ danh sách các đơn hàng đã đặt trong quá khứ kèm chi tiết sản phẩm và tổng tiền.
-5. **Xem trạng thái đơn hàng:**
-   - Tra cứu tiến trình xử lý đơn hàng theo thời gian thực (*Chờ xử lý, Đang thu hoạch tươi, Đang vận chuyển, Giao thành công*).
-6. **Đánh giá và phản hồi:**
-   - Chấm điểm sao (1 - 5 sao) và để lại nhận xét, phản hồi chất lượng nông sản sau khi nhận hàng.
-
----
+1. **Hồ sơ cá nhân:** Cập nhật họ tên, số điện thoại, email, địa chỉ giao hàng mặc định.
+2. **Xem chi tiết cây giống toàn màn hình:** Xem thông số sinh trưởng chuẩn nông học (đơn vị chuẩn `Bầu cây chuẩn F1`), đợt thu hoạch hiện tại, cây giống liên quan và top bán chạy.
+3. **Đặt hàng & Thanh toán:** Giỏ hàng, áp dụng voucher, chọn **COD (xác nhận 2 bước)** hoặc **Chuyển khoản VietQR 24/7 (SePay tự động kiểm tra)**.
+4. **Theo dõi đơn hàng & Mở khóa cẩm nang:** Xác nhận đã nhận hàng để hoàn tất đơn COD và tự động mở khóa cẩm nang trồng trọt chi tiết cho đúng giống cây đã mua.
+5. **Đánh giá thực tế:** Chấm 1–5 sao kèm tải lên hình ảnh hoặc video thực tế (`POST /api/uploads/media`).
 
 ### C) Nhân viên bán hàng (Sales Staff)
-Nhân viên phụ trách vận hành kho hàng, xử lý đơn đặt hàng và chăm sóc khách hàng:
-1. **Xem chi tiết sản phẩm:**
-   - Tra cứu thông số sản phẩm, quy cách đóng gói, giá vốn, giá bán khuyến mãi.
-2. **Xem số lượng tồn kho:**
-   - Quản lý số lượng tồn kho theo thời gian thực của từng mặt hàng.
-   - Cảnh báo sản phẩm sắp hết hàng (`low_stock`) hoặc đã hết hàng (`out_of_stock`).
-   - Cập nhật số lượng nhập kho mới khi kiểm kê.
-3. **Cập nhật trạng thái đơn hàng:**
-   - Tiếp nhận đơn mới, chuyển trạng thái: *Chờ xử lý ➔ Đã xác nhận ➔ Đang thu hoạch tươi & chuẩn bị giao ➔ Đang vận chuyển ➔ Giao thành công / Đã hủy*.
-4. **Cập nhật thẻ giảm giá (Vouchers):**
-   - Thiết lập mã voucher mới, % giảm giá, giá trị giảm tối đa, điều kiện đơn tối thiểu.
-   - Bật / tắt kích hoạt các chương trình khuyến mãi theo từng thời điểm.
-5. **Xem phản hồi của khách hàng:**
-   - Tổng hợp tất cả đánh giá, phản ánh và bình luận từ khách hàng trên toàn bộ sản phẩm.
-6. **Phản hồi đánh giá:**
-   - Soạn câu trả lời chăm sóc khách hàng trực tiếp bên dưới từng đánh giá.
+1. **Xử lý & cập nhật trạng thái đơn hàng:** Chuyển trạng thái đơn (*Chờ xác nhận → Đang chuẩn bị → Đang giao → Đã giao / Đã hủy*); tồn kho được đồng bộ tự động theo đợt thu hoạch (`GiongTrong`) của bộ phận Canh tác.
+2. **Quản lý thẻ giảm giá (Vouchers):** Tạo mới, chỉnh sửa điều kiện đơn tối thiểu / mức giảm và bật/tắt mã khuyến mãi.
+3. **Chăm sóc & phản hồi đánh giá:** Xem toàn bộ đánh giá của khách hàng và gửi phản hồi trực tiếp dưới từng bình luận.
 
----
-
-### D) Nhân viên hướng dẫn (Instructor / Guide Staff)
-Kỹ sư nông học / chuyên gia phụ trách xây dựng tài liệu kỹ thuật, chuyển giao kinh nghiệm trồng trọt:
-1. **Cập nhật thông tin giống cây trồng:**
-   - Quản lý hồ sơ giống cây: Tên giống, tên khoa học, chu kỳ sinh trưởng (ngày), loại đất thích hợp, khí hậu và nhiệt độ lý tưởng.
-2. **Cập nhật cẩm nang:**
-   - Biên soạn tóm tắt quy trình gieo trồng, chuẩn bị giá thể ươm giống, nhu cầu ánh sáng và lịch tưới nước.
-3. **Cập nhật chi tiết cẩm nang:**
-   - Hướng dẫn chi tiết từng bước: Xuống bầu cây giống, cấy dặm cây con, kỹ thuật bón thúc phân hữu cơ vi sinh.
-   - Phác đồ phòng ngừa sâu bệnh sinh học (bẫy dính, nấm Trichoderma, dung dịch tỏi ớt gừng).
-
----
+### D) Nhân viên canh tác (Cultivation Staff)
+1. **Quản lý Cây giống & Cẩm nang (gộp chung 1 quy trình):**
+   - **Nhận diện ảnh cây con bằng AI (`Gemini Vision`):** Chọn ảnh, kéo-thả hoặc dán trực tiếp (`Ctrl+V`) để AI nhận diện loài cây con, tự xếp danh mục và tự điền bản nháp toàn bộ thông số + cẩm nang 4 bước.
+   - **Gợi ý mở rộng toàn bộ cây trồng Việt Nam:** Gõ tên tiếng Việt bất kỳ (không giới hạn danh sách cố định), hệ thống gợi ý các giống phổ biến tại VN kèm tên khoa học và danh mục khớp MySQL.
+   - **Tra cứu nguồn nông học Việt Nam xem trước (không tự ghi DB):** Ưu tiên `camnangcaytrong.com` + `khuyennongvn.gov.vn` (dự phòng Perenual/GBIF/VN AI) để tổng hợp 11 thông số sinh trưởng và cẩm nang 4 bước (*Chuẩn bị đất & Gieo ươm → Chăm sóc ánh sáng & Tưới nước → Bón phân & Tạo tán → Thu hoạch & Bảo quản*), cho phép kỹ sư rà soát/chỉnh sửa trước khi lưu.
+2. **Cập nhật đợt Cây trồng (`GiongTrong`):** Quản lý số lượng thu hoạch/bán theo từng đợt, trạng thái canh tác (*Đang gieo, Đang chăm sóc, Đã thu hoạch, Đang bán, Hết hàng, Hết hạn, Đã hủy*) và cơ chế theo dõi hạn tiêu thụ 1 tháng nội bộ.
 
 ### E) Khách vãng lai (Guest)
-Người dùng truy cập tự do chưa đăng nhập tài khoản:
-1. **Đăng ký tài khoản:**
-   - Điền biểu mẫu đăng ký thành viên mới (Tên đăng nhập, Mật khẩu, Họ tên, Email, Số điện thoại, Địa chỉ).
-2. **Xem bài viết:**
-   - Đọc các tin tức nông nghiệp hữu cơ, câu chuyện nông trại và mẹo sống xanh miễn phí.
-3. **Xem đánh giá:**
-   - Tham khảo phản hồi thực tế, hình ảnh đánh giá và số sao của các khách hàng đã mua trước đó.
-4. **Xem giống cây trồng:**
-   - Duyệt xem danh mục, xuất xứ và đặc tính các giống cây trồng hữu cơ được công khai trên gian hàng.
+- Đăng ký tài khoản mới, duyệt danh mục & xem chi tiết cây giống, đọc tin tức nông nghiệp toàn màn hình kèm thanh chuyển bài nhanh, và tham khảo đánh giá từ khách đã mua.
 
 ---
 
-## 📊 MA TRẬN PHÂN QUYỀN (RBAC MATRIX)
+## 3. Ma Trận Phân Quyền (RBAC)
 
-| STT | Chức Năng | A) Quản trị viên | B) Khách hàng | C) NV Bán hàng | D) NV Hướng dẫn | E) Khách vãng lai |
+| STT | Chức Năng | A) Admin | B) Khách hàng | C) NV Bán hàng | D) NV Canh tác | E) Khách vãng lai |
 |:---:|:---|:---:|:---:|:---:|:---:|:---:|
-| **1** | Đăng ký tài khoản mới | - | - | - | - | ✅ |
-| **2** | Quản lý tài khoản người dùng (Khóa/Mở) | ✅ | - | - | - | - |
-| **3** | Cập nhật thông tin cá nhân | - | ✅ | - | - | - |
-| **4** | Xem thông tin sản phẩm / giống cây | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **5** | Đặt hàng & Áp dụng voucher | - | ✅ | - | - | - |
-| **6** | Xem lịch sử mua hàng cá nhân | - | ✅ | - | - | - |
-| **7** | Xem trạng thái đơn hàng (Tracking) | - | ✅ | ✅ | - | - |
-| **8** | Cập nhật trạng thái đơn hàng | - | - | ✅ | - | - |
-| **9** | Xem chi tiết tồn kho & Cập nhật kho | - | - | ✅ | - | - |
-| **10**| Quản lý thẻ giảm giá (Vouchers) | - | - | ✅ | - | - |
-| **11**| Gửi đánh giá và phản hồi | - | ✅ | - | - | - |
-| **12**| Xem đánh giá của khách hàng | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **13**| Phản hồi câu trả lời đánh giá | - | - | ✅ | - | - |
-| **14**| Cập nhật danh mục giống cây | ✅ | - | - | - | - |
-| **15**| Cập nhật thông tin giống cây trồng | - | - | - | ✅ | - |
-| **16**| Cập nhật cẩm nang & Chi tiết cẩm nang | - | - | - | ✅ | - |
-| **17**| Đăng tin bài viết / Tin tức | ✅ | - | - | - | - |
-| **18**| Xem bài viết / Tin tức | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **19**| Xem báo cáo doanh thu & Thống kê | ✅ | - | - | - | - |
+| **1** | Đăng ký tài khoản mới | - | - | - | - | Có |
+| **2** | Quản lý người dùng (Khóa/Mở) | Có | - | - | - | - |
+| **3** | Cập nhật thông tin cá nhân | Có | Có | Có | Có | - |
+| **4** | Xem cây giống, tin tức & đánh giá công khai | Có | Có | Có | Có | Có |
+| **5** | Đặt hàng (VietQR/SePay & COD 2 bước) & Voucher | - | Có | - | - | - |
+| **6** | Xem lịch sử đơn, xác nhận nhận hàng & mở khóa cẩm nang | - | Có | - | - | - |
+| **7** | Đánh giá sản phẩm (kèm ảnh/video) | - | Có | - | - | - |
+| **8** | Cập nhật trạng thái đơn hàng & Quản lý Voucher | - | - | Có | - | - |
+| **9** | Phản hồi đánh giá khách hàng | - | - | Có | - | - |
+| **10**| Quản lý 7 danh mục giống cây (`DanhMucGiongCay`) | Có | - | - | - | - |
+| **11**| Quản lý Cây giống & Cẩm nang + AI Vision / Nguồn VN | - | - | - | Có | - |
+| **12**| Quản lý & cập nhật đợt Cây trồng (`GiongTrong`) | - | - | - | Có | - |
+| **13**| Đăng tin, quét & duyệt tin RSS tự động bằng AI | Có | - | - | - | - |
+| **14**| Quản trị SePay & Báo cáo doanh thu | Có | - | - | - | - |
 
 ---
 
-## 📁 CẤU TRÚC DỰ ÁN SAU KHI PHÂN TÁCH
+## 4. Điểm Nhấn Tự Động Hóa AI & Thanh Toán
 
-```
-DEMO_Antygravity/
+### Luồng 1 — Tự động thu thập & biên tập Tin tức Nông nghiệp (`rss_news_service.py` + `scheduler.py`)
+- Quét định kỳ RSS từ các nguồn tin nông nghiệp Việt Nam, tự động lọc trùng theo URL/tiêu đề và loại bỏ nội dung ngoài phạm vi.
+- Trích xuất toàn văn bài gốc và dùng **Gemini AI** biên tập lại chuẩn SEO tiếng Việt (bảo toàn số liệu/sự thật, trích dẫn rõ nguồn bài gốc).
+- Đưa vào hàng chờ kiểm duyệt (`ChoDuyet`) để Quản trị viên đọc duyệt 1-click trên trình đọc toàn màn hình.
+
+### Luồng 2 — Nhận diện Ảnh Cây Con & Tự động hóa Hồ sơ Cây giống (`plant_api_service.py` + `ai_client.py`)
+- **Đầu vào linh hoạt:** Thả/dán ảnh cây con (`Gemini Vision`) hoặc gõ trực tiếp tên tiếng Việt bất kỳ kèm gợi ý mở rộng toàn bộ cây trồng VN.
+- **Tự xếp danh mục động:** Đọc trực tiếp bảng `DanhMucGiongCay` từ MySQL để phân loại tự động mọi loài cây (kể cả giống ngoài danh sách phổ thông).
+- **Nguồn dữ liệu ưu tiên Việt Nam:** Bóc tách nội dung thực tế từ `camnangcaytrong.com` (hồ sơ loài + kỹ thuật canh tác) và API tìm kiếm chính thức của `khuyennongvn.gov.vn` (Trung tâm Khuyến nông Quốc gia); chỉ dự phòng sang Perenual/GBIF/VN AI khi cần.
+- **Chế độ Xem trước & Dual-Output:** Trả bản nháp lên form cho nhân viên rà soát trước (không tự ghi DB); khi bấm Lưu mới ghi đồng bộ vào `GiongCay`, `CamNang` và `ChiTietCamNang`.
+
+### Thanh toán VietQR + SePay & COD 2 bước (`payment.py`)
+- Tạo mã **VietQR** động theo nội dung chuyển khoản chuẩn hóa và tự động đối soát giao dịch qua API **SePay**.
+- Với đơn **COD**, doanh thu và trạng thái hoàn tất chỉ được chốt sau khi hoàn thành quy trình xác nhận giao & khách xác nhận đã nhận hàng.
+
+---
+
+## 5. Cấu Trúc Dự Án
+
+```text
+DATN_TNQ_2237/
+├── .github/
+│   ├── pull_request_template.md    # Mẫu mô tả Pull Request chuẩn
+│   └── workflows/
+│       └── pr-check.yml            # GitHub Actions CI: chặn .env, py_compile, node --check, kiểm tra <div>
 ├── backend/
 │   ├── __init__.py
-│   ├── main.py                  # Khởi tạo FastAPI, CORS & Đăng ký (Mount) các Routers theo 5 Tác Nhân
-│   ├── models.py                # Pydantic Schemas đầy đủ cho Users, Orders, Inventory, Guides, Reviews, Reports
-│   ├── database.py              # Kho dữ liệu cây giống F1 & phương thức xử lý cho từng tác nhân
-│   └── routers/                 # 📂 CÁC ROUTER CHỨC NĂNG CHUYÊN BIỆT:
-│       ├── __init__.py
-│       ├── admin.py             # 👑 API TÁC NHÂN A: Quản trị viên (Users, Categories, Đăng tin, Doanh thu)
-│       ├── customer.py          # 🛒 API TÁC NHÂN B: Khách hàng (Hồ sơ, Đặt hàng, Lịch sử, Đánh giá)
-│       ├── sales.py             # 📦 API TÁC NHÂN C: Nhân viên bán hàng (Tồn kho, Đơn hàng, Voucher, Trả lời review)
-│       ├── guides.py            # 🌾 API TÁC NHÂN D: Nhân viên hướng dẫn (Giống cây, Cẩm nang chi tiết)
-│       ├── guest.py             # 🌐 API TÁC NHÂN E: Khách vãng lai (Đăng ký, Đọc bài, Xem đánh giá, Xem giống)
-│       ├── products.py          # 🥦 API Sản phẩm, Giờ vàng & Danh mục gian hàng
-│       ├── cart.py              # 🧮 API Tính toán giỏ hàng, Voucher & Tạo đơn
-│       └── contact.py           # 📞 API Liên hệ tư vấn & Đăng ký bản tin
-├── index.html                   # Giao diện web bán hàng & tra cứu (Tailwind CSS, Icons, Responsive)
-├── run_server.py                # Script Python khởi động Uvicorn server nhanh chóng
-├── start.bat                    # File chạy 1-click cho môi trường Windows
-├── requirements.txt             # Danh sách thư viện Python cần thiết (fastapi, uvicorn, pydantic)
-└── README.md                    # Tài liệu đặc tả tác nhân, chức năng và hướng dẫn toàn diện
+│   ├── main.py                     # Khởi tạo FastAPI, CORS, upload ảnh/video, startup scheduler
+│   ├── db_mysql.py                 # Kết nối MySQL (PyMySQL + DictCursor) đọc từ .env
+│   ├── database.py                 # Tầng truy vấn & nghiệp vụ MySQL (hoanong_erd_2)
+│   ├── models.py                   # Pydantic Schemas cho toàn bộ 5 tác nhân & Luồng AI
+│   ├── routers/
+│   │   ├── admin.py                # API Tác nhân A: Users, Danh mục, Tin tức, RSS AI, Doanh thu
+│   │   ├── customer.py             # API Tác nhân B: Hồ sơ, Đặt hàng, Lịch sử, Xác nhận nhận, Đánh giá
+│   │   ├── sales.py                # API Tác nhân C: Đơn hàng, Voucher, Phản hồi đánh giá
+│   │   ├── guides.py               # API Tác nhân D: GiongCay, GiongTrong, CamNang, AI Suggest/Preview/Vision
+│   │   ├── guest.py                # API Tác nhân E: Đăng ký, Tin tức, Đánh giá, Cây giống công khai
+│   │   ├── products.py             # API Sản phẩm gian hàng, Chi tiết cây giống & Danh mục
+│   │   ├── cart.py                 # API Tính toán giỏ hàng & Voucher
+│   │   ├── payment.py              # API VietQR, đối soát SePay & cấu hình thanh toán
+│   │   └── contact.py              # API Liên hệ tư vấn
+│   └── services/
+│       ├── ai_client.py            # Gemini REST Client (Vision, gợi ý cây VN, chuẩn hóa nông học, viết lại SEO)
+│       ├── plant_api_service.py    # Crawler nguồn VN (camnangcaytrong + khuyennongvn) + fallback & Dual-Output
+│       ├── rss_news_service.py     # Quét RSS nông nghiệp VN, lọc trùng & lưu bài chờ duyệt
+│       └── scheduler.py            # Bộ lập lịch nền chạy tự động luồng RSS
+├── database/
+│   └── schema.sql                  # Lược đồ MySQL (15 bảng chuẩn utf8mb4 của hoanong_erd_2)
+├── static/
+│   ├── css/
+│   │   └── styles.css              # CSS tùy chỉnh giao diện (hiệu ứng slideshow, nhấp nháy ưu đãi, layout)
+│   └── js/
+│       ├── core.js                 # State, xác thực, API client & khởi tạo ứng dụng
+│       ├── storefront.js           # Sản phẩm, Giờ vàng, Giỏ hàng, Mã giảm giá, Chi tiết & Thanh toán toàn màn hình
+│       ├── workspace-admin.js      # Workspace + Tác nhân A (Admin: Users, Danh mục, Tin RSS AI, Doanh thu, SePay)
+│       ├── workspace-sales.js      # Tác nhân B (Khách hàng) & Tác nhân C (NV Bán hàng: Đơn, Voucher, Phản hồi)
+│       ├── workspace-cultivation.js# Tác nhân D (NV Canh tác: Cây giống, Cẩm nang, AI Vision, GiongTrong) & Guest
+│       └── reader-and-ui.js        # Tin tức trang chủ, Trình đọc toàn màn hình, Cẩm nang modal, Toast & Slideshow
+├── uploads/                        # Lưu trữ ảnh/video tải lên (vườn ươm, giống cây, đánh giá)
+├── .env.example                    # Mẫu cấu hình biến môi trường (sao chép thành .env, không chứa key thật)
+├── index.html                      # Giao diện HTML sạch (~2.900 dòng) nạp CSS & 6 module JS từ /static/
+├── requirements.txt                # Thư viện Python cần thiết
+├── run_server.py                   # Script khởi động Uvicorn
+├── start.bat                       # Chạy nhanh 1-click trên Windows
+└── README.md                       # Tài liệu tổng quan đồ án
 ```
 
 ---
 
-## 🧩 CHI TIẾT CÁC API ENDPOINTS THEO TÁC NHÂN
+## 6. Các Nhóm API Endpoints Chính
 
-### 1. `backend/routers/admin.py` (Quản Trị Viên)
-- `GET /api/admin/users`: Xem danh sách tài khoản người dùng (lọc theo `role`).
-- `PUT /api/admin/users/{user_id}/status`: Khóa hoặc kích hoạt lại tài khoản.
-- `POST /api/admin/categories`: Thêm mới danh mục giống cây trồng.
-- `PUT /api/admin/categories/{category_id}`: Cập nhật thông tin danh mục.
-- `POST /api/admin/articles`: Đăng tin tức, bài viết nông trại mới.
-- `DELETE /api/admin/articles/{article_id}`: Xóa bài viết.
-- `GET /api/admin/reports/revenue`: Báo cáo tổng doanh thu, số đơn hoàn thành, khách hàng và top sản phẩm bán chạy.
-
-### 2. `backend/routers/customer.py` (Khách Hàng)
-- `GET /api/customer/profile`: Xem thông tin tài khoản cá nhân.
-- `PUT /api/customer/profile`: Cập nhật họ tên, điện thoại, email, địa chỉ giao hàng.
-- `GET /api/customer/products`: Xem thông tin sản phẩm và nông sản sạch.
-- `POST /api/customer/orders`: Đặt hàng từ giỏ hàng.
-- `GET /api/customer/orders`: Xem lịch sử các đơn hàng đã mua.
-- `GET /api/customer/orders/{order_id}/status`: Tra cứu trạng thái và tiến trình đơn hàng.
-- `POST /api/customer/reviews`: Gửi đánh giá sao (1-5★) và phản hồi sản phẩm.
-
-### 3. `backend/routers/sales.py` (Nhân Viên Bán Hàng)
-- `GET /api/sales/products/{product_id}`: Tra cứu chi tiết sản phẩm và trạng thái bán.
-- `GET /api/sales/inventory`: Xem số lượng tồn kho toàn bộ sản phẩm và cảnh báo hết hàng.
-- `PUT /api/sales/inventory/{product_id}`: Cập nhật số lượng tồn kho khi nhập hàng.
-- `GET /api/sales/orders`: Danh sách các đơn hàng cần xử lý.
-- `PUT /api/sales/orders/{order_id}/status`: Chuyển đổi trạng thái đơn hàng.
-- `GET /api/sales/coupons`: Danh sách thẻ giảm giá đang kích hoạt.
-- `POST /api/sales/coupons`: Tạo mới hoặc cập nhật thông số thẻ giảm giá.
-- `PUT /api/sales/coupons/{code}/toggle`: Bật / Tắt thẻ giảm giá.
-- `GET /api/sales/reviews`: Xem toàn bộ phản hồi từ khách hàng.
-- `POST /api/sales/reviews/{review_id}/reply`: Phản hồi bình luận / chăm sóc khách hàng.
-
-### 4. `backend/routers/guides.py` (Nhân Viên Hướng Dẫn)
-- `GET /api/guides`: Xem danh sách giống cây trồng và cẩm nang.
-- `GET /api/guides/{guide_id}`: Xem chi tiết cẩm nang giống cây trồng.
-- `POST /api/guides`: Thêm mới hồ sơ giống cây trồng và cẩm nang.
-- `PUT /api/guides/{guide_id}/plant-info`: Cập nhật thông tin nông học giống cây trồng.
-- `PUT /api/guides/{guide_id}/handbook`: Cập nhật nội dung tóm tắt cẩm nang canh tác.
-- `PUT /api/guides/{guide_id}/detail`: Cập nhật chi tiết các bước gieo trồng và phòng trừ sâu bệnh.
-
-### 5. `backend/routers/guest.py` (Khách Vãng Lai)
-- `POST /api/guest/register`: Đăng ký tài khoản thành viên mới.
-- `GET /api/guest/articles`: Xem danh sách tin tức và bài viết công khai.
-- `GET /api/guest/articles/{article_id}`: Đọc chi tiết bài viết (tự động tăng lượt xem).
-- `GET /api/guest/reviews`: Xem các đánh giá của khách hàng khác.
-- `GET /api/guest/plant-varieties`: Tra cứu thông tin giống cây trồng của nông trại.
+- **Hệ thống & Tải tệp (`main.py`):**
+  - `GET /api/health` — Kiểm tra trạng thái máy chủ & kết nối MySQL.
+  - `POST /api/uploads/image` | `POST /api/uploads/media` — Tải ảnh (≤ 10MB) / ảnh & video đánh giá (≤ 30MB).
+- **Quản trị viên (`admin.py`):**
+  - `GET/PUT /api/admin/users...`, `POST/PUT/DELETE /api/admin/categories...`
+  - `GET/POST/PUT/DELETE /api/admin/articles...`, duyệt bài & quản lý luồng RSS AI (`/api/admin/rss/...`)
+  - `GET /api/admin/reports/revenue`
+- **Khách hàng (`customer.py`) & Thanh toán (`payment.py`):**
+  - `GET/PUT /api/customer/profile`, `GET/POST /api/customer/orders`, xác nhận đã nhận hàng, `POST /api/customer/reviews`
+  - Tạo VietQR & tự động kiểm tra giao dịch SePay (`/api/payment/...`)
+- **Nhân viên bán hàng (`sales.py`):**
+  - `GET/PUT /api/sales/orders...`, `GET/POST/PUT /api/sales/coupons...`, `GET/POST /api/sales/reviews/{review_id}/reply`
+- **Nhân viên canh tác (`guides.py`):**
+  - `GET/POST/PUT/DELETE /api/guides/varieties...` — Quản lý giống cây (`GiongCay`) kèm cẩm nang
+  - `GET/POST/PUT/DELETE /api/guides/batches...` — Quản lý đợt cây trồng (`GiongTrong`)
+  - `GET /api/guides/plant-api/suggest` — Gợi ý mở rộng cây trồng Việt Nam kèm danh mục
+  - `POST /api/guides/plant-api/preview` — Tra cứu nguồn VN + AI điền bản nháp xem trước (chưa ghi DB)
+  - `POST /api/guides/plant-api/identify-image` — Nhận diện ảnh cây con bằng Gemini Vision & tự điền form
+  - `POST /api/guides/varieties/{variety_id}/auto-sync` & `POST /api/guides/varieties/batch-sync`
+- **Gian hàng & Khách vãng lai (`products.py`, `guest.py`, `cart.py`, `contact.py`):**
+  - `GET /api/products`, `GET /api/products/{id}`, `GET /api/categories`
+  - `POST /api/guest/register`, `GET /api/guest/articles`, `GET /api/guest/reviews`, `GET /api/guest/plant-varieties`
 
 ---
 
-## ⚡ HƯỚNG DẪN KHỞI CHẠY & KIỂM THỬ
+## 7. Cài Đặt, Cấu Hình & Khởi Chạy
 
-### Cách 1: Chạy 1-Click trên Windows
-Nhấp đúp chuột vào file [`start.bat`](file:///c:/Users/Admin/Downloads/DEMO_Antygravity/start.bat).
-
-### Cách 2: Chạy bằng Command Prompt (CMD) hoặc PowerShell
-Tại thư mục `c:\Users\Admin\Downloads\DEMO_Antygravity`:
-```cmd
+### Bước 1: Cài đặt thư viện Python & Khởi tạo MySQL
+```powershell
 pip install -r requirements.txt
-python run_server.py
+```
+Nhập file [`database/schema.sql`](database/schema.sql) vào MySQL 8 để tạo đầy đủ 15 bảng của cơ sở dữ liệu `hoanong_erd_2`.
+
+### Bước 2: Cấu hình file `.env` tại thư mục gốc (không commit lên Git)
+Sao chép [`.env.example`](.env.example) thành `.env` rồi điền mật khẩu MySQL và API key của bạn:
+```env
+# Cơ sở dữ liệu MySQL
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=hoanong_erd_2
+
+# Google Gemini AI (Biên tập RSS, chuẩn hóa nông học & nhận diện ảnh cây con)
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Dự phòng quốc tế (tùy chọn)
+PERENUAL_API_KEY=
+
+# Thanh toán SePay / VietQR (tùy chọn)
+SEPAY_API_TOKEN=
 ```
 
-### 🌐 Các Địa Chỉ Truy Cập Sau Khi Máy Chủ Chạy:
-* 🌐 **Giao diện người dùng (Web UI):** [http://127.0.0.1:8000](http://127.0.0.1:8000)
-* 📑 **Tài liệu API tương tác trực quan (Swagger UI):** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-  > Tại trang Swagger UI, toàn bộ các API đã được phân nhóm chuẩn chỉ theo 5 tác nhân: **A) Quản Trị Viên**, **B) Khách Hàng**, **C) Nhân Viên Bán Hàng**, **D) Nhân Viên Hướng Dẫn**, **E) Khách Vãng Lai** để dễ dàng chạy thử và kiểm tra chức năng trực tiếp.
-* 📚 **Tài liệu ReDoc:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+### Bước 3: Khởi động máy chủ
+- **Cách 1 (1-Click trên Windows):** Nhấp đúp [`start.bat`](start.bat).
+- **Cách 2 (Terminal / PowerShell):**
+  ```powershell
+  python run_server.py
+  ```
+
+### Địa chỉ truy cập sau khi chạy
+- **Giao diện Web:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- **Swagger UI (API Docs):** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- **ReDoc:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+
+---
+
+## 8. Quy Trình Phát Triển Git & Kiểm Tra Tự Động (CI)
+
+- Nhánh tích hợp chính: **`Develop`** (không push trực tiếp vào `Develop`).
+- Mỗi tính năng hoặc bản sửa lỗi được tách nhánh mới dạng `feat/...` hoặc `fix/...` từ `Develop` và mở Pull Request về `Develop`.
+- Mọi Pull Request đều được kiểm tra tự động qua GitHub Actions ([`.github/workflows/pr-check.yml`](.github/workflows/pr-check.yml)):
+  1. Đảm bảo tệp `.env` không bị commit lên Git.
+  2. Kiểm tra cú pháp toàn bộ mã nguồn Python trong `backend/` (`py_compile`).
+  3. Kiểm tra cú pháp JavaScript inline (`node --check`) và cân bằng thẻ `<div>` (`depth = 0`) trong `index.html`.

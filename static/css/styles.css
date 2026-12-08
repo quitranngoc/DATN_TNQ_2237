@@ -1,0 +1,136 @@
+/* Cân chỉnh tỉ lệ gốc sắc nét trên màn hình Desktop/Laptop ở mức zoom 100% Chrome */
+@media (min-width: 1024px) {
+  html {
+    font-size: 14.5px;
+  }
+}
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #16a34a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #15803d;
+}
+.badge-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .6; }
+}
+/* Hiệu ứng nhấp nháy nổi bật cho nhãn Ưu đãi mùa giống & nút Chớp Lấy Giá Sốc */
+.promo-blink-badge {
+  animation: promoBadgeBlink 1.25s ease-in-out infinite;
+  will-change: transform, box-shadow, filter;
+}
+@keyframes promoBadgeBlink {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7);
+  }
+  50% {
+    transform: scale(1.06);
+    filter: brightness(1.18);
+    box-shadow: 0 0 0 6px rgba(251, 191, 36, 0);
+  }
+}
+.flash-cta-blink {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, #F6573D 0%, #F54950 100%);
+  animation: flashCtaPulse 1.35s ease-in-out infinite;
+  will-change: transform, box-shadow, filter;
+}
+.flash-cta-blink::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.48) 50%, transparent 100%);
+  animation: flashCtaSheen 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.flash-cta-blink:hover {
+  filter: brightness(1.08);
+}
+@keyframes flashCtaPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+    box-shadow: 0 4px 12px rgba(245, 73, 80, 0.35), 0 0 0 0 rgba(246, 87, 61, 0.65);
+  }
+  50% {
+    transform: scale(1.025);
+    filter: brightness(1.14);
+    box-shadow: 0 6px 18px rgba(245, 73, 80, 0.5), 0 0 0 7px rgba(246, 87, 61, 0);
+  }
+}
+@keyframes flashCtaSheen {
+  0% { left: -80%; }
+  65%, 100% { left: 135%; }
+}
+.glass-nav {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+}
+/* Smooth crossfade + Ken Burns zoom for Hero Nursery Slideshow */
+.hero-nursery-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 600ms cubic-bezier(0.4, 0, 0.2, 1), transform 3000ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.hero-nursery-slide.is-active {
+  opacity: 1;
+  transform: scale(1.0);
+  z-index: 1;
+}
+.hero-caption-box {
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-caption-box.is-switching {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.hero-dot {
+  height: 6px;
+  width: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.48);
+  transition: all 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+.hero-dot.is-active {
+  width: 24px;
+  background: #4ade80;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
+}
+/* Ensure all form inputs have clearly visible text in all themes */
+input, select, textarea {
+  color: #0f172a !important;
+}
+input::placeholder, textarea::placeholder {
+  color: #94a3b8 !important;
+}
+/* Đồng bộ khoảng cách dọc 20px đều nhau cho mọi tab Workspace (tránh lỗi space-y tạo khoảng trắng thừa với phần tử ẩn) */
+.subtab-content:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
