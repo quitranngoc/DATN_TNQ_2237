@@ -133,10 +133,10 @@ function updateAuthUI() {
   } else {
     // Authenticated user state
     const roleIcons = {
-      admin: '<i class="fa-solid fa-shield-halved"></i>',
-      customer: '<i class="fa-solid fa-user"></i>',
-      sales: '<i class="fa-solid fa-headset"></i>',
-      guide: '<i class="fa-solid fa-seedling"></i>'
+      admin: '',
+      customer: '',
+      sales: '',
+      guide: ''
     };
     const roleLabels = { 
       admin: "Quản Trị Viên", 
@@ -150,13 +150,14 @@ function updateAuthUI() {
       sales: "bg-blue-600 text-white",
       guide: "bg-emerald-600 text-white"
     };
+    const ACTOR_AVATAR_URL = '/static/images/actor-avatar.png';
     const roleActionLabels = {
-      admin: { label: "Quản Lý Hệ Thống", icon: "fa-solid fa-gauge-high" },
-      customer: { label: "Đơn Hàng", icon: "fa-solid fa-bag-shopping" },
-      sales: { label: "Bán Hàng", icon: "fa-solid fa-boxes-packing" },
-      guide: { label: "Canh Tác & Cẩm Nang", icon: "fa-solid fa-tractor" }
+      admin: { label: "Quản Lý Hệ Thống" },
+      customer: { label: "Đơn Hàng" },
+      sales: { label: "Bán Hàng" },
+      guide: { label: "Canh Tác & Cẩm Nang" }
     };
-    const currentAction = roleActionLabels[currentUser.role] || { label: "Quản Lý", icon: "fa-solid fa-table-columns" };
+    const currentAction = roleActionLabels[currentUser.role] || { label: "Quản Lý" };
 
     // For regular customers (user interface): Hide internal status badge to keep interface clean
     if (currentUser.role === 'customer') {
@@ -166,9 +167,12 @@ function updateAuthUI() {
       }
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <span class="text-xs text-slate-300 mr-1 hidden sm:inline">Xin chào, <strong class="text-white">${currentUser.fullName}</strong></span>
+          <span class="text-xs text-slate-300 mr-1 hidden sm:inline-flex items-center gap-1.5">
+            <img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">
+            <span>Xin chào, <strong class="text-white">${currentUser.fullName}</strong></span>
+          </span>
           <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
-            <i class="${currentAction.icon}"></i> ${currentAction.label}
+            ${currentAction.label}
           </button>
           <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
             <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden sm:inline">Thông tin cá nhân</span>
@@ -179,12 +183,12 @@ function updateAuthUI() {
         `;
       }
     } else {
-      // For staff/admin: Show their administrative badge on the left
+      // For staff/admin: Show their administrative badge on the left with actor avatar
       if (statusContainer) {
         statusContainer.classList.remove('hidden');
         statusContainer.classList.add('flex');
       }
-      if (iconEl) iconEl.innerHTML = roleIcons[currentUser.role] || '<i class="fa-solid fa-user"></i>';
+      if (iconEl) iconEl.innerHTML = `<img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">`;
       if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.role]}:</span> <strong>${currentUser.fullName}</strong> (@${currentUser.username})`;
       if (pillEl) {
         pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded-full uppercase`;
@@ -194,7 +198,7 @@ function updateAuthUI() {
       if (actionGroup) {
         actionGroup.innerHTML = `
           <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
-            <i class="${currentAction.icon}"></i> ${currentAction.label}
+            ${currentAction.label}
           </button>
           <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
             <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Đơn của tôi
@@ -219,7 +223,7 @@ function updateAuthUI() {
     if (mobileAuth) {
       mobileAuth.innerHTML = `
         <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.role}');" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
-          <i class="${currentAction.icon}"></i> ${currentAction.label}
+          ${currentAction.label}
         </button>
         <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded-xl bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
           <i class="fa-solid fa-user-pen"></i> Thông tin cá nhân
@@ -296,7 +300,7 @@ function switchAuthModalView(view = 'login') {
     forgotView?.classList.remove('hidden');
     if (titleEl) titleEl.textContent = 'Khôi Phục Mật Khẩu';
     if (subEl) subEl.textContent = 'Xác thực bằng mã OTP 6 số để đặt lại mật khẩu';
-    if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+    if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-key"></i>';
     document.getElementById('forgotDemoOtpBanner')?.classList.add('hidden');
     document.getElementById('forgotResetForm')?.classList.add('hidden');
     const loginUserVal = (document.getElementById('loginUsername')?.value || '').trim();
@@ -454,7 +458,7 @@ async function handleRequestPasswordOtp(e) {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>Gửi Lại Mã OTP</span>';
+      btn.innerHTML = ' <span>Gửi Lại Mã OTP</span>';
     }
   }
 }
@@ -511,7 +515,7 @@ async function handleConfirmPasswordReset(e) {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-key"></i> <span>Xác Nhận Đặt Lại Mật Khẩu</span>';
+      btn.innerHTML = ' <span>Xác Nhận Đặt Lại Mật Khẩu</span>';
     }
   }
 }
@@ -784,14 +788,31 @@ function getReviewableProductsForCurrentUser() {
   return PRODUCTS.filter(p => prodIds.has(String(p.id)));
 }
 
-function canCurrentUserReviewProduct(productId) {
-  if (!currentUser) return false;
-  return ORDERS.some(o =>
+function getCurrentUserProductReviewQuota(productId) {
+  if (!currentUser) {
+    return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
+  }
+  const purchasedCount = ORDERS.filter(o =>
     String(o.customerId) === String(currentUser.id) &&
     isOrderConfirmedReceived(o) &&
     Array.isArray(o.items) &&
     o.items.some(it => String(it.id) === String(productId))
-  );
+  ).length;
+  const reviewedCount = REVIEWS.filter(r =>
+    String(r.customerId) === String(currentUser.id) &&
+    String(r.productId) === String(productId)
+  ).length;
+  const remainingCount = Math.max(0, purchasedCount - reviewedCount);
+  return {
+    purchasedCount,
+    reviewedCount,
+    remainingCount,
+    canReview: remainingCount > 0
+  };
+}
+
+function canCurrentUserReviewProduct(productId) {
+  return getCurrentUserProductReviewQuota(productId).canReview;
 }
 
 function findUnconfirmedDeliveredOrderForProduct(productId) {
@@ -888,10 +909,13 @@ async function checkApiConnection() {
         syncActorsDataFromApi(),
         loadProductsFromApi()
       ]);
+      // Khôi phục đúng màn hình / tab theo URL hiện tại khi F5 hoặc mở link trực tiếp
+      applyAppRouteFromUrl();
     }
   } catch (err) {
     console.log("Backend FastAPI not detected. Running in client-side demo mode.");
     renderGoogleSignInButtons();
+    applyAppRouteFromUrl();
     const text = document.getElementById('apiStatusText');
     const dot = document.getElementById('apiStatusDot');
     if (text) text.innerText = "FastAPI: Chưa chạy (start.bat)";
@@ -976,6 +1000,122 @@ async function loadProductsFromApi() {
     console.warn("Could not load from API, keeping local items", e);
   }
 }
+
+// ================= SPA BROWSER HISTORY ROUTER (BACK / FORWARD + GIỮ TRANG KHI F5) =================
+let _isApplyingHashRoute = false;
+
+function pushAppRoute(routePath, replace = false) {
+  if (_isApplyingHashRoute) return;
+  const clean = String(routePath || '').trim().replace(/^#/, '');
+  const targetHash = (!clean || clean === '/') ? '' : (clean.startsWith('/') ? `#${clean}` : `#/${clean}`);
+  const currentHash = window.location.hash || '';
+  if (currentHash === targetHash) return;
+
+  const basePath = window.location.pathname + window.location.search;
+  const targetUrl = targetHash ? `${basePath}${targetHash}` : basePath;
+  try {
+    if (replace) {
+      window.history.replaceState({ appRoute: targetHash }, '', targetUrl);
+    } else {
+      window.history.pushState({ appRoute: targetHash }, '', targetUrl);
+    }
+  } catch (e) {}
+}
+
+function applyAppRouteFromUrl() {
+  const rawHash = window.location.hash || '';
+  _isApplyingHashRoute = true;
+  try {
+    // 1. Trang chủ hoặc neo section (#hero, #productsSection...)
+    if (!rawHash || rawHash === '#' || rawHash === '#/' || !rawHash.startsWith('#/')) {
+      if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews();
+      if (rawHash && rawHash.length > 1 && !rawHash.startsWith('#/')) {
+        const sec = document.getElementById(rawHash.slice(1));
+        if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const [pathPart, queryPart] = rawHash.slice(1).split('?');
+    const params = new URLSearchParams(queryPart || '');
+
+    // 2. Chi tiết cây giống: #/san-pham/19
+    let m = pathPart.match(/^\/san-pham\/(\d+)$/);
+    if (m) {
+      const pid = Number(m[1]);
+      if (typeof openQuickView === 'function' && PRODUCTS.some(p => Number(p.id) === pid)) {
+        openQuickView(pid);
+      } else if (typeof closeAllFullPageViews === 'function') {
+        closeAllFullPageViews();
+      }
+      return;
+    }
+
+    // 3. Thanh toán: #/thanh-toan
+    if (pathPart === '/thanh-toan') {
+      if (typeof openCheckoutModal === 'function' && currentUser && Array.isArray(cart) && cart.length > 0) {
+        openCheckoutModal();
+      } else if (typeof closeAllFullPageViews === 'function') {
+        closeAllFullPageViews();
+      }
+      return;
+    }
+
+    // 4. Đọc bài báo: #/bai-viet/5
+    m = pathPart.match(/^\/bai-viet\/(\d+)$/);
+    if (m) {
+      const aid = Number(m[1]);
+      const fromAdmin = params.get('admin') === '1';
+      if (fromAdmin && currentUser?.role === 'admin' && typeof openRoleModal === 'function') {
+        openRoleModal('admin');
+        if (typeof switchSubTab === 'function') switchSubTab('admin', 'articles');
+      }
+      if (typeof openArticleModal === 'function') {
+        openArticleModal(aid, fromAdmin ? true : null);
+      }
+      return;
+    }
+
+    // 5. Xem chi tiết cẩm nang bên trong Workspace: #/phan-he/guide/plants/cam-nang/27
+    m = pathPart.match(/^\/phan-he\/([a-z]+)\/([a-z0-9_-]+)\/cam-nang\/(\d+)$/);
+    if (m) {
+      const [, role, tab, gid] = m;
+      const orderId = params.get('order') || undefined;
+      if (typeof openRoleModal === 'function') openRoleModal(role);
+      if (typeof switchSubTab === 'function') switchSubTab(role, tab);
+      if (typeof openGuideDetailModal === 'function') openGuideDetailModal(Number(gid), orderId);
+      return;
+    }
+
+    // 6. Phân hệ làm việc (Workspace + subtab): #/phan-he/guide/plants
+    m = pathPart.match(/^\/phan-he\/([a-z]+)(?:\/([a-z0-9_-]+))?$/);
+    if (m) {
+      const [, role, tab] = m;
+      if (typeof closeGuideDetailModal === 'function') closeGuideDetailModal();
+      if (typeof openRoleModal === 'function') openRoleModal(role);
+      if (tab && typeof switchSubTab === 'function') switchSubTab(role, tab);
+      return;
+    }
+
+    // 7. Xem chi tiết cẩm nang độc lập: #/cam-nang/27
+    m = pathPart.match(/^\/cam-nang\/(\d+)$/);
+    if (m) {
+      const gid = Number(m[1]);
+      const orderId = params.get('order') || undefined;
+      if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews('guideDetailModalBackdrop');
+      if (typeof openGuideDetailModal === 'function') openGuideDetailModal(gid, orderId);
+      return;
+    }
+
+    if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews();
+  } finally {
+    _isApplyingHashRoute = false;
+  }
+}
+
+window.addEventListener('popstate', () => {
+  applyAppRouteFromUrl();
+});
 
 // ================= INITIALIZATION =================
 window.addEventListener('DOMContentLoaded', () => {

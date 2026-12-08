@@ -64,11 +64,11 @@ function toggleVarietyGuideSection(forceOpen = null) {
   const shouldOpen = forceOpen === null ? body.classList.contains('hidden') : Boolean(forceOpen);
   if (shouldOpen) {
     body.classList.remove('hidden');
-    if (lbl) lbl.innerHTML = `<span>Thu gọn</span> <i class="fa-solid fa-chevron-up text-[10px]"></i>`;
+    if (lbl) lbl.innerHTML = `<span>Thu gọn</span> `;
     autoResizeAllTextareas(body);
   } else {
     body.classList.add('hidden');
-    if (lbl) lbl.innerHTML = `<span>Mở rộng</span> <i class="fa-solid fa-chevron-down text-[10px]"></i>`;
+    if (lbl) lbl.innerHTML = `<span>Mở rộng</span> `;
   }
 }
 
@@ -115,12 +115,12 @@ function resetVarietyForm(hideCard = true) {
 
   const titleEl = document.getElementById('varietyFormTitle');
   if (titleEl) {
-    titleEl.innerHTML = `<i class="fa-solid fa-seedling text-emerald-600"></i> Thêm Cây Giống Mới (GiongCay)`;
+    titleEl.innerHTML = ` Thêm Cây Giống Mới (GiongCay)`;
   }
   const btnEl = document.getElementById('varietySubmitBtn');
   if (btnEl) {
     btnEl.disabled = false;
-    btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang`;
+    btnEl.innerHTML = ` Lưu Cây Giống &amp; Cẩm Nang`;
   }
   const card = document.getElementById('varietyFormCard');
   if (hideCard) {
@@ -196,7 +196,7 @@ function onVarietyNameInputForSuggestions() {
   }
   const seq = ++_varietySuggestSeq;
   sugEl.classList.remove('hidden');
-  sugEl.innerHTML = `<span class="text-[10px] text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang gợi ý các giống cây Việt Nam khớp "${escGuideHtml(val)}"...</span>`;
+  sugEl.innerHTML = `<span class="text-[10px] text-emerald-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang gợi ý các giống cây Việt Nam khớp "${escGuideHtml(val)}"...</span>`;
   _varietySuggestTimer = setTimeout(async () => {
     try {
       const res = await fetch(`${API_BASE}/api/guides/plant-api/suggest?q=${encodeURIComponent(val)}&limit=6`);
@@ -211,12 +211,12 @@ function onVarietyNameInputForSuggestions() {
       }
       sugEl.classList.remove('hidden');
       sugEl.innerHTML = `
-        <span class="text-[10px] font-bold text-indigo-700"><i class="fa-solid fa-sparkles mr-0.5"></i>Gợi ý giống cây (bấm chọn để tự điền &amp; xếp danh mục):</span>
+        <span class="text-[10px] font-bold text-emerald-700">Gợi ý giống cây (bấm chọn để tự điền &amp; xếp danh mục):</span>
         ${list.map((s, idx) => `
-          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-600 text-indigo-900 hover:text-white border border-indigo-200 hover:border-indigo-600 text-[10px] font-semibold transition flex items-center gap-1">
+          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white border border-emerald-200 hover:border-emerald-600 text-[10px] font-semibold transition flex items-center gap-1">
             <span>${escGuideHtml(s.vietnameseName)}</span>
             ${s.scientificName ? `<span class="italic opacity-75">(${escGuideHtml(s.scientificName)})</span>` : ''}
-            ${s.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(s.categoryName)}</span>` : ''}
+            ${s.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-white/80 text-emerald-800 text-[9px] font-bold">${escGuideHtml(s.categoryName)}</span>` : ''}
           </button>
         `).join('')}
       `;
@@ -241,7 +241,12 @@ function _formatGuideStepsToEditableText(guideObj) {
         grouped.push({ title: t || `Bước ${s.stepOrder}`, contents: [s.content || ''] });
       }
     }
-    return grouped.map(sec => `${sec.title}: ${sec.contents.join(' ')}`).join('\n');
+    return grouped.map(sec => {
+      const body = sec.contents.some(c => String(c).includes('\n'))
+        ? sec.contents.join('\n').trim()
+        : sec.contents.join(' ').trim();
+      return body.includes('\n') ? `${sec.title}:\n${body}` : `${sec.title}: ${body}`;
+    }).join('\n\n');
   }
   return guideObj.guideDetail || '';
 }
@@ -280,7 +285,7 @@ function _applyAiPreviewToVarietyForm(data) {
   const bannerEl = document.getElementById('varietyAiPrefillBanner');
   if (bannerEl) {
     const srcLabel = data.sourceLabel || (data.plantApiSource || data.source || 'Nguồn VN').toUpperCase();
-    bannerEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Đã điền từ <strong>${escGuideHtml(srcLabel)}</strong>${data.scientificName ? ' (' + escGuideHtml(data.scientificName) + ')' : ''}${assignedCatName ? ' • Danh mục: <strong>' + escGuideHtml(assignedCatName) + '</strong>' : ''} — Kiểm tra lại rồi bấm Lưu!`;
+    bannerEl.innerHTML = `Đã điền từ <strong>${escGuideHtml(srcLabel)}</strong>${data.scientificName ? ' (' + escGuideHtml(data.scientificName) + ')' : ''}${assignedCatName ? ' • Danh mục: <strong>' + escGuideHtml(assignedCatName) + '</strong>' : ''} — Kiểm tra lại rồi bấm Lưu!`;
     bannerEl.classList.remove('hidden');
   }
 
@@ -295,7 +300,7 @@ function clearSeedlingVisionBox() {
   const fileInput = document.getElementById('seedlingVisionFileInput');
   if (fileInput) fileInput.value = '';
   const thumbWrap = document.getElementById('seedlingVisionThumbWrap');
-  if (thumbWrap) thumbWrap.innerHTML = `<i class="fa-solid fa-camera"></i>`;
+  if (thumbWrap) thumbWrap.innerHTML = ``;
   const clearBtn = document.getElementById('seedlingVisionClearBtn');
   if (clearBtn) clearBtn.classList.add('hidden');
   const resBox = document.getElementById('seedlingVisionResultBox');
@@ -370,7 +375,7 @@ async function handleSeedlingImageFile(file) {
     if (data.status === 'not_a_plant' || data.status === 'vision_error') {
       if (resBox && resText) {
         resBox.classList.remove('hidden');
-        resText.innerHTML = `<span class="text-rose-700 font-semibold"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escGuideHtml(data.message || 'Không nhận diện được cây trồng trong ảnh.')}</span>`;
+        resText.innerHTML = `<span class="text-rose-700 font-semibold">${escGuideHtml(data.message || 'Không nhận diện được cây trồng trong ảnh.')}</span>`;
       }
       if (candBox) candBox.classList.add('hidden');
       showToast(data.message || 'Không nhận diện được cây trồng trong ảnh!', 'error');
@@ -403,7 +408,7 @@ async function handleSeedlingImageFile(file) {
       resText.innerHTML = `
         <div class="flex items-center flex-wrap gap-2">
           <strong class="text-emerald-900">AI nhận diện: ${escGuideHtml(ident.vietnameseName || '')}</strong>
-          ${ident.scientificName ? `<span class="italic font-serif text-indigo-700">(${escGuideHtml(ident.scientificName)})</span>` : ''}
+          ${ident.scientificName ? `<span class="italic font-serif text-slate-600">(${escGuideHtml(ident.scientificName)})</span>` : ''}
           ${confLabel}
         </div>
         ${ident.reasoning ? `<p class="text-[11px] text-slate-600 mt-1">${escGuideHtml(ident.reasoning)}</p>` : ''}
@@ -416,7 +421,7 @@ async function handleSeedlingImageFile(file) {
         candBox.classList.remove('hidden');
         candBox.innerHTML = `<span class="text-[10px] font-bold text-slate-500 w-full">Gợi ý các giống/loài gần giống khác (bấm chọn để đổi &amp; tự xếp danh mục):</span>` +
           _seedlingVisionCandidates.map((c, idx) => `
-            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold transition flex items-center gap-1">
+            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 text-[11px] font-semibold transition flex items-center gap-1">
               <span>${escGuideHtml(c.vietnameseName)}</span>
               ${c.scientificName ? `<span class="italic text-slate-400">(${escGuideHtml(c.scientificName)})</span>` : ''}
               ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
@@ -550,7 +555,7 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = prevHtml || `<i class="fa-solid fa-wand-magic-sparkles"></i> AI Điền Thông Tin &amp; Cẩm Nang Trước`;
+      btn.innerHTML = prevHtml || ` AI Điền Thông Tin &amp; Cẩm Nang Trước`;
     }
   }
 }
@@ -590,7 +595,7 @@ function loadVarietyIntoForm(varietyId) {
   const bannerEl = document.getElementById('varietyAiPrefillBanner');
   if (bannerEl) {
     if (v.plantSyncStatus === 'DaDongBo') {
-      bannerEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Đã đồng bộ (${escGuideHtml((v.plantApiSource || 'PlantAPI').toUpperCase())}${v.plantApiId ? ' #' + escGuideHtml(v.plantApiId) : ''})`;
+      bannerEl.innerHTML = `Đã đồng bộ (${escGuideHtml((v.plantApiSource || 'PlantAPI').toUpperCase())}${v.plantApiId ? ' #' + escGuideHtml(v.plantApiId) : ''})`;
       bannerEl.classList.remove('hidden');
     } else {
       bannerEl.classList.add('hidden');
@@ -606,7 +611,7 @@ function loadVarietyIntoForm(varietyId) {
   const btnEl = document.getElementById('varietySubmitBtn');
   if (btnEl) {
     btnEl.disabled = false;
-    btnEl.innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Giống &amp; Cẩm Nang #${v.id}`;
+    btnEl.innerHTML = ` Cập Nhật Cây Giống &amp; Cẩm Nang #${v.id}`;
   }
   const card = document.getElementById('varietyFormCard');
   if (card) {
@@ -668,26 +673,7 @@ function renderGuidePlants() {
       : GUIDES.find(g => Number(g.productId) === Number(v.id));
     const targetGuideId = linkedGuide ? linkedGuide.id : v.guideId;
 
-    const syncStatus = v.plantSyncStatus || 'ChuaDongBo';
-    let syncBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Chưa đồng bộ API</span>`;
-    if (syncStatus === 'DaDongBo') {
-      const srcLabel = `${v.plantApiSource || 'PlantAPI'}${v.plantApiId ? ' #' + v.plantApiId : ''}`;
-      syncBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Đã đồng bộ (${escGuideHtml(srcLabel)})</span>`;
-    } else if (syncStatus === 'CanNhapTay') {
-      syncBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Cần xác nhận loài</span>`;
-    }
-
     const hasExtraSpecs = Boolean(v.lifeCycle || v.sunlight || v.watering || v.soilPh || v.toxicityNote);
-    const autoSyncBtnLabel = syncStatus === 'DaDongBo'
-      ? `<i class="fa-solid fa-rotate mr-1"></i> Đồng bộ lại AI`
-      : syncStatus === 'CanNhapTay'
-        ? `<i class="fa-solid fa-hand-pointer mr-1"></i> Chọn loài &amp; Đồng bộ`
-        : `<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Tự động tạo thông số &amp; cẩm nang`;
-    const autoSyncBtnClass = syncStatus === 'CanNhapTay'
-      ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
-      : syncStatus === 'DaDongBo'
-        ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
-        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs';
 
     return `
       <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
@@ -697,44 +683,37 @@ function renderGuidePlants() {
               <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
               <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
               <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
-              ${syncBadgeHtml}
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
-              ${v.scientificName ? `<span class="italic font-serif text-indigo-700 font-semibold"><i class="fa-solid fa-dna mr-1 text-[10px]"></i>${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-indigo-700 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
-              ${v.origin ? `<span><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
+              ${v.scientificName ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
+              ${v.origin ? `<span>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
             </div>
           </div>
           <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
-            <i class="fa-solid fa-tractor mr-1"></i>${v.batchCount > 0 ? `${v.batchCount} cây trồng` : 'Chưa có đợt trồng'}
+            ${v.batchCount > 0 ? `${v.batchCount} cây trồng` : 'Chưa có đợt trồng'}
           </span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl">
-          <div><strong>Sinh trưởng:</strong> ${v.growingDays ? `${v.growingDays} ngày` : '—'}</div>
-          <div><strong>Mùa vụ:</strong> ${escGuideHtml(v.season || 'Quanh năm')}</div>
-          <div><strong>Loại đất:</strong> ${escGuideHtml(v.soilType || '—')}</div>
-          <div><strong>Nhiệt độ:</strong> ${escGuideHtml(v.temperature || '—')}</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-emerald-50/40 border border-emerald-100 p-3 rounded-xl">
+          <div><strong class="text-slate-800">Sinh trưởng:</strong> ${v.growingDays ? `${v.growingDays} ngày` : '—'}</div>
+          <div><strong class="text-slate-800">Mùa vụ:</strong> ${escGuideHtml(v.season || 'Quanh năm')}</div>
+          <div><strong class="text-slate-800">Loại đất:</strong> ${escGuideHtml(v.soilType || '—')}</div>
+          <div><strong class="text-slate-800">Nhiệt độ:</strong> ${escGuideHtml(v.temperature || '—')}</div>
+          ${hasExtraSpecs ? `
+            <div><strong class="text-slate-800">Chu kỳ:</strong> ${escGuideHtml(v.lifeCycle || '—')}</div>
+            <div><strong class="text-slate-800">Ánh sáng:</strong> ${escGuideHtml(v.sunlight || '—')}</div>
+            <div><strong class="text-slate-800">Nước tưới:</strong> ${escGuideHtml(v.watering || '—')}</div>
+            <div><strong class="text-slate-800">pH đất:</strong> ${escGuideHtml(v.soilPh || '—')}</div>
+          ` : ''}
         </div>
 
-        ${hasExtraSpecs ? `
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-indigo-950 bg-indigo-50/60 border border-indigo-100 p-2.5 rounded-xl">
-            <div><strong class="text-indigo-700">Chu kỳ:</strong> ${escGuideHtml(v.lifeCycle || '—')}</div>
-            <div><strong class="text-amber-700">Ánh sáng:</strong> ${escGuideHtml(v.sunlight || '—')}</div>
-            <div><strong class="text-sky-700">Nước tưới:</strong> ${escGuideHtml(v.watering || '—')}</div>
-            <div><strong class="text-emerald-700">pH đất:</strong> ${escGuideHtml(v.soilPh || '—')}</div>
-          </div>
-        ` : ''}
-
         ${v.characteristics ? `<p class="text-xs text-slate-700"><strong class="text-slate-800">Đặc điểm:</strong> ${escGuideHtml(v.characteristics)}</p>` : ''}
-        ${linkedGuide ? `<p class="text-[11px] text-amber-800 bg-amber-50/70 border border-amber-200/70 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-book-open text-amber-600"></i><strong>Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
+        ${linkedGuide ? `<p class="text-[11px] text-slate-700 bg-emerald-50/40 border border-emerald-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5"><strong class="text-emerald-800">Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
-          <button type="button" id="autoSyncBtn_${v.id}" onclick="handleAutoSyncVariety(${v.id}, ${syncStatus === 'DaDongBo' ? 'true' : 'false'})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${autoSyncBtnClass}">
-            ${autoSyncBtnLabel}
-          </button>
           ${targetGuideId ? `
             <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition">
-              <i class="fa-solid fa-eye mr-1"></i> Xem cẩm nang
+              <i class="fa-solid fa-eye mr-1"></i> Xem chi tiết
             </button>
           ` : ''}
           <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition">
@@ -847,7 +826,7 @@ async function handleSaveVariety() {
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang`;
+        submitBtn.innerHTML = prevBtnHtml || ` Lưu Cây Giống &amp; Cẩm Nang`;
       }
     }
   }
@@ -1040,7 +1019,7 @@ function renderPlantCandidateCards() {
           </div>
         </div>
         <button type="button" onclick="confirmPlantCandidateByIndex(${idx})" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-check"></i> Chọn loài này &amp; Đồng bộ ngay
+          Chọn loài này &amp; Đồng bộ ngay
         </button>
       </div>
     `;
@@ -1368,8 +1347,8 @@ function resetBatchForm(hideCard = true) {
   document.getElementById('batchStatus').value = 'DangGieo';
   document.getElementById('batchImage').value = '';
   updateImageFieldPreview('batchImage', 'batchImagePreview');
-  document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Cây Trồng Mới (GiongTrong)`;
-  document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Lưu Cây Trồng`;
+  document.getElementById('batchFormTitle').innerHTML = ` Tạo Cây Trồng Mới (GiongTrong)`;
+  document.getElementById('batchSubmitBtn').innerHTML = ` Lưu Cây Trồng`;
   if (hideCard) {
     document.getElementById('batchFormCard')?.classList.add('hidden');
   }
@@ -1403,7 +1382,7 @@ function loadBatchIntoForm(batchId) {
   document.getElementById('batchImage').value = b.imageRaw || '';
   updateImageFieldPreview('batchImage', 'batchImagePreview');
   document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.batchCode} (${b.plantName})`;
-  document.getElementById('batchSubmitBtn').innerHTML = `<i class="fa-solid fa-check"></i> Cập Nhật Cây Trồng #${b.batchCode}`;
+  document.getElementById('batchSubmitBtn').innerHTML = ` Cập Nhật Cây Trồng #${b.batchCode}`;
   const card = document.getElementById('batchFormCard');
   if (card) {
     card.classList.remove('hidden');
@@ -1480,7 +1459,7 @@ function renderCultivationBatches() {
             <span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">${priceFormatted}</span>
           </div>
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border w-fit ${meta.cls}">
-            <i class="fa-solid ${meta.icon}"></i> ${meta.label}
+            ${meta.label}
           </span>
         </div>
 
@@ -1503,14 +1482,7 @@ function renderCultivationBatches() {
           </div>
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">SL thu hoạch (bán) / Gieo</span>
-            <span class="font-bold text-emerald-700">${b.harvestQty} / ${b.sownQty} (${b.survivalRate}%)</span>
-          </div>
-        </div>
-
-        <!-- Progress bar -->
-        <div class="space-y-1">
-          <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-emerald-500 h-1.5 rounded-full transition-all" style="width: ${pct}%"></div>
+            <span class="font-bold text-emerald-700">${b.harvestQty} / ${b.sownQty}</span>
           </div>
         </div>
 
@@ -1728,7 +1700,7 @@ async function handleGuestRegister(e) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = '<i class="fa-solid fa-user-check"></i> <span>Tạo Tài Khoản &amp; Đăng Nhập</span>';
+      submitBtn.innerHTML = ' <span>Tạo Tài Khoản &amp; Đăng Nhập</span>';
     }
   }
 }

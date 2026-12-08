@@ -96,7 +96,7 @@ CREATE TABLE `chitietcamnang` (
   `maCamNang` int NOT NULL,
   `thuTuBuoc` int NOT NULL,
   `tenBuoc` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `noiDungBuoc` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `noiDungBuoc` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `hinhAnhBuoc` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`maChiTietCN`),
   KEY `fk_chitietcn_camnang` (`maCamNang`),

@@ -103,34 +103,74 @@ def _http_get_html(url: str, timeout: int = 12) -> str:
         return ""
 
 
-def _extract_vn_paragraphs(raw_html: str, max_chars: int = 3200) -> str:
-    """Trích xuất các đoạn văn bản kỹ thuật nông học sạch từ HTML tiếng Việt (bỏ script/style/footer/JSON-LD)."""
+def _extract_vn_paragraphs(raw_html: str, max_chars: int = 7500) -> str:
+    """
+    Trích xuất trọn vẹn nội dung kỹ thuật nông học từ HTML tiếng Việt,
+    BẢO TOÀN cả bảng định lượng phân bón (<table>), tiêu đề mục (1., 2., 3...) và các gạch đầu dòng ngắn.
+    """
     if not raw_html:
         return ""
-    cleaned = re.sub(r"<(script|style|noscript|header|footer|nav)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
-    blocks = re.findall(r"<(?:p|li|h2|h3|td)[^>]*>(.*?)</(?:p|li|h2|h3|td)>", cleaned, flags=re.S | re.I)
+    cleaned = re.sub(
+        r"<(script|style|noscript|header|footer|nav|aside|iframe)[^>]*>.*?</\1>",
+        " ",
+        raw_html,
+        flags=re.S | re.I,
+    )
+
+    # 1. Chuyển toàn bộ <table> thành các thẻ <p> dạng dòng bảng có phân tách " | " theo đúng thứ tự văn bản
+    def _table_to_paragraphs(match: re.Match) -> str:
+        tbl_html = match.group(0)
+        rows_html = re.findall(r"<tr[^>]*>(.*?)</tr>", tbl_html, flags=re.S | re.I)
+        row_blocks: List[str] = []
+        for r_html in rows_html:
+            cells = re.findall(r"<(?:th|td)[^>]*>(.*?)</(?:th|td)>", r_html, flags=re.S | re.I)
+            clean_cells = []
+            for c in cells:
+                ct = html_lib.unescape(re.sub(r"<[^>]+>", " ", c))
+                ct = re.sub(r"\s+", " ", ct).strip()
+                if ct:
+                    clean_cells.append(ct)
+            if clean_cells:
+                row_blocks.append(f"<p>[Bảng] {' | '.join(clean_cells)}</p>")
+        return "\n".join(row_blocks)
+
+    cleaned = re.sub(r"<table[^>]*>.*?</table>", _table_to_paragraphs, cleaned, flags=re.S | re.I)
+
+    # 2. Thay <br> bằng xuống dòng để giữ danh sách gạch đầu dòng trong cùng 1 thẻ <p>
+    cleaned = re.sub(r"<br\s*/?>", "\n", cleaned, flags=re.I)
+
+    blocks = re.findall(r"<(?:p|li|h1|h2|h3|h4)[^>]*>(.*?)</(?:p|li|h1|h2|h3|h4)>", cleaned, flags=re.S | re.I)
     skip_words = (
         "bản quyền", "copyright", "liên hệ quảng cáo", "tổng biên tập", "giấy phép",
         "đăng nhập", "đăng ký", "chia sẻ bài viết", "cookie", "hotline", "fanpage",
         "xem thêm:", "bài viết liên quan", "cẩm nang cây trồng không chịu trách nhiệm",
+        "tin tức liên quan", "bình luận của bạn", "gửi bình luận", "in bài viết",
     )
     out: List[str] = []
     seen = set()
     total = 0
     for b in blocks:
-        txt = html_lib.unescape(re.sub(r"<[^>]+>", " ", b))
-        txt = re.sub(r"\s+", " ", txt).strip()
-        if len(txt) < 35 or txt.startswith("{") or txt.startswith("["):
-            continue
-        low = txt.lower()
-        if any(sw in low for sw in skip_words):
-            continue
-        key = low[:70]
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(txt)
-        total += len(txt) + 1
+        raw_txt = html_lib.unescape(re.sub(r"<[^>]+>", " ", b))
+        for subline in raw_txt.splitlines():
+            txt = re.sub(r"\s+", " ", subline).strip()
+            if not txt or txt.startswith("{") or txt.startswith("[{"):
+                continue
+            is_table_row = txt.startswith("[Bảng]")
+            is_structured_line = bool(re.match(r"^(?:\d+[\.\)]\s+|\+|-|•|\*|[IVX]+\.\s+)", txt))
+            min_len = 8 if (is_table_row or is_structured_line) else 18
+            if len(txt) < min_len:
+                continue
+            low = txt.lower()
+            if any(sw in low for sw in skip_words):
+                continue
+            key = low[:90]
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(txt)
+            total += len(txt) + 1
+            if total >= max_chars:
+                break
         if total >= max_chars:
             break
     return "\n".join(out)[:max_chars]
@@ -354,6 +394,17 @@ class PlantApiService:
                 if int(cur.fetchone()["cnt"] or 0) == 0:
                     cur.execute(f"ALTER TABLE GiongCay ADD COLUMN {col_name} {col_def}")
 
+            # Nâng cấp ChiTietCamNang.noiDungBuoc từ VARCHAR(200) -> TEXT để lưu đầy đủ quy trình kỹ thuật chuyên sâu
+            cur.execute(
+                """
+                SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ChiTietCamNang' AND COLUMN_NAME = 'noiDungBuoc'
+                """
+            )
+            col_info = cur.fetchone()
+            if col_info and str(col_info.get("DATA_TYPE") or "").lower() == "varchar":
+                cur.execute("ALTER TABLE ChiTietCamNang MODIFY COLUMN noiDungBuoc TEXT NOT NULL")
+
     def get_presets(self, q: Optional[str] = None) -> List[Dict[str, Any]]:
         if not q or not q.strip():
             return VN_PLANT_PRESETS
@@ -482,7 +533,7 @@ class PlantApiService:
                 m_en = re.search(r"Cẩm nang cây[^:(]{1,50}\(([A-Za-z][A-Za-z\s\-]{2,40})\)", plain_prof)
                 if m_en:
                     en_found = m_en.group(1).strip()
-                prof_text = _extract_vn_paragraphs(prof_html, max_chars=2400)
+                prof_text = _extract_vn_paragraphs(prof_html, max_chars=3200)
                 if prof_text:
                     text_parts.append(f"[Hồ sơ camnangcaytrong.com]\n{prof_text}")
 
@@ -495,7 +546,7 @@ class PlantApiService:
                     m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
                     if m_id:
                         api_id = m_id.group(1)
-                guide_text = _extract_vn_paragraphs(guide_html, max_chars=2200)
+                guide_text = _extract_vn_paragraphs(guide_html, max_chars=4500)
                 if guide_text:
                     text_parts.append(f"[Kỹ thuật canh tác camnangcaytrong.com]\n{guide_text}")
 
@@ -516,18 +567,40 @@ class PlantApiService:
         q = (vn_query or "").strip()
         if len(q) < 2:
             return None
-        params = urllib.parse.urlencode({
-            "action": "search",
-            "q": f"kỹ thuật trồng {q}",
-            "type": "new",
-            "mode": "4",
-            "cat": "0",
-            "range": "all",
-            "page": "1",
-        })
-        data = _http_get_json(f"https://khuyennongvn.gov.vn/Services/home/timkiem.ashx?{params}", timeout=12)
-        hits = (data or {}).get("hits") if isinstance(data, dict) else None
-        if not hits or not isinstance(hits, list):
+
+        # Tìm trực tiếp theo tên cây trước (bắt được cả "Kỹ thuật trồng rau mồng tơi an toàn"),
+        # sau đó bổ sung truy vấn "kỹ thuật trồng {q}" nếu cần để không sót bài kỹ thuật.
+        all_hits: List[Dict[str, Any]] = []
+        seen_urls = set()
+        for search_term in (q, f"kỹ thuật trồng {q}"):
+            params = urllib.parse.urlencode({
+                "action": "search",
+                "q": search_term,
+                "type": "new",
+                "mode": "4",
+                "cat": "0",
+                "range": "all",
+                "page": "1",
+            })
+            data = _http_get_json(f"https://khuyennongvn.gov.vn/Services/home/timkiem.ashx?{params}", timeout=12)
+            hits = (data or {}).get("hits") if isinstance(data, dict) else None
+            if hits and isinstance(hits, list):
+                for h in hits[:12]:
+                    u = str(h.get("url") or "").strip()
+                    if u and u not in seen_urls:
+                        seen_urls.add(u)
+                        all_hits.append(h)
+            if all_hits and search_term == q:
+                # Nếu đã có bài có tiêu đề chứa tên cây + "kỹ thuật"/"quy trình" -> không cần gọi truy vấn thứ 2
+                q_norm = self._strip_vn_accents(q)
+                if any(
+                    q_norm in self._strip_vn_accents(str(h.get("title") or ""))
+                    and any(k in self._strip_vn_accents(str(h.get("title") or "")) for k in ("ky thuat", "quy trinh", "cham soc", "huong dan"))
+                    for h in all_hits
+                ):
+                    break
+
+        if not all_hits:
             return None
 
         norm_tokens = [
@@ -552,15 +625,15 @@ class PlantApiService:
             u_low = str(h.get("url") or "").lower()
             sc = 0
             if phrase and f" {phrase} " in f" {t_low} ":
-                sc += 35
-            sc += sum(10 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
-            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low:
+                sc += 60
+            sc += sum(12 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
+            if any(k in t_low for k in ("ky thuat trong", "quy trinh", "huong dan trong", "cham soc")):
+                sc += 30
+            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low or "khcn-trong-nuoc" in u_low:
                 sc += 12
-            if "ky thuat trong" in t_low or "huong dan" in t_low or "cham soc" in t_low:
-                sc += 8
             return sc
 
-        relevant_hits = [h for h in hits[:12] if _hit_matches_crop(h)]
+        relevant_hits = [h for h in all_hits if _hit_matches_crop(h)]
         ranked_hits = sorted(relevant_hits, key=_score_hit, reverse=True)
         top = ranked_hits[0] if ranked_hits else None
         if not top or not top.get("url"):
@@ -569,8 +642,8 @@ class PlantApiService:
         art_url = str(top["url"]).strip()
         if art_url.startswith("/"):
             art_url = f"https://khuyennongvn.gov.vn{art_url}"
-        art_html = _http_get_html(art_url, timeout=12)
-        art_text = _extract_vn_paragraphs(art_html, max_chars=2200) if art_html else ""
+        art_html = _http_get_html(art_url, timeout=14)
+        art_text = _extract_vn_paragraphs(art_html, max_chars=7500) if art_html else ""
         summary = str(top.get("summary") or "").strip()
         combined = f"Tiêu đề: {top.get('title', '')}\n{summary}\n{art_text}".strip()
         if len(combined) < 80:
@@ -580,7 +653,7 @@ class PlantApiService:
             "source": "khuyennongvn",
             "apiId": f"kn{top.get('id', '')}",
             "urls": [art_url],
-            "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:2300]}",
+            "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:7800]}",
         }
 
     def _strip_vn_accents(self, s: str) -> str:
@@ -607,20 +680,21 @@ class PlantApiService:
         sci_name = ""
         en_name = ""
 
-        if cn_data:
-            parts.append(cn_data["text"])
-            urls.extend(cn_data["urls"])
-            sources.append("camnangcaytrong")
-            api_id = cn_data.get("apiId") or ""
-            sci_name = cn_data.get("scientificName") or ""
-            en_name = cn_data.get("englishName") or ""
-
+        # Ưu tiên đặt bài Khuyến nông Quốc gia lên trước vì chứa số liệu định lượng kỹ thuật chi tiết nhất
         if kn_data:
             parts.append(kn_data["text"])
             urls.extend(kn_data["urls"])
             sources.append("khuyennongvn")
+            api_id = kn_data.get("apiId") or ""
+
+        if cn_data:
+            parts.append(cn_data["text"])
+            urls.extend(cn_data["urls"])
+            sources.append("camnangcaytrong")
             if not api_id:
-                api_id = kn_data.get("apiId") or ""
+                api_id = cn_data.get("apiId") or ""
+            sci_name = cn_data.get("scientificName") or ""
+            en_name = cn_data.get("englishName") or ""
 
         source_tag = "+".join(sources)[:30]
         return {
@@ -629,7 +703,7 @@ class PlantApiService:
             "scientificName": sci_name,
             "englishName": en_name,
             "urls": urls,
-            "vnReferenceText": "\n\n".join(parts)[:5200],
+            "vnReferenceText": "\n\n".join(parts)[:12000],
         }
 
     def _search_perenual(self, query: str, api_key: str) -> List[Dict[str, Any]]:
@@ -1093,7 +1167,7 @@ class PlantApiService:
                 )
                 ma_cam_nang = cur.lastrowid
 
-            # Lưu chuẩn 4 phần vào ChiTietCamNang (an toàn <= 200 ký tự/bước)
+            # Lưu nguyên vẹn từng bước chuyên sâu vào ChiTietCamNang (cột TEXT, không cắt vụn 200 ký tự)
             cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (ma_cam_nang,))
             raw_steps = guide.get("steps") if isinstance(guide.get("steps"), list) else []
             step_order = 1
@@ -1102,15 +1176,14 @@ class PlantApiService:
                 st_content = str(st_item.get("content") or "").strip()
                 if not st_content:
                     continue
-                for chunk in _split_step_chunks_local(st_content, max_len=200):
-                    cur.execute(
-                        """
-                        INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
-                        VALUES (%s, %s, %s, %s)
-                        """,
-                        (ma_cam_nang, step_order, st_title, chunk),
-                    )
-                    step_order += 1
+                cur.execute(
+                    """
+                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (ma_cam_nang, step_order, st_title, st_content),
+                )
+                step_order += 1
 
             # Ghi nhật ký vào AutomationLog
             cur.execute(
@@ -1244,7 +1317,10 @@ class PlantApiService:
             st_title = str(st.get("title") or f"Phần {idx}").strip()
             st_content = str(st.get("content") or "").strip()
             if st_content:
-                steps_lines.append(f"{st_title}: {st_content}")
+                if "\n" in st_content:
+                    steps_lines.append(f"{st_title}:\n{st_content}")
+                else:
+                    steps_lines.append(f"{st_title}: {st_content}")
 
         growing_days = specs.get("thoiGianSinhTruong")
         try:
@@ -1255,6 +1331,7 @@ class PlantApiService:
             growing_days_int = 45
 
         source_label_map = {
+            "khuyennongvn+camnangcaytrong": "Khuyến nông Quốc gia + Cẩm nang Cây trồng VN",
             "camnangcaytrong+khuyennongvn": "Cẩm nang Cây trồng + Khuyến nông Quốc gia",
             "camnangcaytrong": "Cẩm nang Cây trồng VN",
             "khuyennongvn": "Khuyến nông Quốc gia",
@@ -1295,7 +1372,7 @@ class PlantApiService:
             "guide": {
                 "title": guide.get("title") or f"Cẩm nang trồng và chăm sóc {vn_clean}",
                 "summary": guide.get("summary") or "",
-                "detail": "\n".join(steps_lines),
+                "detail": "\n\n".join(steps_lines),
                 "pestManagement": guide.get("pestManagement") or "",
                 "steps": raw_steps,
             },

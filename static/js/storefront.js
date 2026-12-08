@@ -113,7 +113,7 @@ function renderProducts() {
             alt="${product.name}" 
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
-            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';"
+            onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';"
           >
           <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent pointer-events-none"></div>
           <!-- Quick View Overlay Button -->
@@ -224,7 +224,7 @@ function renderFlashSale() {
     return `
       <div class="bg-white rounded-2xl p-3 text-slate-800 shadow-lg relative overflow-hidden group">
         <div class="relative rounded-xl overflow-hidden aspect-[4/3] mb-2.5">
-          <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+          <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : 'bg-rose-600 text-white'} text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase">
             ${isOutOfBatch ? 'Chờ đợt mới' : 'Flash Sale'}
           </span>
@@ -252,7 +252,7 @@ function renderFlashSale() {
 
         ${isOutOfBatch ? `
           <div class="w-full mt-2.5 py-1.5 px-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Chờ đợt thu hoạch mới
+            Chờ đợt thu hoạch mới
           </div>
         ` : `
           <button 
@@ -388,7 +388,8 @@ function syncBodyScrollLock() {
     'quickViewBackdrop',
     'roleCenterModalBackdrop',
     'articleDetailModalBackdrop',
-    'checkoutBackdrop'
+    'checkoutBackdrop',
+    'guideDetailModalBackdrop'
   ].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
@@ -412,12 +413,20 @@ function closeAllFullPageViews(exceptId = null) {
   if (exceptId !== 'checkoutBackdrop') {
     document.getElementById('checkoutBackdrop')?.classList.add('hidden');
   }
+  if (exceptId !== 'guideDetailModalBackdrop') {
+    const guideEl = document.getElementById('guideDetailModalBackdrop');
+    if (guideEl) {
+      guideEl.classList.add('hidden');
+      guideEl.classList.remove('lg:left-72');
+    }
+  }
   syncBodyScrollLock();
 }
 
 function navigateHomeSection(sectionId, ev) {
   if (ev) ev.preventDefault();
   closeAllFullPageViews();
+  if (typeof pushAppRoute === 'function') pushAppRoute('/');
   const dropdown = document.getElementById('searchLiveResults');
   if (dropdown) dropdown.classList.add('hidden');
   syncSiteTopShellOffset();
@@ -750,7 +759,7 @@ function updateCartUI() {
           class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
           title="Chọn sản phẩm này để mua"
         >
-        <img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-xl object-cover flex-shrink-0" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+        <img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-xl object-cover flex-shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="flex-1 min-w-0">
           <h4 class="font-heading font-bold text-xs text-slate-800 truncate">${item.name}</h4>
           <p class="text-[11px] text-slate-500 truncate">${item.unit}</p>
@@ -924,7 +933,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
         </div>
         ${isApplied ? `
           <span class="px-2.5 py-1 rounded-lg bg-brand-600 text-white text-[10px] font-bold whitespace-nowrap shrink-0">
-            <i class="fa-solid fa-check mr-0.5"></i>Đang dùng
+            Đang dùng
           </span>
         ` : (eligible ? `
           <button type="button" onclick="applyCheckoutCoupon('${c.code}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600 text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
@@ -1123,7 +1132,7 @@ function renderQuickReviewMediaPreview() {
     return `
       <div class="relative rounded-xl overflow-hidden border border-emerald-200 bg-white h-20 group">
         ${m.type === 'video'
-          ? `<video src="${escGuideHtml(url)}" muted class="w-full h-full object-cover"></video><span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold"><i class="fa-solid fa-video mr-0.5"></i>Video</span>`
+          ? `<video src="${escGuideHtml(url)}" muted class="w-full h-full object-cover"></video><span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">Video</span>`
           : `<img src="${escGuideHtml(url)}" alt="Preview" class="w-full h-full object-cover">`
         }
         <button type="button" onclick="removeQuickReviewMedia(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow hover:bg-rose-700" title="Xóa tệp này">
@@ -1191,8 +1200,13 @@ async function handleSubmitQuickViewReview(productId) {
     openLoginModal('customer');
     return;
   }
-  if (!canCurrentUserReviewProduct(productId)) {
+  const quota = getCurrentUserProductReviewQuota(productId);
+  if (quota.purchasedCount <= 0) {
     showToast('Bạn chỉ có thể đánh giá sau khi đơn hàng giao thành công và bạn đã bấm "Xác nhận đã nhận hàng"!', 'warning');
+    return;
+  }
+  if (quota.remainingCount <= 0) {
+    showToast(`Mỗi lượt mua chỉ được đánh giá 1 lần! Bạn đã đánh giá đủ ${quota.reviewedCount}/${quota.purchasedCount} lượt mua cho giống cây này.`, 'warning');
     return;
   }
 
@@ -1256,6 +1270,99 @@ async function handleSubmitQuickViewReview(productId) {
 }
 
 let currentQuickViewProductId = null;
+let currentQuickViewReviewFilter = 'all'; // 'all' | '5' | '4' | '3' | '2' | '1' | 'media'
+
+function _buildQuickViewReviewFilterBarHtml(revStats) {
+  const mediaCount = revStats.reviews.filter(r => Array.isArray(r.media) && r.media.length > 0).length;
+  const pills = [
+    { key: 'all', label: `Tất cả (${revStats.count})` },
+    ...[5, 4, 3, 2, 1].map(star => ({
+      key: String(star),
+      label: `${star} sao (${revStats.breakdown[star] || 0})`
+    })),
+    { key: 'media', label: `Có hình ảnh / video (${mediaCount})` }
+  ];
+
+  return pills.map(p => {
+    const active = currentQuickViewReviewFilter === p.key;
+    const cls = active
+      ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white border border-brand-600 shadow-xs transition flex items-center gap-1.5'
+      : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200 hover:border-brand-300 transition flex items-center gap-1.5';
+    return `<button type="button" onclick="setQuickViewReviewFilter('${p.key}')" class="${cls}">${p.icon ? `<i class="${p.icon}"></i>` : ''}${p.label}</button>`;
+  }).join('');
+}
+
+function _buildQuickViewReviewsListHtml(revStats) {
+  const filtered = revStats.reviews.filter(r => {
+    if (currentQuickViewReviewFilter === 'all') return true;
+    if (currentQuickViewReviewFilter === 'media') return Array.isArray(r.media) && r.media.length > 0;
+    return Math.round(Number(r.rating) || 0) === Number(currentQuickViewReviewFilter);
+  });
+
+  if (revStats.reviews.length === 0) {
+    return `
+      <div class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400">
+        
+        Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm sau khi nhận hàng!
+      </div>
+    `;
+  }
+
+  if (filtered.length === 0) {
+    return `
+      <div class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 space-y-2">
+        
+        <p>Không có đánh giá nào khớp bộ lọc đang chọn.</p>
+        <button type="button" onclick="setQuickViewReviewFilter('all')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-brand-700 border border-emerald-200 font-bold text-[11px] transition">
+          Xem tất cả đánh giá
+        </button>
+      </div>
+    `;
+  }
+
+  return filtered.map(r => `
+    <div class="p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2 shadow-2xs">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
+            ${(r.customerName || 'K').charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold text-xs text-slate-900">${escGuideHtml(r.customerName)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Đã mua hàng</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="flex items-center gap-0.5 text-[10px]">${renderStarsHtml(r.rating, 'text-[10px]')}</span>
+              <span class="text-[10px] text-slate-400">• ${escGuideHtml(r.createdAt || '')}</span>
+            </div>
+          </div>
+        </div>
+        <span class="text-xs font-extrabold text-amber-600 shrink-0">${r.rating}.0 ★</span>
+      </div>
+      <p class="text-xs text-slate-700 leading-relaxed pl-10">"${escGuideHtml(r.comment)}"</p>
+      ${renderReviewMediaHtml(r.media, 'pl-10')}
+      ${r.reply ? `
+        <div class="ml-10 p-2.5 rounded-xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
+          <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
+            ${escGuideHtml(r.repliedBy || 'Nhân viên bán hàng')}:
+          </p>
+          <p class="mt-0.5">${escGuideHtml(r.reply)}</p>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+function setQuickViewReviewFilter(filterKey = 'all') {
+  currentQuickViewReviewFilter = filterKey;
+  if (!currentQuickViewProductId) return;
+  const revStats = getProductReviewStats(currentQuickViewProductId);
+  const barEl = document.getElementById('quickViewReviewFilterBar');
+  const listEl = document.getElementById('quickViewReviewsList');
+  if (barEl) barEl.innerHTML = _buildQuickViewReviewFilterBarHtml(revStats);
+  if (listEl) listEl.innerHTML = _buildQuickViewReviewsListHtml(revStats);
+}
 
 function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
   const itemStock = Number(item.stock ?? INVENTORY[item.id] ?? 0);
@@ -1269,7 +1376,7 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
   return `
     <div onclick="openQuickView(${item.id})" class="bg-white rounded-2xl border border-emerald-100 overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer group">
       <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-        <img src="${item.image}" alt="${escGuideHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+        <img src="${item.image}" alt="${escGuideHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
           ${badgeHtml}
           ${!outOfBatch && disc > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-xs">-${disc}%</span>` : ''}
@@ -1298,7 +1405,7 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
             ${item.originalPrice > item.price ? `<span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(item.originalPrice)}</span>` : ''}
           </div>
           <span class="text-[11px] font-bold text-brand-700 group-hover:translate-x-0.5 transition flex items-center gap-1">
-            Xem <i class="fa-solid fa-arrow-right text-[9px]"></i>
+            Xem 
           </span>
         </div>
       </div>
@@ -1313,10 +1420,13 @@ function openQuickView(productId, scrollToReviews = false) {
   closeAllFullPageViews('quickViewBackdrop');
   syncSiteTopShellOffset();
   currentQuickViewProductId = product.id;
+  if (typeof pushAppRoute === 'function') pushAppRoute(`/san-pham/${product.id}`);
+  currentQuickViewReviewFilter = 'all';
   quickReviewRating = 5;
   quickReviewUploadedMedia = [];
   const revStats = getProductReviewStats(product.id);
-  const canReview = canCurrentUserReviewProduct(product.id);
+  const reviewQuota = getCurrentUserProductReviewQuota(product.id);
+  const canReview = reviewQuota.canReview;
   const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
   const isOutOfBatch = availStock <= 0;
   const isWished = wishlist.some(id => String(id) === String(product.id));
@@ -1330,9 +1440,9 @@ function openQuickView(productId, scrollToReviews = false) {
   if (bcEl) {
     bcEl.innerHTML = `
       <span onclick="closeQuickView()" class="hover:text-brand-700 cursor-pointer transition shrink-0">Trang chủ</span>
-      <i class="fa-solid fa-chevron-right text-[9px] text-slate-300 shrink-0"></i>
+      <span class="text-slate-300">/</span>
       <span onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.category)}');" class="hover:text-brand-700 cursor-pointer transition shrink-0">${escGuideHtml(product.categoryLabel)}</span>
-      <i class="fa-solid fa-chevron-right text-[9px] text-slate-300 shrink-0"></i>
+      <span class="text-slate-300">/</span>
       <span class="font-bold text-slate-800 truncate">${escGuideHtml(product.name)}</span>
     `;
   }
@@ -1362,13 +1472,13 @@ function openQuickView(productId, scrollToReviews = false) {
     const cnt = revStats.breakdown[star] || 0;
     const pct = revStats.count > 0 ? Math.round((cnt / revStats.count) * 100) : 0;
     return `
-      <div class="flex items-center gap-2 text-[11px]">
+      <button type="button" onclick="setQuickViewReviewFilter('${star}')" class="w-full flex items-center gap-2 text-[11px] px-1.5 py-1 rounded-lg hover:bg-white transition text-left" title="Lọc đánh giá ${star} sao">
         <span class="w-8 font-bold text-slate-600 flex items-center gap-0.5">${star}<i class="fa-solid fa-star text-amber-400 text-[10px]"></i></span>
         <div class="flex-1 h-2 bg-slate-200/80 rounded-full overflow-hidden">
           <div class="h-full bg-amber-400 rounded-full transition-all" style="width: ${pct}%"></div>
         </div>
         <span class="w-6 text-right text-slate-500 font-semibold">${cnt}</span>
-      </div>
+      </button>
     `;
   }).join('');
 
@@ -1377,9 +1487,14 @@ function openQuickView(productId, scrollToReviews = false) {
     writeReviewBoxHtml = `
       <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <h5 class="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
-            <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Viết đánh giá của bạn
-          </h5>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h5 class="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Viết đánh giá của bạn
+            </h5>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">
+              Còn ${reviewQuota.remainingCount} lượt (đã dùng ${reviewQuota.reviewedCount}/${reviewQuota.purchasedCount} lượt mua)
+            </span>
+          </div>
           <span id="quickStarRatingValue" class="text-xs font-extrabold text-amber-700">5 / 5 sao</span>
         </div>
         <div id="quickStarRatingSelect" class="flex items-center gap-1.5">
@@ -1397,59 +1512,29 @@ function openQuickView(productId, scrollToReviews = false) {
             </button>
           </div>
           <button type="button" onclick="handleSubmitQuickViewReview(${product.id})" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
-            <i class="fa-solid fa-paper-plane text-[11px]"></i> Gửi Đánh Giá
+            Gửi Đánh Giá
           </button>
         </div>
+      </div>
+    `;
+  } else if (reviewQuota.purchasedCount > 0) {
+    writeReviewBoxHtml = `
+      <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
+        
+        <span>Bạn đã đánh giá đủ <strong>${reviewQuota.reviewedCount}/${reviewQuota.purchasedCount} lượt mua</strong> cho giống cây này. Mỗi lượt mua mới sau khi xác nhận nhận hàng sẽ mở thêm 1 lượt đánh giá.</span>
       </div>
     `;
   } else {
     writeReviewBoxHtml = `
       <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-        <i class="fa-solid fa-circle-info text-slate-400"></i>
-        <span>Chỉ khách hàng đã mua giống cây này và xác nhận đã nhận hàng tại mục <strong>Lịch sử đơn hàng</strong> mới có thể gửi đánh giá.</span>
+        
+        <span>Chỉ khách hàng đã mua giống cây này và xác nhận đã nhận hàng tại mục <strong>Lịch sử đơn hàng</strong> mới có thể gửi đánh giá (1 lượt mua = 1 lượt đánh giá).</span>
       </div>
     `;
   }
 
-  const reviewsListHtml = revStats.reviews.length > 0
-    ? revStats.reviews.map(r => `
-        <div class="p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2 shadow-2xs">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
-                ${(r.customerName || 'K').charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-xs text-slate-900">${r.customerName}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Đã mua hàng</span>
-                </div>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <span class="flex items-center gap-0.5 text-[10px]">${renderStarsHtml(r.rating, 'text-[10px]')}</span>
-                  <span class="text-[10px] text-slate-400">• ${r.createdAt || ''}</span>
-                </div>
-              </div>
-            </div>
-            <span class="text-xs font-extrabold text-amber-600 shrink-0">${r.rating}.0 ★</span>
-          </div>
-          <p class="text-xs text-slate-700 leading-relaxed pl-10">"${r.comment}"</p>
-          ${renderReviewMediaHtml(r.media, 'pl-10')}
-          ${r.reply ? `
-            <div class="ml-10 p-2.5 rounded-xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
-              <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
-                <i class="fa-solid fa-reply"></i> ${r.repliedBy || 'Nhân viên bán hàng'}:
-              </p>
-              <p class="mt-0.5">${r.reply}</p>
-            </div>
-          ` : ''}
-        </div>
-      `).join('')
-    : `
-        <div class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400">
-          <i class="fa-regular fa-comment-dots text-xl mb-1.5 block text-slate-300"></i>
-          Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm sau khi nhận hàng!
-        </div>
-      `;
+  const reviewFilterBarHtml = _buildQuickViewReviewFilterBarHtml(revStats);
+  const reviewsListHtml = _buildQuickViewReviewsListHtml(revStats);
 
   const content = document.getElementById('quickViewContent');
   content.innerHTML = `
@@ -1459,7 +1544,7 @@ function openQuickView(productId, scrollToReviews = false) {
         <!-- Cột trái: Ảnh cây giống & cam kết ngắn -->
         <div class="lg:col-span-5 space-y-3.5">
           <div class="relative bg-slate-100 rounded-2xl aspect-[4/3] overflow-hidden border border-emerald-100 shadow-xs">
-            <img src="${product.image}" alt="${escGuideHtml(product.name)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+            <img src="${product.image}" alt="${escGuideHtml(product.name)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span class="bg-brand-600 text-white font-bold text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                 ${escGuideHtml(product.categoryLabel)}
@@ -1476,17 +1561,17 @@ function openQuickView(productId, scrollToReviews = false) {
           <!-- 3 ô cam kết gọn dưới ảnh (đồng bộ tông xanh pastel chuẩn F1) -->
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-              <i class="fa-solid fa-dna text-brand-600 text-sm block mb-1"></i>
+              
               <p class="text-[11px] font-bold text-slate-800">Chuẩn F1</p>
               <p class="text-[10px] text-slate-500">Thuần giống 100%</p>
             </div>
             <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-              <i class="fa-solid fa-leaf text-brand-600 text-sm block mb-1"></i>
+              
               <p class="text-[11px] font-bold text-slate-800">Tươi khỏe xuất vườn</p>
               <p class="text-[10px] text-slate-500">Tỷ lệ sống cao</p>
             </div>
             <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-              <i class="fa-solid fa-book-open text-brand-600 text-sm block mb-1"></i>
+              
               <p class="text-[11px] font-bold text-slate-800">Tặng cẩm nang</p>
               <p class="text-[10px] text-slate-500">Chuẩn kỹ sư</p>
             </div>
@@ -1505,9 +1590,9 @@ function openQuickView(productId, scrollToReviews = false) {
                 }
               </div>
               <span class="text-slate-300">|</span>
-              <span class="text-slate-600 font-semibold"><i class="fa-solid fa-fire text-orange-500 mr-1"></i>Đã bán: <strong class="text-slate-900">${soldTotal}</strong></span>
+              <span class="text-slate-600 font-semibold">Đã bán: <strong class="text-slate-900">${soldTotal}</strong></span>
               <span class="text-slate-300">|</span>
-              <span class="text-slate-600"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>${escGuideHtml(product.origin)}</span>
+              <span class="text-slate-600">${escGuideHtml(product.origin)}</span>
             </div>
 
             <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 leading-tight">${escGuideHtml(product.name)}</h1>
@@ -1608,7 +1693,7 @@ function openQuickView(productId, scrollToReviews = false) {
           <div class="pt-3 border-t border-slate-100">
             ${isOutOfBatch ? `
               <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2.5">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
+                
                 <div class="space-y-0.5">
                   <p class="font-bold text-rose-800">Tạm ngưng bán — Đang chờ đợt thu hoạch mới</p>
                   <p class="text-[11px] text-rose-700 leading-relaxed">
@@ -1637,7 +1722,7 @@ function openQuickView(productId, scrollToReviews = false) {
                   onclick="buyNowFromModal(${product.id})"
                   class="flex-1 min-w-[160px] py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2"
                 >
-                  <i class="fa-solid fa-bolt"></i> Mua Ngay
+                  Mua Ngay
                 </button>
               </div>
             `}
@@ -1673,10 +1758,13 @@ function openQuickView(productId, scrollToReviews = false) {
           </div>
         </div>
 
-        <!-- Viết đánh giá + danh sách nhận xét bên phải -->
+        <!-- Viết đánh giá + bộ lọc + danh sách nhận xét bên phải -->
         <div class="lg:col-span-8 space-y-4">
           ${writeReviewBoxHtml}
-          <div class="space-y-3">
+          <div id="quickViewReviewFilterBar" class="flex flex-wrap items-center gap-2 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/70">
+            ${reviewFilterBarHtml}
+          </div>
+          <div id="quickViewReviewsList" class="space-y-3">
             ${reviewsListHtml}
           </div>
         </div>
@@ -1689,12 +1777,12 @@ function openQuickView(productId, scrollToReviews = false) {
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-seedling text-brand-600"></i> Cây Giống Liên Quan
+              Cây Giống Liên Quan
             </h3>
             <p class="text-xs text-slate-500">Các giống cây cùng nhóm <strong>${escGuideHtml(product.categoryLabel)}</strong> có thể bạn cũng quan tâm</p>
           </div>
           <button type="button" onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.category)}');" class="text-xs font-bold text-brand-700 hover:underline flex items-center gap-1">
-            Xem tất cả danh mục <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            Xem tất cả danh mục 
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1712,12 +1800,12 @@ function openQuickView(productId, scrollToReviews = false) {
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-fire text-orange-500"></i> Cây Giống Nhiều Người Mua Nhất
+              Cây Giống Nhiều Người Mua Nhất
             </h3>
             <p class="text-xs text-slate-500">Top giống cây chuẩn F1 bán chạy và được nhà vườn tin chọn nhiều nhất tại Hoa Nông</p>
           </div>
           <button type="button" onclick="closeQuickView(); filterByCategory('all');" class="text-xs font-bold text-brand-700 hover:underline flex items-center gap-1">
-            Khám phá toàn bộ <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            Khám phá toàn bộ 
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1749,6 +1837,7 @@ function closeQuickView() {
   currentQuickViewProductId = null;
   document.getElementById('quickViewBackdrop').classList.add('hidden');
   syncBodyScrollLock();
+  if (typeof pushAppRoute === 'function') pushAppRoute('/');
 }
 
 function changeModalQty(delta) {
@@ -1813,7 +1902,7 @@ function openCheckoutModal() {
     previewEl.innerHTML = selectedItems.map(item => `
       <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
         <div class="flex items-center gap-2.5 min-w-0">
-          <img src="${item.image}" alt="${item.name}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80';">
+          <img src="${item.image}" alt="${item.name}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           <div class="min-w-0">
             <p class="font-bold text-slate-800 truncate">${item.name}</p>
             <p class="text-[11px] text-slate-500">${formatVND(item.price)} × <strong>${item.qty}</strong></p>
@@ -1863,6 +1952,7 @@ function openCheckoutModal() {
   updateCartUI();
   document.getElementById('checkoutBackdrop').classList.remove('hidden');
   syncBodyScrollLock();
+  if (typeof pushAppRoute === 'function') pushAppRoute('/thanh-toan');
   const scrollBox = document.getElementById('checkoutScrollBox');
   if (scrollBox) scrollBox.scrollTop = 0;
 }
@@ -1902,7 +1992,7 @@ function renderSavedOtherAddresses() {
       data-address="${addr.address.replace(/"/g, '&quot;')}"
       id="savedOtherAddrBtn_${idx}"
       class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] text-slate-700 font-semibold transition text-left">
-      <i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1"></i>${addr.name} • ${addr.address.slice(0, 28)}${addr.address.length > 28 ? '...' : ''}
+      ${addr.name} • ${addr.address.slice(0, 28)}${addr.address.length > 28 ? '...' : ''}
     </button>
   `).join('');
 }
@@ -1944,6 +2034,7 @@ function toggleCheckoutAddressMode(mode) {
 function closeCheckoutModal() {
   document.getElementById('checkoutBackdrop').classList.add('hidden');
   syncBodyScrollLock();
+  if (typeof pushAppRoute === 'function') pushAppRoute('/');
 }
 
 function toggleQRPreview(show) {
@@ -2071,7 +2162,7 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems) {
   const statusBanner = document.getElementById('vietqrStatusBanner');
   if (statusBanner) {
     statusBanner.className = 'mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-center gap-2.5 font-semibold';
-    statusBanner.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sky-600 text-sm"></i><span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ ${paymentInfo.bankName} / MoMo...</span>`;
+    statusBanner.innerHTML = `<span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ ${paymentInfo.bankName} / MoMo...</span>`;
   }
 
   document.getElementById('vietqrPaymentModalBackdrop').classList.remove('hidden');
@@ -2140,7 +2231,7 @@ async function checkVietQrPaymentNow(isManualClick = false) {
       const banner = document.getElementById('vietqrStatusBanner');
       if (banner) {
         banner.className = 'mt-4 p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs flex items-center justify-center gap-2 font-bold';
-        banner.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i><span>${data.message || 'Đã nhận tiền! Thanh toán thành công!'}</span>`;
+        banner.innerHTML = `<span>${data.message || 'Đã nhận tiền! Thanh toán thành công!'}</span>`;
       }
 
       showToast(`${data.message || 'Thanh toán chuyển khoản thành công!'}`, 'success');
@@ -2197,7 +2288,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
       successGuidesEl.innerHTML = `
         <div class="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 text-left space-y-2">
           <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-            <i class="fa-solid fa-book-open text-emerald-700"></i> Đã xác nhận nhận hàng — Cẩm nang gieo trồng đã mở khóa cho đơn #${finalOrderId}:
+            Đã xác nhận nhận hàng — Cẩm nang gieo trồng đã mở khóa cho đơn #${finalOrderId}:
           </p>
           <div class="space-y-1.5 pt-1">
             ${itemsList.map(item => `
@@ -2207,7 +2298,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
                   <p class="text-[10px] text-slate-400">SL: x${item.qty}</p>
                 </div>
                 <button onclick="closeSuccessModal(); viewOrderPlantGuide(${item.id}, '${finalOrderId}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1">
-                  <i class="fa-solid fa-book-open text-[10px] text-amber-300"></i> Xem cẩm nang
+                  <i class="fa-solid fa-book-open text-[10px] text-amber-300"></i> Xem chi tiết
                 </button>
               </div>
             `).join('')}
@@ -2218,7 +2309,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
       successGuidesEl.innerHTML = `
         <div class="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-left space-y-1.5">
           <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-            <i class="fa-solid fa-lock text-amber-600"></i> Cẩm nang gieo trồng sẽ mở khóa khi bạn nhận hàng
+            Cẩm nang gieo trồng sẽ mở khóa khi bạn nhận hàng
           </p>
           <p class="text-[11px] text-amber-800 leading-relaxed">
             Sau khi đơn hàng <strong>#${finalOrderId}</strong> được giao thành công và bạn bấm nút <strong>"Xác nhận đã nhận hàng"</strong> trong mục <em>Lịch sử đơn hàng</em>, cẩm nang kỹ thuật canh tác và mục đánh giá sản phẩm sẽ <strong>tự động mở khóa</strong>.

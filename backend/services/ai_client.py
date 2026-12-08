@@ -388,14 +388,14 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
         """
         cats_block, valid_ids = self._format_categories_block(categories)
         raw_json_str = json.dumps(raw_attributes, ensure_ascii=False)[:1800]
-        vn_ref = (vn_reference_text or "").strip()[:5200]
+        vn_ref = (vn_reference_text or "").strip()[:12000]
         ref_block = (
-            f"\nTÀI LIỆU KỸ THUẬT TIẾNG VIỆT THAM KHẢO (ƯU TIÊN DÙNG SỐ LIỆU & QUY TRÌNH TỪ ĐÂY):\n{vn_ref}\n"
+            f"\nTÀI LIỆU KỸ THUẬT TIẾNG VIỆT THAM KHẢO (BẮT BUỘC GIỮ NGUYÊN SỐ LIỆU, BẢNG PHÂN BÓN, KHOẢNG CÁCH, TÊN THUỐC & THỜI GIAN CÁCH LY TỪ ĐÂY):\n{vn_ref}\n"
             if vn_ref
             else f"\nTHÔNG SỐ THÔ THAM KHẢO (JSON):\n{raw_json_str}\n"
         )
         prompt = f"""Bạn là Kỹ sư Nông học Việt Nam giàu kinh nghiệm tại trung tâm giống cây trồng "HOA NÔNG SEEDLINGS".
-Hãy tổng hợp và chuẩn hóa dữ liệu kỹ thuật sau thành hồ sơ thông số sinh trưởng + cẩm nang 4 bước chuẩn nông học Việt Nam, đồng thời xếp loài cây này vào đúng 1 danh mục hiện có của hệ thống.
+Hãy tổng hợp và chuẩn hóa dữ liệu kỹ thuật sau thành hồ sơ thông số sinh trưởng + cẩm nang canh tác CHUYÊN SÂU, CHI TIẾT ĐẦY ĐỦ SỐ LIỆU chuẩn Khuyến nông Việt Nam, đồng thời xếp loài cây này vào đúng 1 danh mục hiện có của hệ thống.
 
 THÔNG TIN LOÀI CÂY:
 - Tên giống cây bán tại VN: {vietnamese_name}
@@ -406,19 +406,21 @@ THÔNG TIN LOÀI CÂY:
 DANH MỤC HIỆN CÓ CỦA HỆ THỐNG (bắt buộc chọn đúng 1 mã số phù hợp nhất vào "suggestedCategoryId"):
 {cats_block}
 
-QUY TẮC BẮT BUỘC (KHÔNG TRÙNG LẶP NỘI DUNG GIỮA CÁC TRƯỜNG):
-1. DỊCH SANG NGÔN NGỮ NHÀ NÔNG: Ngắn gọn, trực diện, dễ áp dụng thực tế tại Việt Nam.
+QUY TẮC BẮT BUỘC (BẢO TOÀN SỐ LIỆU CHI TIẾT — TUYỆT ĐỐI KHÔNG VIẾT CHUNG CHUNG):
+1. DỊCH SANG NGÔN NGỮ NHÀ NÔNG: Trực diện, chuyên sâu, giữ nguyên MỌI con số kỹ thuật có trong tài liệu tham khảo (kích thước luống rộng/rãnh/cao, khoảng cách hàng × cây, mật độ vạn cây/ha, lượng hạt/bầu, từng loại phân bón + kg/ha + kg/sào + % bón lót + lịch bón thúc từng lần sau bao nhiêu ngày, độ ẩm đất %, tên khoa học sâu/bệnh, tên thuốc/chế phẩm đặc trị và thời gian cách ly tối thiểu).
 2. QUY ĐỔI KHÍ HẬU VIỆT NAM: TUYỆT ĐỐI KHÔNG dùng cụm "USDA Hardiness Zone". Quy đổi sang nhiệt độ (°C) và mùa vụ Việt Nam.
 3. MỖI TRƯỜNG CHỈ NÓI ĐÚNG 1 THÔNG TIN, KHÔNG LẶP Ý:
    - "loaiDatPhuHop": Chỉ nêu loại đất/giá thể, KHÔNG ghi chỉ số pH (vì đã có trường "doPhDat" riêng).
-   - "luuYDocTinh": Chỉ ghi 1 câu ngắn (<= 90 ký tự) về mức độ an toàn với người/vật nuôi, KHÔNG viết sâu bệnh (vì đã có "pestManagement" riêng).
+   - "luuYDocTinh": Chỉ ghi 1 câu ngắn (<= 110 ký tự) về mức độ an toàn với người/vật nuôi, KHÔNG viết sâu bệnh (vì đã có "pestManagement" riêng).
    - "dacDiem": 1-2 câu súc tích mô tả hình thái thân lá, hoa/quả và ưu điểm nổi bật của giống.
-   - "steps" (4 bước thực hành, KHÔNG chép lại "dacDiem"):
-     * Bước 1: "Chuẩn bị đất & Gieo ươm"
-     * Bước 2: "Chăm sóc ánh sáng & Tưới nước"
-     * Bước 3: "Bón phân & Tạo tán"
-     * Bước 4: "Thu hoạch & Bảo quản"
-     Mỗi bước súc tích 110 - 185 ký tự, văn bản thuần không dùng markdown.
+4. CẨM NANG 4 BƯỚC CHUYÊN SÂU ("steps") — trình bày bằng gạch đầu dòng ngắn gọn (dùng ký tự "- " và xuống dòng "\\n", KHÔNG dùng markdown ** hay #), KHÔNG giới hạn 200 ký tự, viết ĐẦY ĐỦ số liệu thực tế (thường 350 - 900 ký tự/bước):
+   * Bước 1: "Chuẩn bị đất, làm luống & Mật độ gieo trồng" -> Nêu rõ loại đất, pH, cày bừa/luân canh, kích thước luống (rộng, rãnh, cao), cách gieo/tuổi cây cấy (mấy lá thật), khoảng cách hàng × cây và mật độ cây/ha.
+   * Bước 2: "Tưới nước, ánh sáng & Chăm sóc sinh trưởng" -> Nêu rõ nguồn nước tưới, độ ẩm đất (%), ánh sáng, kỹ thuật xới xáo, vun gốc, làm cỏ, làm giàn hoặc bấm ngọn tạo tán (nếu có).
+   * Bước 3: "Lượng phân bón & Lịch bón lót - bón thúc" -> Liệt kê ĐẦY ĐỦ từng loại phân bón (phân chuồng hoai mục / hữu cơ sinh học, Đạm urê, Lân supe, Kali sulfat/clorua...) kèm tổng lượng (kg/ha, kg/sào hoặc g/gốc), tỷ lệ bón lót (%) và lịch bón thúc từng lần (Lần 1 sau trồng mấy ngày, Lần 2, Lần 3...), kèm lưu ý an toàn (tuyệt đối không dùng phân tươi, thời gian cách ly phân bón trước thu hoạch).
+   * Bước 4: "Thu hoạch & Bảo quản" -> Thời điểm thu hoạch (sau trồng bao nhiêu ngày), cách cắt/hái đúng lứa để cây tiếp tục ra nhánh/quả, thời gian cách ly tối thiểu phân đạm & thuốc BVTV, cách bảo quản sau thu hoạch.
+5. PHÁC ĐỒ PHÒNG TRỪ SÂU BỆNH ("pestManagement") — trình bày 2 gạch đầu dòng rõ ràng (dùng "- " và "\\n", khoảng 300 - 900 ký tự):
+   - Sâu hại: nêu tên sâu + tên khoa học (nếu có trong nguồn), biện pháp thủ công/sinh học trước, tên thuốc/chế phẩm đặc trị khi mật độ cao.
+   - Bệnh hại: nêu tên bệnh + tên khoa học (nếu có trong nguồn), biện pháp canh tác phòng ngừa, tên thuốc đặc trị khi bệnh nặng và thời gian cách ly tối thiểu (ngày).
 
 Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
 {{
@@ -428,29 +430,29 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
   "specs": {{
     "chuKySong": "VD: Cây hằng năm (ngắn ngày)",
     "anhSang": "VD: Ưa nắng toàn phần (6-8 tiếng/ngày)",
-    "nhuCauNuoc": "VD: Tưới giữ ẩm 1-2 lần/ngày, tránh ngập úng",
-    "loaiDatPhuHop": "VD: Đất thịt nhẹ giàu mùn hữu cơ, tơi xốp và thoát nước tốt",
-    "doPhDat": "VD: 6.0 - 6.8",
-    "nhietDoPhuHop": "VD: 18°C - 30°C",
-    "muaVuTrong": "VD: Quanh năm (tốt nhất vụ Đông Xuân)",
-    "thoiGianSinhTruong": 60,
+    "nhuCauNuoc": "VD: Tưới nước sạch giữ độ ẩm đất 75-80%, tránh ngập úng",
+    "loaiDatPhuHop": "VD: Đất thịt nhẹ, thịt trung bình, đất cát pha giàu mùn và thoát nước tốt",
+    "doPhDat": "VD: 6.0 - 6.7",
+    "nhietDoPhuHop": "VD: 20°C - 32°C",
+    "muaVuTrong": "VD: Quanh năm (tốt nhất vụ Xuân Hè và Hè Thu)",
+    "thoiGianSinhTruong": 45,
     "dacDiem": "1-2 câu ngắn mô tả hình thái thân lá, quả/hoa và ưu điểm nổi bật",
     "luuYDocTinh": "1 câu ngắn về mức độ an toàn với người và vật nuôi"
   }},
   "guide": {{
-    "title": "Cẩm nang trồng và chăm sóc {vietnamese_name} chuẩn năng suất",
-    "summary": "1 câu tóm tắt trọng tâm kỹ thuật trồng và thời gian thu hoạch (<= 180 ký tự)",
-    "pestManagement": "Phác đồ phòng trừ sâu bệnh sinh học cụ thể (<= 320 ký tự)",
+    "title": "Cẩm nang trồng và chăm sóc {vietnamese_name} chuẩn kỹ thuật",
+    "summary": "1-2 câu tóm tắt trọng tâm quy trình kỹ thuật và thời gian thu hoạch (<= 220 ký tự)",
+    "pestManagement": "- Sâu hại: ...\\n- Bệnh hại: ...",
     "steps": [
-      {{"title": "Chuẩn bị đất & Gieo ươm", "content": "..."}},
-      {{"title": "Chăm sóc ánh sáng & Tưới nước", "content": "..."}},
-      {{"title": "Bón phân & Tạo tán", "content": "..."}},
-      {{"title": "Thu hoạch & Bảo quản", "content": "..."}}
+      {{"title": "Chuẩn bị đất, làm luống & Mật độ gieo trồng", "content": "- ...\\n- ..."}},
+      {{"title": "Tưới nước, ánh sáng & Chăm sóc sinh trưởng", "content": "- ...\\n- ..."}},
+      {{"title": "Lượng phân bón & Lịch bón lót - bón thúc", "content": "- ...\\n- ..."}},
+      {{"title": "Thu hoạch & Bảo quản", "content": "- ...\\n- ..."}}
     ]
   }}
 }}"""
 
-        ai_res = self.generate_json(prompt, temperature=0.25, timeout=45)
+        ai_res = self.generate_json(prompt, temperature=0.2, timeout=60)
         if ai_res and isinstance(ai_res.get("specs"), dict) and isinstance(ai_res.get("guide"), dict):
             try:
                 scid = ai_res.get("suggestedCategoryId")

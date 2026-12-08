@@ -68,7 +68,7 @@
       </div>
       <div class="flex items-center gap-3 text-emerald-100 flex-wrap justify-center sm:justify-end">
         <a href="tel:0988123456" class="hover:text-white transition flex items-center gap-1">
-          <i class="fa-solid fa-phone-volume text-earth-500"></i> Hotline tư vấn giống: <strong>0988.123.456</strong>
+          Hotline tư vấn giống: <strong>0988.123.456</strong>
         </a>
       </div>
     </div>
@@ -82,7 +82,7 @@
       <div class="hidden items-center gap-2" id="userAuthStatusContainer">
         <span class="text-slate-400 font-medium">Quyền quản trị:</span>
         <div id="userAuthStatusBadge" class="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
-          <span id="userAuthRoleIcon" class="text-xs"><i class="fa-solid fa-globe"></i></span>
+          <span id="userAuthRoleIcon" class="flex items-center shrink-0"><img src="/static/images/actor-avatar.png" alt="Avatar" class="w-5 h-5 rounded-full object-cover"></span>
           <span id="userAuthName" class="font-bold text-slate-200 text-xs"></span>
           <span id="userAuthRolePill" class="bg-slate-700 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"></span>
         </div>
@@ -131,7 +131,7 @@
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600 text-xs"></i>
             <button type="submit" class="absolute right-1 top-1/2 -translate-y-1/2 px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-[11px] font-bold transition shadow-sm flex items-center gap-1">
               <span>Tìm</span>
-              <i class="fa-solid fa-arrow-right text-[9px]"></i>
+              
             </button>
           </form>
           <!-- Live search dropdown -->
@@ -241,10 +241,10 @@
           <!-- CTA Buttons -->
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
             <a href="#productsSection" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/30 hover:shadow-brand-600/50 hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2">
-              <i class="fa-solid fa-tree"></i> Xem danh mục cây giống
+              Xem danh mục cây giống
             </a>
             <a href="#articlesSection" class="px-5 py-2.5 rounded-full bg-white hover:bg-emerald-50 text-brand-800 border-2 border-brand-200 font-bold text-sm hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2 shadow-sm">
-              <i class="fa-solid fa-newspaper text-brand-600 text-xs"></i> Tin tức nông nghiệp
+              Tin tức nông nghiệp
             </a>
           </div>
 
@@ -384,7 +384,7 @@
       <div class="flex flex-col md:flex-row items-center justify-between gap-4 mb-5">
         <div>
           <div class="inline-flex items-center gap-1.5 bg-earth-500 text-white px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-1.5 shadow-sm promo-blink-badge">
-            <i class="fa-solid fa-bolt text-yellow-200"></i> Ưu đãi mùa giống
+            Ưu đãi mùa giống
           </div>
           <h2 class="font-heading font-extrabold text-xl sm:text-2xl text-white">
             GIỜ VÀNG CÂY GIỐNG CHUẨN F1
@@ -533,13 +533,16 @@
 
         <div class="flex items-center gap-2">
           <button onclick="openRoleModal('customer')" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-star"></i> Viết đánh giá
+            Viết đánh giá
           </button>
           <button onclick="openRoleModal('sales')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-reply"></i> Phản hồi đánh giá
+            Phản hồi đánh giá
           </button>
         </div>
       </div>
+
+      <!-- Bộ lọc đánh giá trang chủ theo số sao & có hình ảnh -->
+      <div id="homeReviewsFilterBar" class="flex flex-wrap items-center gap-2 mb-5"></div>
 
       <!-- Dynamic Reviews Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5" id="dynamicReviewsGrid">
@@ -583,19 +586,19 @@
 
           <div class="space-y-1.5 pt-2 text-xs text-emerald-200">
             <div class="flex items-center gap-2.5">
-              <i class="fa-solid fa-location-dot text-earth-400"></i>
+              
               <span>Trang trại chính: Thôn Đa Quý, Xã Xuân Thọ, TP. Đà Lạt, Lâm Đồng</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <i class="fa-solid fa-store text-earth-400"></i>
+              
               <span>Cửa hàng phân phối: 128 Nguyễn Trãi, P. Bến Thành, Quận 1, TP. Hồ Chí Minh</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <i class="fa-solid fa-phone text-earth-400"></i>
+              
               <span>Hotline & Zalo đặt hàng: 0988.123.456 - 028.3888.9999</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <i class="fa-solid fa-envelope text-earth-400"></i>
+              
               <span>Email: lienhe@hoanongseedlings.vn</span>
             </div>
           </div>
@@ -694,13 +697,13 @@
           <h4 class="font-bold text-white text-sm">Phương Thức Thanh Toán</h4>
           <div class="grid grid-cols-3 gap-2 pt-1 text-center">
             <div class="p-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-semibold text-slate-300">
-              <i class="fa-solid fa-money-bill-wave text-emerald-400 block mb-1"></i> COD
+              COD
             </div>
             <div class="p-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-semibold text-slate-300">
-              <i class="fa-solid fa-qrcode text-sky-400 block mb-1"></i> VietQR
+              VietQR
             </div>
             <div class="p-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-semibold text-slate-300">
-              <i class="fa-solid fa-wallet text-pink-400 block mb-1"></i> MoMo
+              MoMo
             </div>
           </div>
           <p class="text-[11px] text-slate-500 pt-2">
@@ -801,7 +804,7 @@
       <div class="space-y-2 pt-2">
         <button id="cartCheckoutBtn" onclick="openCheckoutModal()" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2">
           <span id="cartCheckoutBtnText">Tiến hành đặt hàng</span>
-          <i class="fa-solid fa-arrow-right text-xs"></i>
+          
         </button>
         <button onclick="toggleCartDrawer()" class="w-full py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition">
           Tiếp tục chọn thêm giống cây
@@ -855,7 +858,7 @@
           </button>
           <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 min-w-0 truncate">
             <span onclick="closeCheckoutModal()" class="hover:text-brand-700 cursor-pointer transition">Trang chủ</span>
-            <i class="fa-solid fa-chevron-right text-[9px] text-slate-300"></i>
+            <span class="text-slate-300">/</span>
             <span class="font-bold text-slate-800">Thanh toán đơn hàng</span>
           </div>
         </div>
@@ -886,7 +889,7 @@
                   <input type="radio" name="checkoutAddressMode" id="addrModeDefault" value="default" checked onchange="toggleCheckoutAddressMode('default')" class="mt-0.5 text-brand-600 focus:ring-brand-500">
                   <div class="min-w-0">
                     <p class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
-                      <i class="fa-solid fa-house-user text-brand-600"></i> Địa chỉ mặc định
+                      Địa chỉ mặc định
                     </p>
                     <p class="text-[11px] text-slate-500 mt-0.5">Dùng tên, SĐT &amp; địa chỉ của tài khoản</p>
                   </div>
@@ -896,7 +899,7 @@
                   <input type="radio" name="checkoutAddressMode" id="addrModeOther" value="other" onchange="toggleCheckoutAddressMode('other')" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
                   <div class="min-w-0">
                     <p class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
-                      <i class="fa-solid fa-gift text-emerald-600"></i> Giao đến địa chỉ khác
+                      Giao đến địa chỉ khác
                     </p>
                     <p class="text-[11px] text-slate-500 mt-0.5">Đặt hộ / tặng người thân (lưu vào DiaChiGiaoHang)</p>
                   </div>
@@ -910,7 +913,7 @@
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-800" id="defaultAddrPhone">—</span>
                 </div>
                 <p class="text-slate-600 flex items-start gap-1.5">
-                  <i class="fa-solid fa-location-dot text-brand-600 mt-0.5 shrink-0"></i>
+                  
                   <span id="defaultAddrText">—</span>
                 </p>
               </div>
@@ -919,7 +922,7 @@
               <div id="otherAddressFormBox" class="hidden p-4 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                    <i class="fa-solid fa-address-card text-emerald-600"></i> Nhập thông tin người nhận khác (lưu bảng DiaChiGiaoHang)
+                    Nhập thông tin người nhận khác (lưu bảng DiaChiGiaoHang)
                   </p>
                 </div>
 
@@ -963,7 +966,7 @@
                   <input type="radio" name="paymentMethod" value="COD" checked class="text-brand-600 focus:ring-brand-500" onchange="toggleQRPreview(false)">
                   <div class="flex items-center justify-between w-full">
                     <div class="flex items-center gap-2.5">
-                      <i class="fa-solid fa-money-bill-wave text-brand-600 text-lg"></i>
+                      
                       <div>
                         <p class="font-bold text-xs text-slate-800">Thanh toán khi nhận hàng (COD)</p>
                         <p class="text-[11px] text-slate-500">Nhận hàng kiểm tra cây giống tươi khỏe rồi thanh toán</p>
@@ -976,7 +979,7 @@
                   <input type="radio" name="paymentMethod" value="BANK_QR" class="text-brand-600 focus:ring-brand-500 mt-1" onchange="toggleQRPreview(true)">
                   <div class="w-full space-y-2">
                     <div class="flex items-center gap-2.5">
-                      <i class="fa-solid fa-qrcode text-pink-600 text-lg shrink-0"></i>
+                      
                       <div>
                         <p class="font-bold text-xs text-slate-800 flex items-center flex-wrap gap-1.5">
                           <span>Chuyển khoản VietQR / Quét bằng MoMo</span>
@@ -1002,7 +1005,7 @@
               <!-- QR Code Preview Block (Hidden until selected) -->
               <div id="qrPreviewBlock" class="hidden p-3.5 bg-sky-50 rounded-2xl border border-sky-200 text-left space-y-1.5">
                 <p class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-                  <i class="fa-solid fa-shield-check text-emerald-600"></i> Thanh Toán Chuyển Khoản Tự Động Qua SePay (TPBank)
+                  Thanh Toán Chuyển Khoản Tự Động Qua SePay (TPBank)
                 </p>
                 <p class="text-[11px] text-slate-600 leading-relaxed">
                   Sau khi bấm <strong>Tiến Hành Thanh Toán QR</strong>, hệ thống sẽ tạo mã <strong>VietQR động</strong> điền sẵn đúng số tiền và mã đơn hàng về tài khoản <strong>TPBank - 93171828888 (TRAN NGOC QUI)</strong>. Ngay sau khi <strong>SePay</strong> nhận tiền (3–5 giây), hệ thống sẽ tự động báo thành công và <strong>mở ngay Cẩm nang gieo trồng</strong> trên màn hình để bạn chuẩn bị sẵn đất &amp; giá thể!
@@ -1031,7 +1034,7 @@
               <div class="pt-3.5 border-t border-slate-100 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <label for="checkoutCouponInput" class="text-xs font-extrabold uppercase text-brand-800 tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-ticket text-amber-500"></i>
+                    
                     <span>Mã ưu đãi / Giảm giá</span>
                   </label>
                   <button type="button" id="checkoutRemoveCouponBtn" onclick="removeAppliedCoupon()" class="hidden text-[11px] font-bold text-rose-600 hover:text-rose-700 transition">
@@ -1078,7 +1081,7 @@
 
               <button type="submit" id="checkoutSubmitBtn" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2">
                 <span>Hoàn Tất Đặt Hàng</span>
-                <i class="fa-solid fa-arrow-right text-xs"></i>
+                
               </button>
             </div>
           </div>
@@ -1156,18 +1159,18 @@
 
       <!-- Live Auto-Polling Status -->
       <div id="vietqrStatusBanner" class="mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-center gap-2.5 font-semibold">
-        <i class="fa-solid fa-circle-notch fa-spin text-sky-600 text-sm"></i>
+        
         <span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ TPBank / MoMo...</span>
       </div>
 
       <!-- Actions -->
       <div class="mt-4 space-y-2">
         <button type="button" onclick="checkVietQrPaymentNow(true)" class="w-full py-2.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-arrows-rotate"></i> Tôi đã chuyển khoản — Kiểm tra ngay
+          Tôi đã chuyển khoản — Kiểm tra ngay
         </button>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="cancelVietQrAndReturnToCart()" class="py-2.5 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition flex items-center justify-center gap-1">
-            <i class="fa-solid fa-rotate-left text-[11px]"></i> Hủy & Về giỏ hàng
+            Hủy & Về giỏ hàng
           </button>
           <button type="button" onclick="closeVietQrModal()" class="py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
             Thanh toán sau
@@ -1185,7 +1188,7 @@
       </div>
       <h3 id="successModalTitle" class="font-heading font-extrabold text-2xl text-slate-900">Đặt Hàng Thành Công!</h3>
       <div id="successPaidBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
-        <i class="fa-solid fa-circle-check text-emerald-600"></i>
+        
         <span id="successPaidText">Đã nhận thanh toán chuyển khoản VietQR</span>
       </div>
       <p class="text-xs text-slate-600 mt-2 leading-relaxed">
@@ -1204,7 +1207,7 @@
 
       <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
         <button onclick="closeSuccessModal(); openRoleModal('customer'); switchSubTab('customer', 'orders');" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-md transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-clock-rotate-left"></i> Xem Lịch Sử Mua Hàng & Cẩm Nang
+          Xem Lịch Sử Mua Hàng & Cẩm Nang
         </button>
         <button onclick="closeSuccessModal()" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-2xl transition">
           Tiếp Tục Mua Sắm
@@ -1221,8 +1224,8 @@
       <!-- Workspace Role Identity -->
       <div class="px-4 py-4 border-b border-slate-800/90">
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-3">
-          <div id="modalRoleIcon" class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center text-base shadow-md shrink-0">
-            <i class="fa-solid fa-shield-halved"></i>
+          <div id="modalRoleIcon" class="w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/20 shadow-md shrink-0">
+            <img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">
           </div>
           <div class="min-w-0">
             <span id="modalRoleTitle" class="font-heading font-bold text-sm text-white block truncate">Bảng Điều Khiển</span>
@@ -1244,7 +1247,9 @@
       <!-- Sidebar Footer: User Profile + Back to Store + Logout -->
       <div class="p-4 border-t border-slate-800/90 bg-slate-900/60 space-y-2.5">
         <div class="flex items-center gap-2.5 px-2">
-          <div id="workspaceUserAvatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0">HN</div>
+          <div id="workspaceUserAvatar" class="w-9 h-9 rounded-full overflow-hidden ring-1 ring-white/20 shrink-0">
+            <img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">
+          </div>
           <div class="min-w-0 flex-1">
             <span id="modalUserBadge" class="text-xs font-bold text-white block truncate">@user</span>
             <span id="workspaceUserSubInfo" class="text-[10px] text-slate-400 block truncate">Đang hoạt động</span>
@@ -1252,7 +1257,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button type="button" onclick="closeRoleModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-store text-brand-400"></i> Trang chủ
+            Trang chủ
           </button>
           <button type="button" onclick="handleLogout(); closeRoleModal();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-white text-xs font-bold border border-slate-700/80 transition flex items-center justify-center gap-1.5" title="Đăng xuất khỏi tài khoản">
             <i class="fa-solid fa-arrow-right-from-bracket text-rose-400"></i> Đăng xuất
@@ -1274,7 +1279,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
               <span id="workspaceBreadcrumbRole" class="truncate">Bảng Điều Khiển</span>
-              <i class="fa-solid fa-chevron-right text-[9px]"></i>
+              <span class="text-slate-300">/</span>
               <span id="workspaceBreadcrumbTab" class="text-brand-700 font-bold truncate">Tổng quan</span>
             </div>
             <h2 id="workspaceActiveHeading" class="font-heading font-extrabold text-base sm:text-lg text-slate-900 truncate leading-snug">Bảng Điều Khiển</h2>
@@ -1313,7 +1318,7 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-users text-slate-700"></i>
+                  
                   <span>Quản Lý &amp; Phân Quyền Tài Khoản</span>
                   <span class="text-xs font-semibold text-brand-700" id="adminUserCount">Đang tải...</span>
                 </h4>
@@ -1364,7 +1369,7 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-folder-tree text-brand-600"></i>
+                  
                   <span>Danh Mục Cây Giống</span>
                   <span id="adminCatCountBadge" class="text-xs font-semibold text-brand-700"></span>
                 </h4>
@@ -1386,7 +1391,7 @@
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 id="adminCatFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-folder-plus text-brand-600"></i> Thêm Danh Mục Mới
+                    Thêm Danh Mục Mới
                   </h4>
                   <p class="text-[11px] text-slate-500 mt-0.5">Nhập tên danh mục và mô tả ngắn rồi bấm lưu vào cơ sở dữ liệu.</p>
                 </div>
@@ -1416,7 +1421,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleAdminSaveCategory()" id="adminCatSubmitBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Danh Mục
+                  Lưu Danh Mục
                 </button>
               </div>
             </div>
@@ -1459,10 +1464,10 @@
                     <option value="5">5 bài / lượt</option>
                   </select>
                   <button type="button" id="rssRunNowBtn" onclick="handleRunRssNow()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-bolt"></i> Quét tin RSS ngay
+                    Quét tin RSS ngay
                   </button>
                   <button type="button" onclick="toggleRssSettingsDrawer()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-sliders"></i> Nguồn RSS &amp; Nhật ký
+                    Nguồn RSS &amp; Nhật ký
                   </button>
                 </div>
               </div>
@@ -1477,7 +1482,7 @@
                   <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
                     <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <h5 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                        <i class="fa-solid fa-clock text-brand-600"></i> Cấu Hình Lịch Tự Động
+                        Cấu Hình Lịch Tự Động
                       </h5>
                       <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
                         <input type="checkbox" id="rssAutoEnabledCheck" onchange="handleSaveRssConfig()" checked class="rounded text-brand-600 focus:ring-brand-500">
@@ -1511,7 +1516,7 @@
                   <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                       <h5 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                        <i class="fa-solid fa-clock-rotate-left text-sky-600"></i> Nhật Ký Các Phiên Quét Tự Động
+                        Nhật Ký Các Phiên Quét Tự Động
                       </h5>
                       <button type="button" onclick="loadAdminRssData()" class="text-[11px] font-bold text-brand-700 hover:underline">Làm mới</button>
                     </div>
@@ -1527,7 +1532,7 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2 flex-wrap">
-                  <i class="fa-solid fa-newspaper text-slate-700"></i>
+                  
                   <span>Quản Lý &amp; Kiểm Duyệt Tin Tức</span>
                   <span id="adminArticleCountBadge" class="text-xs font-semibold text-brand-700"></span>
                 </h4>
@@ -1554,7 +1559,7 @@
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 id="adminArticleFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-pen-nib text-slate-800"></i> Soạn Thảo Bài Viết &amp; Đăng Tin Mới
+                    Soạn Thảo Bài Viết &amp; Đăng Tin Mới
                   </h4>
                   <p class="text-[11px] text-slate-500 mt-0.5">Điền đầy đủ tiêu đề, chuyên mục, ảnh minh họa và nội dung chi tiết bài viết.</p>
                 </div>
@@ -1612,7 +1617,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleAdminPublishArticle()" id="adminPostSubmitBtn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-paper-plane"></i> Xuất Bản Bài Viết
+                  Xuất Bản Bài Viết
                 </button>
               </div>
             </div>
@@ -1628,13 +1633,13 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-chart-line text-emerald-600"></i>
+                  
                   <span>Báo Cáo Tài Chính &amp; Doanh Thu Thực Tế (MySQL)</span>
                 </h4>
                 <p id="adminRevenueSubtitle" class="text-[11px] text-slate-500 mt-0.5">Số liệu tổng hợp trực tiếp từ bảng DonHang, ChiTietDonHang &amp; NguoiDung (loại trừ đơn đã hủy khỏi doanh thu).</p>
               </div>
               <button type="button" onclick="renderAdminRevenue(true)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-arrows-rotate" id="adminRevRefreshIcon"></i> Làm mới số liệu
+                Làm mới số liệu
               </button>
             </div>
 
@@ -1647,7 +1652,7 @@
             <div class="grid md:grid-cols-2 gap-4">
               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  <i class="fa-solid fa-list-check text-brand-600"></i> Phân Bổ Theo Trạng Thái Đơn Hàng
+                  Phân Bổ Theo Trạng Thái Đơn Hàng
                 </h4>
                 <div class="space-y-2" id="adminOrderStatusBreakdown">
                   <!-- Rendered by JS -->
@@ -1656,7 +1661,7 @@
 
               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  <i class="fa-solid fa-wallet text-sky-600"></i> Doanh Thu Theo Phương Thức Thanh Toán
+                  Doanh Thu Theo Phương Thức Thanh Toán
                 </h4>
                 <div class="space-y-2.5" id="adminPaymentMethodBreakdown">
                   <!-- Rendered by JS -->
@@ -1668,7 +1673,7 @@
             <div class="grid md:grid-cols-2 gap-4">
               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  <i class="fa-solid fa-ranking-star text-amber-500"></i> Top Cây Giống Bán Chạy Nhất
+                  Top Cây Giống Bán Chạy Nhất
                 </h4>
                 <div class="space-y-2.5" id="adminTopProductsList">
                   <!-- Rendered by JS -->
@@ -1677,7 +1682,7 @@
 
               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  <i class="fa-solid fa-clock-rotate-left text-slate-600"></i> Đơn Hàng Gần Đây
+                  Đơn Hàng Gần Đây
                 </h4>
                 <div class="space-y-2 text-xs" id="adminRecentOrdersList">
                   <!-- Rendered by JS -->
@@ -1704,11 +1709,11 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="loadAdminSepayTransactions(true)" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-arrows-rotate" id="adminSepayRefreshIcon"></i> Làm mới từ SePay
+                  Làm mới từ SePay
                 </button>
                 <a href="https://my.sepay.vn" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
                   <span>my.sepay.vn</span>
-                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  
                 </a>
               </div>
             </div>
@@ -1771,7 +1776,7 @@
           <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
             <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Lịch sử mua hàng</button>
             <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Trạng thái đơn hàng</button>
-            <button onclick="switchSubTab('customer', 'review'); renderCustomerReviewOrders();" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">⭐ Đánh giá & phản hồi</button>
+            <button onclick="switchSubTab('customer', 'review'); renderCustomerReviewOrders();" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Đánh giá &amp; phản hồi</button>
           </div>
 
           <!-- Customer Sub-tab 1: Order History -->
@@ -1880,7 +1885,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleSubmitCustomerReview()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-paper-plane"></i> Gửi Đánh Giá
+                  Gửi Đánh Giá
                 </button>
               </div>
             </div>
@@ -1930,7 +1935,7 @@
                   <option value="Đã hủy">Đã hủy</option>
                 </select>
                 <button type="button" onclick="syncActorsDataFromApi().then(() => renderSalesOrders())" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                  <i class="fa-solid fa-rotate mr-1"></i> Làm mới
+                  Làm mới
                 </button>
               </div>
             </div>
@@ -2012,11 +2017,11 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-seedling text-emerald-600"></i>
+                  
                   <span>Danh Sách Cây Giống &amp; Cẩm Nang Canh Tác</span>
                   <span id="varietyCountBadge" class="text-xs font-semibold text-emerald-700"></span>
                 </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Thêm/sửa cây giống kèm thông số sinh trưởng &amp; cẩm nang canh tác trong cùng 1 form, hoặc bấm xem cẩm nang trực tiếp.</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Thêm/sửa cây giống kèm thông số sinh trưởng &amp; cẩm nang canh tác trong cùng 1 form, hoặc bấm xem chi tiết trực tiếp.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <div class="relative flex-1 sm:flex-none sm:w-56">
@@ -2026,9 +2031,6 @@
                 <select id="varietyFilterCategory" onchange="renderGuidePlants()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                   <option value="all">Tất cả danh mục</option>
                 </select>
-                <button type="button" id="batchSyncPlantBtn" onclick="handleBatchSyncPlantVarieties()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap" title="Tự động tra cứu Plant API + Gemini AI cho các giống chưa có thông số">
-                  <i class="fa-solid fa-wand-magic-sparkles"></i> Quét giống chưa đồng bộ
-                </button>
                 <button type="button" onclick="openVarietyFormForCreate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
                   <i class="fa-solid fa-plus"></i> Thêm cây giống
                 </button>
@@ -2040,7 +2042,7 @@
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 id="varietyFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-seedling text-emerald-600"></i> Thêm Cây Giống Mới (GiongCay)
+                    Thêm Cây Giống Mới (GiongCay)
                   </h4>
                   <p class="text-[11px] text-slate-500 mt-0.5">Điền hoặc chỉnh sửa thông tin hồ sơ cây giống gốc &amp; đặc tính sinh học rồi bấm lưu.</p>
                 </div>
@@ -2104,43 +2106,25 @@
                 </div>
               </div>
 
-              <!-- Khu vực tra cứu nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) & AI điền dữ liệu trước -->
-              <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-[11px]">
-                      <i class="fa-solid fa-dna"></i>
-                    </span>
-                    <div>
-                      <p class="text-xs font-bold text-indigo-950">Tra cứu nguồn Việt Nam &amp; AI điền dữ liệu xem trước</p>
-                      <p class="text-[11px] text-indigo-700/80">Gõ tên tiếng Việt bất kỳ (phạm vi mở rộng toàn bộ cây trồng VN) — ưu tiên <strong>Cẩm nang Cây trồng VN</strong> &amp; <strong>Khuyến nông Quốc gia</strong>, tự xếp danh mục &amp; cho xem trước khi lưu.</p>
-                    </div>
-                  </div>
-                </div>
-
+              <!-- Tên tiếng Anh & Tên khoa học (đồng bộ tông màu trung tính với form) -->
+              <div class="space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Tên tiếng Anh (English Name)</label>
-                    <input type="text" id="varietyEnglishName" placeholder="VD: Tomato, Cucumber, Sunflower..." class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tên tiếng Anh (English Name)</label>
+                    <input type="text" id="varietyEnglishName" placeholder="VD: Tomato, Cucumber, Sunflower..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Tên khoa học (Scientific Name)</label>
-                    <input type="text" id="varietyScientificName" placeholder="VD: Solanum lycopersicum" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs italic focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tên khoa học (Scientific Name)</label>
+                    <input type="text" id="varietyScientificName" placeholder="VD: Solanum lycopersicum" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs italic focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                   </div>
                 </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button type="button" id="varietyAiPrefillBtn" onclick="handleAiPrefillVarietyForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Điền Thông Tin &amp; Cẩm Nang Trước
-                  </button>
-                  <span id="varietyAiPrefillBanner" class="hidden text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl"></span>
-                </div>
+                <span id="varietyAiPrefillBanner" class="hidden inline-block text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl"></span>
               </div>
 
               <!-- Lưới Thông số sinh trưởng gọn 1 khối duy nhất (không trùng lặp) -->
               <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
                 <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
+                  
                   <span>Thông Số Sinh Trưởng &amp; Đặc Tính Giống</span>
                 </p>
 
@@ -2206,11 +2190,11 @@
               <div class="rounded-2xl bg-amber-50/40 border border-amber-200/80 overflow-hidden">
                 <button type="button" onclick="toggleVarietyGuideSection()" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-amber-50/80 transition">
                   <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                    <i class="fa-solid fa-book-open text-amber-600"></i>
+                    
                     <span>Cẩm Nang Canh Tác Đi Kèm (4 bước thực hành &amp; phòng sâu bệnh)</span>
                   </span>
                   <span id="varietyGuideToggleLabel" class="text-[11px] font-bold text-amber-700 flex items-center gap-1">
-                    <span>Mở rộng</span> <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    <span>Mở rộng</span> 
                   </span>
                 </button>
                 <div id="varietyGuideSectionBody" class="hidden px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-amber-200/60">
@@ -2219,12 +2203,12 @@
                     <input type="text" id="varietyGuideTitle" placeholder="VD: Cẩm nang trồng và chăm sóc ... chuẩn năng suất" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quy trình 4 bước thực hành (mỗi dòng 1 bước: Tên bước: Nội dung)</label>
-                    <textarea id="varietyGuideDetail" rows="4" oninput="autoResizeTextarea(this)" placeholder="Chuẩn bị đất &amp; Gieo ươm: ...&#10;Chăm sóc ánh sáng &amp; Tưới nước: ...&#10;Bón phân &amp; Tạo tán: ...&#10;Thu hoạch &amp; Bảo quản: ..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quy trình 4 bước kỹ thuật chi tiết (Tiêu đề bước: + các gạch đầu dòng số liệu)</label>
+                    <textarea id="varietyGuideDetail" rows="6" oninput="autoResizeTextarea(this)" placeholder="Chuẩn bị đất, làm luống &amp; Mật độ gieo trồng:&#10;- ...&#10;&#10;Lượng phân bón &amp; Lịch bón lót - bón thúc:&#10;- ..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Phác đồ phòng trừ sâu bệnh sinh học</label>
-                    <textarea id="varietyGuidePest" rows="2" oninput="autoResizeTextarea(this)" placeholder="Hướng dẫn phòng trừ sâu bệnh bằng chế phẩm sinh học..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Phác đồ phòng trừ sâu bệnh &amp; thời gian cách ly</label>
+                    <textarea id="varietyGuidePest" rows="4" oninput="autoResizeTextarea(this)" placeholder="- Sâu hại: ...&#10;- Bệnh hại: ..." class="auto-grow-textarea w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
                   </div>
                 </div>
               </div>
@@ -2234,7 +2218,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleSaveVariety()" id="varietySubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Giống &amp; Cẩm Nang
+                  Lưu Cây Giống &amp; Cẩm Nang
                 </button>
               </div>
             </div>
@@ -2256,7 +2240,7 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <div>
                 <h4 class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-tractor text-emerald-600"></i>
+                  
                   <span>Danh Sách Cây Trồng</span>
                 </h4>
                 <p class="text-[11px] text-slate-500 mt-0.5">Tìm kiếm, lọc theo trạng thái / cây giống hoặc bấm nút chức năng để thêm, cập nhật, xóa.</p>
@@ -2290,7 +2274,7 @@
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 id="batchFormTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-tractor text-emerald-600"></i> Tạo Cây Trồng Mới (GiongTrong)
+                    Tạo Cây Trồng Mới (GiongTrong)
                   </h4>
                   <p class="text-[11px] text-slate-500 mt-0.5">Bán theo từng đợt thu hoạch cây trồng — số lượng thu hoạch chính là số lượng mở bán; hết đợt sẽ chờ đợt thu hoạch mới.</p>
                 </div>
@@ -2375,7 +2359,7 @@
               </div>
 
               <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-900">
-                <i class="fa-solid fa-circle-info text-emerald-600"></i>
+                
                 <span><strong>Bán theo đợt thu hoạch cây trồng (hạn tối đa 1 tháng):</strong> <code class="font-mono text-[11px] bg-white px-1 rounded">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn sẽ tự chuyển <em>Hết hạn (Hỏng)</em> và ngừng bán.</span>
               </div>
 
@@ -2384,7 +2368,7 @@
                   Hủy
                 </button>
                 <button type="button" onclick="handleSaveCultivationBatch()" id="batchSubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-floppy-disk"></i> Lưu Cây Trồng
+                  Lưu Cây Trồng
                 </button>
               </div>
             </div>
@@ -2414,7 +2398,7 @@
             <!-- Feature 2: View Articles -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div class="flex items-center gap-2 text-sky-600">
-                <i class="fa-solid fa-newspaper text-lg"></i>
+                
                 <h4 class="font-heading font-bold text-slate-900 text-sm">2. Xem Bài Viết & Tin Tức Nông Trại</h4>
               </div>
               <p class="text-xs text-slate-500">Đọc các bài chia sẻ kinh nghiệm gieo trồng và mẹo sống xanh của nông trại.</p>
@@ -2438,7 +2422,7 @@
             <!-- Feature 4: View Plant Varieties -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div class="flex items-center gap-2 text-emerald-600">
-                <i class="fa-solid fa-seedling text-lg"></i>
+                
                 <h4 class="font-heading font-bold text-slate-900 text-sm">4. Xem Danh Mục Cây Giống F1</h4>
               </div>
               <p class="text-xs text-slate-500">Tra cứu đặc tính giống thuần chủng và cẩm nang canh tác không dùng hóa chất.</p>
@@ -2456,7 +2440,7 @@
       <footer class="px-4 sm:px-6 lg:px-8 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
         <span>Hệ thống Hoa Nông Seedlings • Không gian làm việc phân quyền</span>
         <button type="button" onclick="closeRoleModal()" class="text-brand-700 hover:text-brand-800 font-bold transition flex items-center gap-1">
-          <i class="fa-solid fa-store"></i> Quay lại cửa hàng
+          Quay lại cửa hàng
         </button>
       </footer>
 
@@ -2483,7 +2467,7 @@
       <!-- VIEW 1: LOGIN FORM -->
       <div id="authLoginView">
         <div id="loginErrorBox" class="hidden mb-3.5 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-          <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+          
           <span class="alert-text leading-relaxed"></span>
         </div>
 
@@ -2541,7 +2525,7 @@
       <!-- VIEW 2: FORGOT PASSWORD (2-STEP OTP RESET) -->
       <div id="authForgotView" class="hidden space-y-3.5">
         <div id="forgotErrorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-          <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+          
           <span class="alert-text leading-relaxed"></span>
         </div>
 
@@ -2554,14 +2538,14 @@
             </div>
           </div>
           <button type="submit" id="forgotSendOtpBtn" class="w-full py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-paper-plane"></i> <span>Gửi Mã Xác Thực OTP (6 số)</span>
+            <span>Gửi Mã Xác Thực OTP (6 số)</span>
           </button>
         </form>
 
         <!-- Demo OTP Notice Banner -->
         <div id="forgotDemoOtpBanner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-shield-check text-emerald-600"></i> Đã tạo mã xác thực OTP</span>
+            <span class="font-bold flex items-center gap-1.5">Đã tạo mã xác thực OTP</span>
             <span class="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Hiệu lực 10 phút</span>
           </div>
           <p id="forgotOtpMaskedTarget" class="text-[11px] text-emerald-800"></p>
@@ -2596,7 +2580,7 @@
             </div>
           </div>
           <button type="submit" id="forgotResetSubmitBtn" class="w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-key"></i> <span>Xác Nhận Đặt Lại Mật Khẩu</span>
+            <span>Xác Nhận Đặt Lại Mật Khẩu</span>
           </button>
         </form>
 
@@ -2627,7 +2611,7 @@
       </div>
 
       <div id="registerErrorBox" class="hidden mb-3.5 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+        
         <span class="alert-text leading-relaxed"></span>
       </div>
 
@@ -2675,7 +2659,7 @@
           <input type="text" id="regAddress" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/TP..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
         </div>
         <button type="submit" id="registerSubmitBtn" class="w-full py-3 mt-1 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-user-check"></i> <span>Tạo Tài Khoản &amp; Đăng Nhập</span>
+          <span>Tạo Tài Khoản &amp; Đăng Nhập</span>
         </button>
       </form>
 
@@ -2747,14 +2731,14 @@
             <span>Quay lại</span>
           </button>
           <button type="button" onclick="toggleArticleReaderSidebar(true)" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 font-bold text-xs transition shrink-0">
-            <i class="fa-solid fa-list-ul"></i>
+            
             <span class="hidden sm:inline">Bài khác</span>
           </button>
           <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
           <div class="min-w-0 hidden md:block">
             <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
               <span>Tin tức</span>
-              <i class="fa-solid fa-chevron-right text-[9px]"></i>
+              <span class="text-slate-300">/</span>
               <span id="articleReaderTopCategory" class="text-brand-700 font-bold">Chuyên mục</span>
             </div>
             <p id="articleReaderTopTitle" class="text-xs font-bold text-slate-800 truncate max-w-md"></p>
@@ -2763,16 +2747,16 @@
 
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" id="articleReaderApproveBtn" onclick="approveCurrentReaderArticle()" class="hidden px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fa-solid fa-check"></i> Duyệt đăng ngay
+            Duyệt đăng ngay
           </button>
           <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
             <button type="button" id="articlePrevBtn" onclick="navigateArticleReader(-1)" class="px-2.5 py-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs transition flex items-center gap-1" title="Bài trước">
-              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+              
               <span class="hidden sm:inline">Bài trước</span>
             </button>
             <button type="button" id="articleNextBtn" onclick="navigateArticleReader(1)" class="px-2.5 py-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs transition flex items-center gap-1" title="Bài tiếp theo">
               <span class="hidden sm:inline">Bài tiếp</span>
-              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+              <span class="text-slate-300">/</span>
             </button>
           </div>
         </div>
@@ -2787,13 +2771,34 @@
     </div>
   </div>
 
-  <!-- ================= GUIDE DETAIL MODAL ================= -->
-  <div id="guideDetailModalBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[65] hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative">
-      <button onclick="closeGuideDetailModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg">
+  <!-- ================= GUIDE DETAIL VIEW (KHUNG PHẲNG DƯỚI 3 THANH ĐẦU TRANG — GIỮ NGUYÊN SIDEBAR BÊN TRÁI KHI MỞ TRONG WORKSPACE) ================= -->
+  <div id="guideDetailModalBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-slate-50 z-[55] hidden flex flex-col overflow-hidden border-l border-slate-200/80">
+    <!-- Top Bar đồng bộ khung Workspace -->
+    <header class="bg-white border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4 shrink-0 shadow-2xs">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" onclick="closeGuideDetailModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition shrink-0" title="Quay lại danh sách">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Quay lại</span>
+        </button>
+        <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+            <span id="guidePanelBreadcrumbParent" class="truncate">Cây giống &amp; Cẩm nang</span>
+            <span class="text-slate-300">/</span>
+            <span id="guidePanelBreadcrumb" class="text-brand-700 font-bold truncate">Chi tiết giống &amp; cẩm nang</span>
+          </div>
+          <h2 id="guidePanelHeading" class="font-heading font-extrabold text-base sm:text-lg text-slate-900 truncate leading-snug">Chi Tiết Cây Giống &amp; Cẩm Nang</h2>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeGuideDetailModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition shrink-0" title="Đóng trang chi tiết">
         <i class="fa-solid fa-xmark"></i>
       </button>
-      <div id="guideModalContent" class="space-y-4">
+    </header>
+
+    <!-- Scrollable Content Area đồng bộ max-w-7xl của Workspace -->
+    <div id="guideModalScrollBox" class="flex-1 overflow-y-auto bg-slate-50/90">
+      <div id="guideModalContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
         <!-- Rendered by JS -->
       </div>
     </div>
@@ -2804,8 +2809,8 @@
     <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-emerald-100 animate-in zoom-in-95 duration-200">
       <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-600 px-6 py-4 text-white flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="accountProfileAvatar" class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur text-white font-heading font-extrabold text-base flex items-center justify-center shrink-0 shadow-inner">
-            HN
+          <div id="accountProfileAvatar" class="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/30 shrink-0 shadow-inner">
+            <img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">
           </div>
           <div class="min-w-0">
             <span id="accountProfileRoleBadge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white mb-0.5">Tài khoản</span>
@@ -2822,7 +2827,7 @@
           <i class="fa-solid fa-user-pen"></i> Thông tin cá nhân
         </button>
         <button type="button" id="accountTabPasswordBtn" onclick="switchAccountProfileTab('password')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-shield-halved"></i> Đổi mật khẩu
+          Đổi mật khẩu
         </button>
       </div>
 
@@ -2854,7 +2859,7 @@
             Hủy
           </button>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-floppy-disk"></i> Lưu Thay Đổi
+            Lưu Thay Đổi
           </button>
         </div>
       </form>
@@ -2862,7 +2867,7 @@
       <!-- TAB 2: ĐỔI MẬT KHẨU -->
       <form id="accountProfilePasswordPanel" onsubmit="handleChangeAccountPassword(event)" class="hidden p-6 space-y-3.5">
         <div id="changePwErrorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-          <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+          
           <span class="alert-text leading-relaxed"></span>
         </div>
 
@@ -2907,7 +2912,7 @@
             Hủy
           </button>
           <button type="submit" id="cpSubmitBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-key"></i> <span>Cập Nhật Mật Khẩu</span>
+            <span>Cập Nhật Mật Khẩu</span>
           </button>
         </div>
       </form>
@@ -2948,7 +2953,7 @@
 
         <div id="deleteConfirmWarningBox" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/80 text-amber-900 space-y-1.5">
           <div class="flex items-center gap-2 text-xs font-extrabold text-amber-800">
-            <i class="fa-solid fa-circle-exclamation text-amber-600"></i>
+            
             <span>Lưu ý quan trọng trước khi xóa</span>
           </div>
           <ul id="deleteConfirmWarningsList" class="text-xs text-amber-900/90 space-y-1 pl-5 list-disc leading-relaxed">
@@ -2991,7 +2996,7 @@
       <!-- Body -->
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         <div id="plantCandidateReasonBox" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-          <i class="fa-solid fa-circle-info text-amber-600 mt-0.5 shrink-0"></i>
+          
           <p id="plantCandidateReasonText" class="leading-relaxed">Có nhiều loài gần giống nhau. Hãy chọn đúng loài bên dưới hoặc tra cứu thêm bằng tên tiếng Anh / tên khoa học để tránh ghép nhầm cẩm nang.</p>
         </div>
 
@@ -3045,8 +3050,8 @@
     </a>
 
     <!-- Back to top -->
-    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="w-10 h-10 rounded-full bg-white text-slate-600 border border-slate-200 shadow-md flex items-center justify-center hover:bg-brand-50 hover:text-brand-700 transition">
-      <i class="fa-solid fa-arrow-up text-sm"></i>
+    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Lên đầu trang" class="w-10 h-10 rounded-full bg-white text-slate-600 border border-slate-200 shadow-md flex items-center justify-center hover:bg-brand-50 hover:text-brand-700 transition">
+      <i class="fa-solid fa-arrow-up text-xs"></i>
     </button>
   </div>
 

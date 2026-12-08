@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450" role="img" aria-label="HOA NÔNG SEEDLINGS">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="55%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#15803d" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="600" height="450" fill="url(#bgGrad)"/>
+
+  <!-- Subtle decorative botanical circles -->
+  <circle cx="90" cy="80" r="110" fill="#bbf7d0" opacity="0.28"/>
+  <circle cx="520" cy="375" r="130" fill="#86efac" opacity="0.22"/>
+  <circle cx="300" cy="225" r="155" fill="#ffffff" opacity="0.55"/>
+
+  <!-- Centered Logo Emblem -->
+  <g transform="translate(248, 108)" filter="url(#softShadow)">
+    <rect x="0" y="0" width="104" height="104" rx="26" fill="url(#badgeGrad)"/>
+    <path d="M52 80V46m0 0c0-16 13-26 29-26 0 16-10 26-29 26zm0 7c0-14-11-23-26-23 0 14 8 23 26 23z"
+          stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- Brand Wordmark -->
+  <text x="300" y="256" text-anchor="middle"
+        font-family="'Quicksand','Plus Jakarta Sans','Segoe UI',Arial,sans-serif"
+        font-size="34" font-weight="800" letter-spacing="1.5" fill="#14532d">HOA NÔNG</text>
+
+  <!-- SEEDLINGS Pill -->
+  <g transform="translate(232, 268)">
+    <rect x="0" y="0" width="136" height="28" rx="8" fill="#fef3c7" stroke="#fde68a" stroke-width="1.5"/>
+    <text x="68" y="19" text-anchor="middle"
+          font-family="'Plus Jakarta Sans','Segoe UI',Arial,sans-serif"
+          font-size="13" font-weight="800" letter-spacing="2.2" fill="#b45309">SEEDLINGS</text>
+  </g>
+
+  <!-- Subtle subtitle -->
+  <text x="300" y="328" text-anchor="middle"
+        font-family="'Plus Jakarta Sans','Segoe UI',Arial,sans-serif"
+        font-size="13" font-weight="600" fill="#15803d" opacity="0.78">Đang cập nhật hình ảnh đợt giống</text>
+</svg>
