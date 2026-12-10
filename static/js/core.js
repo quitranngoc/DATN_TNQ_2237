@@ -6,6 +6,9 @@ let cart = [];
 let wishlist = [];
 let isWishlistFilterActive = false;
 let currentCategory = 'all';
+let selectedCategories = []; // Cho phép chọn nhiều danh mục cùng lúc ở sidebar
+let currentStatusFilter = 'all'; // 'all' | 'in_stock' | 'out_of_stock'
+let catalogCategorySearchTerm = '';
 let currentSearchTerm = '';
 let currentSort = 'featured';
 let appliedCoupon = null;
@@ -111,10 +114,10 @@ function updateAuthUI() {
 
     if (actionGroup) {
       actionGroup.innerHTML = `
-        <button onclick="openLoginModal()" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
+        <button onclick="openLoginModal()" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
           <i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập
         </button>
-        <button onclick="openGuestRegisterModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition">
+        <button onclick="openGuestRegisterModal()" class="px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition">
           <i class="fa-solid fa-user-plus"></i> Đăng Ký
         </button>
       `;
@@ -125,8 +128,8 @@ function updateAuthUI() {
     const mobileAuth = document.getElementById('mobileAuthRow');
     if (mobileAuth) {
       mobileAuth.innerHTML = `
-        <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs">Đăng Nhập</button>
-        <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
+        <button onclick="toggleMobileMenu(); openLoginModal();" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs">Đăng Nhập</button>
+        <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
       `;
     }
     if (headerRoleText) headerRoleText.innerText = "Bảng Tác Nhân (5 Vai Trò)";
@@ -171,13 +174,13 @@ function updateAuthUI() {
             <img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">
             <span>Xin chào, <strong class="text-white">${currentUser.fullName}</strong></span>
           </span>
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
-          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
+          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
             <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden sm:inline">Thông tin cá nhân</span>
           </button>
-          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất
           </button>
         `;
@@ -191,22 +194,22 @@ function updateAuthUI() {
       if (iconEl) iconEl.innerHTML = `<img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">`;
       if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.role]}:</span> <strong>${currentUser.fullName}</strong> (@${currentUser.username})`;
       if (pillEl) {
-        pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded-full uppercase`;
+        pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
         pillEl.innerText = currentUser.role.toUpperCase();
       }
 
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
-          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
+          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
             <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Đơn của tôi
           </button>
-          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
+          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
             <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden md:inline">Thông tin cá nhân</span>
           </button>
-          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất
           </button>
         `;
@@ -222,13 +225,13 @@ function updateAuthUI() {
     const mobileAuth = document.getElementById('mobileAuthRow');
     if (mobileAuth) {
       mobileAuth.innerHTML = `
-        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.role}');" class="w-full text-center py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.role}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
           ${currentAction.label}
         </button>
-        <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded-xl bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
           <i class="fa-solid fa-user-pen"></i> Thông tin cá nhân
         </button>
-        <button onclick="toggleMobileMenu(); handleLogout();" class="w-full text-center py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); handleLogout();" class="w-full text-center py-2.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-2">
           <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất
         </button>
       `;
@@ -580,7 +583,7 @@ function renderGoogleSignInButtons() {
           theme: 'outline',
           size: 'large',
           text,
-          shape: 'pill',
+          shape: 'rectangular',
           locale: 'vi',
           width: Math.min(340, Math.max(260, el.parentElement?.clientWidth ? el.parentElement.clientWidth - 8 : 320))
         });
@@ -595,7 +598,7 @@ function renderGoogleSignInButtons() {
 
 function buildGoogleFallbackButtonHtml(label) {
   return `
-    <button type="button" onclick="handleGoogleFallbackClick()" class="w-full py-2.5 px-4 rounded-2xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-xs transition flex items-center justify-center gap-2.5">
+    <button type="button" onclick="handleGoogleFallbackClick()" class="w-full py-2.5 px-4 rounded-md border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-xs transition flex items-center justify-center gap-2.5">
       <svg class="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.654 32.657 29.212 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
         <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
@@ -720,16 +723,27 @@ function isOrderCodPaid(order) {
   return Boolean(order.codPaidConfirmed) || String(order.deliveryNote || '').includes('[Đã nhận tiền COD');
 }
 
+function normalizeOrderStatus(status) {
+  const s = String(status || '').trim();
+  if (!s || ['ChoThanhToan', 'ChoXacNhan', 'DaXacNhan', 'Chờ thanh toán', 'Chờ xác nhận', 'Đã xác nhận', 'Chờ xử lý'].includes(s)) {
+    return 'Chờ xử lý';
+  }
+  if (s === 'DangGiao' || s === 'Đang vận chuyển') return 'Đang vận chuyển';
+  if (s === 'HoanThanh' || s === 'Hoàn thành' || s === 'Giao thành công') return 'Giao thành công';
+  if (s === 'DaHuy' || s === 'Đã hủy' || s.toLowerCase().includes('hủy')) return 'Đã hủy';
+  return s;
+}
+
 function isOrderPaymentConfirmed(order) {
   if (!order) return false;
-  const st = String(order.status || '').trim();
-  if (!st || st === 'Đã hủy' || st.toLowerCase().includes('hủy') || st === 'DaHuy') return false;
+  const st = normalizeOrderStatus(order.status);
+  if (st === 'Đã hủy') return false;
+  if (typeof order.paymentConfirmed === 'boolean') return order.paymentConfirmed;
   const note = String(order.deliveryNote || '');
   if (isOnlinePaymentMethod(order.paymentMethod)) {
-    return ['Đã xác nhận', 'Đang vận chuyển', 'Giao thành công', 'DaXacNhan', 'DangGiao', 'HoanThanh'].includes(st)
-      || note.includes('[Đã thanh toán VietQR');
+    return st === 'Giao thành công' || note.includes('[Đã thanh toán VietQR');
   }
-  return isOrderCodPaid(order) || st === 'Giao thành công' || st === 'HoanThanh';
+  return isOrderCodPaid(order) || st === 'Giao thành công';
 }
 
 function isOrderGuideUnlocked(order) {
@@ -739,11 +753,11 @@ function isOrderGuideUnlocked(order) {
 
 function getOrderGuideLockReason(order) {
   if (!order) return 'not_purchased';
-  const st = String(order.status || '').trim();
-  if (st === 'Đã hủy' || st.toLowerCase().includes('hủy') || st === 'DaHuy') return 'cancelled';
+  const st = normalizeOrderStatus(order.status);
+  if (st === 'Đã hủy') return 'cancelled';
   if (isOrderConfirmedReceived(order)) return 'unlocked';
-  if (st === 'Giao thành công' || st === 'HoanThanh') return 'awaiting_confirm_received';
-  if (isOnlinePaymentMethod(order.paymentMethod) && (st === 'Chờ thanh toán' || st === 'ChoThanhToan')) {
+  if (st === 'Giao thành công') return 'awaiting_confirm_received';
+  if (isOnlinePaymentMethod(order.paymentMethod) && !isOrderPaymentConfirmed(order)) {
     return 'unpaid_qr';
   }
   return 'not_delivered';
@@ -873,15 +887,9 @@ const API_BASE = (window.location.origin.includes(':8000') || window.location.or
 let isApiConnected = false;
 
 function renderCategoryTabs() {
-  const container = document.getElementById('categoryTabs');
-  if (!container || !Array.isArray(CATEGORIES) || CATEGORIES.length === 0) return;
-  container.innerHTML = CATEGORIES.map(cat => {
-    const isActive = String(currentCategory) === String(cat.id);
-    const cls = isActive
-      ? 'cat-btn active px-4 py-2 rounded-full text-xs font-bold transition bg-brand-600 text-white shadow-sm whitespace-nowrap'
-      : 'cat-btn px-4 py-2 rounded-full text-xs font-bold transition bg-white text-slate-600 hover:bg-brand-50 border border-slate-200 whitespace-nowrap';
-    return `<button onclick="filterByCategory('${cat.id}')" class="${cls}" data-category="${cat.id}">${cat.name}</button>`;
-  }).join('');
+  if (typeof renderCatalogSidebarFilters === 'function') {
+    renderCatalogSidebarFilters();
+  }
 }
 
 async function checkApiConnection() {

@@ -80,8 +80,7 @@
   65%, 100% { left: 135%; }
 }
 .glass-nav {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
+  background: #ffffff;
 }
 /* Smooth crossfade + Ken Burns zoom for Hero Nursery Slideshow */
 .hero-nursery-slide {
@@ -133,4 +132,56 @@ input::placeholder, textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+/* ================= NINSEEDS-STYLE PRODUCT HOVER EFFECTS & SIDEBAR FILTER ================= */
+.seedling-card {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease;
+}
+.seedling-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -10px rgba(22, 163, 74, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+}
+.seedling-card-img {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.seedling-card:hover .seedling-card-img {
+  transform: scale(1.07);
+}
+.seedling-hover-tools .seedling-tool-btn {
+  opacity: 0;
+  transform: translateX(10px);
+  transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease;
+}
+.seedling-hover-tools .seedling-tool-btn:nth-child(2) {
+  transition-delay: 45ms;
+}
+.seedling-hover-tools .seedling-tool-btn:nth-child(3) {
+  transition-delay: 90ms;
+}
+.seedling-card:hover .seedling-hover-tools .seedling-tool-btn,
+.seedling-hover-tools .seedling-tool-btn.is-pinned {
+  opacity: 1;
+  transform: translateX(0);
+}
+.seedling-hover-bar {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 240ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.seedling-card:hover .seedling-hover-bar {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (hover: none) {
+  .seedling-hover-tools .seedling-tool-btn {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.catalog-filter-checkbox {
+  accent-color: #16a34a;
 }

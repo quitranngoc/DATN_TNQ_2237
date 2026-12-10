@@ -7,83 +7,163 @@ async function handleSaveCustomerProfile() {
   await handleSaveAccountProfile();
 }
 
-function renderCustomerOrders() {
-  const listEl = document.getElementById('customerOrderHistoryList');
-  if (!listEl) return;
+function _resolveOrderItemThumb(item) {
+  const placeholder = '/static/images/hoanong-placeholder.svg';
+  const rawImg = String(item?.image || '').trim();
+  if (rawImg && rawImg !== placeholder && !rawImg.includes('hoanongfarm.vn')) {
+    return rawImg;
+  }
+  const prod = Array.isArray(PRODUCTS)
+    ? PRODUCTS.find(p => String(p.id) === String(item?.id))
+    : null;
+  if (prod && prod.image && String(prod.image).trim()) {
+    return prod.image;
+  }
+  return rawImg || placeholder;
+}
 
-  if (!currentUser) {
-    listEl.innerHTML = `
-      <div class="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-        <div class="text-3xl text-slate-300"><i class="fa-solid fa-lock"></i></div>
-        <p class="text-xs text-slate-600 font-semibold">Vui lòng đăng nhập tài khoản để xem lịch sử mua hàng và cẩm nang gieo trồng.</p>
-        <button onclick="openLoginModal('customer')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow transition">
-          Đăng Nhập Tài Khoản
-        </button>
-      </div>
-    `;
-    return;
+function _isCustomerOrderFinished(order) {
+  const normStatus = normalizeOrderStatus(order?.status);
+  if (normStatus === 'Đã hủy') return true;
+  if (normStatus === 'Giao thành công' && isOrderConfirmedReceived(order)) return true;
+  return false;
+}
+
+function _getCustomerActiveOrderBucket(order) {
+  const normStatus = normalizeOrderStatus(order?.status);
+  const isOnline = isOnlinePaymentMethod(order?.paymentMethod);
+  const isPaymentDone = isOrderPaymentConfirmed(order);
+  if (normStatus === 'Giao thành công' && !isOrderConfirmedReceived(order)) return 'awaiting_confirm';
+  if (normStatus === 'Đang vận chuyển') return 'shipping';
+  if (isOnline && !isPaymentDone) return 'waiting_qr';
+  if (isOnline && isPaymentDone) return 'paid_pending';
+  return 'cod_pending';
+}
+
+function _populateCustomerProductFilterSelect(selectId, ordersList) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const prevVal = sel.value || 'all';
+  const prodMap = new Map();
+  (ordersList || []).forEach(o => {
+    (o.items || []).forEach(it => {
+      const key = String(it.name || '').trim();
+      if (key && !prodMap.has(key.toLowerCase())) {
+        prodMap.set(key.toLowerCase(), key);
+      }
+    });
+  });
+  const sortedNames = Array.from(prodMap.values()).sort((a, b) => a.localeCompare(b, 'vi'));
+  sel.innerHTML = `<option value="all">Tất cả sản phẩm</option>` +
+    sortedNames.map(name => `<option value="${escGuideHtml(name.toLowerCase())}">${escGuideHtml(name)}</option>`).join('');
+  if (prevVal !== 'all' && prodMap.has(prevVal)) {
+    sel.value = prevVal;
+  } else {
+    sel.value = 'all';
+  }
+}
+
+function _matchesCustomerOrderFilters(order, query, productFilter, paymentFilter) {
+  if (paymentFilter === 'online' && !isOnlinePaymentMethod(order.paymentMethod)) return false;
+  if (paymentFilter === 'cod' && isOnlinePaymentMethod(order.paymentMethod)) return false;
+
+  if (productFilter && productFilter !== 'all') {
+    const hasProd = Array.isArray(order.items) && order.items.some(it => String(it.name || '').trim().toLowerCase() === productFilter);
+    if (!hasProd) return false;
   }
 
-  // Filter orders strictly for the current customer
-  const userOrders = ORDERS.filter(o => o.customerId === currentUser.id);
-
-  if (userOrders.length === 0) {
-    listEl.innerHTML = `
-      <div class="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200">
-        <div class="text-3xl text-slate-300 mb-2"><i class="fa-solid fa-box-open"></i></div>
-        <p class="text-xs text-slate-500 font-semibold">Bạn chưa có đơn hàng nào.</p>
-        <p class="text-[11px] text-slate-400 mt-1">Hãy đặt mua giống cây trồng F1 để nhận cẩm nang gieo trồng chuyên sâu!</p>
-      </div>
-    `;
-    return;
+  if (query) {
+    const qClean = query.replace(/[^a-z0-9]/g, '');
+    const oidRaw = String(order.orderId || '').toLowerCase();
+    const oidClean = oidRaw.replace(/[^a-z0-9]/g, '');
+    const itemsText = Array.isArray(order.items) ? order.items.map(it => it.name || '').join(' ').toLowerCase() : '';
+    const hay = `${oidRaw} #${oidRaw} ${order.customerName || ''} ${order.customerAddress || ''} ${itemsText}`.toLowerCase();
+    if (!hay.includes(query) && (!qClean || !oidClean.includes(qClean))) {
+      return false;
+    }
   }
+  return true;
+}
 
-  listEl.innerHTML = userOrders.map(o => {
-    const isCancelled = o.status === 'Đã hủy' || o.status.toLowerCase().includes('hủy');
-    const isDelivered = o.status === 'Giao thành công';
+function resetCustomerHistoryFilters() {
+  const s = document.getElementById('custHistoryOrderSearch');
+  const st = document.getElementById('custHistoryOrderStatusFilter');
+  const pr = document.getElementById('custHistoryOrderProductFilter');
+  const pm = document.getElementById('custHistoryOrderPaymentFilter');
+  if (s) s.value = '';
+  if (st) st.value = 'all';
+  if (pr) pr.value = 'all';
+  if (pm) pm.value = 'all';
+  renderCustomerOrders();
+}
+
+function resetCustomerActiveFilters() {
+  const s = document.getElementById('custActiveOrderSearch');
+  const st = document.getElementById('custActiveOrderStatusFilter');
+  const pr = document.getElementById('custActiveOrderProductFilter');
+  const pm = document.getElementById('custActiveOrderPaymentFilter');
+  if (s) s.value = '';
+  if (st) st.value = 'all';
+  if (pr) pr.value = 'all';
+  if (pm) pm.value = 'all';
+  renderCustomerOrders();
+}
+
+function _buildCustomerOrderCardHtml(o) {
+    const normStatus = normalizeOrderStatus(o.status);
+    const isCancelled = normStatus === 'Đã hủy';
+    const isDelivered = normStatus === 'Giao thành công';
     const isConfirmedReceived = isOrderConfirmedReceived(o);
-    const isShipping = o.status === 'Đang vận chuyển';
-    const isWaitingPayment = o.status === 'Chờ thanh toán' || o.status === 'ChoThanhToan';
+    const isShipping = normStatus === 'Đang vận chuyển';
+    const isOnline = isOnlinePaymentMethod(o.paymentMethod);
+    const isPaymentDone = isOrderPaymentConfirmed(o);
+    const isWaitingPayment = isOnline && !isCancelled && !isDelivered && !isPaymentDone;
+    const isPaidPendingProcess = isOnline && !isCancelled && normStatus === 'Chờ xử lý' && isPaymentDone;
+    const displayStatusLabel = (isDelivered && isConfirmedReceived)
+      ? 'Đã hoàn thành'
+      : isPaidPendingProcess
+        ? 'Đã thanh toán - Chờ xử lý'
+        : (isWaitingPayment ? 'Chờ thanh toán QR' : normStatus);
     const isGuideUnlocked = isOrderGuideUnlocked(o);
     const lockReason = getOrderGuideLockReason(o);
 
-    let statusBadgeClass = 'bg-slate-100 text-slate-800 border-slate-200';
+    let statusBadgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
     let statusIcon = 'fa-clock';
     if (isDelivered) {
       statusBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
       statusIcon = 'fa-circle-check';
-    } else if (isWaitingPayment) {
-      statusBadgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
-      statusIcon = 'fa-qrcode';
     } else if (isShipping) {
       statusBadgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
       statusIcon = 'fa-truck-fast';
     } else if (isCancelled) {
       statusBadgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
       statusIcon = 'fa-ban';
-    } else if (o.status === 'Đã xác nhận') {
+    } else if (isPaidPendingProcess) {
       statusBadgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
       statusIcon = 'fa-circle-check';
+    } else if (isWaitingPayment) {
+      statusBadgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+      statusIcon = 'fa-qrcode';
     }
 
     let noticeBannerHtml = '';
     if (isCancelled) {
       noticeBannerHtml = `
-        <div class="p-3 rounded-2xl bg-rose-50/80 border border-rose-100 text-rose-900 text-xs flex items-center gap-2">
+        <div class="p-3 rounded-md bg-rose-50/80 border border-rose-100 text-rose-900 text-xs flex items-center gap-2">
           
           <span>Đơn hàng đã hủy: <strong>Cẩm nang gieo trồng của các giống cây trong đơn này đã bị KHÓA.</strong></span>
         </div>
       `;
     } else if (isGuideUnlocked) {
       noticeBannerHtml = `
-        <div class="p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+        <div class="p-2.5 rounded-md bg-emerald-50/70 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
           
           <span>Đã xác nhận nhận hàng: <strong>Cẩm nang gieo trồng & đánh giá sản phẩm đã mở khóa!</strong></span>
         </div>
       `;
     } else if (lockReason === 'awaiting_confirm_received') {
       noticeBannerHtml = `
-        <div class="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-2 flex-wrap">
+        <div class="p-3 rounded-md bg-emerald-50/90 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             
             <span>Đơn hàng đã <strong>Giao thành công</strong>! Hãy bấm <strong>"Xác nhận đã nhận hàng"</strong> để mở khóa cẩm nang gieo trồng và đánh giá sản phẩm.</span>
@@ -92,7 +172,7 @@ function renderCustomerOrders() {
       `;
     } else if (lockReason === 'unpaid_qr') {
       noticeBannerHtml = `
-        <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2 flex-wrap">
+        <div class="p-3 rounded-md bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             
             <span>Đơn đang chờ chuyển khoản VietQR (<strong>${formatVND(o.finalTotal)}</strong>). Sau khi thanh toán, giao hàng thành công và bấm <strong>Xác nhận đã nhận hàng</strong>, cẩm nang sẽ được mở khóa!</span>
@@ -101,15 +181,15 @@ function renderCustomerOrders() {
       `;
     } else {
       noticeBannerHtml = `
-        <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+        <div class="p-3 rounded-md bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
           
-          <span>Đơn đang ở trạng thái <strong>${o.status}</strong>: Cẩm nang gieo trồng sẽ mở khóa sau khi đơn <strong>Giao thành công</strong> và bạn bấm <strong>Xác nhận đã nhận hàng</strong>!</span>
+          <span>Đơn đang ở trạng thái <strong>${displayStatusLabel}</strong>: Cẩm nang gieo trồng sẽ mở khóa sau khi đơn <strong>Giao thành công</strong> và bạn bấm <strong>Xác nhận đã nhận hàng</strong>!</span>
         </div>
       `;
     }
 
     return `
-      <div class="p-5 rounded-3xl bg-white border ${isCancelled ? 'border-slate-200 opacity-90' : 'border-slate-200/90 shadow-sm hover:border-emerald-200'} transition space-y-3.5">
+      <div class="p-5 rounded-lg bg-white border ${isCancelled ? 'border-slate-200 opacity-90' : 'border-slate-200/90 shadow-sm hover:border-emerald-200'} transition space-y-3.5">
         <!-- Order Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
           <div class="flex items-center gap-2">
@@ -117,27 +197,32 @@ function renderCustomerOrders() {
             <span class="text-[11px] text-slate-400">• ${o.createdAt}</span>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${statusBadgeClass}">
-              ${o.status}
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold border ${statusBadgeClass}">
+              ${displayStatusLabel}
             </span>
             ${(isDelivered && !isConfirmedReceived) ? `
-              <button onclick="handleConfirmOrderReceived('${o.orderId}')" class="px-3 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+              <button onclick="handleConfirmOrderReceived('${o.orderId}')" class="px-3 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded transition flex items-center gap-1 shadow-sm">
                 Xác nhận đã nhận hàng
               </button>
             ` : ''}
             ${isConfirmedReceived ? `
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800 border border-brand-200">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-brand-100 text-brand-800 border border-brand-200">
                 Đã nhận hàng
               </span>
             ` : ''}
             ${isWaitingPayment ? `
-              <button onclick="reopenOrderQrPayment('${o.orderId}')" class="px-2.5 py-1 text-[11px] font-bold bg-pink-600 hover:bg-pink-700 text-white rounded-lg transition flex items-center gap-1 shadow-xs">
+              <button onclick="reopenOrderQrPayment('${o.orderId}')" class="px-2.5 py-1 text-[11px] font-bold bg-pink-600 hover:bg-pink-700 text-white rounded transition flex items-center gap-1 shadow-xs">
                 Quét QR Thanh Toán
               </button>
             ` : ''}
             ${(!isDelivered && !isCancelled) ? `
-              <button onclick="handleCustomerCancelOrder('${o.orderId}')" class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-lg transition" title="Hủy đơn hàng này">
+              <button onclick="handleCustomerCancelOrder('${o.orderId}')" class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded transition" title="Hủy đơn hàng này">
                 Hủy đơn
+              </button>
+            ` : ''}
+            ${isCancelled ? `
+              <button type="button" onclick="reorderCancelledOrder('${o.orderId}')" class="px-3 py-1 text-[11px] font-bold bg-brand-600 hover:bg-brand-700 text-white rounded transition flex items-center gap-1 shadow-xs" title="Mở trang thanh toán để chỉnh sửa và đặt lại đơn này">
+                Đặt lại đơn này
               </button>
             ` : ''}
           </div>
@@ -152,14 +237,14 @@ function renderCustomerOrders() {
             Danh Sách Cây Giống & Cẩm Nang Canh Tác Từng Loại:
           </p>
           <div class="space-y-2">
-            ${o.items.map(item => `
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl ${!isGuideUnlocked ? 'bg-slate-50 border border-slate-200/80' : 'bg-emerald-50/30 border border-emerald-100/70 hover:border-emerald-300'} transition">
-                <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl ${!isGuideUnlocked ? 'bg-slate-200 text-slate-400' : 'bg-emerald-100 text-emerald-800'} flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
-                    ${!isGuideUnlocked ? '' : ''}
-                  </div>
-                  <div>
-                    <h5 class="text-xs font-bold text-slate-900">${item.name}</h5>
+            ${o.items.map(item => {
+              const itemThumb = _resolveOrderItemThumb(item);
+              return `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md ${!isGuideUnlocked ? 'bg-slate-50 border border-slate-200/80' : 'bg-emerald-50/30 border border-emerald-100/70 hover:border-emerald-300'} transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${itemThumb}" alt="${escGuideHtml(item.name || 'Cây giống')}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-14 h-14 rounded object-cover border border-slate-200 bg-white shadow-2xs shrink-0">
+                  <div class="min-w-0">
+                    <h5 class="text-xs font-bold text-slate-900 truncate">${item.name}</h5>
                     <p class="text-[11px] text-slate-500">${item.unit || 'Cây giống F1'} • Số lượng: <strong class="text-slate-800">x${item.qty}</strong> • Đơn giá: ${formatVND(item.price)}</p>
                   </div>
                 </div>
@@ -168,35 +253,36 @@ function renderCustomerOrders() {
                   ${isConfirmedReceived ? (() => {
                     const alreadyReviewed = hasCurrentUserReviewedProduct(item.id);
                     return `
-                      <button onclick="openProductReviewFromOrder(${item.id})" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl ${alreadyReviewed ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300' : 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm'} text-xs font-bold transition">
+                      <button onclick="openProductReviewFromOrder(${item.id})" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded ${alreadyReviewed ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300' : 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm'} text-xs font-bold transition">
                         ${alreadyReviewed ? 'Đã đánh giá (Xem)' : 'Đánh giá'}
                       </button>
                     `;
                   })() : ''}
                   ${isGuideUnlocked ? `
-                    <button onclick="viewOrderPlantGuide(${item.id}, '${o.orderId}')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm hover:shadow transition">
+                    <button onclick="viewOrderPlantGuide(${item.id}, '${o.orderId}')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm hover:shadow transition">
                       <i class="fa-solid fa-book-open text-amber-300 text-[11px]"></i> Xem chi tiết
                     </button>
                   ` : isCancelled ? `
-                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'cancelled')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 text-slate-500 hover:text-slate-700 text-xs font-semibold border border-slate-300 transition">
+                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'cancelled')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-slate-200 text-slate-500 hover:text-slate-700 text-xs font-semibold border border-slate-300 transition">
                       Đã hủy (Khóa cẩm nang)
                     </button>
                   ` : lockReason === 'awaiting_confirm_received' ? `
-                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'awaiting_confirm_received')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-xs font-semibold border border-emerald-300 transition">
+                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'awaiting_confirm_received')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-xs font-semibold border border-emerald-300 transition">
                       Xác nhận nhận hàng để mở
                     </button>
                   ` : lockReason === 'unpaid_qr' ? `
-                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'unpaid_qr')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold border border-amber-300 transition">
+                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'unpaid_qr')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold border border-amber-300 transition">
                       Chờ thanh toán QR
                     </button>
                   ` : `
-                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'not_delivered')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold border border-amber-300 transition">
+                    <button onclick="handleBlockedGuideClick('${o.orderId}', '${item.name}', 'not_delivered')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold border border-amber-300 transition">
                       Chờ giao & xác nhận nhận hàng
                     </button>
                   `}
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         </div>
 
@@ -213,7 +299,128 @@ function renderCustomerOrders() {
         </div>
       </div>
     `;
-  }).join('');
+}
+
+function renderCustomerOrders() {
+  const historyListEl = document.getElementById('customerOrderHistoryList');
+  const activeListEl = document.getElementById('customerActiveOrdersList');
+  if (!historyListEl && !activeListEl) return;
+
+  const loginPromptHtml = `
+    <div class="text-center py-10 bg-slate-50 rounded-md border border-slate-200 space-y-3">
+      <div class="text-3xl text-slate-300"><i class="fa-solid fa-lock"></i></div>
+      <p class="text-xs text-slate-600 font-semibold">Vui lòng đăng nhập tài khoản để xem đơn hàng và cẩm nang gieo trồng.</p>
+      <button onclick="openLoginModal('customer')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded shadow transition">
+        Đăng Nhập Tài Khoản
+      </button>
+    </div>
+  `;
+
+  if (!currentUser) {
+    if (historyListEl) historyListEl.innerHTML = loginPromptHtml;
+    if (activeListEl) activeListEl.innerHTML = loginPromptHtml;
+    return;
+  }
+
+  const userOrders = ORDERS.filter(o => String(o.customerId) === String(currentUser.id));
+  const finishedOrders = userOrders.filter(o => _isCustomerOrderFinished(o));
+  const activeOrders = userOrders.filter(o => !_isCustomerOrderFinished(o));
+
+  // ---- 1. TRANG LỊCH SỬ MUA HÀNG (ĐÃ HOÀN THÀNH & ĐÃ HỦY) ----
+  if (historyListEl) {
+    _populateCustomerProductFilterSelect('custHistoryOrderProductFilter', finishedOrders);
+    const hQuery = (document.getElementById('custHistoryOrderSearch')?.value || '').trim().toLowerCase();
+    const hStatus = document.getElementById('custHistoryOrderStatusFilter')?.value || 'all';
+    const hProd = document.getElementById('custHistoryOrderProductFilter')?.value || 'all';
+    const hPay = document.getElementById('custHistoryOrderPaymentFilter')?.value || 'all';
+    const hHasFilter = Boolean(hQuery) || hStatus !== 'all' || hProd !== 'all' || hPay !== 'all';
+
+    document.getElementById('custHistoryResetBtn')?.classList.toggle('hidden', !hHasFilter);
+
+    const filteredHistory = finishedOrders.filter(o => {
+      const norm = normalizeOrderStatus(o.status);
+      if (hStatus === 'completed' && norm === 'Đã hủy') return false;
+      if (hStatus === 'cancelled' && norm !== 'Đã hủy') return false;
+      return _matchesCustomerOrderFilters(o, hQuery, hProd, hPay);
+    });
+
+    const hBadge = document.getElementById('custHistoryCountBadge');
+    if (hBadge) {
+      hBadge.textContent = hHasFilter
+        ? `(${filteredHistory.length}/${finishedOrders.length} đơn)`
+        : `(${finishedOrders.length} đơn)`;
+    }
+
+    if (finishedOrders.length === 0) {
+      historyListEl.innerHTML = `
+        <div class="text-center py-10 bg-white rounded-md border border-slate-200 space-y-2">
+          <div class="text-3xl text-slate-300"><i class="fa-solid fa-box-open"></i></div>
+          <p class="text-xs text-slate-600 font-semibold">Bạn chưa có đơn hàng nào đã hoàn thành hoặc đã hủy.</p>
+          ${activeOrders.length > 0 ? `
+            <p class="text-[11px] text-slate-400">Hiện bạn đang có <strong>${activeOrders.length} đơn</strong> chưa hoàn thành ở mục Trạng thái đơn hàng.</p>
+            <button type="button" onclick="switchSubTab('customer', 'tracking'); renderCustomerOrders();" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
+              Xem Trạng Thái Đơn Hàng (${activeOrders.length})
+            </button>
+          ` : `<p class="text-[11px] text-slate-400">Hãy đặt mua giống cây trồng F1 để nhận cẩm nang gieo trồng chuyên sâu!</p>`}
+        </div>
+      `;
+    } else if (filteredHistory.length === 0) {
+      historyListEl.innerHTML = `
+        <div class="text-center py-8 bg-white rounded-md border border-slate-200 text-xs text-slate-400">
+          Không tìm thấy đơn hàng lịch sử nào khớp bộ lọc đang chọn.
+        </div>
+      `;
+    } else {
+      historyListEl.innerHTML = filteredHistory.map(o => _buildCustomerOrderCardHtml(o)).join('');
+    }
+  }
+
+  // ---- 2. TRANG TRẠNG THÁI ĐƠN HÀNG (ĐƠN CHƯA HOÀN THÀNH) ----
+  if (activeListEl) {
+    _populateCustomerProductFilterSelect('custActiveOrderProductFilter', activeOrders);
+    const aQuery = (document.getElementById('custActiveOrderSearch')?.value || '').trim().toLowerCase();
+    const aStatus = document.getElementById('custActiveOrderStatusFilter')?.value || 'all';
+    const aProd = document.getElementById('custActiveOrderProductFilter')?.value || 'all';
+    const aPay = document.getElementById('custActiveOrderPaymentFilter')?.value || 'all';
+    const aHasFilter = Boolean(aQuery) || aStatus !== 'all' || aProd !== 'all' || aPay !== 'all';
+
+    document.getElementById('custActiveResetBtn')?.classList.toggle('hidden', !aHasFilter);
+
+    const filteredActive = activeOrders.filter(o => {
+      if (aStatus !== 'all' && _getCustomerActiveOrderBucket(o) !== aStatus) return false;
+      return _matchesCustomerOrderFilters(o, aQuery, aProd, aPay);
+    });
+
+    const aBadge = document.getElementById('custActiveCountBadge');
+    if (aBadge) {
+      aBadge.textContent = aHasFilter
+        ? `(${filteredActive.length}/${activeOrders.length} đơn)`
+        : `(${activeOrders.length} đơn)`;
+    }
+
+    if (activeOrders.length === 0) {
+      activeListEl.innerHTML = `
+        <div class="text-center py-10 bg-white rounded-md border border-slate-200 space-y-2">
+          <div class="text-3xl text-emerald-300"><i class="fa-solid fa-circle-check"></i></div>
+          <p class="text-xs text-slate-600 font-semibold">Hiện không có đơn hàng nào đang xử lý hoặc đang giao.</p>
+          ${finishedOrders.length > 0 ? `
+            <p class="text-[11px] text-slate-400">Các đơn đã hoàn thành và đã hủy được lưu tại mục Lịch sử mua hàng.</p>
+            <button type="button" onclick="switchSubTab('customer', 'orders'); renderCustomerOrders();" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
+              Xem Lịch Sử Mua Hàng (${finishedOrders.length})
+            </button>
+          ` : `<p class="text-[11px] text-slate-400">Hãy chọn giống cây F1 trên gian hàng để đặt đơn mới nhé!</p>`}
+        </div>
+      `;
+    } else if (filteredActive.length === 0) {
+      activeListEl.innerHTML = `
+        <div class="text-center py-8 bg-white rounded-md border border-slate-200 text-xs text-slate-400">
+          Không tìm thấy đơn hàng chưa hoàn thành nào khớp bộ lọc đang chọn.
+        </div>
+      `;
+    } else {
+      activeListEl.innerHTML = filteredActive.map(o => _buildCustomerOrderCardHtml(o)).join('');
+    }
+  }
 }
 
 function viewOrderPlantGuide(productId, orderId) {
@@ -295,26 +502,26 @@ function handleBlockedGuideClick(orderId, plantName, reason = 'cancelled') {
              <p><strong>Hướng dẫn:</strong> Sau khi nhận được cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>, cẩm nang sẽ lập tức mở khóa.</p>`;
 
     contentEl.innerHTML = `
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs text-center py-8 px-6 max-w-xl mx-auto space-y-4">
+      <div class="bg-white rounded-md border border-slate-200/90 shadow-xs text-center py-8 px-6 max-w-xl mx-auto space-y-4">
         <div class="w-16 h-16 rounded-full ${iconBg} flex items-center justify-center text-3xl mx-auto shadow-inner">
           <i class="fa-solid ${isUnpaidQr ? 'fa-qrcode' : (isAwaitingConfirm ? 'fa-box-open' : 'fa-lock')}"></i>
         </div>
         <h3 class="font-heading font-extrabold text-xl ${titleColor}">Cẩm Nang Gieo Trồng Đang Khóa</h3>
         <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">${descHtml}</p>
-        <div class="p-3.5 border rounded-2xl text-xs max-w-md mx-auto text-left space-y-1 ${boxClass}">
+        <div class="p-3.5 border rounded-md text-xs max-w-md mx-auto text-left space-y-1 ${boxClass}">
           ${detailsHtml}
         </div>
         <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
           ${isAwaitingConfirm ? `
-            <button onclick="closeGuideDetailModal(); handleConfirmOrderReceived('${orderId}')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
+            <button onclick="closeGuideDetailModal(); handleConfirmOrderReceived('${orderId}')" class="px-5 py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
               Xác Nhận Đã Nhận Hàng Ngay
             </button>
           ` : isUnpaidQr ? `
-            <button onclick="closeGuideDetailModal(); reopenOrderQrPayment('${orderId}')" class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
+            <button onclick="closeGuideDetailModal(); reopenOrderQrPayment('${orderId}')" class="px-5 py-2.5 rounded bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
               Quét QR Thanh Toán Ngay
             </button>
           ` : ''}
-          <button onclick="closeGuideDetailModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+          <button onclick="closeGuideDetailModal()" class="px-5 py-2.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
             Đã Hiểu & Đóng
           </button>
         </div>
@@ -361,39 +568,6 @@ async function handleCustomerCancelOrder(orderId) {
   renderProducts();
   if (typeof renderSalesOrders === 'function') renderSalesOrders();
   showToast(`Đơn hàng #${orderId} đã hủy. Cẩm nang gieo trồng đã bị khóa!`, 'warning');
-}
-
-function handleCustomerTrackOrder() {
-  const input = document.getElementById('custTrackingInput');
-  const resultBlock = document.getElementById('custTrackingResult');
-  const code = input.value.trim().toUpperCase();
-
-  if (!code) {
-    showToast('Vui lòng nhập mã đơn hàng', 'error');
-    return;
-  }
-
-  const order = ORDERS.find(o => o.orderId.toUpperCase() === code);
-  if (!order) {
-    showToast('Không tìm thấy đơn hàng với mã này!', 'error');
-    resultBlock.classList.add('hidden');
-    return;
-  }
-
-  resultBlock.classList.remove('hidden');
-  resultBlock.innerHTML = `
-    <div class="flex items-center justify-between border-b border-emerald-200 pb-2">
-      <span class="font-mono font-extrabold text-sm text-brand-900">Mã đơn: #${order.orderId}</span>
-      <span class="px-2.5 py-0.5 rounded-full bg-brand-600 text-white font-bold text-xs">${order.status}</span>
-    </div>
-    <p><strong>Người nhận:</strong> ${order.customerName} (${order.customerPhone})</p>
-    <p><strong>Địa chỉ:</strong> ${order.customerAddress}</p>
-    <p><strong>Thời gian tạo đơn:</strong> ${order.createdAt}</p>
-    <p><strong>Tổng thanh toán:</strong> <strong class="text-brand-700 text-sm">${formatVND(order.finalTotal)}</strong></p>
-    <div class="mt-2 pt-2 border-t border-emerald-200 text-[11px] text-emerald-800 flex items-center gap-2">
-      Nông trại đang thu hoạch và sẵn sàng chuyển phát tận nơi.
-    </div>
-  `;
 }
 
 async function handleConfirmOrderReceived(orderId, reopenProductId = null) {
@@ -495,7 +669,7 @@ function renderCustomerReviewMediaPreview() {
   box.innerHTML = custReviewUploadedMedia.map((m, idx) => {
     const url = resolveUploadedImageUrl(m.url);
     return `
-      <div class="relative rounded-xl overflow-hidden border border-emerald-200 bg-slate-900/5 h-24 group">
+      <div class="relative rounded overflow-hidden border border-emerald-200 bg-slate-900/5 h-24 group">
         ${m.type === 'video'
           ? `<video src="${escGuideHtml(url)}" muted controls class="w-full h-full object-cover"></video><span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">Video</span>`
           : `<img src="${escGuideHtml(url)}" alt="Ảnh đính kèm" class="w-full h-full object-cover">`
@@ -549,9 +723,9 @@ function setCustomerReviewFilter(filter) {
     const btn = document.getElementById(`custRevFilterBtn_${f}`);
     if (!btn) return;
     if (f === filter) {
-      btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white shadow-xs transition';
+      btn.className = 'px-3.5 py-2 rounded text-xs font-bold bg-brand-600 text-white shadow-xs transition';
     } else {
-      btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+      btn.className = 'px-3.5 py-2 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
     }
   });
   renderCustomerReviewOrders();
@@ -631,7 +805,7 @@ function openCustomerReviewViewer(productId, orderId = '') {
   }
   if (bodyEl) {
     bodyEl.innerHTML = myReviews.map(r => `
-      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+      <div class="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2">
             <span class="flex items-center gap-0.5 text-sm">${renderStarsHtml(r.rating, 'text-sm')}</span>
@@ -639,10 +813,10 @@ function openCustomerReviewViewer(productId, orderId = '') {
           </div>
           <span class="text-[11px] text-slate-400">${escGuideHtml(r.createdAt || '')}</span>
         </div>
-        <p class="text-xs text-slate-800 leading-relaxed bg-white p-3 rounded-xl border border-slate-100">"${escGuideHtml(r.comment)}"</p>
+        <p class="text-xs text-slate-800 leading-relaxed bg-white p-3 rounded border border-slate-100">"${escGuideHtml(r.comment)}"</p>
         ${renderReviewMediaHtml(r.media)}
         ${r.reply ? `
-          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-900">
+          <div class="p-3 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
             <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
               Phản hồi từ ${escGuideHtml(r.repliedBy || 'Nhân viên bán hàng')}:
             </p>
@@ -652,7 +826,7 @@ function openCustomerReviewViewer(productId, orderId = '') {
       </div>
     `).join('') + `
       <div class="flex justify-end pt-1">
-        <button type="button" onclick="openProductReviewFromOrder(${Number(productId)})" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+        <button type="button" onclick="openProductReviewFromOrder(${Number(productId)})" class="px-3.5 py-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
           Xem tất cả đánh giá trên trang sản phẩm
         </button>
       </div>
@@ -678,7 +852,7 @@ function renderCustomerReviewOrders() {
   if (!currentUser) {
     if (statsEl) statsEl.textContent = '';
     listEl.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-white border border-slate-200 space-y-2">
+      <div class="p-8 text-center rounded-md bg-white border border-slate-200 space-y-2">
         <p class="text-xs font-semibold text-slate-600">Vui lòng đăng nhập để xem và gửi đánh giá cho các đơn hàng đã mua.</p>
       </div>
     `;
@@ -745,7 +919,7 @@ function renderCustomerReviewOrders() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="p-10 text-center rounded-2xl bg-white border border-dashed border-slate-300 space-y-2">
+      <div class="p-10 text-center rounded-md bg-white border border-dashed border-slate-300 space-y-2">
         
         <p class="text-xs font-bold text-slate-600">${
           custReviewFilter === 'unreviewed'
@@ -770,18 +944,18 @@ function renderCustomerReviewOrders() {
 
     let orderReviewBadge = '';
     if (allReviewed) {
-      orderReviewBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Đã đánh giá đủ</span>`;
+      orderReviewBadge = `<span class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Đã đánh giá đủ</span>`;
     } else if (hasUnreviewed) {
       const pendingCnt = itemsWithState.filter(x => !x.reviewed).length;
-      orderReviewBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Còn ${pendingCnt} SP chưa đánh giá</span>`;
+      orderReviewBadge = `<span class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Còn ${pendingCnt} SP chưa đánh giá</span>`;
     } else if (isDelivered && !isConfirmed) {
-      orderReviewBadge = `<button type="button" onclick="handleConfirmOrderReceived('${escGuideHtml(o.orderId)}')" class="px-3 py-1 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold shadow-xs transition">Xác nhận đã nhận hàng để đánh giá</button>`;
+      orderReviewBadge = `<button type="button" onclick="handleConfirmOrderReceived('${escGuideHtml(o.orderId)}')" class="px-3 py-1 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold shadow-xs transition">Xác nhận đã nhận hàng để đánh giá</button>`;
     } else {
-      orderReviewBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">${escGuideHtml(o.status)}</span>`;
+      orderReviewBadge = `<span class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">${escGuideHtml(o.status)}</span>`;
     }
 
     return `
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-mono font-extrabold text-xs text-slate-900">#${escGuideHtml(o.orderId)}</span>
@@ -801,10 +975,10 @@ function renderCustomerReviewOrders() {
             if (reviewed) {
               actionHtml = `
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
                     ${review.rating}.0${mediaCount > 0 ? ` • ${mediaCount}` : ''}
                   </span>
-                  <button type="button" onclick="openCustomerReviewViewer(${item.id}, '${escGuideHtml(o.orderId)}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                  <button type="button" onclick="openCustomerReviewViewer(${item.id}, '${escGuideHtml(o.orderId)}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-regular fa-eye"></i> Xem
                   </button>
                 </div>
@@ -813,7 +987,7 @@ function renderCustomerReviewOrders() {
               actionHtml = `
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Chưa đánh giá</span>
-                  <button type="button" onclick="openCustomerReviewForm(${item.id}, '${escGuideHtml(o.orderId)}')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                  <button type="button" onclick="openCustomerReviewForm(${item.id}, '${escGuideHtml(o.orderId)}')" class="px-3.5 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                     Đánh giá
                   </button>
                 </div>
@@ -827,7 +1001,7 @@ function renderCustomerReviewOrders() {
             return `
               <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition">
                 <div class="flex items-center gap-3 min-w-0">
-                  <img src="${escGuideHtml(thumb)}" alt="${escGuideHtml(item.name)}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+                  <img src="${escGuideHtml(thumb)}" alt="${escGuideHtml(item.name)}" class="w-12 h-12 rounded object-cover border border-slate-200 shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
                   <div class="min-w-0">
                     <h5 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escGuideHtml(item.name)}</h5>
                     <p class="text-[11px] text-slate-500">Số lượng: <strong>x${item.qty || item.quantity || 1}</strong> • Đơn giá: ${formatVND(item.price)}</p>
@@ -968,64 +1142,112 @@ async function handleSubmitCustomerReview() {
 }
 
 // ================= 3. CHỨC NĂNG TÁC NHÂN C) NHÂN VIÊN BÁN HÀNG =================
+function resetSalesOrderFilters() {
+  const searchEl = document.getElementById('salesOrderSearchInput');
+  const statusEl = document.getElementById('salesOrderStatusFilter');
+  const payEl = document.getElementById('salesOrderPaymentFilter');
+  if (searchEl) searchEl.value = '';
+  if (statusEl) statusEl.value = 'all';
+  if (payEl) payEl.value = 'all';
+  renderSalesOrders();
+}
+
 function renderSalesOrders() {
   const listEl = document.getElementById('salesOrdersList');
   if (!listEl) return;
 
+  const query = (document.getElementById('salesOrderSearchInput')?.value || '').trim().toLowerCase();
+  const queryCleanCode = query.replace(/[^a-z0-9]/g, '');
   const statusFilter = document.getElementById('salesOrderStatusFilter')?.value || 'all';
-  const filteredOrders = statusFilter === 'all'
-    ? ORDERS
-    : ORDERS.filter(o => o.status === statusFilter);
+  const paymentFilter = document.getElementById('salesOrderPaymentFilter')?.value || 'all';
+
+  const hasActiveFilter = Boolean(query) || statusFilter !== 'all' || paymentFilter !== 'all';
+  const resetBtn = document.getElementById('salesOrderResetFilterBtn');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
+
+  const filteredOrders = ORDERS.filter(o => {
+    const normStatus = normalizeOrderStatus(o.status);
+    if (statusFilter !== 'all' && normStatus !== statusFilter) return false;
+
+    const isOnline = isOnlinePaymentMethod(o.paymentMethod);
+    const isCancelled = normStatus === 'Đã hủy';
+    const isPaymentDone = isOrderPaymentConfirmed(o);
+
+    if (paymentFilter === 'unpaid' && (isPaymentDone || isCancelled)) return false;
+    if (paymentFilter === 'paid' && !isPaymentDone) return false;
+    if (paymentFilter === 'online' && !isOnline) return false;
+    if (paymentFilter === 'cod' && isOnline) return false;
+
+    if (query) {
+      const oidRaw = String(o.orderId || '').toLowerCase();
+      const oidClean = oidRaw.replace(/[^a-z0-9]/g, '');
+      const itemsText = Array.isArray(o.items) ? o.items.map(it => it.name || '').join(' ').toLowerCase() : '';
+      const haystack = `${oidRaw} #${oidRaw} ${o.customerName || ''} ${o.customerPhone || ''} ${o.customerAddress || ''} ${itemsText}`.toLowerCase();
+      if (!haystack.includes(query) && (!queryCleanCode || !oidClean.includes(queryCleanCode))) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const countBadge = document.getElementById('salesOrderCountBadge');
+  if (countBadge) {
+    countBadge.textContent = hasActiveFilter
+      ? `(${filteredOrders.length}/${ORDERS.length} đơn hàng)`
+      : `(${ORDERS.length} đơn hàng)`;
+  }
 
   if (filteredOrders.length === 0) {
-    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">Không có đơn hàng nào ở trạng thái này.</div>`;
+    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-md border border-slate-200">Không tìm thấy đơn hàng nào khớp bộ lọc đang chọn.</div>`;
     return;
   }
 
   const statusOptions = [
-    'Chờ thanh toán',
-    'Chờ xác nhận',
-    'Đã xác nhận',
+    'Chờ xử lý',
     'Đang vận chuyển',
     'Giao thành công',
     'Đã hủy'
   ];
 
   listEl.innerHTML = filteredOrders.map(o => {
+    const normStatus = normalizeOrderStatus(o.status);
     const itemsSummary = Array.isArray(o.items) && o.items.length > 0
       ? o.items.map(it => `${it.name} ×${it.qty}`).join(', ')
       : '';
     const isOnline = isOnlinePaymentMethod(o.paymentMethod);
-    const isCancelled = o.status === 'Đã hủy' || o.status.toLowerCase().includes('hủy');
-    const isDelivered = o.status === 'Giao thành công';
+    const isCancelled = normStatus === 'Đã hủy';
+    const isDelivered = normStatus === 'Giao thành công';
     const isConfirmedReceived = isOrderConfirmedReceived(o);
     const isCodPaid = isOrderCodPaid(o);
     const isPaymentDone = isOrderPaymentConfirmed(o);
     const isPendingQr = isOnline && !isCancelled && !isPaymentDone;
     const isPendingCod = !isOnline && !isCancelled && !isDelivered && !isCodPaid;
     const isCodReadyToComplete = !isOnline && !isCancelled && !isDelivered && isCodPaid;
+    const canSelectShipping = normStatus === 'Đang vận chuyển' || !isPendingQr;
     const canSelectDelivered = isDelivered || (isOnline ? isPaymentDone : isCodPaid);
     const pmLabel = isOnline ? 'Chuyển khoản VietQR' : (o.paymentMethod || 'COD');
 
     let paymentPill = '';
     if (isCancelled) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Đã hủy • Khóa cẩm nang</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">Đã hủy • Khóa cẩm nang</span>`;
     } else if (isDelivered && isConfirmedReceived) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Khách đã nhận hàng • Đã mở cẩm nang</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Khách đã nhận hàng • Đã mở cẩm nang</span>`;
     } else if (isDelivered) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Đã giao • Chờ khách xác nhận nhận hàng</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Đã giao • Chờ khách xác nhận nhận hàng</span>`;
     } else if (isCodReadyToComplete) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Đã nhận tiền COD • Chờ bấm Giao thành công</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Đã nhận tiền COD • Chờ bấm Giao thành công</span>`;
     } else if (isPendingQr) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Chờ thanh toán QR</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Chờ thanh toán QR (SePay)</span>`;
     } else if (isPendingCod) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">COD • Chưa nhận tiền</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">COD • Chưa nhận tiền</span>`;
+    } else if (normStatus === 'Chờ xử lý') {
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Đã thanh toán - Chờ xử lý</span>`;
     } else {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Đã thanh toán chuyển khoản</span>`;
+      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Đã thanh toán chuyển khoản</span>`;
     }
 
     return `
-      <div class="p-4 rounded-2xl bg-white border ${(isPendingQr || isPendingCod) ? 'border-amber-200 bg-amber-50/20' : (isCodReadyToComplete ? 'border-emerald-200 bg-emerald-50/15' : 'border-slate-200')} shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="p-4 rounded-md bg-white border ${(isPendingQr || isPendingCod) ? 'border-amber-200 bg-amber-50/20' : (isCodReadyToComplete ? 'border-emerald-200 bg-emerald-50/15' : 'border-slate-200')} shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="space-y-1 flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-mono font-extrabold text-brand-800">#${o.orderId}</span>
@@ -1038,27 +1260,32 @@ function renderSalesOrders() {
           <p class="text-xs font-bold text-brand-700">${formatVND(o.finalTotal)} • <span class="text-slate-600 font-semibold">${pmLabel}</span></p>
         </div>
 
-        <div class="flex flex-wrap sm:flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto shrink-0">
+        <div class="w-full sm:w-64 flex flex-col items-stretch gap-2 shrink-0">
           ${isPendingQr ? `
-            <button onclick="handleSalesConfirmPayment('${o.orderId}', false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-              ✓ Xác nhận đã nhận tiền (QR)
-            </button>
+            <div class="w-full px-3 py-1.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold text-center">
+              Chờ SePay / Admin đối soát QR
+            </div>
           ` : isPendingCod ? `
-            <button onclick="handleSalesConfirmPayment('${o.orderId}', true)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition shadow-sm">
+            <button type="button" onclick="handleSalesConfirmPayment('${o.orderId}', true)" class="w-full px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition shadow-sm text-center">
               1. Xác nhận đã nhận tiền (COD)
             </button>
           ` : isCodReadyToComplete ? `
-            <button onclick="handleChangeOrderStatus('${o.orderId}', 'Giao thành công')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+            <button type="button" onclick="handleChangeOrderStatus('${o.orderId}', 'Giao thành công')" class="w-full px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm text-center">
               2. Giao hàng thành công
             </button>
           ` : ''}
-          <select onchange="handleChangeOrderStatus('${o.orderId}', this.value)" class="flex-1 sm:flex-none px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white text-slate-800">
+          <select onchange="handleChangeOrderStatus('${o.orderId}', this.value)" class="w-full px-3 py-1.5 rounded border border-slate-200 text-xs font-bold bg-white text-slate-800">
             ${statusOptions.map(st => {
+              const lockedShipping = (st === 'Đang vận chuyển' && !canSelectShipping);
               const lockedDelivered = (st === 'Giao thành công' && !canSelectDelivered);
-              const label = lockedDelivered
-                ? (isOnline ? 'Giao thành công (Chờ nhận tiền QR)' : 'Giao thành công (Bấm nhận tiền COD trước)')
+              const isLocked = lockedShipping || lockedDelivered;
+              const baseLabel = (st === 'Chờ xử lý' && isOnline && isPaymentDone)
+                ? 'Đã thanh toán - Chờ xử lý'
                 : st;
-              return `<option value="${st}" ${o.status === st ? 'selected' : ''} ${lockedDelivered ? 'disabled' : ''}>${label}</option>`;
+              const label = isLocked
+                ? `${baseLabel} (Chờ nhận tiền)`
+                : baseLabel;
+              return `<option value="${st}" ${normStatus === st ? 'selected' : ''} ${isLocked ? 'disabled' : ''}>${label}</option>`;
             }).join('')}
           </select>
         </div>
@@ -1067,15 +1294,18 @@ function renderSalesOrders() {
   }).join('');
 }
 
-async function handleSalesConfirmPayment(orderId, isCod = false) {
-  const confirmMsg = isCod
-    ? `Xác nhận đã thu tiền mặt COD cho đơn hàng #${orderId}?\n\nSau khi xác nhận nhận tiền COD, bạn có thể bấm nút hoặc chọn trạng thái "Giao thành công".`
-    : `Xác nhận đơn hàng #${orderId} đã nhận thanh toán chuyển khoản VietQR?`;
+async function handleSalesConfirmPayment(orderId, isCod = true) {
+  if (!isCod) {
+    showToast('Nhân viên bán hàng không có quyền xác nhận thủ công đơn chuyển khoản QR. Vui lòng chờ SePay hoặc liên hệ Admin đối soát!', 'warning');
+    return;
+  }
+  const confirmMsg = `Xác nhận đã thu tiền mặt COD cho đơn hàng #${orderId}?\n\nSau khi xác nhận nhận tiền COD, bạn có thể bấm nút hoặc chọn trạng thái "Giao thành công".`;
   if (!confirm(confirmMsg)) return;
 
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual`, {
+      const actorParam = currentUser?.id ? `?actor_id=${encodeURIComponent(currentUser.id)}` : '';
+      const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual${actorParam}`, {
         method: 'POST'
       });
       const data = await res.json();
@@ -1096,28 +1326,26 @@ async function handleSalesConfirmPayment(orderId, isCod = false) {
     }
   }
   const order = ORDERS.find(o => o.orderId === orderId);
-  if (order && isCod) {
+  if (order) {
     order.codPaidConfirmed = true;
     order.paymentConfirmed = true;
     order.deliveryNote = order.deliveryNote ? `${order.deliveryNote} | [Đã nhận tiền COD]` : '[Đã nhận tiền COD]';
     renderSalesOrders();
     showToast(`Đã xác nhận nhận tiền COD cho đơn #${orderId}! Bây giờ bạn có thể bấm Giao thành công.`, 'success');
-    return;
   }
-  handleChangeOrderStatus(orderId, 'Đã xác nhận');
 }
 
 async function handleChangeOrderStatus(orderId, newStatus) {
   const order = ORDERS.find(o => o.orderId === orderId);
-  if (order && newStatus === 'Giao thành công' && order.status !== 'Giao thành công') {
+  if (order && (newStatus === 'Đang vận chuyển' || newStatus === 'Giao thành công') && order.status !== newStatus) {
     const isOnline = isOnlinePaymentMethod(order.paymentMethod);
-    if (!isOnline && !isOrderCodPaid(order)) {
-      showToast('Đơn COD bắt buộc phải bấm "Xác nhận đã nhận tiền (COD)" trước khi chuyển sang "Giao thành công"!', 'warning');
+    if (isOnline && !isOrderPaymentConfirmed(order)) {
+      showToast('Đơn chuyển khoản QR chưa được SePay hoặc Admin đối soát xác nhận nhận tiền, chưa thể chuyển sang vận chuyển / giao thành công!', 'warning');
       renderSalesOrders();
       return;
     }
-    if (isOnline && !isOrderPaymentConfirmed(order)) {
-      showToast('Đơn chuyển khoản chưa xác nhận nhận tiền nên chưa thể chuyển sang "Giao thành công"!', 'warning');
+    if (newStatus === 'Giao thành công' && !isOnline && !isOrderCodPaid(order)) {
+      showToast('Đơn COD bắt buộc phải bấm "Xác nhận đã nhận tiền (COD)" trước khi chuyển sang "Giao thành công"!', 'warning');
       renderSalesOrders();
       return;
     }
@@ -1190,11 +1418,62 @@ function editSalesCoupon(code) {
   codeEl?.focus();
 }
 
+function resetSalesCouponFilters() {
+  const searchEl = document.getElementById('salesCouponSearchInput');
+  const statusEl = document.getElementById('salesCouponStatusFilter');
+  const typeEl = document.getElementById('salesCouponTypeFilter');
+  if (searchEl) searchEl.value = '';
+  if (statusEl) statusEl.value = 'all';
+  if (typeEl) typeEl.value = 'all';
+  renderSalesCoupons();
+}
+
 function renderSalesCoupons() {
   const listEl = document.getElementById('salesCouponsList');
   if (!listEl) return;
 
-  listEl.innerHTML = Object.values(COUPONS).map(c => {
+  const allCoupons = Object.values(COUPONS);
+  const query = (document.getElementById('salesCouponSearchInput')?.value || '').trim().toLowerCase();
+  const statusFilter = document.getElementById('salesCouponStatusFilter')?.value || 'all';
+  const typeFilter = document.getElementById('salesCouponTypeFilter')?.value || 'all';
+
+  const hasActiveFilter = Boolean(query) || statusFilter !== 'all' || typeFilter !== 'all';
+  const resetBtn = document.getElementById('salesCouponResetFilterBtn');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
+
+  const filtered = allCoupons.filter(c => {
+    const qtyVal = typeof c.quantity === 'number' ? c.quantity : (c.isActive ? 50 : 0);
+    const activeNow = Boolean(c.isActive) && qtyVal > 0;
+    const isPercent = Number(c.discountPercent || 0) > 0;
+    const minVal = Math.max(0, Number(c.minOrderValue || 0));
+
+    if (statusFilter === 'active' && !activeNow) return false;
+    if (statusFilter === 'inactive' && activeNow) return false;
+
+    if (typeFilter === 'percent' && !isPercent) return false;
+    if (typeFilter === 'fixed' && isPercent) return false;
+    if (typeFilter === 'min_order' && minVal <= 0) return false;
+
+    if (query) {
+      const hay = `${c.code || ''} ${c.description || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  const countBadge = document.getElementById('salesCouponCountBadge');
+  if (countBadge) {
+    countBadge.textContent = hasActiveFilter
+      ? `(${filtered.length}/${allCoupons.length} mã)`
+      : `(${allCoupons.length} mã)`;
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-md border border-dashed border-slate-200">Không tìm thấy thẻ giảm giá nào khớp bộ lọc.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(c => {
     const discountText = c.discountPercent > 0
       ? `Giảm ${c.discountPercent}%`
       : `Giảm ${formatVND(c.discountAmount || c.maxDiscount || 0)}`;
@@ -1203,24 +1482,24 @@ function renderSalesCoupons() {
     const minLabel = minVal > 0 ? `Đơn từ ${formatVND(minVal)}` : 'Mọi đơn hàng';
 
     return `
-      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+      <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono font-extrabold text-sm text-brand-700">${c.code}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${c.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
               ${c.isActive ? `Đang bật (${qtyVal} lượt)` : 'Tạm tắt (0 lượt)'}
             </span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${minVal > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/80 text-slate-600'}">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${minVal > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/80 text-slate-600'}">
               ${minLabel}
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-1">${c.description || discountText} • <strong class="text-slate-700">${discountText}</strong></p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="editSalesCoupon('${c.code}')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
+          <button onclick="editSalesCoupon('${c.code}')" class="px-2.5 py-1 rounded text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
             Sửa
           </button>
-          <button onclick="handleToggleCoupon('${c.code}')" class="px-3 py-1 rounded-xl text-xs font-bold ${c.isActive ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
+          <button onclick="handleToggleCoupon('${c.code}')" class="px-3 py-1 rounded text-xs font-bold ${c.isActive ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
             ${c.isActive ? 'Tắt mã' : 'Bật mã'}
           </button>
         </div>
@@ -1301,35 +1580,96 @@ async function handleSalesSaveCoupon() {
   showToast(`Đã lưu voucher ${code} thành công!`, 'success');
 }
 
+function resetSalesReviewFilters() {
+  const searchEl = document.getElementById('salesReviewSearchInput');
+  const replyEl = document.getElementById('salesReviewReplyFilter');
+  const ratingEl = document.getElementById('salesReviewRatingFilter');
+  const mediaEl = document.getElementById('salesReviewMediaFilter');
+  if (searchEl) searchEl.value = '';
+  if (replyEl) replyEl.value = 'all';
+  if (ratingEl) ratingEl.value = 'all';
+  if (mediaEl) mediaEl.value = 'all';
+  renderSalesReviews();
+}
+
 function renderSalesReviews() {
   const listEl = document.getElementById('salesReviewsManageList');
   if (!listEl) return;
 
-  listEl.innerHTML = REVIEWS.map(r => `
-    <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="font-bold text-xs text-slate-900">${r.customerName} - <span class="text-brand-700">${r.productName}</span></span>
-        <span class="text-amber-400 text-xs">${'★'.repeat(r.rating)}</span>
+  const query = (document.getElementById('salesReviewSearchInput')?.value || '').trim().toLowerCase();
+  const replyFilter = document.getElementById('salesReviewReplyFilter')?.value || 'all';
+  const ratingFilter = document.getElementById('salesReviewRatingFilter')?.value || 'all';
+  const mediaFilter = document.getElementById('salesReviewMediaFilter')?.value || 'all';
+
+  const hasActiveFilter = Boolean(query) || replyFilter !== 'all' || ratingFilter !== 'all' || mediaFilter !== 'all';
+  const resetBtn = document.getElementById('salesReviewResetFilterBtn');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
+
+  const unrepliedTotal = REVIEWS.filter(r => !String(r.reply || '').trim()).length;
+
+  const filtered = REVIEWS.filter(r => {
+    const hasReply = Boolean(String(r.reply || '').trim());
+    if (replyFilter === 'unreplied' && hasReply) return false;
+    if (replyFilter === 'replied' && !hasReply) return false;
+
+    if (ratingFilter !== 'all' && Math.round(Number(r.rating) || 0) !== Number(ratingFilter)) return false;
+
+    const hasMedia = Array.isArray(r.media) && r.media.length > 0;
+    if (mediaFilter === 'media' && !hasMedia) return false;
+
+    if (query) {
+      const hay = `${r.customerName || ''} ${r.productName || ''} ${r.comment || ''} ${r.reply || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  const statsBadge = document.getElementById('salesReviewStatsBadge');
+  if (statsBadge) {
+    const countText = hasActiveFilter ? `${filtered.length}/${REVIEWS.length}` : `${REVIEWS.length}`;
+    statsBadge.textContent = `(${countText} đánh giá • ${unrepliedTotal} chờ phản hồi)`;
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-md border border-slate-200">Không tìm thấy đánh giá nào khớp bộ lọc đang chọn.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(r => {
+    const hasReply = Boolean(String(r.reply || '').trim());
+    const ratingVal = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+    return `
+      <div class="p-4 rounded-md bg-white border ${hasReply ? 'border-slate-200' : 'border-amber-200 bg-amber-50/15'} shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-xs text-slate-900">${r.customerName} - <span class="text-brand-700">${r.productName}</span></span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${hasReply ? '✓ Đã phản hồi' : 'Chờ phản hồi'}
+            </span>
+            ${r.date ? `<span class="text-[10px] text-slate-400">${r.date}</span>` : ''}
+          </div>
+          <span class="text-amber-400 text-xs font-bold">${'★'.repeat(ratingVal)}<span class="text-slate-300">${'★'.repeat(5 - ratingVal)}</span></span>
+        </div>
+        <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded italic">"${r.comment}"</p>
+        ${renderReviewMediaHtml(r.media)}
+        
+        <!-- Reply Section -->
+        ${hasReply ? `
+          <div class="p-2.5 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
+            <p><strong>${r.repliedBy || 'Nhân viên bán hàng'}:</strong> ${r.reply}</p>
+            <span class="text-[10px] text-blue-400">${r.repliedAt || ''}</span>
+          </div>
+        ` : `
+          <div class="flex gap-2 pt-1">
+            <input type="text" id="salesReplyInput_${r.id}" placeholder="Soạn phản hồi chăm sóc khách hàng..." class="flex-1 px-3 py-1.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <button onclick="handleReplyReview(${r.id})" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition">
+              Gửi phản hồi
+            </button>
+          </div>
+        `}
       </div>
-      <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl italic">"${r.comment}"</p>
-      ${renderReviewMediaHtml(r.media)}
-      
-      <!-- Reply Section -->
-      ${r.reply ? `
-        <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-900">
-          <p><strong>${r.repliedBy || 'Nhân viên bán hàng'}:</strong> ${r.reply}</p>
-          <span class="text-[10px] text-blue-400">${r.repliedAt || ''}</span>
-        </div>
-      ` : `
-        <div class="flex gap-2 pt-1">
-          <input type="text" id="salesReplyInput_${r.id}" placeholder="Soạn phản hồi chăm sóc khách hàng..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-          <button onclick="handleReplyReview(${r.id})" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
-            Gửi phản hồi
-          </button>
-        </div>
-      `}
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function handleReplyReview(reviewId) {

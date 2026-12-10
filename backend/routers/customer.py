@@ -59,19 +59,23 @@ def get_order_history(customer_id: int = Query(3, description="ID của khách h
     return db.get_orders_by_customer(customer_id)
 
 
-@router.get("/orders/{order_id}/status", summary="Xem tiến trình & trạng thái đơn hàng")
-def track_order_status(order_id: str):
+@router.get("/orders/{order_id}/status", summary="Xem tiến trình & trạng thái đơn hàng của chính khách hàng")
+def track_order_status(order_id: str, customer_id: int = Query(..., description="ID của khách hàng đang đăng nhập")):
     order = db.get_order(order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng này")
+    if not order or int(order.get("customerId") or 0) != int(customer_id):
+        raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng này trong tài khoản của bạn")
     return {
         "orderId": order["orderId"],
-        "status": order.get("status", "Chờ xác nhận"),
+        "customerId": order["customerId"],
+        "status": order.get("status", "Chờ xử lý"),
         "customerName": order["customerName"],
+        "customerPhone": order.get("customerPhone", ""),
         "customerAddress": order["customerAddress"],
         "createdAt": order["createdAt"],
         "finalTotal": order["finalTotal"],
         "paymentMethod": order["paymentMethod"],
+        "paymentConfirmed": bool(order.get("paymentConfirmed")),
+        "customerConfirmedReceived": bool(order.get("customerConfirmedReceived")),
         "items": order["items"]
     }
 
@@ -109,10 +113,10 @@ def confirm_order_received(order_id: str, customer_id: int = Query(3, descriptio
 
 
 @router.put("/orders/{order_id}/cancel", summary="Khách hàng hủy đơn hàng trong bảng DonHang")
-def cancel_customer_order(order_id: str, customer_id: int = Query(3, description="ID khách hàng")):
+def cancel_customer_order(order_id: str, customer_id: int = Query(..., description="ID khách hàng")):
     order = db.get_order(order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng")
+    if not order or int(order.get("customerId") or 0) != int(customer_id):
+        raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng này trong tài khoản của bạn")
     if order.get("status") == "Giao thành công":
         raise HTTPException(status_code=400, detail="Đơn hàng đã giao thành công, không thể hủy đơn")
     cancelled = db.cancel_order(order_id)

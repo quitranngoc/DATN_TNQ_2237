@@ -52,8 +52,8 @@ const WORKSPACE_MENUS = {
     accentIconBg: "bg-brand-600 text-white",
     activeItemCls: "bg-brand-600 text-white shadow-lg shadow-brand-600/25",
     items: [
-      { tab: "orders", label: "Lịch sử mua hàng", icon: "fa-receipt" },
-      { tab: "tracking", label: "Trạng thái đơn hàng", icon: "fa-truck-fast" },
+      { tab: "orders", label: "Lịch sử mua hàng", icon: "fa-receipt", onSelect: () => renderCustomerOrders() },
+      { tab: "tracking", label: "Trạng thái đơn hàng", icon: "fa-truck-fast", onSelect: () => renderCustomerOrders() },
       { tab: "review", label: "Đánh giá & Phản hồi", icon: "fa-star", onSelect: () => renderCustomerReviewOrders() }
     ]
   },
@@ -113,7 +113,7 @@ function renderWorkspaceSidebar(role) {
         : "text-slate-300 hover:bg-slate-800/80 hover:text-white font-semibold";
       return `
         <button type="button" onclick="handleWorkspaceSidebarClick('${role}', '${item.tab}')"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition text-left ${cls}">
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-xs transition text-left ${cls}">
           
           <span class="truncate flex-1">${item.label}</span>
           ${isActive ? `<span class="text-slate-300">/</span>` : ""}
@@ -186,9 +186,6 @@ function switchRoleView(role) {
   const titleEl = document.getElementById('modalRoleTitle');
   const descEl = document.getElementById('modalRoleDesc');
   const iconEl = document.getElementById('modalRoleIcon');
-  const userBadgeEl = document.getElementById('modalUserBadge');
-  const userSubEl = document.getElementById('workspaceUserSubInfo');
-  const avatarEl = document.getElementById('workspaceUserAvatar');
   const topUserEl = document.getElementById('workspaceTopUserName');
 
   const actorAvatarImgHtml = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
@@ -199,17 +196,9 @@ function switchRoleView(role) {
     iconEl.className = 'w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/20 shadow-md shrink-0';
   }
 
-  if (avatarEl) {
-    avatarEl.innerHTML = actorAvatarImgHtml;
-    avatarEl.className = 'w-9 h-9 rounded-full overflow-hidden ring-1 ring-white/20 shrink-0';
-  }
   if (currentUser) {
-    if (userBadgeEl) userBadgeEl.innerText = currentUser.fullName;
-    if (userSubEl) userSubEl.innerText = `@${currentUser.username}`;
     if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
   } else {
-    if (userBadgeEl) userBadgeEl.innerText = "Khách Vãng Lai";
-    if (userSubEl) userSubEl.innerText = "Chưa đăng nhập";
     if (topUserEl) topUserEl.innerText = "Khách Vãng Lai";
   }
 
@@ -257,7 +246,7 @@ function switchSubTab(role, tab) {
   if (!container) return;
   const buttons = container.querySelectorAll('.subtab-btn');
   buttons.forEach(btn => {
-    btn.className = "subtab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap";
+    btn.className = "subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap";
   });
 
   // Hide all subtab contents for this role
@@ -271,7 +260,7 @@ function switchSubTab(role, tab) {
     if (role === 'customer') activeColor = "bg-brand-600 text-white";
     if (role === 'sales') activeColor = "bg-blue-600 text-white";
     if (role === 'guide') activeColor = "bg-emerald-600 text-white";
-    activeBtn.className = `subtab-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold ${activeColor} whitespace-nowrap`;
+    activeBtn.className = `subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold ${activeColor} whitespace-nowrap`;
   }
   const activeContent = document.getElementById(`subTab_${role}_${tab}`);
   if (activeContent) activeContent.classList.remove('hidden');
@@ -324,11 +313,11 @@ function renderAdminUsers() {
         <td class="p-3 text-slate-600">${escGuideHtml(u.email)}<br><span class="text-slate-400">${escGuideHtml(u.phone || '—')}</span></td>
         <td class="p-3">
           ${isAdmin ? `
-            <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+            <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded font-bold text-[11px]">
               Quản trị viên
             </span>
           ` : `
-            <select onchange="handleAdminChangeUserRole(${u.id}, this.value)" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
+            <select onchange="handleAdminChangeUserRole(${u.id}, this.value)" class="px-2.5 py-1.5 rounded border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
               u.role === 'sales' ? 'border-blue-300 text-blue-800 bg-blue-50/40' :
               u.role === 'guide' ? 'border-emerald-300 text-emerald-800 bg-emerald-50/40' :
               'border-slate-200 text-slate-700'
@@ -340,17 +329,17 @@ function renderAdminUsers() {
           `}
         </td>
         <td class="p-3">
-          <span class="${isBlocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'} px-2.5 py-1 rounded-full font-bold text-[10px] whitespace-nowrap">
+          <span class="${isBlocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'} px-2.5 py-1 rounded font-bold text-[10px] whitespace-nowrap">
             ${isBlocked ? 'Đã khóa' : '● Hoạt động'}
           </span>
         </td>
         <td class="p-3 text-right">
           ${!isAdmin ? `
             <div class="inline-flex items-center gap-1.5">
-              <button type="button" onclick="toggleUserStatus(${u.id})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
+              <button type="button" onclick="toggleUserStatus(${u.id})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
                 ${isBlocked ? ' Mở khóa' : ' Khóa'}
               </button>
-              <button type="button" onclick="handleAdminDeleteUser(${u.id})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
+              <button type="button" onclick="handleAdminDeleteUser(${u.id})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
                 <i class="fa-solid fa-trash-can mr-1"></i> Xóa
               </button>
             </div>
@@ -528,7 +517,7 @@ function renderAdminCategories() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="sm:col-span-2 p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+      <div class="sm:col-span-2 p-8 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
         Chưa có danh mục nào khớp từ khóa tìm kiếm.
       </div>
     `;
@@ -539,31 +528,26 @@ function renderAdminCategories() {
     const cid = c.maDanhMuc || c.id;
     const pCount = Number(c.plantCount || 0);
     return `
-      <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-brand-300 shadow-2xs flex flex-col justify-between gap-3 transition">
+      <div class="p-4 rounded-md bg-white border border-slate-200 hover:border-brand-300 shadow-2xs flex flex-col justify-between gap-3 transition">
         <div class="flex items-start justify-between gap-3">
-          <div class="flex items-start gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-brand-700 flex items-center justify-center text-sm shrink-0">
-              <i class="fa-solid ${escGuideHtml(c.icon || 'fa-seedling')}"></i>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#DM-${String(cid).padStart(2, '0')}</span>
+              <h5 class="font-heading font-bold text-sm text-slate-900 truncate">${escGuideHtml(c.name)}</h5>
             </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#DM-${String(cid).padStart(2, '0')}</span>
-                <h5 class="font-heading font-bold text-sm text-slate-900 truncate">${escGuideHtml(c.name)}</h5>
-              </div>
-              ${c.subName && c.subName !== c.name ? `<p class="text-[11px] font-semibold text-brand-700 mt-0.5">${escGuideHtml(c.subName)}</p>` : ''}
-              ${c.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escGuideHtml(c.description)}</p>` : ''}
-            </div>
+            ${c.subName && c.subName !== c.name ? `<p class="text-[11px] font-semibold text-brand-700 mt-0.5">${escGuideHtml(c.subName)}</p>` : ''}
+            ${c.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escGuideHtml(c.description)}</p>` : ''}
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500'}">
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${pCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500'}">
             ${pCount} cây giống
           </span>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="loadAdminCategoryIntoForm('${cid}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+          <button type="button" onclick="loadAdminCategoryIntoForm('${cid}')" class="px-3 py-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
             <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa
           </button>
-          <button type="button" onclick="handleAdminDeleteCategory('${cid}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+          <button type="button" onclick="handleAdminDeleteCategory('${cid}')" class="px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
             <i class="fa-solid fa-trash-can mr-1"></i> Xóa
           </button>
         </div>
@@ -800,8 +784,8 @@ function renderRssControlPanel() {
         ? `✓ Gemini AI (${RSS_CONFIG.aiModel})`
         : 'Chế độ dự phòng (chưa có Gemini Key)';
       badge.className = RSS_CONFIG.aiConfigured
-        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
-        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200';
     }
     const hours = (RSS_CONFIG.scheduleHours || [7, 12, 17]).map(h => `${String(h).padStart(2, '0')}:00`).join(' • ');
     const schedSummary = document.getElementById('rssScheduleSummary');
@@ -826,13 +810,13 @@ function renderRssControlPanel() {
       srcEl.innerHTML = `<p class="text-[11px] text-slate-400 py-2">Chưa có nguồn RSS nào.</p>`;
     } else {
       srcEl.innerHTML = RSS_SOURCES.map(s => `
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+        <div class="p-2 rounded bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <p class="font-bold text-slate-800 truncate">${escGuideHtml(s.name)}</p>
             <p class="text-[10px] text-slate-400 truncate font-mono">${escGuideHtml(s.url)}</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="handleToggleRssSource(${s.id}, ${!s.enabled})" class="px-2 py-1 rounded-lg text-[10px] font-bold ${s.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} transition">
+            <button type="button" onclick="handleToggleRssSource(${s.id}, ${!s.enabled})" class="px-2 py-1 rounded text-[10px] font-bold ${s.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} transition">
               ${s.enabled ? 'Đang bật' : 'Đã tắt'}
             </button>
             <button type="button" onclick="handleDeleteRssSource(${s.id})" class="p-1 text-rose-500 hover:text-rose-700" title="Xóa nguồn RSS">
@@ -850,7 +834,7 @@ function renderRssControlPanel() {
       logEl.innerHTML = `<p class="text-[11px] text-slate-400 py-4 text-center">Chưa có phiên quét RSS nào được ghi nhận.</p>`;
     } else {
       logEl.innerHTML = RSS_LOGS.map(l => `
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+        <div class="p-2.5 rounded bg-slate-50 border border-slate-200/80 space-y-1">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="font-bold text-[11px] text-slate-800">
               ${l.trigger === 'scheduled' ? 'Chạy tự động' : 'Quét thủ công'} •
@@ -986,7 +970,7 @@ async function handleRunRssNow() {
       const artsHtml = (data.articles || []).map(a => `
         <li class="flex items-center justify-between gap-2">
           <span class="truncate">• <strong>${escGuideHtml(a.title)}</strong> <span class="text-slate-400">(${escGuideHtml(a.sourceName)})</span></span>
-          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${a.publishStatus === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${a.publishStatus === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
             ${a.usedAI ? 'Gemini AI' : 'Fallback'} • ${a.relatedProductIds?.length || 0} SP liên kết
           </span>
         </li>
@@ -1021,11 +1005,11 @@ function setAdminArticleStatusFilter(st) {
     const b = document.getElementById(`adminArtFilter_${key}`);
     if (!b) return;
     if (key === st) {
-      b.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition';
+      b.className = 'px-3 py-1 rounded text-[11px] font-bold bg-slate-900 text-white transition';
     } else if (key === 'ChoDuyet') {
-      b.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition';
+      b.className = 'px-3 py-1 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition';
     } else {
-      b.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+      b.className = 'px-3 py-1 rounded text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
     }
   });
   renderAdminArticles();
@@ -1135,7 +1119,7 @@ function renderAdminArticles() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+      <div class="p-8 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
         Chưa có bài viết nào khớp trạng thái hoặc từ khóa tìm kiếm.
       </div>
     `;
@@ -1145,25 +1129,25 @@ function renderAdminArticles() {
   listEl.innerHTML = filtered.map(a => {
     const st = a.status || 'HienThi';
     const statusBadge = st === 'ChoDuyet'
-      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">Chờ duyệt</span>`
+      ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">Chờ duyệt</span>`
       : st === 'TuChoi'
-        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Đã từ chối</span>`
-        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Công khai</span>`;
+        ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Đã từ chối</span>`
+        : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Công khai</span>`;
     const relCount = Array.isArray(a.relatedProducts) && a.relatedProducts.length > 0
       ? a.relatedProducts.length
       : (Array.isArray(a.relatedProductIds) ? a.relatedProductIds.length : 0);
 
     return `
-      <div class="p-4 rounded-2xl bg-white border ${st === 'ChoDuyet' ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200 hover:border-slate-300'} shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition">
+      <div class="p-4 rounded-md bg-white border ${st === 'ChoDuyet' ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200 hover:border-slate-300'} shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition">
         <div class="flex items-start gap-3.5 min-w-0">
-          <img src="${escGuideHtml(resolveUploadedImageUrl(a.thumbnail))}" alt="${escGuideHtml(a.title)}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';">
+          <img src="${escGuideHtml(resolveUploadedImageUrl(a.thumbnail))}" alt="${escGuideHtml(a.title)}" class="w-16 h-16 rounded object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';">
           <div class="min-w-0 space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">#BV-${String(a.id).padStart(2, '0')}</span>
               ${statusBadge}
-              <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.category || 'Tin tức')}</span>
-              ${a.sourceName ? `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">${escGuideHtml(a.sourceName)}</span>` : ''}
-              ${relCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP liên kết</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.category || 'Tin tức')}</span>
+              ${a.sourceName ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">${escGuideHtml(a.sourceName)}</span>` : ''}
+              ${relCount > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP liên kết</span>` : ''}
               <span class="text-[11px] text-slate-400">${escGuideHtml(a.publishedAt || '')}</span>
             </div>
             <h5 class="font-heading font-bold text-sm text-slate-900 line-clamp-1">${escGuideHtml(a.title)}</h5>
@@ -1172,22 +1156,22 @@ function renderAdminArticles() {
         </div>
         <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
           ${st !== 'HienThi' ? `
-            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'HienThi')" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition whitespace-nowrap">
+            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'HienThi')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition whitespace-nowrap">
               Duyệt đăng
             </button>
           ` : ''}
           ${st === 'ChoDuyet' ? `
-            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'TuChoi')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
+            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'TuChoi')" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
               Từ chối
             </button>
           ` : ''}
-          <button type="button" onclick="openArticleModal(${a.id}, true)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap" title="Xem trước nội dung & sản phẩm liên kết">
+          <button type="button" onclick="openArticleModal(${a.id}, true)" class="px-3 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap" title="Xem trước nội dung & sản phẩm liên kết">
             <i class="fa-regular fa-eye mr-1"></i> Xem
           </button>
-          <button type="button" onclick="loadAdminArticleIntoForm(${a.id})" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition whitespace-nowrap">
+          <button type="button" onclick="loadAdminArticleIntoForm(${a.id})" class="px-3 py-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition whitespace-nowrap">
             <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa
           </button>
-          <button type="button" onclick="handleAdminDeleteArticle(${a.id})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
+          <button type="button" onclick="handleAdminDeleteArticle(${a.id})" class="px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
             <i class="fa-solid fa-trash-can mr-1"></i> Xóa
           </button>
         </div>
@@ -1286,7 +1270,6 @@ async function handleAdminDeleteArticle(articleId) {
 function _getOrderStatusBadgeClass(status) {
   if (status === 'Giao thành công') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
   if (status === 'Đang vận chuyển') return 'bg-sky-100 text-sky-800 border-sky-200';
-  if (status === 'Đã xác nhận') return 'bg-indigo-100 text-indigo-800 border-indigo-200';
   if (status === 'Đã hủy') return 'bg-rose-100 text-rose-700 border-rose-200';
   return 'bg-amber-100 text-amber-800 border-amber-200';
 }
@@ -1358,25 +1341,25 @@ async function renderAdminRevenue(showFeedback = false) {
   if (cardsContainer) {
     const completeRate = report.totalOrders > 0 ? Math.round((report.completedOrders / report.totalOrders) * 100) : 0;
     cardsContainer.innerHTML = `
-      <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-1">
+      <div class="bg-white p-4 rounded-md border border-emerald-200 shadow-sm space-y-1">
         <p class="text-[11px] font-bold text-emerald-700 uppercase">Doanh Thu Thực Nhận</p>
         <p class="font-heading font-extrabold text-xl text-emerald-800">${formatVND(report.confirmedRevenue)}</p>
         <p class="text-[11px] text-slate-500">Tổng đơn hợp lệ: <strong class="text-slate-700">${formatVND(report.totalRevenue)}</strong></p>
         <p class="text-[10px] text-amber-700">Chờ thu / đang giao: <strong>${formatVND(report.pendingRevenue)}</strong></p>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
         <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng Đơn Hàng</p>
         <p class="font-heading font-extrabold text-xl text-slate-900">${report.totalOrders} đơn</p>
         <p class="text-[11px] text-emerald-700">Hoàn thành: <strong>${report.completedOrders}</strong> (${completeRate}%)</p>
         <p class="text-[10px] text-slate-500">Đang xử lý: <strong>${report.processingOrders}</strong> • Hủy: <strong class="text-rose-600">${report.cancelledOrders}</strong></p>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
         <p class="text-[11px] font-bold text-slate-500 uppercase">Cây Giống Đã Bán</p>
         <p class="font-heading font-extrabold text-xl text-brand-700">${(report.totalSoldQuantity || 0).toLocaleString('vi-VN')} cây</p>
         <p class="text-[11px] text-slate-500">Tính trên ${report.totalOrders - report.cancelledOrders} đơn hợp lệ</p>
         <p class="text-[10px] text-rose-600">Đơn đã hủy: ${formatVND(report.cancelledRevenue || 0)}</p>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
         <p class="text-[11px] font-bold text-slate-500 uppercase">Khách Hàng Hệ Thống</p>
         <p class="font-heading font-extrabold text-xl text-sky-700">${report.totalCustomers} khách</p>
         <p class="text-[11px] text-slate-500">Tổng tài khoản: <strong class="text-slate-700">${report.totalUsers || USERS.length}</strong></p>
@@ -1391,7 +1374,7 @@ async function renderAdminRevenue(showFeedback = false) {
       statusBreakEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có dữ liệu đơn hàng.</p>`;
     } else {
       statusBreakEl.innerHTML = sb.map(item => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+        <div class="flex items-center justify-between p-2.5 rounded bg-slate-50 border border-slate-100 text-xs">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${_getOrderStatusBadgeClass(item.status)}">${escGuideHtml(item.status)}</span>
             <span class="font-bold text-slate-700">${item.count} đơn</span>
@@ -1412,7 +1395,7 @@ async function renderAdminRevenue(showFeedback = false) {
         const pct = Math.round(((item.revenue || 0) / totalPmRev) * 100);
         const isQr = (item.method || '').includes('VietQR');
         return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+          <div class="p-3 rounded bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-slate-800">${escGuideHtml(item.method)}</span>
               <span class="font-extrabold text-brand-700">${formatVND(item.revenue)} <span class="text-slate-400 font-semibold">(${item.count} đơn • ${pct}%)</span></span>
@@ -1435,7 +1418,7 @@ async function renderAdminRevenue(showFeedback = false) {
       topProdContainer.innerHTML = topList.map((p, idx) => {
         const pct = Math.round(((p.sold || 0) / maxSold) * 100);
         return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+          <div class="p-3 rounded bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-slate-800 truncate">${idx + 1}. ${escGuideHtml(p.name)}</span>
               <span class="font-extrabold text-brand-700 whitespace-nowrap">${p.sold} cây <span class="text-slate-500 font-semibold">(${formatVND(p.revenue)})</span></span>
@@ -1455,7 +1438,7 @@ async function renderAdminRevenue(showFeedback = false) {
       recentOrdersContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Chưa có đơn hàng nào.</p>`;
     } else {
       recentOrdersContainer.innerHTML = recent.map(o => `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded bg-slate-50 border border-slate-100">
           <div class="min-w-0">
             <span class="font-mono font-bold text-slate-900">${escGuideHtml(o.orderId)}</span>
             <span class="text-slate-600"> — ${escGuideHtml(o.customerName)}</span>
@@ -1487,7 +1470,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
 
   if (!isApiConnected) {
     if (badgeEl) {
-      badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+      badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200';
       badgeEl.innerText = 'Chưa chạy Backend';
     }
     if (tbody) {
@@ -1512,7 +1495,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
 
     if (data.connected) {
       if (badgeEl) {
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200';
         badgeEl.innerText = '✓ Đã kết nối SePay Live';
       }
       renderAdminSepayTransactions();
@@ -1521,7 +1504,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
       }
     } else {
       if (badgeEl) {
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200';
         badgeEl.innerText = 'Lỗi kết nối SePay';
       }
       if (tbody) {
@@ -1532,7 +1515,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
   } catch (err) {
     console.warn('Failed to fetch SePay transactions:', err);
     if (badgeEl) {
-      badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+      badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200';
       badgeEl.innerText = 'Mất kết nối';
     }
     if (tbody) {
@@ -1543,10 +1526,54 @@ async function loadAdminSepayTransactions(showFeedback = false) {
   }
 }
 
+function renderAdminSepayPendingOrders() {
+  const box = document.getElementById('adminSepayPendingOrdersBox');
+  if (!box || !SEPAY_TRANSACTIONS_DATA) return;
+  const pending = SEPAY_TRANSACTIONS_DATA.pendingQrOrders || [];
+  if (pending.length === 0) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h5 class="font-heading font-bold text-xs text-amber-900">Đơn chuyển khoản QR đang chờ SePay / Admin đối soát (${pending.length} đơn)</h5>
+        <p class="text-[11px] text-amber-800/90 mt-0.5">Chỉ Quản trị viên sau khi kiểm tra sao kê SePay bên dưới mới được bấm xác nhận đã nhận tiền để chuyển đơn sang <strong>Đã thanh toán - Chờ xử lý</strong>.</p>
+      </div>
+    </div>
+    <div class="space-y-2">
+      ${pending.map(o => `
+        <div class="p-3 rounded bg-white border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono font-extrabold text-xs text-brand-800">#${o.orderId}</span>
+              <span class="text-xs font-bold text-slate-900">${escGuideHtml(o.customerName)} (${escGuideHtml(o.customerPhone)})</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${escGuideHtml(o.transferContent)}</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Tổng cần nhận: <strong class="text-brand-700">${formatVND(o.finalTotal)}</strong> • Tạo lúc ${o.createdAt || '-'}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="const el=document.getElementById('adminSepaySearch'); if(el){el.value='${o.orderId.replace('-', '')}'; renderAdminSepayTransactions();}" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+              Tìm trên SePay
+            </button>
+            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${o.orderId}')" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-2xs">
+              ✓ Xác nhận đã nhận tiền
+            </button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderAdminSepayTransactions() {
   const summaryEl = document.getElementById('adminSepaySummaryCards');
   const tbody = document.getElementById('adminSepayTableBody');
   if (!tbody || !SEPAY_TRANSACTIONS_DATA) return;
+
+  renderAdminSepayPendingOrders();
 
   const allTxs = SEPAY_TRANSACTIONS_DATA.transactions || [];
   const searchVal = (document.getElementById('adminSepaySearch')?.value || '').trim().toLowerCase();
@@ -1568,19 +1595,19 @@ function renderAdminSepayTransactions() {
 
   if (summaryEl) {
     summaryEl.innerHTML = `
-      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs text-center">
+      <div class="bg-white p-3.5 rounded-md border border-slate-200 shadow-2xs text-center">
         <p class="text-[10px] font-bold text-slate-500 uppercase">Số Giao Dịch</p>
         <p class="font-heading font-extrabold text-lg text-slate-900 mt-0.5">${filtered.length}</p>
       </div>
-      <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200 text-center">
+      <div class="bg-emerald-50 p-3.5 rounded-md border border-emerald-200 text-center">
         <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Tiền Vào (+)</p>
         <p class="font-heading font-extrabold text-lg text-emerald-800 mt-0.5">+${formatVND(totalIn)}</p>
       </div>
-      <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 text-center">
+      <div class="bg-rose-50 p-3.5 rounded-md border border-rose-200 text-center">
         <p class="text-[10px] font-bold text-rose-700 uppercase">Tổng Tiền Ra (-)</p>
         <p class="font-heading font-extrabold text-lg text-rose-700 mt-0.5">-${formatVND(totalOut)}</p>
       </div>
-      <div class="bg-sky-50 p-3.5 rounded-2xl border border-sky-200 text-center">
+      <div class="bg-sky-50 p-3.5 rounded-md border border-sky-200 text-center">
         <p class="text-[10px] font-bold text-sky-700 uppercase">Khớp Đơn Hoa Nông</p>
         <p class="font-heading font-extrabold text-lg text-sky-800 mt-0.5">${matchedCount} đơn</p>
       </div>
@@ -1600,22 +1627,27 @@ function renderAdminSepayTransactions() {
 
     let matchHtml = `<span class="text-[11px] text-slate-400 italic">Giao dịch khác</span>`;
     if (tx.matchedOrderId) {
-      if (tx.matchedOrderStatus === 'Chờ thanh toán' || tx.matchedOrderStatus === 'ChoThanhToan') {
+      const canAdminConfirm = isIn && !tx.matchedOrderPaid && tx.matchedOrderStatus !== 'Đã hủy';
+      if (canAdminConfirm) {
+        const safeRef = String(tx.referenceNumber || '').replace(/'/g, '');
         matchHtml = `
           <div class="flex flex-col gap-1">
-            <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full w-fit">${tx.matchedOrderId} (Chờ TT)</span>
-            <button onclick="handleAdminConfirmOrderFromSepay('${tx.matchedOrderId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition w-fit">
-              ✓ Xác nhận đã nhận tiền
+            <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded w-fit">${tx.matchedOrderId} (Chờ đối soát QR)</span>
+            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${tx.matchedOrderId}', '${safeRef}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition w-fit">
+              ✓ Admin xác nhận đã nhận tiền
             </button>
           </div>
         `;
       } else {
+        const displayMatchStatus = (tx.matchedOrderPaid && tx.matchedOrderStatus === 'Chờ xử lý')
+          ? 'Đã thanh toán - Chờ xử lý'
+          : (tx.matchedOrderStatus || '');
         matchHtml = `
           <div class="space-y-0.5">
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded">
               ${tx.matchedOrderId}
             </span>
-            <p class="text-[10px] text-slate-500">${tx.matchedOrderStatus} • ${tx.matchedCustomerName || ''}</p>
+            <p class="text-[10px] text-slate-500">${displayMatchStatus} • ${tx.matchedCustomerName || ''}</p>
           </div>
         `;
       }
@@ -1633,10 +1665,18 @@ function renderAdminSepayTransactions() {
   }).join('');
 }
 
-async function handleAdminConfirmOrderFromSepay(orderId) {
-  if (!confirm(`Xác nhận đã nhận thanh toán chuyển khoản cho đơn hàng #${orderId}?`)) return;
+async function handleAdminConfirmOrderFromSepay(orderId, txRef = '') {
+  if (!currentUser || currentUser.role !== 'admin') {
+    showToast('Chỉ Quản trị viên mới có quyền đối soát và xác nhận giao dịch chuyển khoản SePay!', 'error');
+    return;
+  }
+  const refNote = txRef ? `\nMã tham chiếu SePay: ${txRef}` : '';
+  if (!confirm(`Bạn đã đối soát lịch sử giao dịch SePay và xác nhận đã nhận tiền chuyển khoản cho đơn hàng #${orderId}?${refNote}\n\nĐơn sẽ chuyển sang "Đã thanh toán - Chờ xử lý".`)) return;
   try {
-    const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual`, {
+    const params = new URLSearchParams();
+    params.set('actor_id', String(currentUser.id));
+    if (txRef) params.set('tx_ref', String(txRef));
+    const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual?${params.toString()}`, {
       method: 'POST'
     });
     const data = await res.json();
@@ -1647,6 +1687,8 @@ async function handleAdminConfirmOrderFromSepay(orderId) {
     showToast(data.message || `Đã xác nhận thanh toán #${orderId}!`, 'success');
     await syncActorsDataFromApi();
     renderAdminRevenue();
+    if (typeof renderSalesOrders === 'function') renderSalesOrders();
+    if (typeof renderCustomerOrders === 'function') renderCustomerOrders();
     await loadAdminSepayTransactions(false);
   } catch (err) {
     showToast('Lỗi kết nối khi xác nhận đơn hàng', 'error');
@@ -1718,7 +1760,7 @@ function updateChangePasswordStrength() {
   if (!bar || !text || typeof evaluatePasswordStrength !== 'function') return;
   const st = evaluatePasswordStrength(pw);
   bar.style.width = `${st.percent}%`;
-  bar.className = `h-full rounded-full transition-all duration-200 ${st.barClass}`;
+  bar.className = `h-full rounded transition-all duration-200 ${st.barClass}`;
   text.textContent = st.label;
   text.className = `text-[10px] font-semibold whitespace-nowrap ${st.textClass}`;
 }
@@ -1845,12 +1887,8 @@ async function handleSaveAccountProfile() {
   persistCurrentUserProfile(currentUser);
 
   updateAuthUI();
-  const badgeEl = document.getElementById('modalUserBadge');
   const topUserEl = document.getElementById('workspaceTopUserName');
-  const avatarEl = document.getElementById('workspaceUserAvatar');
-  if (badgeEl) badgeEl.innerText = currentUser.fullName;
   if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
-  if (avatarEl) avatarEl.innerHTML = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
   if (typeof renderAdminUsers === 'function') renderAdminUsers();
 
   closeAccountProfileModal();
