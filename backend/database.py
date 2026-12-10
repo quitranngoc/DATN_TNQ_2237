@@ -2,7 +2,7 @@ import calendar
 import json
 import re
 from typing import List, Dict, Optional, Any
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 import pymysql
 from backend.db_mysql import db_cursor
 from backend.models import Product, OrderResponse, OrderCreate, OrderItem
@@ -413,12 +413,15 @@ class MySQLDatabase:
                           gt.thoiGianTieuThu ASC,
                           gt.maGiongTrong DESC
                  LIMIT 1) AS activeGiongTrongId,
-                (SELECT gt.hinhAnh FROM GiongTrong gt
-                 WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND gt.hinhAnh <> ''
-                 ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
-                           AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
-                          gt.maGiongTrong DESC
-                 LIMIT 1) AS hinhAnh,
+                COALESCE(
+                    (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
+                     WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
+                     ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                               AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                              gt.maGiongTrong DESC
+                     LIMIT 1),
+                    NULLIF(TRIM(g.hinhAnh), '')
+                ) AS hinhAnh,
                 (SELECT gt.thoiGianTieuThu FROM GiongTrong gt
                  WHERE gt.maGiongCay = g.maGiongCay
                  ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
@@ -451,16 +454,29 @@ class MySQLDatabase:
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
         """
 
-    def _row_to_product(self, r: Dict, idx: int = 0) -> Dict:
-        pid = r["maGiongCay"]
+    def _row_to_product(self, r: Dict, idx: int = 0, flash_map: Optional[Dict[int, Dict]] = None) -> Dict:
+        pid = int(r["maGiongCay"])
         cat_id = r["maDanhMuc"]
-        price = int(float(r.get("donGia") or 0))
-        orig_price = int(round(price * 1.2 / 1000.0) * 1000) if price > 0 else 0
-        if orig_price <= price:
-            orig_price = price + 10000
-
-        # Số lượng thu hoạch ở các đợt đang mở bán (GiongTrong) chính là số lượng bán ra
+        base_price = int(float(r.get("donGia") or 0))
         stock = int(r.get("soLuong") or 0)
+
+        fs_info = (flash_map or {}).get(pid)
+        is_flash_active = bool(fs_info and base_price > 0 and stock > 0)
+        if is_flash_active:
+            fs_pct = int(fs_info["discountPercent"])
+            price = self._calc_discounted_price(base_price, fs_pct)
+            orig_price = base_price
+            fs_sold = int(fs_info.get("sold") or 0)
+            fs_total = int(fs_info.get("quota") or 0)
+            fs_end = fs_info.get("endAt")
+        else:
+            fs_pct = 0
+            price = base_price
+            orig_price = base_price
+            fs_sold = 0
+            fs_total = 0
+            fs_end = None
+
         days = r.get("thoiGianSinhTruong")
         unit_text = "Bầu cây chuẩn F1"
 
@@ -494,11 +510,13 @@ class MySQLDatabase:
             "reviewsCount": rev_cnt,
             "soldCount": sold_cnt,
             "image": _resolve_image(r.get("hinhAnh"), fallback_img),
-            "badge": f"Thu hoạch {days} ngày" if days else "Chuẩn F1",
-            "badgeColor": BADGE_COLORS[idx % len(BADGE_COLORS)],
-            "isFlashSale": idx < 4,
-            "flashSaleSold": min(stock + sold_cnt, max(sold_cnt * 12 + 25, 30)),
-            "flashSaleTotal": max(stock, 100),
+            "badge": f"Giảm -{fs_pct}%" if is_flash_active else (f"Thu hoạch {days} ngày" if days else "Chuẩn F1"),
+            "badgeColor": "bg-rose-600" if is_flash_active else BADGE_COLORS[idx % len(BADGE_COLORS)],
+            "isFlashSale": is_flash_active,
+            "flashSaleDiscountPercent": fs_pct,
+            "flashSaleSold": fs_sold,
+            "flashSaleTotal": fs_total,
+            "flashSaleEndAt": fs_end,
             "origin": r.get("xuatXu") or "Nông trại Hoa Nông",
             "description": r.get("dacDiem") or r.get("moTa") or "",
             "nutrition": " • ".join(parts) if parts else "Giống F1 tuyển chọn sạch bệnh",
@@ -521,12 +539,28 @@ class MySQLDatabase:
             "toxicityNote": r.get("luuYDocTinh") or "",
         }
 
+    def ensure_variety_image_schema(self) -> None:
+        if getattr(self, "_variety_image_schema_ready", False):
+            return
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'GiongCay' AND COLUMN_NAME = 'hinhAnh'
+                """
+            )
+            if int((cur.fetchone() or {}).get("cnt") or 0) == 0:
+                cur.execute("ALTER TABLE GiongCay ADD COLUMN hinhAnh VARCHAR(500) NULL AFTER moTa")
+        self._variety_image_schema_ready = True
+
     def get_all_products(
         self,
         category: Optional[str] = None,
         search: Optional[str] = None,
         sort_by: Optional[str] = None,
     ) -> List[Dict]:
+        self.ensure_variety_image_schema()
+        _, flash_map = self._get_active_flash_sale_map()
         query = self._product_select_sql() + " WHERE 1=1"
         params: List[Any] = []
         if category and category != "all":
@@ -542,11 +576,7 @@ class MySQLDatabase:
             query += " AND (g.tenGiongCay LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
             params.extend([s, s, s, s])
 
-        if sort_by == "price-asc":
-            query += " ORDER BY donGia ASC, g.maGiongCay ASC"
-        elif sort_by == "price-desc":
-            query += " ORDER BY donGia DESC, g.maGiongCay ASC"
-        elif sort_by == "name":
+        if sort_by == "name":
             query += " ORDER BY g.tenGiongCay ASC"
         else:
             query += " ORDER BY g.maGiongCay ASC"
@@ -555,19 +585,308 @@ class MySQLDatabase:
             cur.execute(query, params)
             rows = cur.fetchall()
 
-        return [self._row_to_product(r, idx) for idx, r in enumerate(rows)]
+        products = [self._row_to_product(r, idx, flash_map=flash_map) for idx, r in enumerate(rows)]
+        if sort_by == "price-asc":
+            products.sort(key=lambda p: (p["price"], p["id"]))
+        elif sort_by == "price-desc":
+            products.sort(key=lambda p: (-p["price"], p["id"]))
+        return products
 
     def get_product_by_id(self, product_id: int) -> Optional[Dict]:
+        self.ensure_variety_image_schema()
+        _, flash_map = self._get_active_flash_sale_map()
         with db_cursor() as cur:
             cur.execute(
                 self._product_select_sql() + " WHERE g.maGiongCay = %s",
                 (product_id,),
             )
             row = cur.fetchone()
-        return self._row_to_product(row, 0) if row else None
+        return self._row_to_product(row, 0, flash_map=flash_map) if row else None
+
+    # ================= ƯU ĐÃI MÙA GIỐNG (FLASH SALE THỰC TỪ MYSQL) =================
+    @staticmethod
+    def _calc_discounted_price(base_price: int, discount_percent: int) -> int:
+        if base_price <= 0:
+            return 0
+        pct = max(0, min(80, int(discount_percent or 0)))
+        if pct <= 0:
+            return base_price
+        raw = base_price * (100 - pct) / 100.0
+        rounded = int(round(raw / 1000.0) * 1000)
+        if rounded <= 0:
+            rounded = max(1000, int(raw))
+        return min(base_price, rounded)
+
+    @staticmethod
+    def _parse_dt_input(dt_str: str) -> datetime:
+        s = (dt_str or "").strip().replace("T", " ")
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(s[:19], fmt)
+            except ValueError:
+                continue
+        raise ValueError(f"Định dạng ngày giờ không hợp lệ: {dt_str}")
+
+    def ensure_flash_sale_schema(self) -> None:
+        if getattr(self, "_flash_sale_schema_ready", False):
+            return
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS UuDaiMuaGiong (
+                    maUuDai INT AUTO_INCREMENT PRIMARY KEY,
+                    tenChuongTrinh VARCHAR(150) NOT NULL,
+                    moTa VARCHAR(300) DEFAULT '',
+                    ngayBatDau DATETIME NOT NULL,
+                    ngayKetThuc DATETIME NOT NULL,
+                    trangThai VARCHAR(25) NOT NULL DEFAULT 'DangDienRa',
+                    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ChiTietUuDaiMuaGiong (
+                    maChiTiet INT AUTO_INCREMENT PRIMARY KEY,
+                    maUuDai INT NOT NULL,
+                    maGiongCay INT NOT NULL,
+                    phanTramGiam INT NOT NULL DEFAULT 15,
+                    soLuongUuDai INT NOT NULL DEFAULT 50,
+                    soLuongDaBan INT NOT NULL DEFAULT 0,
+                    UNIQUE KEY uq_uudai_giongcay (maUuDai, maGiongCay),
+                    CONSTRAINT fk_ct_uudai FOREIGN KEY (maUuDai) REFERENCES UuDaiMuaGiong(maUuDai) ON DELETE CASCADE,
+                    CONSTRAINT fk_ct_giongcay FOREIGN KEY (maGiongCay) REFERENCES GiongCay(maGiongCay) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            cur.execute("SELECT COUNT(*) AS cnt FROM UuDaiMuaGiong")
+            if int((cur.fetchone() or {}).get("cnt") or 0) == 0:
+                now_dt = datetime.now()
+                end_dt = now_dt + timedelta(days=3)
+                cur.execute(
+                    """
+                    INSERT INTO UuDaiMuaGiong (tenChuongTrinh, moTa, ngayBatDau, ngayKetThuc, trangThai)
+                    VALUES (%s, %s, %s, %s, 'DangDienRa')
+                    """,
+                    (
+                        "GIỜ VÀNG CÂY GIỐNG CHUẨN F1",
+                        "Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn.",
+                        now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                        end_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                    ),
+                )
+                camp_id = cur.lastrowid
+                cur.execute(
+                    """
+                    SELECT g.maGiongCay
+                    FROM GiongCay g
+                    JOIN GiongTrong gt ON gt.maGiongCay = g.maGiongCay
+                    WHERE gt.trangThai IN ('DangBan', 'DaThuHoach')
+                      AND gt.soLuongThuHoach > 0
+                      AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())
+                    GROUP BY g.maGiongCay
+                    ORDER BY g.maGiongCay ASC
+                    LIMIT 4
+                    """
+                )
+                seed_rows = cur.fetchall()
+                default_discounts = [20, 15, 25, 10]
+                for i, sr in enumerate(seed_rows):
+                    cur.execute(
+                        """
+                        INSERT IGNORE INTO ChiTietUuDaiMuaGiong (maUuDai, maGiongCay, phanTramGiam, soLuongUuDai, soLuongDaBan)
+                        VALUES (%s, %s, %s, %s, 0)
+                        """,
+                        (camp_id, int(sr["maGiongCay"]), default_discounts[i % len(default_discounts)], 50),
+                    )
+        self._flash_sale_schema_ready = True
+
+    def _get_primary_campaign_row(self) -> Optional[Dict]:
+        self.ensure_flash_sale_schema()
+        with db_cursor() as cur:
+            cur.execute("SELECT * FROM UuDaiMuaGiong ORDER BY maUuDai ASC LIMIT 1")
+            return cur.fetchone()
+
+    def _get_active_flash_sale_map(self) -> tuple:
+        camp = self._get_primary_campaign_row()
+        if not camp:
+            return None, {}
+        now_dt = datetime.now()
+        start_dt = camp["ngayBatDau"]
+        end_dt = camp["ngayKetThuc"]
+        is_live = (
+            camp.get("trangThai") == "DangDienRa"
+            and start_dt is not None
+            and end_dt is not None
+            and start_dt <= now_dt <= end_dt
+        )
+        if not is_live:
+            return camp, {}
+
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT maGiongCay, phanTramGiam, soLuongUuDai, soLuongDaBan
+                FROM ChiTietUuDaiMuaGiong
+                WHERE maUuDai = %s AND soLuongDaBan < soLuongUuDai
+                """,
+                (camp["maUuDai"],),
+            )
+            rows = cur.fetchall()
+
+        end_iso = end_dt.strftime("%Y-%m-%dT%H:%M:%S")
+        fmap: Dict[int, Dict] = {}
+        for r in rows:
+            fmap[int(r["maGiongCay"])] = {
+                "campaignId": int(camp["maUuDai"]),
+                "discountPercent": int(r["phanTramGiam"]),
+                "quota": int(r["soLuongUuDai"]),
+                "sold": int(r["soLuongDaBan"]),
+                "endAt": end_iso,
+            }
+        return camp, fmap
+
+    def get_flash_sale_campaign(self, include_inactive: bool = False) -> Dict:
+        camp = self._get_primary_campaign_row()
+        if not camp:
+            return {
+                "id": None,
+                "title": "GIỜ VÀNG CÂY GIỐNG CHUẨN F1",
+                "description": "",
+                "startAt": "",
+                "endAt": "",
+                "status": "TamDung",
+                "isActive": False,
+                "remainingSeconds": 0,
+                "items": [],
+            }
+        now_dt = datetime.now()
+        start_dt = camp["ngayBatDau"]
+        end_dt = camp["ngayKetThuc"]
+        is_running = camp.get("trangThai") == "DangDienRa"
+        is_within_time = bool(start_dt and end_dt and start_dt <= now_dt <= end_dt)
+        is_active = is_running and is_within_time
+        remaining_sec = max(0, int((end_dt - now_dt).total_seconds())) if (end_dt and is_active) else 0
+
+        with db_cursor() as cur:
+            cur.execute(
+                """
+                SELECT maChiTiet, maGiongCay, phanTramGiam, soLuongUuDai, soLuongDaBan
+                FROM ChiTietUuDaiMuaGiong
+                WHERE maUuDai = %s
+                ORDER BY maChiTiet ASC
+                """,
+                (camp["maUuDai"],),
+            )
+            detail_rows = cur.fetchall()
+
+        all_prods = {p["id"]: p for p in self.get_all_products()}
+        items = []
+        for d in detail_rows:
+            pid = int(d["maGiongCay"])
+            prod = all_prods.get(pid)
+            if not prod:
+                continue
+            pct = int(d["phanTramGiam"])
+            quota = int(d["soLuongUuDai"])
+            sold = int(d["soLuongDaBan"])
+            base_price = int(prod.get("originalPrice") or prod.get("price") or 0)
+            sale_price = self._calc_discounted_price(base_price, pct)
+            stock = int(prod.get("stock") or 0)
+            quota_left = max(0, quota - sold)
+            item_active = is_active and stock > 0 and quota_left > 0 and base_price > 0
+            if not include_inactive and not is_active:
+                continue
+            items.append({
+                "detailId": int(d["maChiTiet"]),
+                "id": pid,
+                "name": prod["name"],
+                "categoryLabel": prod.get("categoryLabel") or "",
+                "image": prod["image"],
+                "basePrice": base_price,
+                "originalPrice": base_price,
+                "price": sale_price if item_active else base_price,
+                "salePrice": sale_price,
+                "discountPercent": pct,
+                "quota": quota,
+                "sold": sold,
+                "quotaRemaining": quota_left,
+                "stock": stock,
+                "isItemActive": item_active,
+                "flashSaleSold": sold,
+                "flashSaleTotal": quota,
+            })
+
+        return {
+            "id": int(camp["maUuDai"]),
+            "title": camp["tenChuongTrinh"],
+            "description": camp.get("moTa") or "",
+            "startAt": start_dt.strftime("%Y-%m-%dT%H:%M") if start_dt else "",
+            "endAt": end_dt.strftime("%Y-%m-%dT%H:%M") if end_dt else "",
+            "startAtIso": start_dt.strftime("%Y-%m-%dT%H:%M:%S") if start_dt else "",
+            "endAtIso": end_dt.strftime("%Y-%m-%dT%H:%M:%S") if end_dt else "",
+            "status": camp.get("trangThai") or "TamDung",
+            "isActive": is_active,
+            "isExpired": bool(end_dt and now_dt > end_dt),
+            "isUpcoming": bool(start_dt and now_dt < start_dt),
+            "remainingSeconds": remaining_sec,
+            "items": items,
+        }
+
+    def update_flash_sale_campaign(self, payload) -> Dict:
+        camp = self._get_primary_campaign_row()
+        start_dt = self._parse_dt_input(payload.startAt)
+        end_dt = self._parse_dt_input(payload.endAt)
+        if end_dt <= start_dt:
+            raise ValueError("Thời gian kết thúc phải lớn hơn thời gian bắt đầu!")
+        status_val = "DangDienRa" if payload.status == "DangDienRa" else "TamDung"
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                UPDATE UuDaiMuaGiong
+                SET tenChuongTrinh = %s, moTa = %s, ngayBatDau = %s, ngayKetThuc = %s, trangThai = %s
+                WHERE maUuDai = %s
+                """,
+                (
+                    payload.title.strip(),
+                    (payload.description or "").strip(),
+                    start_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                    end_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                    status_val,
+                    camp["maUuDai"],
+                ),
+            )
+        return self.get_flash_sale_campaign(include_inactive=True)
+
+    def upsert_flash_sale_item(self, payload) -> Dict:
+        camp = self._get_primary_campaign_row()
+        prod = self.get_product_by_id(int(payload.productId))
+        if not prod:
+            raise ValueError("Không tìm thấy giống cây này trong hệ thống!")
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """
+                INSERT INTO ChiTietUuDaiMuaGiong (maUuDai, maGiongCay, phanTramGiam, soLuongUuDai, soLuongDaBan)
+                VALUES (%s, %s, %s, %s, 0)
+                ON DUPLICATE KEY UPDATE
+                    phanTramGiam = VALUES(phanTramGiam),
+                    soLuongUuDai = VALUES(soLuongUuDai)
+                """,
+                (camp["maUuDai"], int(payload.productId), int(payload.discountPercent), int(payload.quota)),
+            )
+        return self.get_flash_sale_campaign(include_inactive=True)
+
+    def delete_flash_sale_item(self, product_id: int) -> Dict:
+        camp = self._get_primary_campaign_row()
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "DELETE FROM ChiTietUuDaiMuaGiong WHERE maUuDai = %s AND maGiongCay = %s",
+                (camp["maUuDai"], int(product_id)),
+            )
+        return self.get_flash_sale_campaign(include_inactive=True)
 
     def get_flash_sale_products(self) -> List[Dict]:
-        return self.get_all_products()[:4]
+        return self.get_flash_sale_campaign(include_inactive=False).get("items", [])
 
     def add_product(self, product: Product) -> Dict:
         cat_id = int(product.category) if str(product.category).isdigit() else 1
@@ -1308,6 +1627,9 @@ class MySQLDatabase:
 
     # ================= CRUD CÂY GIỐNG (GiongCay) =================
     def _row_to_variety(self, r: Dict) -> Dict:
+        batch_img = (r.get("batchHinhAnh") or "").strip()
+        variety_img = (r.get("hinhAnh") or "").strip()
+        resolved_img = _resolve_image(batch_img or variety_img, DEFAULT_PLANT_PLACEHOLDER)
         return {
             "id": r["maGiongCay"],
             "categoryId": r["maDanhMuc"],
@@ -1330,19 +1652,28 @@ class MySQLDatabase:
             "soilType": r.get("loaiDatPhuHop") or "",
             "temperature": r.get("nhietDoPhuHop") or "",
             "description": r.get("moTa") or "",
+            "image": resolved_img,
+            "varietyImage": variety_img,
             "guideId": r.get("maCamNang"),
             "batchCount": int(r.get("batchCnt") or 0),
         }
 
     def get_varieties(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
+        self.ensure_variety_image_schema()
         query = """
             SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
-                   g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                   g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                    g.tenTiengAnh, g.tenKhoaHoc, g.plantApiSource, g.plantApiId, g.plantSyncStatus,
                    g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                    d.tenDanhMuc,
                    (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
-                   (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
+                   (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
+                   (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
+                    WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
+                    ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                              AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                             gt.maGiongTrong DESC
+                    LIMIT 1) AS batchHinhAnh
             FROM GiongCay g
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
             WHERE 1=1
@@ -1366,16 +1697,23 @@ class MySQLDatabase:
         return [self._row_to_variety(r) for r in rows]
 
     def get_variety_by_id(self, variety_id: int) -> Optional[Dict]:
+        self.ensure_variety_image_schema()
         with db_cursor() as cur:
             cur.execute(
                 """
                 SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
-                       g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa,
+                       g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                        g.tenTiengAnh, g.tenKhoaHoc, g.plantApiSource, g.plantApiId, g.plantSyncStatus,
                        g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                        d.tenDanhMuc,
                        (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
-                       (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
+                       (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
+                       (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
+                        WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
+                        ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
+                                  AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
+                                 gt.maGiongTrong DESC
+                        LIMIT 1) AS batchHinhAnh
                 FROM GiongCay g
                 LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
                 WHERE g.maGiongCay = %s
@@ -1450,6 +1788,7 @@ class MySQLDatabase:
             step_order += 1
 
     def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
+        self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
             if not cur.fetchone():
@@ -1467,10 +1806,10 @@ class MySQLDatabase:
                 """
                 INSERT INTO GiongCay
                     (maDanhMuc, tenGiongCay, tenTiengAnh, tenKhoaHoc, xuatXu, dacDiem, thoiGianSinhTruong,
-                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa,
+                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa, hinhAnh,
                      chuKySong, anhSang, nhuCauNuoc, doPhDat, luuYDocTinh,
                      plantApiSource, plantApiId, plantSyncStatus)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     payload.categoryId,
@@ -1484,6 +1823,7 @@ class MySQLDatabase:
                     (payload.soilType or "Đất tơi xốp, giàu mùn").strip(),
                     (payload.temperature or "20°C - 30°C").strip(),
                     (payload.description or "").strip() or None,
+                    (getattr(payload, "image", None) or "").strip()[:500] or None,
                     (getattr(payload, "lifeCycle", None) or "").strip()[:120] or None,
                     (getattr(payload, "sunlight", None) or "").strip()[:255] or None,
                     (getattr(payload, "watering", None) or "").strip()[:255] or None,
@@ -1528,6 +1868,7 @@ class MySQLDatabase:
         return self.get_variety_by_id(new_id)  # type: ignore
 
     def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Optional[Dict]:
+        self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
             existing = cur.fetchone()
@@ -1576,6 +1917,7 @@ class MySQLDatabase:
                     loaiDatPhuHop = %s,
                     nhietDoPhuHop = %s,
                     moTa = %s,
+                    hinhAnh = %s,
                     chuKySong = %s,
                     anhSang = %s,
                     nhuCauNuoc = %s,
@@ -1598,6 +1940,7 @@ class MySQLDatabase:
                     payload.soilType.strip() if payload.soilType is not None else existing["loaiDatPhuHop"],
                     payload.temperature.strip() if payload.temperature is not None else existing["nhietDoPhuHop"],
                     payload.description.strip() if payload.description is not None else existing["moTa"],
+                    _pick("image", "hinhAnh", 500),
                     new_life,
                     new_sun,
                     new_water,
@@ -2389,6 +2732,7 @@ class MySQLDatabase:
 
     # ================= ĐƠN HÀNG, CHI TIẾT ĐƠN HÀNG & ĐỊA CHỈ GIAO HÀNG =================
     def _fetch_orders(self, where_sql: str = "", params: tuple = ()) -> List[Dict]:
+        self.ensure_variety_image_schema()
         query = f"""
             SELECT
                 dh.maDonHang, dh.maNguoiDung, dh.maDiaChiGiao, dh.maTheGiamGia, dh.ngayDat,
@@ -2426,7 +2770,8 @@ class MySQLDatabase:
                                  AND TRIM(gt2.hinhAnh) <> ''
                                ORDER BY gt2.maGiongTrong DESC
                                LIMIT 1
-                           )
+                           ),
+                           NULLIF(TRIM(g.hinhAnh), '')
                        ) AS hinhAnh,
                        g.tenGiongCay, g.moTa, g.maDanhMuc
                 FROM ChiTietDonHang ct
@@ -2511,7 +2856,20 @@ class MySQLDatabase:
 
     def create_order(self, order_data: OrderCreate, customer_id: Optional[int] = None) -> OrderResponse:
         uid = customer_id or order_data.customerId or 3  # Mặc định khách hàng đầu tiên trong hoanong_farm
-        subtotal = sum(item.price * item.qty for item in order_data.items)
+        active_camp, active_flash_map = self._get_active_flash_sale_map()
+
+        # Tính lại đơn giá thực từ DB (áp dụng giá Ưu đãi mùa giống nếu còn hiệu lực & còn suất)
+        resolved_prices: Dict[int, int] = {}
+        flash_used_items: List[tuple] = []
+        for item in order_data.items:
+            live_prod = self.get_product_by_id(item.id)
+            unit_price = int(live_prod["price"]) if (live_prod and int(live_prod.get("price") or 0) > 0) else int(item.price)
+            resolved_prices[item.id] = unit_price
+            item.price = unit_price
+            if item.id in active_flash_map and live_prod and live_prod.get("isFlashSale"):
+                flash_used_items.append((active_flash_map[item.id]["campaignId"], item.id, int(item.qty)))
+
+        subtotal = sum(resolved_prices.get(item.id, item.price) * item.qty for item in order_data.items)
         coupon_info = self.calculate_coupon_discount(order_data.couponCode, subtotal)
         discount = coupon_info["discount"] if coupon_info["valid"] else 0
         coupon_id = coupon_info["couponId"] if coupon_info["valid"] else None
@@ -2559,14 +2917,25 @@ class MySQLDatabase:
             for item in order_data.items:
                 # Trừ tồn trực tiếp trên các đợt thu hoạch GiongTrong đang mở bán (chặn nếu hết đợt / vượt số lượng)
                 allocations = self._deduct_product_stock(cur, item.id, item.qty, strict=True)
+                unit_p = resolved_prices.get(item.id, item.price)
                 for ma_giong_trong, taken_qty in allocations:
                     cur.execute(
                         """
                         INSERT INTO ChiTietDonHang (maDonHang, maGiongTrong, soLuong, donGia)
                         VALUES (%s, %s, %s, %s)
                         """,
-                        (new_order_id, ma_giong_trong, taken_qty, item.price),
+                        (new_order_id, ma_giong_trong, taken_qty, unit_p),
                     )
+
+            for camp_id, pid, qty_used in flash_used_items:
+                cur.execute(
+                    """
+                    UPDATE ChiTietUuDaiMuaGiong
+                    SET soLuongDaBan = LEAST(soLuongUuDai, soLuongDaBan + %s)
+                    WHERE maUuDai = %s AND maGiongCay = %s
+                    """,
+                    (qty_used, camp_id, pid),
+                )
 
             if coupon_id:
                 cur.execute(
@@ -2637,9 +3006,22 @@ class MySQLDatabase:
             if row["trangThai"] == "HoanThanh":
                 raise ValueError("Đơn hàng đã giao thành công, không thể hủy đơn")
 
-            cur.execute("SELECT maGiongTrong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
+            cur.execute(
+                """
+                SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
+                FROM ChiTietDonHang ct
+                LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                WHERE ct.maDonHang = %s
+                """,
+                (oid,),
+            )
             for it in cur.fetchall():
                 self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
+                if it.get("maGiongCay") and getattr(self, "_flash_sale_schema_ready", False):
+                    cur.execute(
+                        "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
+                        (int(it["soLuong"]), int(it["maGiongCay"])),
+                    )
 
             cur.execute("UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s", (oid,))
         return self.get_order(f"DH-{oid}")
@@ -2723,10 +3105,23 @@ class MySQLDatabase:
                 return self.get_order(f"DH-{oid}")
 
             # Hoàn lại số lượng bán về đúng đợt thu hoạch GiongTrong cho đơn chưa thanh toán
-            cur.execute("SELECT maGiongTrong, soLuong FROM ChiTietDonHang WHERE maDonHang = %s", (oid,))
+            cur.execute(
+                """
+                SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
+                FROM ChiTietDonHang ct
+                LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                WHERE ct.maDonHang = %s
+                """,
+                (oid,),
+            )
             items = cur.fetchall()
             for it in items:
                 self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
+                if it.get("maGiongCay") and getattr(self, "_flash_sale_schema_ready", False):
+                    cur.execute(
+                        "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
+                        (int(it["soLuong"]), int(it["maGiongCay"])),
+                    )
 
             cur.execute(
                 "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai IN ('ChoThanhToan', 'ChoXacNhan')",

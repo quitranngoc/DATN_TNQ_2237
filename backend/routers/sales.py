@@ -5,6 +5,8 @@ from backend.models import (
     InventoryItem,
     OrderStatusUpdate,
     CouponManage,
+    FlashSaleCampaignUpdate,
+    FlashSaleItemUpsert,
     ProductReview,
     ReviewReply
 )
@@ -83,6 +85,47 @@ def toggle_coupon(code: str):
         "isActive": res["isActive"],
         "quantity": res["quantity"],
         "message": f"Đã {state_str} mã giảm giá {res['code']}"
+    }
+
+
+@router.get("/flash-sale", summary="Lấy cấu hình và danh sách sản phẩm Ưu đãi mùa giống")
+def get_sales_flash_sale():
+    return db.get_flash_sale_campaign(include_inactive=True)
+
+
+@router.put("/flash-sale", summary="Cập nhật thông tin, khung giờ và trạng thái chương trình Ưu đãi mùa giống")
+def update_sales_flash_sale(payload: FlashSaleCampaignUpdate):
+    try:
+        campaign = db.update_flash_sale_campaign(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "success": True,
+        "campaign": campaign,
+        "message": "Đã cập nhật cấu hình chương trình Ưu đãi mùa giống!"
+    }
+
+
+@router.post("/flash-sale/items", summary="Thêm hoặc cập nhật cây giống tham gia Ưu đãi mùa giống")
+def upsert_sales_flash_sale_item(payload: FlashSaleItemUpsert):
+    try:
+        campaign = db.upsert_flash_sale_item(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "success": True,
+        "campaign": campaign,
+        "message": "Đã cập nhật sản phẩm trong chương trình Ưu đãi mùa giống!"
+    }
+
+
+@router.delete("/flash-sale/items/{product_id}", summary="Gỡ cây giống khỏi chương trình Ưu đãi mùa giống")
+def delete_sales_flash_sale_item(product_id: int):
+    campaign = db.delete_flash_sale_item(product_id)
+    return {
+        "success": True,
+        "campaign": campaign,
+        "message": "Đã gỡ cây giống khỏi chương trình Ưu đãi mùa giống!"
     }
 
 

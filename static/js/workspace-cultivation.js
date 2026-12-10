@@ -94,6 +94,9 @@ function resetVarietyForm(hideCard = true) {
   setVal('varietyGuideTitle', '');
   setVal('varietyGuideDetail', '');
   setVal('varietyGuidePest', '');
+  setVal('varietyImageUrl', '');
+  updateVarietyImagePreview();
+  finishVarietyAiProgress(false);
   toggleVarietyGuideSection(false);
   clearSeedlingVisionBox();
 
@@ -316,6 +319,140 @@ function clearSeedlingVisionBox() {
   }
 }
 
+// ================= THANH TIẾN TRÌNH AI FILL & ẢNH CÂY GIỐNG =================
+let _varietyAiProgressTimer = null;
+let _varietyAiProgressHideTimer = null;
+let _varietyAiProgressVal = 0;
+
+function _setVarietyAiProgressUI(percent, label) {
+  const box = document.getElementById('varietyAiProgressBox');
+  const bar = document.getElementById('varietyAiProgressBar');
+  const pctEl = document.getElementById('varietyAiProgressPercent');
+  const lblEl = document.getElementById('varietyAiProgressLabel');
+  if (!box) return;
+  box.classList.remove('hidden');
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  if (bar) bar.style.width = `${clamped}%`;
+  if (pctEl) pctEl.textContent = `${clamped}%`;
+  if (lblEl && label) lblEl.textContent = label;
+}
+
+function startVarietyAiProgress(mode = 'text') {
+  if (_varietyAiProgressTimer) { clearInterval(_varietyAiProgressTimer); _varietyAiProgressTimer = null; }
+  if (_varietyAiProgressHideTimer) { clearTimeout(_varietyAiProgressHideTimer); _varietyAiProgressHideTimer = null; }
+  _varietyAiProgressVal = 10;
+
+  const stages = mode === 'vision'
+    ? [
+        { at: 10, text: 'AI đang phân tích hình ảnh cây con...' },
+        { at: 40, text: 'Đang tra cứu tài liệu nông học Việt Nam...' },
+        { at: 72, text: 'Đang điền thông số sinh trưởng & cẩm nang chi tiết...' }
+      ]
+    : [
+        { at: 10, text: 'AI đang tra cứu tài liệu khuyến nông Việt Nam...' },
+        { at: 45, text: 'Đang tổng hợp thông số sinh trưởng cây giống...' },
+        { at: 75, text: 'Đang biên soạn cẩm nang canh tác chi tiết...' }
+      ];
+
+  _setVarietyAiProgressUI(_varietyAiProgressVal, stages[0].text);
+  _varietyAiProgressTimer = setInterval(() => {
+    // Chỉ chạy tối đa đến 92% khi đang chờ API; chỉ hoàn tất 100% sau khi đã fill xong vào form
+    if (_varietyAiProgressVal < 55) _varietyAiProgressVal += 5;
+    else if (_varietyAiProgressVal < 80) _varietyAiProgressVal += 2.5;
+    else if (_varietyAiProgressVal < 92) _varietyAiProgressVal += 1;
+
+    let label = stages[0].text;
+    for (const st of stages) {
+      if (_varietyAiProgressVal >= st.at) label = st.text;
+    }
+    _setVarietyAiProgressUI(_varietyAiProgressVal, label);
+  }, 420);
+}
+
+function finishVarietyAiProgress(success = true, doneMessage = '✓ Đã điền xong thông tin cây giống & cẩm nang!') {
+  if (_varietyAiProgressTimer) { clearInterval(_varietyAiProgressTimer); _varietyAiProgressTimer = null; }
+  if (_varietyAiProgressHideTimer) { clearTimeout(_varietyAiProgressHideTimer); _varietyAiProgressHideTimer = null; }
+  const box = document.getElementById('varietyAiProgressBox');
+  if (!box) return;
+  if (!success) {
+    box.classList.add('hidden');
+    _varietyAiProgressVal = 0;
+    return;
+  }
+  _varietyAiProgressVal = 100;
+  _setVarietyAiProgressUI(100, doneMessage);
+  _varietyAiProgressHideTimer = setTimeout(() => {
+    box.classList.add('hidden');
+    _varietyAiProgressVal = 0;
+  }, 1600);
+}
+
+function updateVarietyImagePreview() {
+  const url = (document.getElementById('varietyImageUrl')?.value || '').trim();
+  const img = document.getElementById('varietyImagePreviewImg');
+  const clearBtn = document.getElementById('varietyImageClearBtn');
+  if (img) {
+    img.src = url || '/static/images/hoanong-placeholder.svg';
+  }
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !url);
+  }
+}
+
+function clearVarietyImageInput() {
+  const input = document.getElementById('varietyImageUrl');
+  const fileEl = document.getElementById('varietyImageFileInput');
+  if (input) input.value = '';
+  if (fileEl) fileEl.value = '';
+  updateVarietyImagePreview();
+}
+
+async function handleUploadVarietyImage(inputEl) {
+  const file = inputEl?.files?.[0];
+  if (!file) return;
+  if (!file.type || !file.type.startsWith('image/')) {
+    showToast('Vui lòng chọn file ảnh hợp lệ (JPG, PNG, WEBP, GIF)!', 'error');
+    inputEl.value = '';
+    return;
+  }
+  if (!isApiConnected) {
+    showToast('Vui lòng kết nối Backend API để tải ảnh lên!', 'error');
+    inputEl.value = '';
+    return;
+  }
+  const btn = document.getElementById('varietyImageUploadBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  try {
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...`;
+    }
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${API_BASE}/api/guides/upload-image`, {
+      method: 'POST',
+      body: fd
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) {
+      showToast(data.detail || 'Không thể tải ảnh cây giống lên!', 'error');
+      return;
+    }
+    const urlEl = document.getElementById('varietyImageUrl');
+    if (urlEl) urlEl.value = data.url;
+    updateVarietyImagePreview();
+    showToast('Đã tải ảnh đại diện cây giống thành công!', 'success');
+  } catch (e) {
+    showToast('Lỗi kết nối khi tải ảnh cây giống!', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Tải ảnh lên`;
+    }
+    inputEl.value = '';
+  }
+}
+
 function handleSeedlingDrop(ev) {
   ev.preventDefault();
   const dz = document.getElementById('seedlingVisionDropzone');
@@ -351,7 +488,9 @@ async function handleSeedlingImageFile(file) {
   if (clearBtn) clearBtn.classList.remove('hidden');
 
   const prevBtnHtml = pickBtn ? pickBtn.innerHTML : '';
+  let filledByVision = false;
   try {
+    startVarietyAiProgress('vision');
     if (pickBtn) {
       pickBtn.disabled = true;
       pickBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang nhận diện &amp; tra dữ liệu...`;
@@ -417,6 +556,8 @@ async function handleSeedlingImageFile(file) {
 
     if (data.status === 'identified_and_filled' && data.preview) {
       _applyAiPreviewToVarietyForm(data.preview);
+      filledByVision = true;
+      finishVarietyAiProgress(true, '✓ AI đã nhận diện & điền xong thông tin + cẩm nang!');
       if (candBox && _seedlingVisionCandidates.length > 1) {
         candBox.classList.remove('hidden');
         candBox.innerHTML = `<span class="text-[10px] font-bold text-slate-500 w-full">Gợi ý các giống/loài gần giống khác (bấm chọn để đổi &amp; tự xếp danh mục):</span>` +
@@ -454,6 +595,7 @@ async function handleSeedlingImageFile(file) {
   } catch (e) {
     showToast('Lỗi kết nối máy chủ khi nhận diện ảnh cây con!', 'error');
   } finally {
+    if (!filledByVision) finishVarietyAiProgress(false);
     if (pickBtn) {
       pickBtn.disabled = false;
       pickBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây con`;
@@ -513,7 +655,9 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
 
   const btn = document.getElementById('varietyAiPrefillBtn');
   const prevHtml = btn ? btn.innerHTML : '';
+  let filledSuccess = false;
   try {
+    startVarietyAiProgress('text');
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang tra cứu &amp; điền dữ liệu...`;
@@ -548,11 +692,14 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
       return;
     }
     _applyAiPreviewToVarietyForm(data);
+    filledSuccess = true;
+    finishVarietyAiProgress(true, '✓ AI đã điền xong thông tin cây giống & cẩm nang!');
     closePlantCandidateModal();
     showToast(data.message || 'AI đã điền sẵn thông tin cây giống & cẩm nang. Hãy kiểm tra rồi bấm Lưu!', 'success');
   } catch (e) {
     showToast('Lỗi kết nối máy chủ khi gọi AI điền dữ liệu trước!', 'error');
   } finally {
+    if (!filledSuccess) finishVarietyAiProgress(false);
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = prevHtml || ` AI Điền Thông Tin &amp; Cẩm Nang Trước`;
@@ -583,6 +730,9 @@ function loadVarietyIntoForm(varietyId) {
   setVal('varietySunlight', v.sunlight || '');
   setVal('varietyWatering', v.watering || '');
   setVal('varietyToxicityNote', v.toxicityNote || '');
+  setVal('varietyImageUrl', v.varietyImage || '');
+  updateVarietyImagePreview();
+  finishVarietyAiProgress(false);
 
   const linkedGuide = v.guideId
     ? GUIDES.find(g => Number(g.id) === Number(v.guideId))
@@ -675,18 +825,23 @@ function renderGuidePlants() {
 
     const hasExtraSpecs = Boolean(v.lifeCycle || v.sunlight || v.watering || v.soilPh || v.toxicityNote);
 
+    const thumbUrl = v.image || '/static/images/hoanong-placeholder.svg';
+
     return `
       <div class="p-4 rounded-md bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
-              <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
-              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
-              ${v.scientificName ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
-              ${v.origin ? `<span>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
+          <div class="flex items-start gap-3 min-w-0">
+            <img src="${escGuideHtml(thumbUrl)}" alt="${escGuideHtml(v.name)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
+                <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
+                ${v.scientificName ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
+                ${v.origin ? `<span>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
+              </div>
             </div>
           </div>
           <span class="px-2.5 py-1 rounded text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
@@ -745,6 +900,7 @@ async function handleSaveVariety() {
   const temperature = getVal('varietyTemp') || '20°C - 30°C';
   const characteristics = getVal('varietyCharacteristics');
   const description = characteristics;
+  const image = getVal('varietyImageUrl');
   const lifeCycle = getVal('varietyLifeCycle') || null;
   const soilPh = getVal('varietySoilPh') || null;
   const sunlight = getVal('varietySunlight') || null;
@@ -776,6 +932,7 @@ async function handleSaveVariety() {
     temperature,
     characteristics,
     description,
+    image,
     lifeCycle,
     sunlight,
     watering,

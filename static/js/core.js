@@ -27,6 +27,7 @@ let REVIEWS = [];
 let INVENTORY = {};
 let COUPONS = {};
 let ORDERS = [];
+let FLASH_SALE_CAMPAIGN = null;
 
 // ================= AUTHENTICATION & ROLE MANAGEMENT SYSTEM =================
 const AUTH_STORAGE_USER_KEY = 'hoanong_current_user';
@@ -994,7 +995,13 @@ async function syncActorsDataFromApi() {
 
 async function loadProductsFromApi() {
   try {
-    const res = await fetch(`${API_BASE}/api/products`);
+    const [res, fsRes] = await Promise.all([
+      fetch(`${API_BASE}/api/products`),
+      fetch(`${API_BASE}/api/flash-sale`).catch(() => null)
+    ]);
+    if (fsRes && fsRes.ok) {
+      FLASH_SALE_CAMPAIGN = await fsRes.json();
+    }
     if (res.ok) {
       const apiProducts = await res.json();
       if (Array.isArray(apiProducts) && apiProducts.length > 0) {

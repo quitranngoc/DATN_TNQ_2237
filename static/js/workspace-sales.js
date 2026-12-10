@@ -1703,3 +1703,291 @@ async function handleReplyReview(reviewId) {
     showToast('Đã gửi phản hồi đánh giá thành công!', 'success');
   }
 }
+
+// ================= QUẢN LÝ ƯU ĐÃI MÙA GIỐNG (NHÂN VIÊN BÁN HÀNG) =================
+let SALES_FLASH_SALE_DATA = null;
+
+async function loadSalesFlashSale(showFeedback = false) {
+  if (!isApiConnected) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/sales/flash-sale`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    SALES_FLASH_SALE_DATA = await res.json();
+    renderSalesFlashSale();
+    if (showFeedback) {
+      showToast('Đã tải cấu hình Ưu đãi mùa giống mới nhất!', 'success');
+    }
+  } catch (err) {
+    console.warn('Could not load sales flash sale:', err);
+    if (showFeedback) showToast('Không thể tải dữ liệu Ưu đãi mùa giống', 'error');
+  }
+}
+
+function _calcDiscountPreview(basePrice, pct) {
+  if (basePrice <= 0) return 0;
+  const clamped = Math.max(0, Math.min(80, Number(pct) || 0));
+  if (clamped <= 0) return basePrice;
+  const raw = basePrice * (100 - clamped) / 100;
+  const rounded = Math.round(raw / 1000) * 1000;
+  return Math.min(basePrice, rounded > 0 ? rounded : Math.max(1000, Math.floor(raw)));
+}
+
+function populateSalesFlashSaleProductSelect() {
+  const sel = document.getElementById('salesFsProductSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  const sortedProds = [...(PRODUCTS || [])].sort((a, b) => {
+    const sa = Number(a.stock || 0) > 0 ? 0 : 1;
+    const sb = Number(b.stock || 0) > 0 ? 0 : 1;
+    if (sa !== sb) return sa - sb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  });
+  sel.innerHTML = `<option value="">-- Chọn giống cây --</option>` + sortedProds.map(p => {
+    const baseP = Number(p.originalPrice || p.price || 0);
+    const st = Number(p.stock || 0);
+    const label = `${p.name} • Giá gốc ${formatVND(baseP)} (${st > 0 ? `Còn ${st} bầu` : 'Tạm hết đợt'})`;
+    return `<option value="${p.id}" data-base-price="${baseP}" data-stock="${st}">${escGuideHtml(label)}</option>`;
+  }).join('');
+  if (prev && sortedProds.some(p => String(p.id) === String(prev))) {
+    sel.value = prev;
+  }
+  updateSalesFlashSalePricePreview();
+}
+
+function updateSalesFlashSalePricePreview() {
+  const box = document.getElementById('salesFsPricePreviewBox');
+  const sel = document.getElementById('salesFsProductSelect');
+  const pct = Number(document.getElementById('salesFsDiscountPct')?.value || 0);
+  if (!box || !sel) return;
+  const opt = sel.options[sel.selectedIndex];
+  const pid = sel.value;
+  if (!pid || !opt) {
+    box.innerHTML = 'Chọn giống cây để xem trước giá sau giảm.';
+    return;
+  }
+  const basePrice = Number(opt.getAttribute('data-base-price') || 0);
+  const stock = Number(opt.getAttribute('data-stock') || 0);
+  if (basePrice <= 0) {
+    box.innerHTML = `<span class="text-amber-800 font-semibold">Giống cây này chưa có đơn giá mở bán (chưa có đợt thu hoạch).</span>`;
+    return;
+  }
+  const salePrice = _calcDiscountPreview(basePrice, pct);
+  const saved = Math.max(0, basePrice - salePrice);
+  box.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span>Giá gốc: <strong class="line-through text-slate-500">${formatVND(basePrice)}</strong> → Giá ưu đãi: <strong class="text-rose-600 text-sm">${formatVND(salePrice)}</strong></span>
+      <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">Tiết kiệm ${formatVND(saved)} (-${pct}%)</span>
+    </div>
+    ${stock <= 0 ? '<p class="text-[10.5px] text-amber-700 mt-1">Lưu ý: Giống này hiện tạm hết đợt, giá ưu đãi sẽ tự kích hoạt ngay khi có đợt mới mở bán.</p>' : ''}
+  `;
+}
+
+function renderSalesFlashSale() {
+  const data = SALES_FLASH_SALE_DATA;
+  if (!data) return;
+
+  const pillEl = document.getElementById('salesFlashSaleStatusPill');
+  const toggleBtn = document.getElementById('salesFlashSaleQuickToggleBtn');
+  if (pillEl) {
+    if (data.isActive) {
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200';
+      pillEl.innerText = 'Đang diễn ra';
+    } else if (data.status === 'TamDung') {
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200';
+      pillEl.innerText = 'Đang tạm dừng';
+    } else if (data.isExpired) {
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 border border-slate-300';
+      pillEl.innerText = 'Đã hết thời gian khuyến mãi';
+    } else if (data.isUpcoming) {
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200';
+      pillEl.innerText = 'Sắp diễn ra theo lịch';
+    } else {
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200';
+      pillEl.innerText = 'Chưa kích hoạt';
+    }
+  }
+  if (toggleBtn) {
+    const isRunning = data.status === 'DangDienRa';
+    toggleBtn.innerText = isRunning ? 'Tạm dừng ưu đãi' : 'Kích hoạt ưu đãi';
+    toggleBtn.className = isRunning
+      ? 'px-3.5 py-2 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition'
+      : 'px-3.5 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition';
+  }
+
+  const titleEl = document.getElementById('salesFsTitle');
+  const descEl = document.getElementById('salesFsDesc');
+  const startEl = document.getElementById('salesFsStartAt');
+  const endEl = document.getElementById('salesFsEndAt');
+  const statusEl = document.getElementById('salesFsStatus');
+  if (titleEl) titleEl.value = data.title || '';
+  if (descEl) descEl.value = data.description || '';
+  if (startEl) startEl.value = data.startAt || '';
+  if (endEl) endEl.value = data.endAt || '';
+  if (statusEl) statusEl.value = data.status || 'DangDienRa';
+
+  populateSalesFlashSaleProductSelect();
+  renderSalesFlashSaleItems();
+}
+
+function renderSalesFlashSaleItems() {
+  const listEl = document.getElementById('salesFlashSaleItemsList');
+  const badgeEl = document.getElementById('salesFsItemsCountBadge');
+  if (!listEl || !SALES_FLASH_SALE_DATA) return;
+
+  const allItems = SALES_FLASH_SALE_DATA.items || [];
+  const q = (document.getElementById('salesFsSearchInput')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? allItems.filter(it => `${it.name || ''} ${it.categoryLabel || ''}`.toLowerCase().includes(q))
+    : allItems;
+
+  if (badgeEl) {
+    badgeEl.textContent = q ? `(${filtered.length}/${allItems.length} giống)` : `(${allItems.length} giống)`;
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-md border border-dashed border-slate-200">${allItems.length === 0 ? 'Chưa có giống cây nào trong chương trình Ưu đãi mùa giống. Hãy thêm ở cột bên trái!' : 'Không tìm thấy giống cây nào khớp từ khóa.'}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(it => {
+    const quota = Math.max(1, Number(it.quota || 50));
+    const sold = Math.min(quota, Math.max(0, Number(it.sold || 0)));
+    const pctSold = Math.min(100, Math.round((sold / quota) * 100));
+    const stock = Number(it.stock || 0);
+    return `
+      <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <img src="${it.image}" alt="${escGuideHtml(it.name)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-white shrink-0">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-xs text-slate-900 truncate">${escGuideHtml(it.name)}</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">-${it.discountPercent}%</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${stock > 0 ? `Kho: ${stock} bầu` : 'Tạm hết đợt'}
+              </span>
+            </div>
+            <p class="text-xs">
+              <strong class="text-rose-600">${formatVND(it.salePrice)}</strong>
+              <span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(it.basePrice)}</span>
+              <span class="text-[11px] text-slate-500 ml-2">• Đã bán ưu đãi: <strong>${sold}/${quota}</strong> suất (${pctSold}%)</span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="editSalesFlashSaleItem(${it.id}, ${it.discountPercent}, ${it.quota})" class="px-2.5 py-1.5 rounded bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-pen text-[10px]"></i> Sửa
+          </button>
+          <button type="button" onclick="handleDeleteSalesFlashSaleItem(${it.id}, '${escGuideHtml(it.name).replace(/'/g, '')}')" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-trash-can text-[10px]"></i> Gỡ
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function editSalesFlashSaleItem(productId, discountPercent, quota) {
+  const sel = document.getElementById('salesFsProductSelect');
+  const pctEl = document.getElementById('salesFsDiscountPct');
+  const qEl = document.getElementById('salesFsQuota');
+  if (sel) sel.value = String(productId);
+  if (pctEl) pctEl.value = String(discountPercent);
+  if (qEl) qEl.value = String(quota);
+  updateSalesFlashSalePricePreview();
+  pctEl?.focus();
+}
+
+async function handleSaveSalesFlashSaleCampaign(e) {
+  if (e) e.preventDefault();
+  const payload = {
+    title: (document.getElementById('salesFsTitle')?.value || '').trim(),
+    description: (document.getElementById('salesFsDesc')?.value || '').trim(),
+    startAt: document.getElementById('salesFsStartAt')?.value || '',
+    endAt: document.getElementById('salesFsEndAt')?.value || '',
+    status: document.getElementById('salesFsStatus')?.value || 'DangDienRa'
+  };
+  if (!payload.title || !payload.startAt || !payload.endAt) {
+    showToast('Vui lòng nhập đầy đủ tên chương trình và khung thời gian!', 'error');
+    return;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/sales/flash-sale`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.detail || 'Không thể lưu cấu hình Ưu đãi mùa giống!', 'error');
+      return;
+    }
+    SALES_FLASH_SALE_DATA = data.campaign;
+    renderSalesFlashSale();
+    await loadProductsFromApi();
+    showToast(data.message || 'Đã lưu cấu hình Ưu đãi mùa giống!', 'success');
+  } catch (err) {
+    showToast('Lỗi kết nối khi lưu cấu hình ưu đãi', 'error');
+  }
+}
+
+async function handleToggleSalesFlashSaleStatus() {
+  if (!SALES_FLASH_SALE_DATA) await loadSalesFlashSale(false);
+  if (!SALES_FLASH_SALE_DATA) return;
+  const nextStatus = SALES_FLASH_SALE_DATA.status === 'DangDienRa' ? 'TamDung' : 'DangDienRa';
+  const statusSel = document.getElementById('salesFsStatus');
+  if (statusSel) statusSel.value = nextStatus;
+  await handleSaveSalesFlashSaleCampaign(null);
+}
+
+async function handleSaveSalesFlashSaleItem(e) {
+  if (e) e.preventDefault();
+  const productId = parseInt(document.getElementById('salesFsProductSelect')?.value || '0', 10);
+  const discountPercent = parseInt(document.getElementById('salesFsDiscountPct')?.value || '0', 10);
+  const quota = parseInt(document.getElementById('salesFsQuota')?.value || '50', 10);
+  if (!productId) {
+    showToast('Vui lòng chọn giống cây cần thêm vào Ưu đãi mùa giống!', 'error');
+    return;
+  }
+  if (discountPercent < 5 || discountPercent > 80) {
+    showToast('Mức giảm giá phải nằm trong khoảng từ 5% đến 80%!', 'error');
+    return;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/sales/flash-sale/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId, discountPercent, quota: Math.max(1, quota) })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.detail || 'Không thể lưu giống cây vào chương trình ưu đãi!', 'error');
+      return;
+    }
+    SALES_FLASH_SALE_DATA = data.campaign;
+    renderSalesFlashSale();
+    await loadProductsFromApi();
+    showToast(data.message || 'Đã cập nhật giống cây ưu đãi!', 'success');
+  } catch (err) {
+    showToast('Lỗi kết nối khi lưu giống cây ưu đãi', 'error');
+  }
+}
+
+async function handleDeleteSalesFlashSaleItem(productId, name) {
+  if (!confirm(`Gỡ "${name}" khỏi chương trình Ưu đãi mùa giống? Giá bán sẽ trở về giá gốc ngay lập tức.`)) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/sales/flash-sale/items/${encodeURIComponent(productId)}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.detail || 'Không thể gỡ sản phẩm khỏi ưu đãi!', 'error');
+      return;
+    }
+    SALES_FLASH_SALE_DATA = data.campaign;
+    renderSalesFlashSale();
+    await loadProductsFromApi();
+    showToast(data.message || 'Đã gỡ sản phẩm khỏi chương trình ưu đãi!', 'info');
+  } catch (err) {
+    showToast('Lỗi kết nối khi gỡ sản phẩm ưu đãi', 'error');
+  }
+}
