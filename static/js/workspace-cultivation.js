@@ -213,10 +213,10 @@ function onVarietyNameInputForSuggestions() {
       sugEl.innerHTML = `
         <span class="text-[10px] font-bold text-emerald-700">Gợi ý giống cây (bấm chọn để tự điền &amp; xếp danh mục):</span>
         ${list.map((s, idx) => `
-          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white border border-emerald-200 hover:border-emerald-600 text-[10px] font-semibold transition flex items-center gap-1">
+          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white border border-emerald-200 hover:border-emerald-600 text-[10px] font-semibold transition flex items-center gap-1">
             <span>${escGuideHtml(s.vietnameseName)}</span>
             ${s.scientificName ? `<span class="italic opacity-75">(${escGuideHtml(s.scientificName)})</span>` : ''}
-            ${s.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-white/80 text-emerald-800 text-[9px] font-bold">${escGuideHtml(s.categoryName)}</span>` : ''}
+            ${s.categoryName ? `<span class="px-1.5 py-0.2 rounded bg-white/80 text-emerald-800 text-[9px] font-bold">${escGuideHtml(s.categoryName)}</span>` : ''}
           </button>
         `).join('')}
       `;
@@ -398,10 +398,10 @@ async function handleSeedlingImageFile(file) {
     }
 
     const confLabel = ident.confidence === 'cao'
-      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Độ tin cậy cao</span>'
+      ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Độ tin cậy cao</span>'
       : ident.confidence === 'trung_binh'
-        ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Độ tin cậy trung bình</span>'
-        : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Độ tin cậy thấp</span>';
+        ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Độ tin cậy trung bình</span>'
+        : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Độ tin cậy thấp</span>';
 
     if (resBox && resText) {
       resBox.classList.remove('hidden');
@@ -421,10 +421,10 @@ async function handleSeedlingImageFile(file) {
         candBox.classList.remove('hidden');
         candBox.innerHTML = `<span class="text-[10px] font-bold text-slate-500 w-full">Gợi ý các giống/loài gần giống khác (bấm chọn để đổi &amp; tự xếp danh mục):</span>` +
           _seedlingVisionCandidates.map((c, idx) => `
-            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 text-[11px] font-semibold transition flex items-center gap-1">
+            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-2.5 py-1 rounded bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 text-[11px] font-semibold transition flex items-center gap-1">
               <span>${escGuideHtml(c.vietnameseName)}</span>
               ${c.scientificName ? `<span class="italic text-slate-400">(${escGuideHtml(c.scientificName)})</span>` : ''}
-              ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
+              ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
             </button>
           `).join('');
       } else if (candBox) {
@@ -438,11 +438,11 @@ async function handleSeedlingImageFile(file) {
         candBox.classList.remove('hidden');
         candBox.innerHTML = `<span class="text-[11px] font-bold text-amber-800 w-full">Gợi ý các giống cây gần giống nhất — bấm chọn 1 giống để AI tự xếp danh mục &amp; điền toàn bộ dữ liệu:</span>` +
           _seedlingVisionCandidates.map((c, idx) => `
-            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-emerald-600 text-amber-950 hover:text-white border border-amber-300 hover:border-emerald-600 text-xs font-bold transition text-left">
+            <button type="button" onclick="handlePickVisionCandidate(${idx})" class="px-3 py-1.5 rounded bg-amber-50 hover:bg-emerald-600 text-amber-950 hover:text-white border border-amber-300 hover:border-emerald-600 text-xs font-bold transition text-left">
               <div class="flex items-center flex-wrap gap-1.5">
                 <span>${escGuideHtml(c.vietnameseName)}</span>
                 ${c.scientificName ? `<span class="font-normal italic opacity-80">(${escGuideHtml(c.scientificName)})</span>` : ''}
-                ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded-full bg-white/80 text-emerald-800 text-[10px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
+                ${c.categoryName ? `<span class="px-1.5 py-0.2 rounded bg-white/80 text-emerald-800 text-[10px] font-bold">${escGuideHtml(c.categoryName)}</span>` : ''}
               </div>
               ${c.reason ? `<div class="text-[10px] font-normal opacity-80 mt-0.5">${escGuideHtml(c.reason)}</div>` : ''}
             </button>
@@ -660,7 +660,7 @@ function renderGuidePlants() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+      <div class="p-8 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
         Không tìm thấy cây giống nào khớp từ khóa hoặc danh mục đang chọn.
       </div>
     `;
@@ -676,25 +676,25 @@ function renderGuidePlants() {
     const hasExtraSpecs = Boolean(v.lifeCycle || v.sunlight || v.watering || v.soilPh || v.toxicityNote);
 
     return `
-      <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
+      <div class="p-4 rounded-md bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
               <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
               ${v.scientificName ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
               ${v.origin ? `<span>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+          <span class="px-2.5 py-1 rounded text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
             ${v.batchCount > 0 ? `${v.batchCount} cây trồng` : 'Chưa có đợt trồng'}
           </span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-emerald-50/40 border border-emerald-100 p-3 rounded-xl">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-emerald-50/40 border border-emerald-100 p-3 rounded">
           <div><strong class="text-slate-800">Sinh trưởng:</strong> ${v.growingDays ? `${v.growingDays} ngày` : '—'}</div>
           <div><strong class="text-slate-800">Mùa vụ:</strong> ${escGuideHtml(v.season || 'Quanh năm')}</div>
           <div><strong class="text-slate-800">Loại đất:</strong> ${escGuideHtml(v.soilType || '—')}</div>
@@ -708,18 +708,18 @@ function renderGuidePlants() {
         </div>
 
         ${v.characteristics ? `<p class="text-xs text-slate-700"><strong class="text-slate-800">Đặc điểm:</strong> ${escGuideHtml(v.characteristics)}</p>` : ''}
-        ${linkedGuide ? `<p class="text-[11px] text-slate-700 bg-emerald-50/40 border border-emerald-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5"><strong class="text-emerald-800">Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
+        ${linkedGuide ? `<p class="text-[11px] text-slate-700 bg-emerald-50/40 border border-emerald-100 px-3 py-1.5 rounded flex items-center gap-1.5"><strong class="text-emerald-800">Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
           ${targetGuideId ? `
-            <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition">
+            <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-xs font-bold transition">
               <i class="fa-solid fa-eye mr-1"></i> Xem chi tiết
             </button>
           ` : ''}
-          <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition">
+          <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-xs font-bold transition">
             <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa giống &amp; cẩm nang
           </button>
-          <button type="button" onclick="handleDeleteVariety(${v.id})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition">
+          <button type="button" onclick="handleDeleteVariety(${v.id})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-xs font-bold transition">
             <i class="fa-solid fa-trash-can mr-1"></i> Xóa
           </button>
         </div>
@@ -960,7 +960,7 @@ function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason
             const en = p.englishName || '';
             const sci = p.scientificName || '';
             return `
-              <button type="button" onclick="confirmPlantCandidate({ englishName: '${escGuideHtml(en).replace(/'/g, "\\'")}', scientificName: '${escGuideHtml(sci).replace(/'/g, "\\'")}', source: 'ai_suggest' })" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
+              <button type="button" onclick="confirmPlantCandidate({ englishName: '${escGuideHtml(en).replace(/'/g, "\\'")}', scientificName: '${escGuideHtml(sci).replace(/'/g, "\\'")}', source: 'ai_suggest' })" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
                 ${escGuideHtml(vn)} ${sci ? `<span class="italic text-emerald-600">(${escGuideHtml(sci)})</span>` : ''}${p.categoryName ? ` • <span class="text-[10px] font-bold">${escGuideHtml(p.categoryName)}</span>` : ''}
               </button>
             `;
@@ -984,7 +984,7 @@ function renderPlantCandidateCards() {
   const list = _plantCandidateState.candidates || [];
   if (list.length === 0) {
     listEl.innerHTML = `
-      <div class="sm:col-span-2 p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+      <div class="sm:col-span-2 p-6 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
         <i class="fa-solid fa-magnifying-glass text-lg text-slate-300 mb-1.5 block"></i>
         Chưa có ứng viên nào. Hãy bấm 1 gợi ý nhanh ở trên hoặc nhập tên tiếng Anh / tên khoa học (VD: <strong>Tomato</strong>, <strong>Cucumis sativus</strong>) rồi bấm <strong>Tìm loài</strong>.
       </div>
@@ -1000,12 +1000,12 @@ function renderPlantCandidateCards() {
         : `GBIF #${c.apiId || ''}`;
     const thumb = c.thumbnail || c.imageUrl || '';
     return `
-      <div class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400 shadow-2xs flex flex-col justify-between gap-2.5 transition">
+      <div class="p-3 rounded-md bg-white border border-slate-200 hover:border-indigo-400 shadow-2xs flex flex-col justify-between gap-2.5 transition">
         <div class="flex items-start gap-3">
           ${thumb ? `
-            <img src="${escGuideHtml(thumb)}" alt="${escGuideHtml(c.commonName || c.scientificName)}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">
+            <img src="${escGuideHtml(thumb)}" alt="${escGuideHtml(c.commonName || c.scientificName)}" class="w-14 h-14 rounded object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">
           ` : `
-            <div class="w-14 h-14 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xl shrink-0">
+            <div class="w-14 h-14 rounded bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xl shrink-0">
               <i class="fa-solid fa-seedling"></i>
             </div>
           `}
@@ -1018,7 +1018,7 @@ function renderPlantCandidateCards() {
             <p class="text-[11px] italic font-serif text-emerald-700 line-clamp-1">${escGuideHtml(c.scientificName || '')}</p>
           </div>
         </div>
-        <button type="button" onclick="confirmPlantCandidateByIndex(${idx})" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
+        <button type="button" onclick="confirmPlantCandidateByIndex(${idx})" class="w-full py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
           Chọn loài này &amp; Đồng bộ ngay
         </button>
       </div>
@@ -1248,14 +1248,19 @@ async function handleDeleteVariety(varietyId) {
 // ================= 4B. QUẢN LÝ & CẬP NHẬT ĐỢT GIỐNG TRỒNG (GiongTrong) =================
 let BATCHES = [];
 
+function normalizeBatchStatus(status) {
+  const s = String(status || 'DangGieo').trim();
+  if (s === 'DangChamSoc') return 'DangGieo';
+  if (s === 'DaThuHoach') return 'DangBan';
+  if (s === 'DaHuy') return 'HetHan';
+  return BATCH_STATUS_META[s] ? s : 'DangGieo';
+}
+
 const BATCH_STATUS_META = {
-  DangGieo: { label: 'Đang gieo', cls: 'bg-sky-100 text-sky-800 border-sky-200', icon: 'fa-seedling' },
-  DangChamSoc: { label: 'Đang chăm sóc', cls: 'bg-amber-100 text-amber-800 border-amber-200', icon: 'fa-droplet' },
-  DaThuHoach: { label: 'Đã thu hoạch', cls: 'bg-teal-100 text-teal-800 border-teal-200', icon: 'fa-circle-check' },
-  DangBan: { label: 'Đang bán', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: 'fa-store' },
-  HetHang: { label: 'Hết hàng', cls: 'bg-slate-100 text-slate-700 border-slate-300', icon: 'fa-box-open' },
-  HetHan: { label: 'Hết hạn 1 tháng (Hỏng)', cls: 'bg-rose-100 text-rose-800 border-rose-300', icon: 'fa-triangle-exclamation' },
-  DaHuy: { label: 'Đã hủy', cls: 'bg-rose-100 text-rose-800 border-rose-200', icon: 'fa-ban' }
+  DangGieo: { label: 'Đang ươm trồng', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  DangBan: { label: 'Đang bán', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  HetHang: { label: 'Hết hàng', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  HetHan: { label: 'Hết hạn / Ngưng bán', cls: 'bg-rose-50 text-rose-800 border-rose-200' }
 };
 
 function addOneMonthIso(isoDate) {
@@ -1378,7 +1383,7 @@ function loadBatchIntoForm(batchId) {
   document.getElementById('batchSownQty').value = b.sownQty || 1;
   document.getElementById('batchHarvestQty').value = b.harvestQty || 0;
   document.getElementById('batchPrice').value = b.price ?? 0;
-  document.getElementById('batchStatus').value = b.status || 'DangGieo';
+  document.getElementById('batchStatus').value = normalizeBatchStatus(b.status);
   document.getElementById('batchImage').value = b.imageRaw || '';
   updateImageFieldPreview('batchImage', 'batchImagePreview');
   document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.batchCode} (${b.plantName})`;
@@ -1398,27 +1403,27 @@ function renderCultivationBatches() {
   populateBatchProductSelects();
 
   const total = BATCHES.length;
-  const cntDangBan = BATCHES.filter(b => b.status === 'DangBan' || b.status === 'DaThuHoach').length;
-  const cntChamSoc = BATCHES.filter(b => b.status === 'DangGieo' || b.status === 'DangChamSoc').length;
+  const cntDangBan = BATCHES.filter(b => normalizeBatchStatus(b.status) === 'DangBan').length;
+  const cntChamSoc = BATCHES.filter(b => normalizeBatchStatus(b.status) === 'DangGieo').length;
   const totalSellableQty = BATCHES
-    .filter(b => b.status === 'DangBan' || b.status === 'DaThuHoach')
+    .filter(b => normalizeBatchStatus(b.status) === 'DangBan')
     .reduce((acc, b) => acc + (b.harvestQty || 0), 0);
 
   if (statsEl) {
     statsEl.innerHTML = `
-      <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+      <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs">
         <span class="text-[11px] font-semibold text-slate-500 block">Tổng cây trồng</span>
         <span class="font-heading font-extrabold text-xl text-slate-900">${total}</span>
       </div>
-      <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-        <span class="text-[11px] font-semibold text-emerald-700 block">Cây trồng đang bán</span>
+      <div class="p-3.5 rounded-md bg-emerald-50 border border-emerald-200">
+        <span class="text-[11px] font-semibold text-emerald-700 block">Đang bán</span>
         <span class="font-heading font-extrabold text-xl text-emerald-900">${cntDangBan}</span>
       </div>
-      <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-        <span class="text-[11px] font-semibold text-amber-700 block">Gieo / Chăm sóc</span>
+      <div class="p-3.5 rounded-md bg-amber-50 border border-amber-200">
+        <span class="text-[11px] font-semibold text-amber-700 block">Đang ươm trồng</span>
         <span class="font-heading font-extrabold text-xl text-amber-900">${cntChamSoc}</span>
       </div>
-      <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+      <div class="p-3.5 rounded-md bg-sky-50 border border-sky-200">
         <span class="text-[11px] font-semibold text-sky-700 block">Tổng SL mở bán</span>
         <span class="font-heading font-extrabold text-xl text-sky-900">${totalSellableQty.toLocaleString('vi-VN')}</span>
       </div>
@@ -1430,7 +1435,8 @@ function renderCultivationBatches() {
   const batchSearch = (document.getElementById('batchSearchInput')?.value || '').trim().toLowerCase();
 
   const filtered = BATCHES.filter(b => {
-    const okStatus = statusFilter === 'all' || b.status === statusFilter;
+    const normSt = normalizeBatchStatus(b.status);
+    const okStatus = statusFilter === 'all' || normSt === statusFilter;
     const okProd = productFilter === 'all' || String(b.productId) === String(productFilter);
     const hay = `${b.batchCode || ''} ${b.plantName || ''} ${b.area || ''}`.toLowerCase();
     const okSearch = !batchSearch || hay.includes(batchSearch);
@@ -1439,7 +1445,7 @@ function renderCultivationBatches() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+      <div class="p-8 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
         Chưa có cây trồng nào khớp bộ lọc. Hãy tạo cây trồng mới ở form phía trên.
       </div>
     `;
@@ -1447,23 +1453,24 @@ function renderCultivationBatches() {
   }
 
   listEl.innerHTML = filtered.map(b => {
-    const meta = BATCH_STATUS_META[b.status] || { label: b.status, cls: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'fa-circle-info' };
+    const normSt = normalizeBatchStatus(b.status);
+    const meta = BATCH_STATUS_META[normSt] || { label: normSt, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
     const pct = b.sownQty > 0 ? Math.min(100, Math.round((b.harvestQty / b.sownQty) * 100)) : 0;
     const priceFormatted = (b.price || 0).toLocaleString('vi-VN') + 'đ';
     return `
-      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm hover:border-emerald-300 transition space-y-3">
+      <div class="p-4 rounded-md bg-white border border-slate-200 shadow-sm hover:border-emerald-300 transition space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-mono font-extrabold text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white">#${b.batchCode}</span>
+            <span class="font-mono font-extrabold text-xs px-2.5 py-1 rounded bg-slate-900 text-white">#${b.batchCode}</span>
             <h5 class="font-heading font-bold text-sm text-slate-900">${b.plantName}</h5>
-            <span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">${priceFormatted}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">${priceFormatted}</span>
           </div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border w-fit ${meta.cls}">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-bold border w-fit ${meta.cls}">
             ${meta.label}
           </span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs bg-slate-50 p-3 rounded">
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">Khu vực trồng</span>
             <span class="font-semibold text-slate-800">${b.area}</span>
@@ -1489,10 +1496,10 @@ function renderCultivationBatches() {
         <div class="flex items-center justify-between gap-2 pt-1">
           <span class="text-[11px] text-slate-500">Tổng SL đang mở bán của giống: <strong class="text-brand-700">${b.currentStock ?? INVENTORY[b.productId] ?? 0}</strong></span>
           <div class="flex items-center gap-2">
-            <button onclick="loadBatchIntoForm(${b.id})" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+            <button onclick="loadBatchIntoForm(${b.id})" class="px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
               <i class="fa-solid fa-pen-to-square mr-1"></i> Cập nhật cây trồng
             </button>
-            <button onclick="handleDeleteCultivationBatch(${b.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa cây trồng">
+            <button onclick="handleDeleteCultivationBatch(${b.id})" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa cây trồng">
               <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
@@ -1635,7 +1642,7 @@ function updateRegisterPasswordStrength() {
   if (!bar || !text || typeof evaluatePasswordStrength !== 'function') return;
   const st = evaluatePasswordStrength(pw);
   bar.style.width = `${st.percent}%`;
-  bar.className = `h-full rounded-full transition-all duration-200 ${st.barClass}`;
+  bar.className = `h-full rounded transition-all duration-200 ${st.barClass}`;
   text.textContent = st.label;
   text.className = `text-[10px] font-semibold whitespace-nowrap ${st.textClass}`;
 }

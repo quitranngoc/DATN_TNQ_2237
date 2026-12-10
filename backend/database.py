@@ -56,7 +56,20 @@ CATEGORY_ICONS: Dict[int, str] = {
 }
 
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
-ALLOWED_BATCH_STATUSES = {"DangGieo", "DangChamSoc", "DaThuHoach", "DangBan", "HetHang", "HetHan", "DaHuy"}
+ALLOWED_BATCH_STATUSES = {"DangGieo", "DangBan", "HetHang", "HetHan", "DangChamSoc", "DaThuHoach", "DaHuy"}
+BATCH_STATUS_NORMALIZE_MAP: Dict[str, str] = {
+    "DangGieo": "DangGieo",
+    "DangChamSoc": "DangGieo",
+    "DaThuHoach": "DangBan",
+    "DangBan": "DangBan",
+    "HetHang": "HetHang",
+    "HetHan": "HetHan",
+    "DaHuy": "HetHan",
+}
+
+
+def _normalize_batch_status(status: Optional[str]) -> str:
+    return BATCH_STATUS_NORMALIZE_MAP.get(str(status or "").strip(), "DangGieo")
 
 BADGE_COLORS: List[str] = [
     "bg-emerald-600",
@@ -67,28 +80,28 @@ BADGE_COLORS: List[str] = [
 ]
 
 DB_TO_UI_ORDER_STATUS: Dict[str, str] = {
-    "ChoThanhToan": "Chờ thanh toán",
-    "ChoXacNhan": "Chờ xác nhận",
-    "DaXacNhan": "Đã xác nhận",
+    "ChoThanhToan": "Chờ xử lý",
+    "ChoXacNhan": "Chờ xử lý",
+    "DaXacNhan": "Chờ xử lý",
     "DangGiao": "Đang vận chuyển",
     "HoanThanh": "Giao thành công",
     "DaHuy": "Đã hủy",
 }
 
 UI_TO_DB_ORDER_STATUS: Dict[str, str] = {
-    "Chờ thanh toán": "ChoThanhToan",
     "Chờ xử lý": "ChoXacNhan",
+    "Chờ thanh toán": "ChoXacNhan",
     "Chờ xác nhận": "ChoXacNhan",
-    "Đã xác nhận": "DaXacNhan",
-    "Đang thu hoạch tươi & chuẩn bị giao": "DaXacNhan",
-    "Đang chuẩn bị thu hoạch": "DaXacNhan",
+    "Đã xác nhận": "ChoXacNhan",
+    "Đang thu hoạch tươi & chuẩn bị giao": "ChoXacNhan",
+    "Đang chuẩn bị thu hoạch": "ChoXacNhan",
     "Đang vận chuyển": "DangGiao",
     "Giao thành công": "HoanThanh",
     "Hoàn thành": "HoanThanh",
     "Đã hủy": "DaHuy",
-    "ChoThanhToan": "ChoThanhToan",
+    "ChoThanhToan": "ChoXacNhan",
     "ChoXacNhan": "ChoXacNhan",
-    "DaXacNhan": "DaXacNhan",
+    "DaXacNhan": "ChoXacNhan",
     "DangGiao": "DangGiao",
     "HoanThanh": "HoanThanh",
     "DaHuy": "DaHuy",
@@ -1691,7 +1704,7 @@ class MySQLDatabase:
             "image": _resolve_image(r.get("hinhAnh"), fallback_img),
             "imageRaw": r.get("hinhAnh") or "",
             "note": "",
-            "status": r["trangThai"],
+            "status": _normalize_batch_status(r["trangThai"]),
         }
 
     def get_batches(self, product_id: Optional[int] = None, status_filter: Optional[str] = None) -> List[Dict]:
@@ -1751,7 +1764,7 @@ class MySQLDatabase:
         return self._row_to_batch(row) if row else None
 
     def create_batch(self, payload: Any) -> Dict:
-        status_val = payload.status if payload.status in ALLOWED_BATCH_STATUSES else "DangGieo"
+        status_val = _normalize_batch_status(payload.status) if payload.status in ALLOWED_BATCH_STATUSES else "DangGieo"
         harvest_date = (payload.harvestDate or "").strip() or None
         if status_val in ("DaThuHoach", "DangBan") and not harvest_date:
             harvest_date = datetime.now().strftime("%Y-%m-%d")
@@ -1826,7 +1839,7 @@ class MySQLDatabase:
             old_sown_str = _format_date_raw(existing["ngayGieo"]) or ""
             new_sown_date = payload.sownDate if payload.sownDate else old_sown_str
 
-            new_status = payload.status if payload.status in ALLOWED_BATCH_STATUSES else existing["trangThai"]
+            new_status = _normalize_batch_status(payload.status) if payload.status in ALLOWED_BATCH_STATUSES else _normalize_batch_status(existing["trangThai"])
             old_harvest_str = _format_date_raw(existing["ngayThuHoach"])
             if payload.harvestDate is not None:
                 new_harvest_date = payload.harvestDate.strip() or None
@@ -2402,7 +2415,19 @@ class MySQLDatabase:
             cur.execute(
                 f"""
                 SELECT ct.maDonHang, ct.maGiongTrong, ct.soLuong, ct.donGia,
-                       gt.maGiongCay, gt.hinhAnh,
+                       gt.maGiongCay,
+                       COALESCE(
+                           NULLIF(TRIM(gt.hinhAnh), ''),
+                           (
+                               SELECT gt2.hinhAnh
+                               FROM GiongTrong gt2
+                               WHERE gt2.maGiongCay = gt.maGiongCay
+                                 AND gt2.hinhAnh IS NOT NULL
+                                 AND TRIM(gt2.hinhAnh) <> ''
+                               ORDER BY gt2.maGiongTrong DESC
+                               LIMIT 1
+                           )
+                       ) AS hinhAnh,
                        g.tenGiongCay, g.moTa, g.maDanhMuc
                 FROM ChiTietDonHang ct
                 LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
@@ -2443,9 +2468,10 @@ class MySQLDatabase:
             is_online_pm = pm_up in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
             cod_paid = (not is_online_pm) and ("[Đã nhận tiền COD" in note_str)
             online_paid = is_online_pm and (
-                r["trangThai"] in ("DaXacNhan", "DangGiao", "HoanThanh")
+                r["trangThai"] in ("DaXacNhan", "HoanThanh")
                 or "[Đã thanh toán VietQR" in note_str
             )
+            is_paid_flag = online_paid if is_online_pm else (cod_paid or r["trangThai"] == "HoanThanh")
             result.append({
                 "orderId": f"DH-{oid}",
                 "dbId": oid,
@@ -2460,7 +2486,8 @@ class MySQLDatabase:
                 "shippingFee": shipping_fee,
                 "finalTotal": final_total,
                 "status": DB_TO_UI_ORDER_STATUS.get(r["trangThai"], r["trangThai"]),
-                "paymentConfirmed": online_paid if is_online_pm else (cod_paid or r["trangThai"] == "HoanThanh"),
+                "paymentConfirmed": is_paid_flag,
+                "isPaid": is_paid_flag,
                 "codPaidConfirmed": cod_paid,
                 "customerConfirmedReceived": "[Khách đã xác nhận nhận hàng]" in note_str,
                 "createdAt": _format_dt(r["ngayDat"]),
@@ -2497,7 +2524,6 @@ class MySQLDatabase:
         initial_status = "ChoXacNhan"
         if pm in ("BANK_QR", "ChuyenKhoan", "VietQR", "MoMo"):
             pm = "ChuyenKhoan"
-            initial_status = "ChoThanhToan"
 
         with db_cursor(commit=True) as cur:
             # Đảm bảo maNguoiDung tồn tại
@@ -2561,7 +2587,7 @@ class MySQLDatabase:
             discount=discount,
             shippingFee=shipping_fee,
             finalTotal=final_total,
-            status=saved["status"] if saved else ("Chờ thanh toán" if initial_status == "ChoThanhToan" else "Chờ xác nhận"),
+            status=saved["status"] if saved else "Chờ xử lý",
             createdAt=saved["createdAt"] if saved else datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
             items=order_data.items,
         )
@@ -2580,17 +2606,17 @@ class MySQLDatabase:
             if not existing:
                 return None
 
-            if db_status == "HoanThanh" and existing["trangThai"] != "HoanThanh":
+            if db_status in ("DangGiao", "HoanThanh") and existing["trangThai"] != db_status:
                 pm = (existing.get("phuongThucThanhToan") or "COD").strip().upper()
                 note = existing.get("ghiChu") or ""
                 is_online = pm in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
-                if not is_online and "[Đã nhận tiền COD" not in note:
+                if is_online and existing["trangThai"] != "DaXacNhan" and "[Đã thanh toán VietQR" not in note:
+                    raise ValueError(
+                        "Đơn chuyển khoản QR chưa được SePay (hoặc Admin đối soát SePay) xác nhận nhận tiền, chưa thể chuyển sang Đang vận chuyển / Giao thành công!"
+                    )
+                if db_status == "HoanThanh" and not is_online and "[Đã nhận tiền COD" not in note:
                     raise ValueError(
                         "Đơn hàng COD bắt buộc phải bấm 'Xác nhận đã nhận tiền (COD)' trước khi chuyển sang 'Giao thành công'!"
-                    )
-                if is_online and existing["trangThai"] == "ChoThanhToan" and "[Đã thanh toán VietQR" not in note:
-                    raise ValueError(
-                        "Đơn hàng chuyển khoản đang chờ thanh toán, cần xác nhận đã nhận tiền trước khi chuyển sang 'Giao thành công'!"
                     )
 
             cur.execute("UPDATE DonHang SET trangThai = %s WHERE maDonHang = %s", (db_status, oid))
@@ -2688,11 +2714,12 @@ class MySQLDatabase:
         if oid is None:
             return None
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT trangThai FROM DonHang WHERE maDonHang = %s", (oid,))
+            cur.execute("SELECT trangThai, ghiChu FROM DonHang WHERE maDonHang = %s", (oid,))
             row = cur.fetchone()
             if not row:
                 return None
-            if row["trangThai"] != "ChoThanhToan":
+            note_str = row.get("ghiChu") or ""
+            if row["trangThai"] not in ("ChoThanhToan", "ChoXacNhan") or "[Đã thanh toán VietQR" in note_str:
                 return self.get_order(f"DH-{oid}")
 
             # Hoàn lại số lượng bán về đúng đợt thu hoạch GiongTrong cho đơn chưa thanh toán
@@ -2702,7 +2729,7 @@ class MySQLDatabase:
                 self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
 
             cur.execute(
-                "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai = 'ChoThanhToan'",
+                "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai IN ('ChoThanhToan', 'ChoXacNhan')",
                 (oid,),
             )
         return self.get_order(f"DH-{oid}")
@@ -2772,7 +2799,7 @@ class MySQLDatabase:
             else:
                 note_tag = f"[Đã thanh toán VietQR{f' #{tx_ref}' if tx_ref else ''}{f' - {amount:,}đ' if amount else ''}]"
                 new_note = old_note if "[Đã thanh toán VietQR" in old_note else (f"{old_note} | {note_tag}" if old_note else note_tag)
-                next_status = "DaXacNhan" if row["trangThai"] in ("ChoThanhToan", "ChoXacNhan") else row["trangThai"]
+                next_status = "ChoXacNhan" if row["trangThai"] in ("ChoThanhToan", "ChoXacNhan", "DaXacNhan") else row["trangThai"]
                 cur.execute(
                     """
                     UPDATE DonHang
@@ -2809,7 +2836,7 @@ class MySQLDatabase:
             entry = status_map.setdefault(st, {"status": st, "count": 0, "revenue": 0})
             entry["count"] += 1
             entry["revenue"] += int(o.get("finalTotal") or 0)
-        status_order = ["Giao thành công", "Đang vận chuyển", "Đã xác nhận", "Chờ xác nhận", "Chờ thanh toán", "Đã hủy"]
+        status_order = ["Giao thành công", "Đang vận chuyển", "Chờ xử lý", "Đã hủy"]
         status_breakdown = sorted(
             status_map.values(),
             key=lambda x: status_order.index(x["status"]) if x["status"] in status_order else 99,

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 
 from backend.database import db
 from backend.models import OrderCreate
@@ -234,9 +234,26 @@ def get_sepay_transactions_for_admin(
             "accumulated": int(float(tx.get("accumulated") or 0)) if tx.get("accumulated") is not None else None,
             "matchedOrderId": matched_order["orderId"] if matched_order else None,
             "matchedOrderStatus": matched_order["status"] if matched_order else None,
+            "matchedOrderPaid": bool(matched_order.get("paymentConfirmed")) if matched_order else False,
             "matchedOrderTotal": matched_order["finalTotal"] if matched_order else None,
             "matchedCustomerName": matched_order["customerName"] if matched_order else None,
         })
+
+    pending_qr_orders = [
+        {
+            "orderId": o["orderId"],
+            "customerName": o.get("customerName") or "",
+            "customerPhone": o.get("customerPhone") or "",
+            "finalTotal": int(o.get("finalTotal") or 0),
+            "createdAt": o.get("createdAt") or "",
+            "status": o.get("status") or "Chờ xử lý",
+            "transferContent": _build_transfer_content(o["orderId"]),
+        }
+        for o in all_orders
+        if (o.get("paymentMethod") or "").strip().upper() in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
+        and o.get("status") != "Đã hủy"
+        and not bool(o.get("paymentConfirmed"))
+    ]
 
     return {
         "connected": True,
@@ -248,7 +265,9 @@ def get_sepay_transactions_for_admin(
             "totalIn": total_in,
             "totalOut": total_out,
             "matchedCount": matched_count,
+            "pendingQrCount": len(pending_qr_orders),
         },
+        "pendingQrOrders": pending_qr_orders,
         "transactions": items,
     }
 
@@ -296,20 +315,20 @@ def check_payment_status(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
 
-    if order["status"] not in ("Chờ thanh toán", "ChoThanhToan", "Đã hủy"):
-        return {
-            "paid": True,
-            "order": order,
-            "source": "database",
-            "message": "Đơn hàng đã được thanh toán thành công!",
-        }
-
     if order["status"] == "Đã hủy":
         return {
             "paid": False,
             "cancelled": True,
             "order": order,
             "message": "Đơn hàng đã bị hủy.",
+        }
+
+    if order.get("paymentConfirmed"):
+        return {
+            "paid": True,
+            "order": order,
+            "source": "database",
+            "message": "Đơn hàng đã được thanh toán thành công!",
         }
 
     cfg = _get_payment_config()
@@ -420,8 +439,12 @@ async def sepay_webhook(request: Request):
     return {"success": True, "matched": False, "message": "Số tiền chuyển nhỏ hơn tổng đơn hàng"}
 
 
-@router.post("/{order_id}/confirm-manual", summary="Xác nhận đã nhận tiền (COD hoặc VietQR) bởi NV Bán hàng / Admin")
-def confirm_payment_manual(order_id: str):
+@router.post("/{order_id}/confirm-manual", summary="Xác nhận nhận tiền: COD (NV Bán hàng/Admin) hoặc đối soát QR SePay (chỉ Admin)")
+def confirm_payment_manual(
+    order_id: str,
+    actor_id: Optional[int] = Query(None, description="ID tài khoản thực hiện xác nhận"),
+    tx_ref: Optional[str] = Query(None, description="Mã tham chiếu giao dịch SePay (nếu Admin đối soát)"),
+):
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
@@ -429,16 +452,34 @@ def confirm_payment_manual(order_id: str):
         raise HTTPException(status_code=400, detail="Đơn hàng đã bị hủy, không thể xác nhận thanh toán!")
 
     is_cod = (order.get("paymentMethod") or "COD").strip().upper() == "COD"
-    updated = db.mark_order_paid(order["orderId"], tx_ref="COD_CONFIRMED" if is_cod else "MANUAL", amount=int(order["finalTotal"]))
+    actor = db.get_user_by_id(actor_id) if actor_id is not None else None
+    actor_role = (actor.get("role") if actor else "") or ""
+
+    if not is_cod:
+        if actor_role != "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Nhân viên bán hàng không được phép xác nhận thủ công đơn chuyển khoản QR! Vui lòng chờ SePay tự động xác nhận hoặc liên hệ Quản trị viên đối soát trên lịch sử giao dịch SePay.",
+            )
+    else:
+        if actor is not None and actor_role not in ("admin", "sales"):
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ Nhân viên bán hàng hoặc Quản trị viên mới có quyền xác nhận đã nhận tiền COD!",
+            )
+
+    clean_ref = (tx_ref or "").strip()
+    ref_to_save = "COD_CONFIRMED" if is_cod else (clean_ref or "ADMIN_SEPAY")
+    updated = db.mark_order_paid(order["orderId"], tx_ref=ref_to_save, amount=int(order["finalTotal"]))
     msg = (
         f"Đã xác nhận đã nhận tiền COD cho đơn #{order['orderId']}! Bây giờ bạn có thể chuyển đơn sang 'Giao thành công'."
         if is_cod
-        else f"Đã xác nhận thanh toán chuyển khoản cho đơn #{order['orderId']}!"
+        else f"Quản trị viên đã đối soát SePay và chuyển đơn #{order['orderId']} sang 'Đã thanh toán - Chờ xử lý'!"
     )
     return {
         "paid": True,
         "order": updated,
-        "source": "manual_cod" if is_cod else "manual",
+        "source": "manual_cod" if is_cod else "admin_sepay_reconcile",
         "message": msg,
     }
 
@@ -448,8 +489,8 @@ def cancel_pending_qr_order(order_id: str):
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
-    if order["status"] not in ("Chờ thanh toán", "ChoThanhToan"):
-        return {"cancelled": False, "order": order, "message": "Đơn hàng không còn ở trạng thái Chờ thanh toán"}
+    if order.get("paymentConfirmed") or order["status"] not in ("Chờ xử lý", "Chờ thanh toán", "ChoThanhToan", "ChoXacNhan"):
+        return {"cancelled": False, "order": order, "message": "Đơn hàng không còn ở trạng thái chờ thanh toán"}
     updated = db.cancel_pending_payment_order(order["orderId"])
     return {
         "cancelled": True,
