@@ -32,14 +32,9 @@ def get_categories():
     return db.get_categories()
 
 
-@router.get("/flash-sale", summary="Danh sách giống cây nổi bật (Flash Sale)")
+@router.get("/flash-sale", summary="Chương trình Ưu đãi mùa giống đang hiệu lực từ MySQL")
 def get_flash_sale():
-    flash_items = db.get_flash_sale_products()
-    return {
-        "title": "GIỜ VÀNG GIỐNG CÂY CHUẨN F1",
-        "remainingSeconds": 16365,
-        "items": flash_items
-    }
+    return db.get_flash_sale_campaign(include_inactive=False)
 
 
 @router.post("/products", response_model=Product, status_code=status.HTTP_201_CREATED, summary="Thêm giống cây trồng mới vào MySQL")

@@ -1,3 +1,5 @@
+import os
+import uuid
 from typing import List, Optional
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
@@ -36,6 +38,40 @@ def list_plant_varieties(
     search: Optional[str] = Query(None, description="Tìm kiếm theo tên, xuất xứ, đặc điểm"),
 ):
     return db.get_varieties(category=category, search=search)
+
+
+@router.post("/upload-image", summary="Tải ảnh đại diện cây giống lên thư mục uploads/varieties")
+async def upload_variety_image(file: UploadFile = File(...)):
+    allowed_mimes = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
+    mime = (file.content_type or "image/jpeg").lower().split(";")[0].strip()
+    if mime not in allowed_mimes:
+        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ file ảnh JPG, PNG, WEBP hoặc GIF!")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="File ảnh trống!")
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Dung lượng ảnh tối đa 10MB!")
+
+    ext_map = {
+        "image/jpeg": ".jpg",
+        "image/jpg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+        "image/gif": ".gif",
+    }
+    ext = ext_map.get(mime, ".jpg")
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    upload_dir = os.path.join(base_dir, "uploads", "varieties")
+    os.makedirs(upload_dir, exist_ok=True)
+    filename = f"variety_{uuid.uuid4().hex[:12]}{ext}"
+    file_path = os.path.join(upload_dir, filename)
+    with open(file_path, "wb") as f:
+        f.write(data)
+    return {
+        "success": True,
+        "url": f"/uploads/varieties/{filename}",
+        "filename": filename,
+    }
 
 
 @router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay (hỗ trợ tự đồng bộ Plant API)")

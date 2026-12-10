@@ -19,8 +19,10 @@ class Product(BaseModel):
     badge: Optional[str] = None
     badgeColor: Optional[str] = "bg-brand-600"
     isFlashSale: bool = False
+    flashSaleDiscountPercent: Optional[int] = 0
     flashSaleSold: Optional[int] = 0
     flashSaleTotal: Optional[int] = 0
+    flashSaleEndAt: Optional[str] = None
     origin: str
     description: str
     nutrition: str
@@ -218,6 +220,7 @@ class CategoryUpdate(BaseModel):
     name: str = Field(..., min_length=2, max_length=150)
     subName: Optional[str] = Field(None, max_length=150)
     description: Optional[str] = None
+    image: Optional[str] = Field(None, max_length=500)
 
 
 # ================= BÀI VIẾT & TIN TỨC =================
@@ -347,6 +350,7 @@ class PlantVarietyCreate(BaseModel):
     soilType: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
     temperature: Optional[str] = Field("20°C - 30°C", max_length=100)
     description: Optional[str] = Field("", description="Mô tả ngắn (moTa)")
+    image: Optional[str] = Field(None, max_length=500, description="Ảnh đại diện cây giống (GiongCay.hinhAnh)")
     lifeCycle: Optional[str] = Field(None, max_length=120)
     sunlight: Optional[str] = Field(None, max_length=255)
     watering: Optional[str] = Field(None, max_length=255)
@@ -374,6 +378,7 @@ class PlantVarietyUpdate(BaseModel):
     soilType: Optional[str] = Field(None, max_length=255)
     temperature: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
+    image: Optional[str] = Field(None, max_length=500)
     lifeCycle: Optional[str] = Field(None, max_length=120)
     sunlight: Optional[str] = Field(None, max_length=255)
     watering: Optional[str] = Field(None, max_length=255)
@@ -503,6 +508,20 @@ class CouponManage(BaseModel):
     quantity: int = Field(default=50, ge=0)
     isActive: bool = True
     description: str
+
+
+class FlashSaleCampaignUpdate(BaseModel):
+    title: str = Field(..., min_length=2, max_length=150)
+    description: Optional[str] = Field(default="", max_length=300)
+    startAt: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
+    endAt: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
+    status: str = Field(default="DangDienRa", description="DangDienRa hoặc TamDung")
+
+
+class FlashSaleItemUpsert(BaseModel):
+    productId: int = Field(..., ge=1)
+    discountPercent: int = Field(..., ge=5, le=80)
+    quota: int = Field(default=50, ge=1, le=10000)
 
 
 # ================= BÁO CÁO DOANH THU =================

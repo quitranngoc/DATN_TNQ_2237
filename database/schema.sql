@@ -210,6 +210,7 @@ CREATE TABLE `giongcay` (
   `loaiDatPhuHop` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `nhietDoPhuHop` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `moTa` text COLLATE utf8mb4_unicode_ci,
+  `hinhAnh` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tenTiengAnh` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tenKhoaHoc` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `plantApiSource` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -303,3 +304,27 @@ CREATE TABLE `thegiamgia` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+
+-- ================= ƯU ĐÃI MÙA GIỐNG (FLASH SALE THEO THỜI GIAN & SUẤT) =================
+CREATE TABLE IF NOT EXISTS UuDaiMuaGiong (
+    maUuDai INT AUTO_INCREMENT PRIMARY KEY,
+    tenChuongTrinh VARCHAR(150) NOT NULL,
+    moTa VARCHAR(300) DEFAULT '',
+    ngayBatDau DATETIME NOT NULL,
+    ngayKetThuc DATETIME NOT NULL,
+    trangThai VARCHAR(25) NOT NULL DEFAULT 'DangDienRa',
+    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ChiTietUuDaiMuaGiong (
+    maChiTiet INT AUTO_INCREMENT PRIMARY KEY,
+    maUuDai INT NOT NULL,
+    maGiongCay INT NOT NULL,
+    phanTramGiam INT NOT NULL DEFAULT 15,
+    soLuongUuDai INT NOT NULL DEFAULT 50,
+    soLuongDaBan INT NOT NULL DEFAULT 0,
+    UNIQUE KEY uq_uudai_giongcay (maUuDai, maGiongCay),
+    CONSTRAINT fk_ct_uudai FOREIGN KEY (maUuDai) REFERENCES UuDaiMuaGiong(maUuDai) ON DELETE CASCADE,
+    CONSTRAINT fk_ct_giongcay FOREIGN KEY (maGiongCay) REFERENCES GiongCay(maGiongCay) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

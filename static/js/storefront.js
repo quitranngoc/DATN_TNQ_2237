@@ -383,82 +383,166 @@ function renderProducts() {
   }).join('');
 }
 
-// ================= RENDER FLASH SALE =================
+// ================= RENDER FLASH SALE (ƯU ĐÃI MÙA GIỐNG THỰC TỪ MYSQL) =================
+let _flashSaleCountdownInterval = null;
+let _flashSaleExpiredReloaded = false;
+
 function renderFlashSale() {
+  const section = document.getElementById('flashSaleSection');
   const container = document.getElementById('flashSaleContainer');
-  const flashItems = PRODUCTS.filter(p => p.isFlashSale);
+  if (!container) return;
+
+  const camp = FLASH_SALE_CAMPAIGN;
+  const titleEl = document.getElementById('flashSaleTitle');
+  const descEl = document.getElementById('flashSaleDesc');
+
+  if (camp && camp.title && titleEl) titleEl.innerText = camp.title;
+  if (camp && descEl) {
+    descEl.innerText = camp.description || 'Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn';
+  }
+
+  let flashItems = [];
+  if (camp) {
+    if (!camp.isActive || !Array.isArray(camp.items) || camp.items.length === 0) {
+      if (section) section.classList.add('hidden');
+      container.innerHTML = '';
+      return;
+    }
+    flashItems = camp.items;
+  } else {
+    flashItems = PRODUCTS.filter(p => p.isFlashSale);
+    if (flashItems.length === 0) {
+      if (section) section.classList.add('hidden');
+      container.innerHTML = '';
+      return;
+    }
+  }
+
+  if (section) section.classList.remove('hidden');
 
   container.innerHTML = flashItems.map(item => {
-    const itemStock = Number(item.stock ?? INVENTORY[item.id] ?? 0);
+    const liveProd = PRODUCTS.find(p => Number(p.id) === Number(item.id));
+    const itemStock = Number(liveProd?.stock ?? item.stock ?? INVENTORY[item.id] ?? 0);
+    const quota = Math.max(1, Number(item.quota ?? item.flashSaleTotal ?? 50));
+    const sold = Math.min(quota, Math.max(0, Number(item.sold ?? item.flashSaleSold ?? 0)));
+    const quotaRemaining = Math.max(0, quota - sold);
+    const discountPct = Number(item.discountPercent ?? item.flashSaleDiscountPercent ?? 0);
+    const salePrice = Number(item.salePrice ?? item.price ?? 0);
+    const basePrice = Number(item.basePrice ?? item.originalPrice ?? salePrice);
     const isOutOfBatch = itemStock <= 0;
-    const percentSold = Math.round((item.flashSaleSold / item.flashSaleTotal) * 100);
+    const isQuotaSoldOut = !isOutOfBatch && quotaRemaining <= 0;
+    const percentSold = Math.min(100, Math.round((sold / quota) * 100));
+
     return `
-      <div class="bg-white rounded-md p-3 text-slate-800 shadow-lg relative overflow-hidden group">
-        <div class="relative rounded overflow-hidden aspect-[4/3] mb-2.5">
-          <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
-          <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : 'bg-rose-600 text-white'} text-[9px] font-extrabold px-2 py-0.5 rounded uppercase">
-            ${isOutOfBatch ? 'Chờ đợt mới' : 'Flash Sale'}
-          </span>
-        </div>
-
-        <h4 class="font-heading font-bold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition">
-          ${item.name}
-        </h4>
-
-        <div class="flex items-baseline gap-1.5 mt-0.5">
-          <span class="font-heading font-extrabold text-rose-600 text-sm sm:text-base">${formatVND(item.price)}</span>
-          <span class="text-[11px] text-slate-400 line-through">${formatVND(item.originalPrice)}</span>
-        </div>
-
-        <!-- Progress Bar -->
-        <div class="mt-2">
-          <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-            <span>${isOutOfBatch ? 'Hết đợt thu hoạch hiện tại' : `Đợt này còn: ${itemStock}`}</span>
-            <span class="text-rose-600">${isOutOfBatch ? '0 còn lại' : `${percentSold}%`}</span>
+      <div class="bg-white rounded-md p-3 text-slate-800 shadow-lg relative overflow-hidden group flex flex-col justify-between">
+        <div>
+          <div onclick="openQuickView(${item.id})" class="relative rounded overflow-hidden aspect-[4/3] mb-2.5 cursor-pointer bg-slate-100">
+            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+            <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : (isQuotaSoldOut ? 'bg-slate-700 text-white' : 'bg-rose-600 text-white')} text-[10px] font-extrabold px-2 py-0.5 rounded uppercase shadow-xs">
+              ${isOutOfBatch ? 'Chờ đợt mới' : (isQuotaSoldOut ? 'Hết suất ưu đãi' : (discountPct > 0 ? `Giảm -${discountPct}%` : 'Ưu đãi mùa giống'))}
+            </span>
           </div>
-          <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-gradient-to-r from-amber-500 to-rose-500 h-1.5 rounded-full" style="width: ${isOutOfBatch ? 100 : percentSold}%"></div>
+
+          <h4 onclick="openQuickView(${item.id})" class="font-heading font-bold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition cursor-pointer">
+            ${item.name}
+          </h4>
+
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span class="font-heading font-extrabold text-rose-600 text-sm sm:text-base">${formatVND(isQuotaSoldOut ? basePrice : salePrice)}</span>
+            ${!isQuotaSoldOut && basePrice > salePrice ? `<span class="text-[11px] text-slate-400 line-through">${formatVND(basePrice)}</span>` : ''}
+          </div>
+
+          <!-- Progress Bar thực theo suất ưu đãi MySQL -->
+          <div class="mt-2">
+            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+              <span>${isOutOfBatch ? 'Tạm hết đợt hiện tại' : (isQuotaSoldOut ? 'Đã hết suất giảm giá' : `Đã bán ${sold}/${quota} suất`)}</span>
+              <span class="text-rose-600">${isOutOfBatch ? '0 bầu' : (isQuotaSoldOut ? '100%' : `Còn ${Math.min(itemStock, quotaRemaining)}`)}</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div class="bg-gradient-to-r from-amber-500 to-rose-500 h-1.5 rounded-full transition-all duration-300" style="width: ${(isOutOfBatch || isQuotaSoldOut) ? 100 : Math.max(percentSold, sold > 0 ? 8 : 0)}%"></div>
+            </div>
           </div>
         </div>
 
         ${isOutOfBatch ? `
-          <div class="w-full mt-2.5 py-1.5 px-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center justify-center gap-1.5">
-            Chờ đợt thu hoạch mới
-          </div>
+          <button type="button" onclick="openQuickView(${item.id})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-regular fa-eye text-[11px]"></i> Xem chi tiết giống
+          </button>
+        ` : isQuotaSoldOut ? `
+          <button type="button" onclick="addToCart(${item.id})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-cart-plus text-[11px]"></i> Mua giá gốc (${formatVND(basePrice)})
+          </button>
         ` : `
-          <button 
+          <button
+            type="button"
             onclick="addToCart(${item.id})"
             class="w-full mt-2.5 py-1.5 rounded text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow flash-cta-blink"
           >
-            <i class="fa-solid fa-basket-shopping text-[11px]"></i> Chớp Lấy Giá Sốc
+            <i class="fa-solid fa-cart-plus text-[11px]"></i> Chớp Lấy Giá Sốc
           </button>
         `}
       </div>
     `;
   }).join('');
+
+  startCountdownTimer();
 }
 
-// ================= FLASH SALE TIMER =================
+// ================= FLASH SALE TIMER (ĐỒNG HỒ THỰC THEO MYSQL endAtIso) =================
 function startCountdownTimer() {
-  let totalSeconds = 4 * 3600 + 32 * 60 + 45; // 4h 32m 45s
+  if (_flashSaleCountdownInterval) {
+    clearInterval(_flashSaleCountdownInterval);
+    _flashSaleCountdownInterval = null;
+  }
+  _flashSaleExpiredReloaded = false;
+
+  const daysWrap = document.getElementById('daysTimerWrap');
+  const daysColon = document.getElementById('daysTimerColon');
+  const daysEl = document.getElementById('daysTimer');
   const hoursEl = document.getElementById('hoursTimer');
   const minEl = document.getElementById('minutesTimer');
   const secEl = document.getElementById('secondsTimer');
 
-  setInterval(() => {
-    if (totalSeconds <= 0) {
-      totalSeconds = 24 * 3600; // Reset
+  const computeRemaining = () => {
+    const endIso = FLASH_SALE_CAMPAIGN?.endAtIso;
+    if (endIso) {
+      const targetMs = new Date(endIso).getTime();
+      if (!Number.isNaN(targetMs)) {
+        return Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      }
     }
-    totalSeconds--;
+    if (typeof FLASH_SALE_CAMPAIGN?.remainingSeconds === 'number') {
+      return Math.max(0, FLASH_SALE_CAMPAIGN.remainingSeconds);
+    }
+    return 0;
+  };
 
-    const h = Math.floor(totalSeconds / 3600);
+  const renderTick = () => {
+    const totalSeconds = computeRemaining();
+    const d = Math.floor(totalSeconds / 86400);
+    const h = Math.floor((totalSeconds % 86400) / 3600);
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = totalSeconds % 60;
 
-    if (hoursEl) hoursEl.innerText = h < 10 ? '0' + h : h;
-    if (minEl) minEl.innerText = m < 10 ? '0' + m : m;
-    if (secEl) secEl.innerText = s < 10 ? '0' + s : s;
-  }, 1000);
+    if (daysWrap && daysColon) {
+      daysWrap.classList.toggle('hidden', d <= 0);
+      daysColon.classList.toggle('hidden', d <= 0);
+    }
+    if (daysEl) daysEl.innerText = String(d).padStart(2, '0');
+    if (hoursEl) hoursEl.innerText = String(h).padStart(2, '0');
+    if (minEl) minEl.innerText = String(m).padStart(2, '0');
+    if (secEl) secEl.innerText = String(s).padStart(2, '0');
+
+    if (totalSeconds <= 0 && FLASH_SALE_CAMPAIGN?.isActive && !_flashSaleExpiredReloaded) {
+      _flashSaleExpiredReloaded = true;
+      clearInterval(_flashSaleCountdownInterval);
+      _flashSaleCountdownInterval = null;
+      loadProductsFromApi();
+    }
+  };
+
+  renderTick();
+  _flashSaleCountdownInterval = setInterval(renderTick, 1000);
 }
 
 // ================= CATEGORY FILTER & SEARCH =================

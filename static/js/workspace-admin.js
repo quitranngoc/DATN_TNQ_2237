@@ -63,6 +63,7 @@ const WORKSPACE_MENUS = {
     items: [
       { tab: "orders", label: "Cập nhật đơn hàng", icon: "fa-clipboard-list" },
       { tab: "coupons", label: "Thẻ giảm giá (Vouchers)", icon: "fa-ticket" },
+      { tab: "flashsale", label: "Ưu đãi mùa giống", icon: "fa-bolt", onSelect: () => loadSalesFlashSale(false) },
       { tab: "reviews", label: "Phản hồi đánh giá", icon: "fa-comments" }
     ]
   },
