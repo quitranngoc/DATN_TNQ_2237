@@ -305,7 +305,7 @@ function switchAuthModalView(view = 'login') {
     if (titleEl) titleEl.textContent = 'Khôi Phục Mật Khẩu';
     if (subEl) subEl.textContent = 'Xác thực bằng mã OTP 6 số để đặt lại mật khẩu';
     if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-key"></i>';
-    document.getElementById('forgotDemoOtpBanner')?.classList.add('hidden');
+    document.getElementById('forgotOtpNoticeBanner')?.classList.add('hidden');
     document.getElementById('forgotResetForm')?.classList.add('hidden');
     const loginUserVal = (document.getElementById('loginUsername')?.value || '').trim();
     const forgotInput = document.getElementById('forgotIdentifier');
@@ -448,15 +448,15 @@ async function handleRequestPasswordOtp(e) {
 
     const emailEl = document.getElementById('forgotResolvedEmail');
     const maskedEl = document.getElementById('forgotOtpMaskedTarget');
-    const otpValEl = document.getElementById('forgotDemoOtpValue');
     if (emailEl) emailEl.value = data.email || '';
-    if (maskedEl) maskedEl.textContent = `Tài khoản: ${data.maskedEmail || data.email} — Nhập mã 6 số bên dưới để đặt lại mật khẩu.`;
-    if (otpValEl) otpValEl.textContent = data.demoOtp || '------';
+    if (maskedEl) {
+      maskedEl.textContent = `Mã xác thực 6 chữ số đã được gửi tới hộp thư ${data.maskedEmail || data.email}. Vui lòng kiểm tra Hộp thư đến (hoặc Thư rác / Spam).`;
+    }
 
-    document.getElementById('forgotDemoOtpBanner')?.classList.remove('hidden');
+    document.getElementById('forgotOtpNoticeBanner')?.classList.remove('hidden');
     document.getElementById('forgotResetForm')?.classList.remove('hidden');
     document.getElementById('forgotOtpCode')?.focus();
-    showToast('Đã tạo mã xác thực OTP 6 số (hiệu lực 10 phút).', 'success');
+    showToast(data.message || 'Đã gửi mã xác thực OTP 6 số qua Email (hiệu lực 10 phút).', 'success');
   } catch (err) {
     setInlineFormAlert('forgotErrorBox', 'Không thể kết nối máy chủ. Vui lòng kiểm tra backend.');
   } finally {

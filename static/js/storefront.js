@@ -673,7 +673,7 @@ function closeAllFullPageViews(exceptId = null) {
     const guideEl = document.getElementById('guideDetailModalBackdrop');
     if (guideEl) {
       guideEl.classList.add('hidden');
-      guideEl.classList.remove('lg:left-72');
+      guideEl.classList.remove('lg:left-56');
     }
   }
   syncBodyScrollLock();

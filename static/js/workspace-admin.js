@@ -114,7 +114,7 @@ function renderWorkspaceSidebar(role) {
         : "text-slate-300 hover:bg-slate-800/80 hover:text-white font-semibold";
       return `
         <button type="button" onclick="handleWorkspaceSidebarClick('${role}', '${item.tab}')"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-xs transition text-left ${cls}">
+          class="w-full flex items-center gap-2 px-3 py-2 rounded text-xs transition text-left ${cls}">
           
           <span class="truncate flex-1">${item.label}</span>
           ${isActive ? `<span class="text-slate-300">/</span>` : ""}
@@ -657,19 +657,36 @@ function updateImageFieldPreview(targetInputId, previewBoxId) {
   const boxEl = document.getElementById(previewBoxId);
   if (!inputEl || !boxEl) return;
   const val = (inputEl.value || '').trim();
+  const alwaysVisible = boxEl.getAttribute('data-always-visible') === 'true';
+  const clearBtn = document.getElementById(`${targetInputId}ClearBtn`);
+
   if (!val) {
-    boxEl.classList.add('hidden');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    if (alwaysVisible) {
+      const imgEl = boxEl.querySelector('img');
+      const textEl = boxEl.querySelector('span');
+      if (imgEl) imgEl.src = '/static/images/hoanong-placeholder.svg';
+      if (textEl) { textEl.textContent = ''; textEl.classList.add('hidden'); }
+      boxEl.classList.remove('hidden');
+    } else {
+      boxEl.classList.add('hidden');
+    }
     return;
   }
+
+  if (clearBtn) clearBtn.classList.remove('hidden');
   const imgEl = boxEl.querySelector('img');
   const textEl = boxEl.querySelector('span');
   if (imgEl) {
     imgEl.src = resolveUploadedImageUrl(val);
     imgEl.onerror = () => {
-      imgEl.src = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=200&q=80';
+      imgEl.src = '/static/images/hoanong-placeholder.svg';
     };
   }
-  if (textEl) textEl.textContent = val;
+  if (textEl) {
+    textEl.textContent = val;
+    if (alwaysVisible) textEl.classList.remove('hidden');
+  }
   boxEl.classList.remove('hidden');
 }
 
