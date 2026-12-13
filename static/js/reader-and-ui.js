@@ -405,9 +405,9 @@ function showGuideDetailPanel(heading = 'Chi Tiết Cây Giống & Cẩm Nang', 
   if (!modal) return;
   if (typeof syncSiteTopShellOffset === 'function') syncSiteTopShellOffset();
 
-  // Nếu đang mở trong Workspace (Đơn hàng / Cây giống & Cẩm nang) -> gắn lg:left-72 để giữ nguyên thanh chức năng bên trái
+  // Nếu đang mở trong Workspace (Đơn hàng / Cây giống & Cẩm nang) -> gắn lg:left-56 để giữ nguyên thanh chức năng bên trái
   const roleOpen = !document.getElementById('roleCenterModalBackdrop')?.classList.contains('hidden');
-  modal.classList.toggle('lg:left-72', roleOpen);
+  modal.classList.toggle('lg:left-56', roleOpen);
   modal.classList.toggle('left-0', true);
 
   const headingEl = document.getElementById('guidePanelHeading');
@@ -697,19 +697,19 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
   const toxicityNote = g.toxicityNote || linkedVariety?.toxicityNote || linkedProd?.luuYDocTinh || '';
 
   contentEl.innerHTML = `
-    <div class="bg-white rounded-md border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-5">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4">
       <!-- Header cẩm nang rộng toàn chiều ngang -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-        <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-md bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-brand-500/20 shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center text-base shadow-sm shadow-brand-500/20 shrink-0">
             <i class="fa-solid fa-seedling"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-heading font-extrabold text-xl sm:text-2xl text-slate-900 leading-tight">${escGuideHtml(g.plantName)}</h3>
-              <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">${escGuideHtml(categoryName)}</span>
+              <h3 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 leading-tight">${escGuideHtml(g.plantName)}</h3>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(categoryName)}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 mt-1">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
               ${sciRaw ? `<span class="italic font-serif font-semibold text-slate-700">${escGuideHtml(sciRaw)}${englishName ? ` (${escGuideHtml(englishName)})` : ''}</span>` : `<span class="italic font-serif">${escGuideHtml(g.scientificName || '')}</span>`}
               <span>Xuất xứ: <strong>${escGuideHtml(originText)}</strong></span>
             </div>
@@ -724,44 +724,44 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
       ${orderBanner}
 
       <!-- Bố cục 2 cột rộng rãi sang 2 bên -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- CỘT TRÁI (4/12): Ảnh giống + Đầy đủ 8 thông số sinh trưởng + Đặc điểm + Mua nhanh -->
-        <div class="lg:col-span-4 space-y-4">
+        <div class="lg:col-span-4 space-y-3.5">
           <div class="rounded-md overflow-hidden border border-emerald-100 bg-emerald-50/40 aspect-[4/3] shadow-xs">
             <img src="${escGuideHtml(plantImg)}" alt="${escGuideHtml(g.plantName)}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           </div>
 
-          <div class="p-4 rounded-md bg-emerald-50/60 border border-emerald-100 space-y-3">
-            <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+          <div class="p-3.5 rounded-md bg-emerald-50/60 border border-emerald-100 space-y-2.5">
+            <h4 class="font-heading font-bold text-[13px] text-emerald-900 flex items-center gap-1.5">
               Thông Số Sinh Trưởng Đầy Đủ
             </h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 text-xs text-slate-700">
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Thời gian sinh trưởng &amp; Mùa vụ</strong>${escGuideHtml(g.growingPeriod || 'Đang cập nhật')}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Chu kỳ sống</strong>${escGuideHtml(lifeCycle)}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Loại đất phù hợp</strong>${escGuideHtml(g.soilType || 'Đang cập nhật')}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Độ pH đất</strong>${escGuideHtml(soilPh)}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Nhiệt độ thích hợp</strong>${escGuideHtml(g.climate || 'Đang cập nhật')}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Ánh sáng</strong>${escGuideHtml(sunlight)}</div>
-              <div class="p-2.5 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px]">Nhu cầu nước tưới</strong>${escGuideHtml(g.watering || 'Đang cập nhật')}</div>
-              ${toxicityNote ? `<div class="p-2.5 rounded bg-amber-50/80 border border-amber-200/70 text-amber-950"><strong class="text-amber-800 block text-[11px]">Lưu ý an toàn</strong>${escGuideHtml(toxicityNote)}</div>` : ''}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 text-xs leading-relaxed text-slate-700">
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Thời gian sinh trưởng &amp; Mùa vụ</strong>${escGuideHtml(g.growingPeriod || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Chu kỳ sống</strong>${escGuideHtml(lifeCycle)}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Loại đất phù hợp</strong>${escGuideHtml(g.soilType || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Độ pH đất</strong>${escGuideHtml(soilPh)}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhiệt độ thích hợp</strong>${escGuideHtml(g.climate || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Ánh sáng</strong>${escGuideHtml(sunlight)}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.watering || 'Đang cập nhật')}</div>
+              ${toxicityNote ? `<div class="p-2 rounded bg-amber-50/80 border border-amber-200/70 text-amber-950"><strong class="text-amber-800 block text-[11px] mb-0.5">Lưu ý an toàn</strong>${escGuideHtml(toxicityNote)}</div>` : ''}
             </div>
           </div>
 
           ${characteristics ? `
-            <div class="p-4 rounded-md bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed space-y-1">
-              <h4 class="font-bold text-slate-900 flex items-center gap-1.5">Đặc Điểm Giống Cây</h4>
+            <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed space-y-1">
+              <h4 class="font-bold text-[13px] text-slate-900 flex items-center gap-1.5">Đặc Điểm Giống Cây</h4>
               <p class="whitespace-pre-line">${escGuideHtml(characteristics)}</p>
             </div>
           ` : ''}
 
           ${linkedProd ? `
-            <div class="p-4 rounded-md bg-gradient-to-br from-emerald-50 to-brand-50 border border-emerald-200 space-y-3">
+            <div class="p-3.5 rounded-md bg-gradient-to-br from-emerald-50 to-brand-50 border border-emerald-200 space-y-2.5">
               <div>
                 <p class="text-[11px] font-bold text-emerald-800">Giống cây tương ứng tại Hoa Nông</p>
-                <p class="font-heading font-extrabold text-sm text-slate-900 mt-0.5">${escGuideHtml(linkedProd.name)}</p>
-                <p class="text-sm font-extrabold text-brand-700 mt-0.5">${linkedProd.price > 0 ? formatVND(linkedProd.price) : 'Đang chờ đợt mới'} <span class="text-[11px] font-normal text-slate-500">(${escGuideHtml(linkedProd.unit || 'Bầu cây chuẩn F1')})</span></p>
+                <p class="font-heading font-extrabold text-[13px] text-slate-900 mt-0.5">${escGuideHtml(linkedProd.name)}</p>
+                <p class="text-[13px] font-extrabold text-brand-700 mt-0.5">${linkedProd.price > 0 ? formatVND(linkedProd.price) : 'Đang chờ đợt mới'} <span class="text-[11px] font-normal text-slate-500">(${escGuideHtml(linkedProd.unit || 'Bầu cây chuẩn F1')})</span></p>
               </div>
-              <button type="button" onclick="closeGuideDetailModal(); if (typeof closeRoleModal === 'function') closeRoleModal(); openQuickView(${linkedProd.id});" class="w-full px-4 py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+              <button type="button" onclick="closeGuideDetailModal(); if (typeof closeRoleModal === 'function') closeRoleModal(); openQuickView(${linkedProd.id});" class="w-full px-3.5 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-cart-shopping"></i> Xem chi tiết &amp; Đặt mua giống
               </button>
             </div>
@@ -769,19 +769,19 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
         </div>
 
         <!-- CỘT PHẢI (8/12): Tóm tắt + Quy trình 4 bước chi tiết đầy đủ số liệu + Sâu bệnh -->
-        <div class="lg:col-span-8 space-y-4 text-xs leading-relaxed text-slate-700">
+        <div class="lg:col-span-8 space-y-3.5 text-xs leading-relaxed text-slate-700">
           <div>
-            <h4 class="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+            <h4 class="font-bold text-slate-900 text-[13px] mb-1.5 flex items-center gap-1.5">
               Tóm Tắt Quy Trình Canh Tác
             </h4>
-            <p class="p-3.5 rounded-md bg-slate-50 border border-slate-200/80 whitespace-pre-line">${escGuideHtml(g.guideSummary || '')}</p>
+            <p class="p-3 rounded-md bg-slate-50 border border-slate-200/80 whitespace-pre-line">${escGuideHtml(g.guideSummary || '')}</p>
           </div>
 
           <div>
-            <h4 class="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+            <h4 class="font-bold text-slate-900 text-[13px] mb-1.5 flex items-center gap-1.5">
               Chi Tiết Kỹ Thuật Canh Tác Từng Bước
             </h4>
-            <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2.5">
               ${(() => {
                 if (!Array.isArray(g.steps) || g.steps.length === 0) {
                   return `<p class="whitespace-pre-line p-2">${escGuideHtml(g.guideDetail || '')}</p>`;
@@ -805,12 +805,12 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
                     ? sec.contents.join('\n')
                     : sec.contents.join(' ');
                   return `
-                    <div class="p-4 bg-white rounded-md border border-emerald-100 shadow-2xs space-y-2">
-                      <p class="font-bold text-emerald-800 text-xs sm:text-sm flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center shrink-0">${sec.index}</span>
+                    <div class="p-3.5 bg-white rounded-md border border-emerald-100 shadow-2xs space-y-1.5">
+                      <p class="font-bold text-emerald-800 text-[13px] flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center shrink-0">${sec.index}</span>
                         <span>${escGuideHtml(sec.title)}</span>
                       </p>
-                      <p class="text-slate-700 text-xs sm:text-[13px] leading-relaxed pl-8 whitespace-pre-line">${escGuideHtml(bodyText)}</p>
+                      <p class="text-slate-700 text-xs leading-relaxed pl-7 whitespace-pre-line">${escGuideHtml(bodyText)}</p>
                     </div>
                   `;
                 }).join('');
@@ -819,10 +819,10 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
           </div>
 
           <div>
-            <h4 class="font-bold text-rose-800 text-sm mb-1.5 flex items-center gap-1.5">
+            <h4 class="font-bold text-rose-800 text-[13px] mb-1.5 flex items-center gap-1.5">
               Phác Đồ Phòng Trừ Sâu Bệnh &amp; Cách Ly An Toàn
             </h4>
-            <p class="p-4 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line">${escGuideHtml(g.pestManagement || '')}</p>
+            <p class="p-3.5 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs leading-relaxed whitespace-pre-line">${escGuideHtml(g.pestManagement || '')}</p>
           </div>
 
           <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between md:hidden">
@@ -840,7 +840,7 @@ function closeGuideDetailModal(skipRouteUpdate = false) {
   const wasOpen = modal && !modal.classList.contains('hidden');
   if (modal) {
     modal.classList.add('hidden');
-    modal.classList.remove('lg:left-72');
+    modal.classList.remove('lg:left-56');
   }
   if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
   if (wasOpen && !skipRouteUpdate && typeof pushAppRoute === 'function') {

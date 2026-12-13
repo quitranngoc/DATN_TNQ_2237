@@ -4,10 +4,12 @@ import hmac
 import json
 import os
 import secrets
+import smtplib
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from email.message import EmailMessage
 from typing import Any, Dict, Optional
 
 from dotenv import load_dotenv
@@ -192,3 +194,93 @@ def verify_google_id_token(id_token: str) -> Dict[str, Any]:
         "picture": str(info.get("picture") or "").strip(),
         "sub": str(info.get("sub") or "").strip(),
     }
+
+
+# ================= 5. GỬI EMAIL OTP THẬT QUA SMTP (GMAIL APP PASSWORD) =================
+def get_smtp_config() -> Dict[str, Any]:
+    load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
+    host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    try:
+        port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
+    except ValueError:
+        port = 587
+    user = os.getenv("SMTP_USER", "").strip()
+    # Gmail App Password thường có dấu cách mỗi 4 ký tự -> tự bỏ khoảng trắng để tránh lỗi đăng nhập SMTP
+    password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
+    from_name = os.getenv("SMTP_FROM_NAME", "HOA NÔNG SEEDLINGS").strip() or "HOA NÔNG SEEDLINGS"
+    return {
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+        "fromName": from_name,
+        "configured": bool(user and password),
+    }
+
+
+def send_password_reset_otp_email(to_email: str, full_name: str, otp: str) -> None:
+    """Gửi email mã OTP 6 số thật qua SMTP (Gmail). Báo lỗi ngay nếu chưa cấu hình SMTP."""
+    cfg = get_smtp_config()
+    if not cfg["configured"]:
+        raise ValueError("Hệ thống chưa cấu hình dịch vụ gửi Email SMTP (SMTP_USER / SMTP_PASSWORD) trong file .env!")
+
+    display_name = (full_name or "Quý khách").strip()
+    msg = EmailMessage()
+    msg["Subject"] = f"[HOA NÔNG SEEDLINGS] Mã xác thực OTP đặt lại mật khẩu: {otp}"
+    msg["From"] = f"{cfg['fromName']} <{cfg['user']}>"
+    msg["To"] = to_email
+
+    plain_body = (
+        f"Xin chào {display_name},\n\n"
+        f"Bạn vừa yêu cầu đặt lại mật khẩu tài khoản tại HOA NÔNG SEEDLINGS.\n"
+        f"Mã xác thực OTP 6 chữ số của bạn là: {otp}\n\n"
+        f"Mã có hiệu lực trong 10 phút (tối đa 5 lần nhập sai).\n"
+        f"Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.\n\n"
+        f"Trân trọng,\nHOA NÔNG SEEDLINGS"
+    )
+    html_body = f"""
+    <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #d1fae5; border-radius: 8px; overflow: hidden; background: #ffffff;">
+      <div style="background: #15803d; color: #ffffff; padding: 18px 24px;">
+        <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.5px;">HOA NÔNG SEEDLINGS</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #dcfce7;">Trung tâm giống cây trồng F1</p>
+      </div>
+      <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Xin chào <strong>{display_name}</strong>,</p>
+        <p>Hệ thống vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>{to_email}</strong>.</p>
+        <p style="margin-bottom: 8px;">Mã xác thực OTP 6 chữ số của bạn là:</p>
+        <div style="background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 6px; padding: 16px; text-align: center; margin: 12px 0 18px;">
+          <span style="font-family: 'Courier New', monospace; font-size: 30px; font-weight: 800; letter-spacing: 8px; color: #15803d;">{otp}</span>
+        </div>
+        <p style="font-size: 12px; color: #475569; margin: 0;">
+          • Mã có hiệu lực trong <strong>10 phút</strong> và chỉ dùng 1 lần.<br>
+          • Tuyệt đối không chia sẻ mã này cho bất kỳ ai.<br>
+          • Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.
+        </p>
+      </div>
+      <div style="background: #f8fafc; padding: 12px 24px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center;">
+        © 2026 HOA NÔNG SEEDLINGS • Email tự động, vui lòng không trả lời.
+      </div>
+    </div>
+    """
+    msg.set_content(plain_body)
+    msg.add_alternative(html_body, subtype="html")
+
+    try:
+        if cfg["port"] == 465:
+            with smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=15) as server:
+                server.login(cfg["user"], cfg["password"])
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(cfg["user"], cfg["password"])
+                server.send_message(msg)
+    except smtplib.SMTPAuthenticationError:
+        raise ValueError(
+            "Sai tài khoản hoặc App Password Gmail trong file .env (SMTP_USER / SMTP_PASSWORD). "
+            "Lưu ý: Gmail bắt buộc dùng Mật khẩu ứng dụng 16 ký tự, không dùng mật khẩu đăng nhập thường!"
+        )
+    except Exception as exc:
+        raise ValueError(f"Không thể gửi email OTP qua SMTP ({cfg['host']}:{cfg['port']}): {str(exc)}")

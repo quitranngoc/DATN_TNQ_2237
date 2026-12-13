@@ -95,9 +95,10 @@ function resetVarietyForm(hideCard = true) {
   setVal('varietyGuideDetail', '');
   setVal('varietyGuidePest', '');
   setVal('varietyImageUrl', '');
-  updateVarietyImagePreview();
+  const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
+  if (autoAiCb) autoAiCb.checked = true;
   finishVarietyAiProgress(false);
-  toggleVarietyGuideSection(false);
+  toggleVarietyGuideSection(true);
   clearSeedlingVisionBox();
 
   const bannerEl = document.getElementById('varietyAiPrefillBanner');
@@ -298,12 +299,20 @@ function _applyAiPreviewToVarietyForm(data) {
 
 let _seedlingVisionCandidates = [];
 
+const _SEEDLING_EMPTY_THUMB_HTML = `
+  <i class="fa-solid fa-camera text-2xl text-emerald-500"></i>
+  <span class="text-xs font-bold text-emerald-900">Bấm chọn, kéo-thả hoặc Ctrl+V ảnh</span>
+  <span class="text-xs text-slate-400">JPG, PNG, WEBP (tối đa 10MB)</span>
+`;
+
 function clearSeedlingVisionBox() {
   _seedlingVisionCandidates = [];
   const fileInput = document.getElementById('seedlingVisionFileInput');
   if (fileInput) fileInput.value = '';
+  const urlInput = document.getElementById('varietyImageUrl');
+  if (urlInput) urlInput.value = '';
   const thumbWrap = document.getElementById('seedlingVisionThumbWrap');
-  if (thumbWrap) thumbWrap.innerHTML = ``;
+  if (thumbWrap) thumbWrap.innerHTML = _SEEDLING_EMPTY_THUMB_HTML;
   const clearBtn = document.getElementById('seedlingVisionClearBtn');
   if (clearBtn) clearBtn.classList.add('hidden');
   const resBox = document.getElementById('seedlingVisionResultBox');
@@ -315,7 +324,7 @@ function clearSeedlingVisionBox() {
   }
   const hintEl = document.getElementById('seedlingVisionHint');
   if (hintEl) {
-    hintEl.textContent = 'Chọn ảnh, kéo-thả hoặc dán ảnh (Ctrl+V) cây con vào đây — AI sẽ nhận diện loài, chọn đúng danh mục & tự điền thông số + cẩm nang từ nguồn Việt Nam.';
+    hintEl.innerHTML = 'Ảnh này sẽ tự lưu làm <strong>ảnh đại diện cây giống</strong> (hiển thị khi chưa có ảnh đợt cây trồng).';
   }
 }
 
@@ -387,70 +396,20 @@ function finishVarietyAiProgress(success = true, doneMessage = '✓ Đã điền
   }, 1600);
 }
 
-function updateVarietyImagePreview() {
-  const url = (document.getElementById('varietyImageUrl')?.value || '').trim();
-  const img = document.getElementById('varietyImagePreviewImg');
-  const clearBtn = document.getElementById('varietyImageClearBtn');
-  if (img) {
-    img.src = url || '/static/images/hoanong-placeholder.svg';
-  }
-  if (clearBtn) {
-    clearBtn.classList.toggle('hidden', !url);
-  }
-}
-
-function clearVarietyImageInput() {
-  const input = document.getElementById('varietyImageUrl');
-  const fileEl = document.getElementById('varietyImageFileInput');
-  if (input) input.value = '';
-  if (fileEl) fileEl.value = '';
-  updateVarietyImagePreview();
-}
-
-async function handleUploadVarietyImage(inputEl) {
-  const file = inputEl?.files?.[0];
-  if (!file) return;
-  if (!file.type || !file.type.startsWith('image/')) {
-    showToast('Vui lòng chọn file ảnh hợp lệ (JPG, PNG, WEBP, GIF)!', 'error');
-    inputEl.value = '';
-    return;
-  }
-  if (!isApiConnected) {
-    showToast('Vui lòng kết nối Backend API để tải ảnh lên!', 'error');
-    inputEl.value = '';
-    return;
-  }
-  const btn = document.getElementById('varietyImageUploadBtn');
-  const prevHtml = btn ? btn.innerHTML : '';
-  try {
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...`;
+function setVarietySeedlingPreview(imageUrl) {
+  const url = String(imageUrl || '').trim();
+  const urlEl = document.getElementById('varietyImageUrl');
+  const thumbWrap = document.getElementById('seedlingVisionThumbWrap');
+  const clearBtn = document.getElementById('seedlingVisionClearBtn');
+  if (urlEl) urlEl.value = url;
+  if (thumbWrap) {
+    if (url) {
+      thumbWrap.innerHTML = `<img src="${escGuideHtml(url)}" alt="Ảnh cây giống" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-full h-full object-cover">`;
+    } else {
+      thumbWrap.innerHTML = _SEEDLING_EMPTY_THUMB_HTML;
     }
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch(`${API_BASE}/api/guides/upload-image`, {
-      method: 'POST',
-      body: fd
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.url) {
-      showToast(data.detail || 'Không thể tải ảnh cây giống lên!', 'error');
-      return;
-    }
-    const urlEl = document.getElementById('varietyImageUrl');
-    if (urlEl) urlEl.value = data.url;
-    updateVarietyImagePreview();
-    showToast('Đã tải ảnh đại diện cây giống thành công!', 'success');
-  } catch (e) {
-    showToast('Lỗi kết nối khi tải ảnh cây giống!', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Tải ảnh lên`;
-    }
-    inputEl.value = '';
   }
+  if (clearBtn) clearBtn.classList.toggle('hidden', !url);
 }
 
 function handleSeedlingDrop(ev) {
@@ -468,7 +427,7 @@ async function handleSeedlingImageFile(file) {
     return;
   }
   if (!isApiConnected) {
-    showToast('Vui lòng kết nối Backend API để dùng nhận diện ảnh cây con!', 'error');
+    showToast('Vui lòng kết nối Backend API để tải ảnh & nhận diện cây giống!', 'error');
     return;
   }
 
@@ -479,6 +438,7 @@ async function handleSeedlingImageFile(file) {
   const resText = document.getElementById('seedlingVisionResultText');
   const candBox = document.getElementById('seedlingVisionCandidates');
   const hintEl = document.getElementById('seedlingVisionHint');
+  const shouldRunAi = document.getElementById('seedlingVisionAutoAiCheckbox')?.checked !== false;
 
   // Hiển thị ảnh xem trước ngay lập tức
   const objUrl = URL.createObjectURL(file);
@@ -490,13 +450,41 @@ async function handleSeedlingImageFile(file) {
   const prevBtnHtml = pickBtn ? pickBtn.innerHTML : '';
   let filledByVision = false;
   try {
-    startVarietyAiProgress('vision');
     if (pickBtn) {
       pickBtn.disabled = true;
-      pickBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang nhận diện &amp; tra dữ liệu...`;
+      pickBtn.innerHTML = shouldRunAi
+        ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu ảnh &amp; AI nhận diện...`
+        : `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh cây giống...`;
     }
+
+    // 1. Lưu ảnh vào uploads/varieties/ để làm ảnh đại diện cho cây giống (GiongCay.hinhAnh)
+    const upFd = new FormData();
+    upFd.append('file', file);
+    const upRes = await fetch(`${API_BASE}/api/guides/upload-image`, {
+      method: 'POST',
+      body: upFd
+    });
+    const upData = await upRes.json().catch(() => ({}));
+    if (upRes.ok && upData.url) {
+      const urlEl = document.getElementById('varietyImageUrl');
+      if (urlEl) urlEl.value = upData.url;
+    }
+
+    // Nếu người dùng tắt tự động AI (ví dụ chỉ muốn đổi ảnh cây giống khi sửa) -> dừng tại đây
+    if (!shouldRunAi) {
+      if (upRes.ok && upData.url) {
+        if (hintEl) hintEl.textContent = 'Đã gán ảnh này làm ảnh đại diện cây giống. Bấm Lưu để áp dụng!';
+        showToast('Đã cập nhật ảnh đại diện cây giống!', 'success');
+      } else {
+        showToast(upData.detail || 'Không thể tải ảnh cây giống lên!', 'error');
+      }
+      return;
+    }
+
+    // 2. Gọi AI Vision nhận diện & điền thông tin + cẩm nang
+    startVarietyAiProgress('vision');
     if (hintEl) {
-      hintEl.textContent = 'Đang phân tích hình thái lá/thân cây con bằng Gemini Vision và tra cứu tài liệu Việt Nam...';
+      hintEl.textContent = 'Đã gắn làm ảnh cây giống • Đang phân tích hình thái cây bằng AI và tra cứu tài liệu Việt Nam...';
     }
 
     const fd = new FormData();
@@ -512,6 +500,10 @@ async function handleSeedlingImageFile(file) {
     }
 
     if (data.status === 'not_a_plant' || data.status === 'vision_error') {
+      if (data.status === 'not_a_plant') {
+        const urlEl = document.getElementById('varietyImageUrl');
+        if (urlEl) urlEl.value = '';
+      }
       if (resBox && resText) {
         resBox.classList.remove('hidden');
         resText.innerHTML = `<span class="text-rose-700 font-semibold">${escGuideHtml(data.message || 'Không nhận diện được cây trồng trong ảnh.')}</span>`;
@@ -596,9 +588,11 @@ async function handleSeedlingImageFile(file) {
     showToast('Lỗi kết nối máy chủ khi nhận diện ảnh cây con!', 'error');
   } finally {
     if (!filledByVision) finishVarietyAiProgress(false);
+    const fileInput = document.getElementById('seedlingVisionFileInput');
+    if (fileInput) fileInput.value = '';
     if (pickBtn) {
       pickBtn.disabled = false;
-      pickBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây con`;
+      pickBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây giống`;
     }
   }
 }
@@ -730,8 +724,10 @@ function loadVarietyIntoForm(varietyId) {
   setVal('varietySunlight', v.sunlight || '');
   setVal('varietyWatering', v.watering || '');
   setVal('varietyToxicityNote', v.toxicityNote || '');
-  setVal('varietyImageUrl', v.varietyImage || '');
-  updateVarietyImagePreview();
+  clearSeedlingVisionBox();
+  setVarietySeedlingPreview(v.varietyImage || '');
+  const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
+  if (autoAiCb) autoAiCb.checked = false;
   finishVarietyAiProgress(false);
 
   const linkedGuide = v.guideId

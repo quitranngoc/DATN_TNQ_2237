@@ -16,6 +16,7 @@ from backend.services.auth_security import (
     create_access_token,
     create_password_reset_otp,
     get_google_client_id,
+    send_password_reset_otp_email,
     verify_access_token,
     verify_and_consume_reset_otp,
     verify_google_id_token,
@@ -165,13 +166,23 @@ def auth_forgot_password(payload: ForgotPasswordRequest):
 
     email = str(row.get("email") or "").strip().lower()
     otp_info = create_password_reset_otp(int(row["maNguoiDung"]), email)
+    try:
+        send_password_reset_otp_email(
+            to_email=email,
+            full_name=str(row.get("hoTen") or ""),
+            otp=otp_info["otp"],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+    masked = _mask_email(email)
     return {
         "success": True,
         "email": email,
-        "maskedEmail": _mask_email(email),
+        "maskedEmail": masked,
         "expiresIn": otp_info["expiresIn"],
-        "demoOtp": otp_info["otp"],
-        "message": f"Đã tạo mã xác thực OTP 6 số cho {_mask_email(email)} (hiệu lực 10 phút).",
+        "emailSent": True,
+        "message": f"Đã gửi mã xác thực OTP 6 số đến hộp thư {masked} (hiệu lực 10 phút). Vui lòng kiểm tra Hộp thư đến hoặc Thư rác!",
     }
 
 
