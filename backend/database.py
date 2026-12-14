@@ -1390,11 +1390,11 @@ class MySQLDatabase:
 
         step_items = [
             {
-                "id": s["maChiTietCN"],
-                "stepOrder": s["thuTuBuoc"],
-                "title": s["tenBuoc"],
-                "content": s["noiDungBuoc"],
-                "image": _resolve_image(
+                "maChiTietCN": s["maChiTietCN"],
+                "thuTuBuoc": s["thuTuBuoc"],
+                "tenBuoc": s["tenBuoc"],
+                "noiDungBuoc": s["noiDungBuoc"],
+                "hinhAnhBuoc": _resolve_image(
                     s.get("hinhAnhBuoc"),
                     DEFAULT_PLANT_PLACEHOLDER,
                 ),
@@ -1407,33 +1407,33 @@ class MySQLDatabase:
         scientific_display = f"{sci_name} • {r.get('tenDanhMuc') or 'Giống chuẩn F1'}" if sci_name else meta_fallback
 
         return {
-            "id": r["maCamNang"],
-            "productId": r["maGiongCay"],
-            "title": r["tieuDe"],
-            "plantName": r.get("tenGiongCay") or r["tieuDe"],
-            "englishName": (r.get("tenTiengAnh") or "").strip(),
-            "scientificName": scientific_display,
-            "scientificNameRaw": sci_name,
-            "category": str(r.get("maDanhMuc") or "1"),
-            "categoryName": r.get("tenDanhMuc") or "Giống cây trồng",
-            "origin": (r.get("xuatXu") or "").strip() or "Nông trại Hoa Nông",
-            "growingPeriod": growing_period,
-            "lifeCycle": (r.get("chuKySong") or "").strip(),
-            "soilType": r.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
-            "soilPh": (r.get("doPhDat") or "").strip(),
-            "climate": r.get("nhietDoPhuHop") or "20°C - 30°C",
-            "sunlight": (r.get("anhSang") or "").strip(),
-            "watering": r.get("nhuCauNuoc") or "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
-            "characteristics": (r.get("dacDiem") or "").strip(),
-            "toxicityNote": (r.get("luuYDocTinh") or "").strip(),
-            "specSourceUrl": (r.get("duongDanThongSo") or "").strip(),
-            "guideSourceUrl": (r.get("duongDanCamNang") or "").strip(),
-            "guideSummary": r.get("moTaNgan") or r.get("noiDung") or "",
-            "guideDetail": guide_detail,
-            "pestManagement": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
-            "updatedBy": r.get("tacGia") or "Kỹ sư Nông học Hoa Nông",
-            "updatedAt": _format_dt(r.get("ngayDang")),
-            "steps": step_items,
+            "maCamNang": r["maCamNang"],
+            "maGiongCay": r["maGiongCay"],
+            "tieuDe": r["tieuDe"],
+            "tenGiongCay": r.get("tenGiongCay") or r["tieuDe"],
+            "tenTiengAnh": (r.get("tenTiengAnh") or "").strip(),
+            "tenKhoaHoc": sci_name,
+            "tenKhoaHocHienThi": scientific_display,
+            "maDanhMuc": str(r.get("maDanhMuc") or "1"),
+            "tenDanhMuc": r.get("tenDanhMuc") or "Giống cây trồng",
+            "xuatXu": (r.get("xuatXu") or "").strip() or "Nông trại Hoa Nông",
+            "thoiGianSinhTruongHienThi": growing_period,
+            "chuKySong": (r.get("chuKySong") or "").strip(),
+            "loaiDatPhuHop": r.get("loaiDatPhuHop") or "Đất tơi xốp, giàu mùn hữu cơ",
+            "doPhDat": (r.get("doPhDat") or "").strip(),
+            "nhietDoPhuHop": r.get("nhietDoPhuHop") or "20°C - 30°C",
+            "anhSang": (r.get("anhSang") or "").strip(),
+            "nhuCauNuoc": r.get("nhuCauNuoc") or "Giữ ẩm đều hàng ngày, tránh ngập úng rễ",
+            "dacDiem": (r.get("dacDiem") or "").strip(),
+            "luuYDocTinh": (r.get("luuYDocTinh") or "").strip(),
+            "duongDanThongSo": (r.get("duongDanThongSo") or "").strip(),
+            "duongDanCamNang": (r.get("duongDanCamNang") or "").strip(),
+            "moTaNgan": r.get("moTaNgan") or r.get("noiDung") or "",
+            "noiDungChiTiet": guide_detail,
+            "noiDung": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
+            "tacGia": r.get("tacGia") or "Kỹ sư Nông học Hoa Nông",
+            "ngayDang": _format_dt(r.get("ngayDang")),
+            "cacBuoc": step_items,
         }
 
     def get_guides(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
@@ -1630,39 +1630,39 @@ class MySQLDatabase:
             self._save_guide_steps_from_text(cur, guide_id, guide_detail)
         return self.get_guide_by_id(guide_id)
 
-    # ================= CRUD CÂY GIỐNG (GiongCay) =================
+    # ================= CRUD CÂY GIỐNG (GiongCay — 1-1 Tiếng Việt) =================
     def _row_to_variety(self, r: Dict) -> Dict:
         batch_img = (r.get("batchHinhAnh") or "").strip()
         variety_img = (r.get("hinhAnh") or "").strip()
         resolved_img = _resolve_image(batch_img or variety_img, DEFAULT_PLANT_PLACEHOLDER)
         return {
-            "id": r["maGiongCay"],
-            "categoryId": r["maDanhMuc"],
-            "categoryName": r.get("tenDanhMuc") or "Danh mục giống cây",
-            "name": r["tenGiongCay"],
-            "englishName": r.get("tenTiengAnh") or "",
-            "scientificName": r.get("tenKhoaHoc") or "",
-            "plantApiSource": r.get("nguonDuLieu") or "",
-            "plantApiId": r.get("maNguonDuLieu") or "",
-            "plantSyncStatus": r.get("trangThaiDongBo") or "ChuaDongBo",
-            "lifeCycle": r.get("chuKySong") or "",
-            "sunlight": r.get("anhSang") or "",
-            "watering": r.get("nhuCauNuoc") or "",
-            "soilPh": r.get("doPhDat") or "",
-            "toxicityNote": r.get("luuYDocTinh") or "",
-            "specSourceUrl": r.get("duongDanThongSo") or "",
-            "guideSourceUrl": r.get("duongDanCamNang") or "",
-            "origin": r.get("xuatXu") or "",
-            "characteristics": r.get("dacDiem") or "",
-            "growingDays": r.get("thoiGianSinhTruong"),
-            "season": r.get("muaVuTrong") or "",
-            "soilType": r.get("loaiDatPhuHop") or "",
-            "temperature": r.get("nhietDoPhuHop") or "",
-            "description": r.get("moTa") or "",
-            "image": resolved_img,
-            "varietyImage": variety_img,
-            "guideId": r.get("maCamNang"),
-            "batchCount": int(r.get("batchCnt") or 0),
+            "maGiongCay": r["maGiongCay"],
+            "maDanhMuc": r["maDanhMuc"],
+            "tenDanhMuc": r.get("tenDanhMuc") or "Danh mục giống cây",
+            "tenGiongCay": r["tenGiongCay"],
+            "tenTiengAnh": r.get("tenTiengAnh") or "",
+            "tenKhoaHoc": r.get("tenKhoaHoc") or "",
+            "nguonDuLieu": r.get("nguonDuLieu") or "",
+            "maNguonDuLieu": r.get("maNguonDuLieu") or "",
+            "trangThaiDongBo": r.get("trangThaiDongBo") or "ChuaDongBo",
+            "chuKySong": r.get("chuKySong") or "",
+            "anhSang": r.get("anhSang") or "",
+            "nhuCauNuoc": r.get("nhuCauNuoc") or "",
+            "doPhDat": r.get("doPhDat") or "",
+            "luuYDocTinh": r.get("luuYDocTinh") or "",
+            "duongDanThongSo": r.get("duongDanThongSo") or "",
+            "duongDanCamNang": r.get("duongDanCamNang") or "",
+            "xuatXu": r.get("xuatXu") or "",
+            "dacDiem": r.get("dacDiem") or "",
+            "thoiGianSinhTruong": r.get("thoiGianSinhTruong"),
+            "muaVuTrong": r.get("muaVuTrong") or "",
+            "loaiDatPhuHop": r.get("loaiDatPhuHop") or "",
+            "nhietDoPhuHop": r.get("nhietDoPhuHop") or "",
+            "moTa": r.get("moTa") or "",
+            "hinhAnh": resolved_img,
+            "hinhAnhGiong": variety_img,
+            "maCamNang": r.get("maCamNang"),
+            "soLuongDotTrong": int(r.get("batchCnt") or 0),
         }
 
     def get_varieties(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
@@ -1799,15 +1799,15 @@ class MySQLDatabase:
     def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
         self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
+            cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
             if not cur.fetchone():
                 raise ValueError("Danh mục cây giống được chọn không tồn tại")
 
             has_prefilled_specs = any(
                 (getattr(payload, f, None) or "").strip()
-                for f in ("lifeCycle", "sunlight", "watering", "soilPh", "toxicityNote", "plantApiId")
+                for f in ("chuKySong", "anhSang", "nhuCauNuoc", "doPhDat", "luuYDocTinh", "maNguonDuLieu")
             )
-            sync_status = (getattr(payload, "plantSyncStatus", None) or "").strip() or (
+            sync_status = (getattr(payload, "trangThaiDongBo", None) or "").strip() or (
                 "DaDongBo" if has_prefilled_specs else "ChuaDongBo"
             )
 
@@ -1822,40 +1822,40 @@ class MySQLDatabase:
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    payload.categoryId,
-                    payload.name.strip(),
-                    (getattr(payload, "englishName", None) or "").strip() or None,
-                    (getattr(payload, "scientificName", None) or "").strip() or None,
-                    (payload.origin or "Nông trại Hoa Nông").strip(),
-                    (payload.characteristics or "").strip() or None,
-                    payload.growingDays,
-                    (payload.season or "Quanh năm").strip(),
-                    (payload.soilType or "Đất tơi xốp, giàu mùn").strip(),
-                    (payload.temperature or "20°C - 30°C").strip(),
-                    (payload.description or "").strip() or None,
-                    (getattr(payload, "image", None) or "").strip()[:500] or None,
-                    (getattr(payload, "lifeCycle", None) or "").strip()[:120] or None,
-                    (getattr(payload, "sunlight", None) or "").strip()[:255] or None,
-                    (getattr(payload, "watering", None) or "").strip()[:255] or None,
-                    (getattr(payload, "soilPh", None) or "").strip()[:100] or None,
-                    (getattr(payload, "toxicityNote", None) or "").strip() or None,
-                    (getattr(payload, "plantApiSource", None) or "").strip()[:30] or None,
-                    (getattr(payload, "plantApiId", None) or "").strip()[:64] or None,
+                    payload.maDanhMuc,
+                    payload.tenGiongCay.strip(),
+                    (getattr(payload, "tenTiengAnh", None) or "").strip() or None,
+                    (getattr(payload, "tenKhoaHoc", None) or "").strip() or None,
+                    (payload.xuatXu or "Nông trại Hoa Nông").strip(),
+                    (payload.dacDiem or "").strip() or None,
+                    payload.thoiGianSinhTruong,
+                    (payload.muaVuTrong or "Quanh năm").strip(),
+                    (payload.loaiDatPhuHop or "Đất tơi xốp, giàu mùn").strip(),
+                    (payload.nhietDoPhuHop or "20°C - 30°C").strip(),
+                    (payload.moTa or "").strip() or None,
+                    (getattr(payload, "hinhAnh", None) or "").strip()[:500] or None,
+                    (getattr(payload, "chuKySong", None) or "").strip()[:120] or None,
+                    (getattr(payload, "anhSang", None) or "").strip()[:255] or None,
+                    (getattr(payload, "nhuCauNuoc", None) or "").strip()[:255] or None,
+                    (getattr(payload, "doPhDat", None) or "").strip()[:100] or None,
+                    (getattr(payload, "luuYDocTinh", None) or "").strip() or None,
+                    (getattr(payload, "nguonDuLieu", None) or "").strip()[:30] or None,
+                    (getattr(payload, "maNguonDuLieu", None) or "").strip()[:64] or None,
                     sync_status,
-                    (getattr(payload, "specSourceUrl", None) or "").strip()[:500] or None,
-                    (getattr(payload, "guideSourceUrl", None) or "").strip()[:500] or None,
+                    (getattr(payload, "duongDanThongSo", None) or "").strip()[:500] or None,
+                    (getattr(payload, "duongDanCamNang", None) or "").strip()[:500] or None,
                 ),
             )
             new_id = cur.lastrowid
 
             # Lưu cẩm nang (ưu tiên bản nháp đã AI điền & nhân viên duyệt trực tiếp trên form)
-            g_title = (getattr(payload, "guideTitle", None) or "").strip()[:255] or f"Cẩm nang trồng {payload.name.strip()}"
+            g_title = (getattr(payload, "tieuDeCamNang", None) or "").strip()[:255] or f"Cẩm nang trồng {payload.tenGiongCay.strip()}"
             g_summary = (
-                (getattr(payload, "guideSummary", None) or "").strip()
-                or (payload.description or payload.characteristics or f"Quy trình gieo trồng và chăm sóc {payload.name.strip()}.").strip()
+                (getattr(payload, "moTaNganCamNang", None) or "").strip()
+                or (payload.moTa or payload.dacDiem or f"Quy trình gieo trồng và chăm sóc {payload.tenGiongCay.strip()}.").strip()
             )[:500]
             g_pest = (
-                (getattr(payload, "guidePestManagement", None) or "").strip()
+                (getattr(payload, "noiDungSauBenh", None) or "").strip()
                 or "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh bằng chế phẩm sinh học."
             )
             cur.execute(
@@ -1866,7 +1866,7 @@ class MySQLDatabase:
                 (new_id, g_title, g_summary, g_pest, staff_name),
             )
             new_guide_id = cur.lastrowid
-            g_detail = (getattr(payload, "guideDetail", None) or "").strip()
+            g_detail = (getattr(payload, "noiDungChiTietCamNang", None) or "").strip()
             if g_detail:
                 self._save_guide_steps_from_text(cur, new_guide_id, g_detail)
             else:
@@ -1875,7 +1875,7 @@ class MySQLDatabase:
                     INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
                     VALUES (%s, 1, 'Chuẩn bị giá thể và xuống giống', %s)
                     """,
-                    (new_guide_id, f"Chuẩn bị đất tơi xốp ({(payload.soilType or 'giàu mùn')[:80]}), gieo giống và giữ ẩm đều."[:200]),
+                    (new_guide_id, f"Chuẩn bị đất tơi xốp ({(payload.loaiDatPhuHop or 'giàu mùn')[:80]}), gieo giống và giữ ẩm đều."[:200]),
                 )
         return self.get_variety_by_id(new_id)  # type: ignore
 
@@ -1887,13 +1887,13 @@ class MySQLDatabase:
             if not existing:
                 return None
 
-            if payload.categoryId is not None:
-                cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.categoryId,))
+            if payload.maDanhMuc is not None:
+                cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
                 if not cur.fetchone():
                     raise ValueError("Danh mục cây giống không tồn tại")
 
-            def _pick(attr: str, col: str, max_len: Optional[int] = None) -> Optional[str]:
-                val = getattr(payload, attr, None)
+            def _pick(col: str, max_len: Optional[int] = None) -> Optional[str]:
+                val = getattr(payload, col, None)
                 if val is None:
                     return existing.get(col)
                 s = str(val).strip()
@@ -1901,14 +1901,14 @@ class MySQLDatabase:
                     s = s[:max_len]
                 return s or None
 
-            new_life = _pick("lifeCycle", "chuKySong", 120)
-            new_sun = _pick("sunlight", "anhSang", 255)
-            new_water = _pick("watering", "nhuCauNuoc", 255)
-            new_ph = _pick("soilPh", "doPhDat", 100)
-            new_tox = _pick("toxicityNote", "luuYDocTinh")
-            new_src = _pick("plantApiSource", "nguonDuLieu", 30)
-            new_api_id = _pick("plantApiId", "maNguonDuLieu", 64)
-            new_sync_status = getattr(payload, "plantSyncStatus", None)
+            new_life = _pick("chuKySong", 120)
+            new_sun = _pick("anhSang", 255)
+            new_water = _pick("nhuCauNuoc", 255)
+            new_ph = _pick("doPhDat", 100)
+            new_tox = _pick("luuYDocTinh")
+            new_src = _pick("nguonDuLieu", 30)
+            new_api_id = _pick("maNguonDuLieu", 64)
+            new_sync_status = getattr(payload, "trangThaiDongBo", None)
             if not new_sync_status:
                 if any([new_life, new_sun, new_water, new_ph, new_api_id]):
                     new_sync_status = "DaDongBo"
@@ -1943,18 +1943,18 @@ class MySQLDatabase:
                 WHERE maGiongCay = %s
                 """,
                 (
-                    payload.categoryId if payload.categoryId is not None else existing["maDanhMuc"],
-                    payload.name.strip() if payload.name is not None else existing["tenGiongCay"],
-                    _pick("englishName", "tenTiengAnh", 200),
-                    _pick("scientificName", "tenKhoaHoc", 200),
-                    payload.origin.strip() if payload.origin is not None else existing["xuatXu"],
-                    payload.characteristics.strip() if payload.characteristics is not None else existing["dacDiem"],
-                    payload.growingDays if payload.growingDays is not None else existing["thoiGianSinhTruong"],
-                    payload.season.strip() if payload.season is not None else existing["muaVuTrong"],
-                    payload.soilType.strip() if payload.soilType is not None else existing["loaiDatPhuHop"],
-                    payload.temperature.strip() if payload.temperature is not None else existing["nhietDoPhuHop"],
-                    payload.description.strip() if payload.description is not None else existing["moTa"],
-                    _pick("image", "hinhAnh", 500),
+                    payload.maDanhMuc if payload.maDanhMuc is not None else existing["maDanhMuc"],
+                    payload.tenGiongCay.strip() if payload.tenGiongCay is not None else existing["tenGiongCay"],
+                    _pick("tenTiengAnh", 200),
+                    _pick("tenKhoaHoc", 200),
+                    payload.xuatXu.strip() if payload.xuatXu is not None else existing["xuatXu"],
+                    payload.dacDiem.strip() if payload.dacDiem is not None else existing["dacDiem"],
+                    payload.thoiGianSinhTruong if payload.thoiGianSinhTruong is not None else existing["thoiGianSinhTruong"],
+                    payload.muaVuTrong.strip() if payload.muaVuTrong is not None else existing["muaVuTrong"],
+                    payload.loaiDatPhuHop.strip() if payload.loaiDatPhuHop is not None else existing["loaiDatPhuHop"],
+                    payload.nhietDoPhuHop.strip() if payload.nhietDoPhuHop is not None else existing["nhietDoPhuHop"],
+                    payload.moTa.strip() if payload.moTa is not None else existing["moTa"],
+                    _pick("hinhAnh", 500),
                     new_life,
                     new_sun,
                     new_water,
@@ -1963,17 +1963,17 @@ class MySQLDatabase:
                     new_src,
                     new_api_id,
                     new_sync_status,
-                    _pick("specSourceUrl", "duongDanThongSo", 500),
-                    _pick("guideSourceUrl", "duongDanCamNang", 500),
+                    _pick("duongDanThongSo", 500),
+                    _pick("duongDanCamNang", 500),
                     variety_id,
                 ),
             )
 
             # Nếu form gửi kèm cẩm nang đã chỉnh sửa / AI điền trước -> cập nhật đồng thời CamNang & ChiTietCamNang
-            g_title = (getattr(payload, "guideTitle", None) or "").strip()
-            g_summary = (getattr(payload, "guideSummary", None) or "").strip()
-            g_detail = (getattr(payload, "guideDetail", None) or "").strip()
-            g_pest = (getattr(payload, "guidePestManagement", None) or "").strip()
+            g_title = (getattr(payload, "tieuDeCamNang", None) or "").strip()
+            g_summary = (getattr(payload, "moTaNganCamNang", None) or "").strip()
+            g_detail = (getattr(payload, "noiDungChiTietCamNang", None) or "").strip()
+            g_pest = (getattr(payload, "noiDungSauBenh", None) or "").strip()
             if any([g_title, g_summary, g_detail, g_pest]):
                 cur.execute("SELECT maCamNang, tieuDe, moTaNgan, noiDung FROM CamNang WHERE maGiongCay = %s LIMIT 1", (variety_id,))
                 cn = cur.fetchone()
@@ -2043,27 +2043,26 @@ class MySQLDatabase:
         pid = r["maGiongCay"]
         fallback_img = DEFAULT_PLANT_PLACEHOLDER
         return {
-            "id": r["maGiongTrong"],
-            "batchCode": f"GT-{r['maGiongTrong']:02d}",
-            "productId": pid,
-            "plantName": r["tenGiongCay"],
-            "currentStock": int(r.get("tonKhoHienTai") or 0),
-            "area": r["khuVucTrong"],
-            "sownDate": sown_vn,
-            "sownDateRaw": sown_raw,
-            "harvestDate": harvest_vn,
-            "harvestDateRaw": harvest_raw,
-            "consumeDate": consume_vn,
-            "consumeDateRaw": consume_raw,
-            "isExpired": _is_date_expired(consume_raw),
-            "sownQty": sown_qty,
-            "harvestQty": harvest_qty,
-            "survivalRate": rate,
-            "price": int(float(r.get("donGia") or 0)),
-            "image": _resolve_image(r.get("hinhAnh"), fallback_img),
-            "imageRaw": r.get("hinhAnh") or "",
-            "note": "",
-            "status": _normalize_batch_status(r["trangThai"]),
+            "maGiongTrong": r["maGiongTrong"],
+            "maLoHienThi": f"GT-{r['maGiongTrong']:02d}",
+            "maGiongCay": pid,
+            "tenGiongCay": r["tenGiongCay"],
+            "tonKhoHienTai": int(r.get("tonKhoHienTai") or 0),
+            "khuVucTrong": r["khuVucTrong"],
+            "ngayGieoHienThi": sown_vn,
+            "ngayGieo": sown_raw,
+            "ngayThuHoachHienThi": harvest_vn,
+            "ngayThuHoach": harvest_raw,
+            "thoiGianTieuThuHienThi": consume_vn,
+            "thoiGianTieuThu": consume_raw,
+            "daHetHan": _is_date_expired(consume_raw),
+            "soLuongGieo": sown_qty,
+            "soLuongThuHoach": harvest_qty,
+            "tiLeSong": rate,
+            "donGia": int(float(r.get("donGia") or 0)),
+            "hinhAnh": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "hinhAnhGoc": r.get("hinhAnh") or "",
+            "trangThai": _normalize_batch_status(r["trangThai"]),
         }
 
     def get_batches(self, product_id: Optional[int] = None, status_filter: Optional[str] = None) -> List[Dict]:
@@ -2123,11 +2122,11 @@ class MySQLDatabase:
         return self._row_to_batch(row) if row else None
 
     def create_batch(self, payload: Any) -> Dict:
-        status_val = _normalize_batch_status(payload.status) if payload.status in ALLOWED_BATCH_STATUSES else "DangGieo"
-        harvest_date = (payload.harvestDate or "").strip() or None
+        status_val = _normalize_batch_status(payload.trangThai) if payload.trangThai in ALLOWED_BATCH_STATUSES else "DangGieo"
+        harvest_date = (payload.ngayThuHoach or "").strip() or None
         if status_val in ("DaThuHoach", "DangBan") and not harvest_date:
             harvest_date = datetime.now().strftime("%Y-%m-%d")
-        if harvest_date and payload.sownDate and harvest_date < payload.sownDate:
+        if harvest_date and payload.ngayGieo and harvest_date < payload.ngayGieo:
             raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
 
         # Thời gian tiêu thụ cố định = đúng 1 tháng sau ngày thu hoạch (quá 1 tháng giống cây sẽ hỏng)
@@ -2135,29 +2134,29 @@ class MySQLDatabase:
         if consume_date and _is_date_expired(consume_date) and status_val in SELLABLE_BATCH_STATUSES:
             status_val = "HetHan"
 
-        harvest_qty = max(0, int(payload.harvestQty or 0))
+        harvest_qty = max(0, int(payload.soLuongThuHoach or 0))
         if status_val == "DangBan" and harvest_qty <= 0:
             status_val = "HetHang"
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maGiongCay FROM GiongCay WHERE maGiongCay = %s", (payload.productId,))
+            cur.execute("SELECT maGiongCay FROM GiongCay WHERE maGiongCay = %s", (payload.maGiongCay,))
             if not cur.fetchone():
                 raise ValueError("Giống cây trồng được chọn không tồn tại")
 
             # Nếu không truyền đơn giá, tự lấy đơn giá gần nhất của giống đó
-            price_val = payload.price
+            price_val = payload.donGia
             if price_val is None:
                 cur.execute(
                     "SELECT donGia FROM GiongTrong WHERE maGiongCay = %s ORDER BY maGiongTrong DESC LIMIT 1",
-                    (payload.productId,),
+                    (payload.maGiongCay,),
                 )
                 prev_lot = cur.fetchone()
                 price_val = int(float(prev_lot["donGia"])) if prev_lot else 30000
 
-            image_val = (payload.image or "").strip() or None
+            image_val = (payload.hinhAnh or "").strip() or None
             if not image_val:
                 cur.execute(
                     "SELECT hinhAnh FROM GiongTrong WHERE maGiongCay = %s AND hinhAnh IS NOT NULL AND hinhAnh <> '' ORDER BY maGiongTrong DESC LIMIT 1",
-                    (payload.productId,),
+                    (payload.maGiongCay,),
                 )
                 prev_img = cur.fetchone()
                 image_val = prev_img["hinhAnh"] if prev_img else None
@@ -2170,12 +2169,12 @@ class MySQLDatabase:
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    payload.productId,
-                    payload.area.strip(),
-                    payload.sownDate,
+                    payload.maGiongCay,
+                    payload.khuVucTrong.strip(),
+                    payload.ngayGieo,
                     harvest_date,
                     consume_date,
-                    payload.sownQty,
+                    payload.soLuongGieo,
                     harvest_qty,
                     image_val,
                     max(0, int(price_val)),
@@ -2193,21 +2192,21 @@ class MySQLDatabase:
             if not existing:
                 return None
 
-            new_product_id = payload.productId if payload.productId is not None else existing["maGiongCay"]
-            new_area = payload.area.strip() if payload.area is not None else existing["khuVucTrong"]
+            new_product_id = payload.maGiongCay if payload.maGiongCay is not None else existing["maGiongCay"]
+            new_area = payload.khuVucTrong.strip() if payload.khuVucTrong is not None else existing["khuVucTrong"]
             old_sown_str = _format_date_raw(existing["ngayGieo"]) or ""
-            new_sown_date = payload.sownDate if payload.sownDate else old_sown_str
+            new_sown_date = payload.ngayGieo if payload.ngayGieo else old_sown_str
 
-            new_status = _normalize_batch_status(payload.status) if payload.status in ALLOWED_BATCH_STATUSES else _normalize_batch_status(existing["trangThai"])
+            new_status = _normalize_batch_status(payload.trangThai) if payload.trangThai in ALLOWED_BATCH_STATUSES else _normalize_batch_status(existing["trangThai"])
             old_harvest_str = _format_date_raw(existing["ngayThuHoach"])
-            if payload.harvestDate is not None:
-                new_harvest_date = payload.harvestDate.strip() or None
+            if payload.ngayThuHoach is not None:
+                new_harvest_date = payload.ngayThuHoach.strip() or None
             else:
                 new_harvest_date = old_harvest_str
 
             old_consume_str = _format_date_raw(existing["thoiGianTieuThu"])
-            if payload.consumeDate is not None:
-                new_consume_date = payload.consumeDate.strip() or None
+            if payload.thoiGianTieuThu is not None:
+                new_consume_date = payload.thoiGianTieuThu.strip() or None
             else:
                 new_consume_date = old_consume_str
 
@@ -2222,12 +2221,12 @@ class MySQLDatabase:
             if new_consume_date and _is_date_expired(new_consume_date) and new_status in SELLABLE_BATCH_STATUSES:
                 new_status = "HetHan"
 
-            new_sown_qty = payload.sownQty if payload.sownQty is not None else int(existing["soLuongGieo"])
+            new_sown_qty = payload.soLuongGieo if payload.soLuongGieo is not None else int(existing["soLuongGieo"])
             old_harvest_qty = int(existing["soLuongThuHoach"] or 0)
-            new_harvest_qty = payload.harvestQty if payload.harvestQty is not None else old_harvest_qty
-            new_price = max(0, int(payload.price)) if payload.price is not None else int(float(existing["donGia"] or 0))
-            if payload.image is not None:
-                new_image = payload.image.strip() or existing["hinhAnh"]
+            new_harvest_qty = payload.soLuongThuHoach if payload.soLuongThuHoach is not None else old_harvest_qty
+            new_price = max(0, int(payload.donGia)) if payload.donGia is not None else int(float(existing["donGia"] or 0))
+            if payload.hinhAnh is not None:
+                new_image = payload.hinhAnh.strip() or existing["hinhAnh"]
             else:
                 new_image = existing["hinhAnh"]
 

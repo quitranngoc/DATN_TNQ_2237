@@ -230,15 +230,15 @@ function onVarietyNameInputForSuggestions() {
 
 function _formatGuideStepsToEditableText(guideObj) {
   if (!guideObj) return '';
-  if (Array.isArray(guideObj.steps) && guideObj.steps.length > 0) {
+  if (Array.isArray(guideObj.cacBuoc) && guideObj.cacBuoc.length > 0) {
     const grouped = [];
-    for (const s of guideObj.steps) {
-      const t = (s.title || '').trim();
+    for (const s of guideObj.cacBuoc) {
+      const t = (s.tenBuoc || '').trim();
       const last = grouped[grouped.length - 1];
       if (last && last.title === t) {
-        last.contents.push(s.content || '');
+        last.contents.push(s.noiDungBuoc || '');
       } else {
-        grouped.push({ title: t || `Bước ${s.stepOrder}`, contents: [s.content || ''] });
+        grouped.push({ title: t || `Bước ${s.thuTuBuoc}`, contents: [s.noiDungBuoc || ''] });
       }
     }
     return grouped.map(sec => {
@@ -248,7 +248,7 @@ function _formatGuideStepsToEditableText(guideObj) {
       return body.includes('\n') ? `${sec.title}:\n${body}` : `${sec.title}: ${body}`;
     }).join('\n\n');
   }
-  return guideObj.guideDetail || '';
+  return guideObj.noiDungChiTiet || '';
 }
 
 function syncVarietySourceLinkButtons() {
@@ -725,49 +725,49 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
 }
 
 function loadVarietyIntoForm(varietyId) {
-  const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
+  const v = VARIETIES.find(item => Number(item.maGiongCay) === Number(varietyId));
   if (!v) return;
   populateVarietyCategorySelects();
   const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
-  setVal('varietyEditId', v.id);
-  setVal('varietyPlantApiSource', v.plantApiSource || '');
-  setVal('varietyPlantApiId', v.plantApiId || '');
-  setVal('varietyName', v.name || '');
-  setVal('varietyEnglishName', v.englishName || '');
-  setVal('varietyScientificName', v.scientificName || '');
-  setVal('varietyCategory', String(v.categoryId || '1'));
-  setVal('varietyOrigin', v.origin || '');
-  setVal('varietyGrowingDays', v.growingDays || 45);
-  setVal('varietySeason', v.season || '');
-  setVal('varietySoil', v.soilType || '');
-  setVal('varietyTemp', v.temperature || '');
-  setVal('varietyCharacteristics', v.characteristics || v.description || '');
-  setVal('varietyLifeCycle', v.lifeCycle || '');
-  setVal('varietySoilPh', v.soilPh || '');
-  setVal('varietySunlight', v.sunlight || '');
-  setVal('varietyWatering', v.watering || '');
-  setVal('varietyToxicityNote', v.toxicityNote || '');
-  setVal('varietySpecSourceUrl', v.specSourceUrl || '');
-  setVal('varietyGuideSourceUrl', v.guideSourceUrl || '');
+  setVal('varietyEditId', v.maGiongCay);
+  setVal('varietyPlantApiSource', v.nguonDuLieu || '');
+  setVal('varietyPlantApiId', v.maNguonDuLieu || '');
+  setVal('varietyName', v.tenGiongCay || '');
+  setVal('varietyEnglishName', v.tenTiengAnh || '');
+  setVal('varietyScientificName', v.tenKhoaHoc || '');
+  setVal('varietyCategory', String(v.maDanhMuc || '1'));
+  setVal('varietyOrigin', v.xuatXu || '');
+  setVal('varietyGrowingDays', v.thoiGianSinhTruong || 45);
+  setVal('varietySeason', v.muaVuTrong || '');
+  setVal('varietySoil', v.loaiDatPhuHop || '');
+  setVal('varietyTemp', v.nhietDoPhuHop || '');
+  setVal('varietyCharacteristics', v.dacDiem || v.moTa || '');
+  setVal('varietyLifeCycle', v.chuKySong || '');
+  setVal('varietySoilPh', v.doPhDat || '');
+  setVal('varietySunlight', v.anhSang || '');
+  setVal('varietyWatering', v.nhuCauNuoc || '');
+  setVal('varietyToxicityNote', v.luuYDocTinh || '');
+  setVal('varietySpecSourceUrl', v.duongDanThongSo || '');
+  setVal('varietyGuideSourceUrl', v.duongDanCamNang || '');
   syncVarietySourceLinkButtons();
   clearSeedlingVisionBox();
-  setVarietySeedlingPreview(v.varietyImage || '');
+  setVarietySeedlingPreview(v.hinhAnhGiong || '');
   const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
   if (autoAiCb) autoAiCb.checked = false;
   finishVarietyAiProgress(false);
 
-  const linkedGuide = v.guideId
-    ? GUIDES.find(g => Number(g.id) === Number(v.guideId))
-    : GUIDES.find(g => Number(g.productId) === Number(v.id));
-  setVal('varietyGuideTitle', linkedGuide?.title || '');
+  const linkedGuide = v.maCamNang
+    ? GUIDES.find(g => Number(g.maCamNang) === Number(v.maCamNang))
+    : GUIDES.find(g => Number(g.maGiongCay) === Number(v.maGiongCay));
+  setVal('varietyGuideTitle', linkedGuide?.tieuDe || '');
   setVal('varietyGuideDetail', _formatGuideStepsToEditableText(linkedGuide));
-  setVal('varietyGuidePest', linkedGuide?.pestManagement || '');
-  toggleVarietyGuideSection(Boolean(linkedGuide?.title || linkedGuide?.guideDetail));
+  setVal('varietyGuidePest', linkedGuide?.noiDung || '');
+  toggleVarietyGuideSection(Boolean(linkedGuide?.tieuDe || linkedGuide?.noiDungChiTiet));
 
   const bannerEl = document.getElementById('varietyAiPrefillBanner');
   if (bannerEl) {
-    if (v.plantSyncStatus === 'DaDongBo') {
-      bannerEl.innerHTML = `Đã đồng bộ (${escGuideHtml((v.plantApiSource || 'PlantAPI').toUpperCase())}${v.plantApiId ? ' #' + escGuideHtml(v.plantApiId) : ''})`;
+    if (v.trangThaiDongBo === 'DaDongBo') {
+      bannerEl.innerHTML = `Đã đồng bộ (${escGuideHtml((v.nguonDuLieu || 'Nguồn VN').toUpperCase())}${v.maNguonDuLieu ? ' #' + escGuideHtml(v.maNguonDuLieu) : ''})`;
       bannerEl.classList.remove('hidden');
     } else {
       bannerEl.classList.add('hidden');
@@ -778,12 +778,12 @@ function loadVarietyIntoForm(varietyId) {
 
   const titleEl = document.getElementById('varietyFormTitle');
   if (titleEl) {
-    titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Giống #${v.id} (${escGuideHtml(v.name)})`;
+    titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Giống #${v.maGiongCay} (${escGuideHtml(v.tenGiongCay)})`;
   }
   const btnEl = document.getElementById('varietySubmitBtn');
   if (btnEl) {
     btnEl.disabled = false;
-    btnEl.innerHTML = ` Cập Nhật Cây Giống &amp; Cẩm Nang #${v.id}`;
+    btnEl.innerHTML = ` Cập Nhật Cây Giống &amp; Cẩm Nang #${v.maGiongCay}`;
   }
   const card = document.getElementById('varietyFormCard');
   if (card) {
@@ -800,27 +800,27 @@ function renderGuidePlants() {
   const sourceList = (Array.isArray(VARIETIES) && VARIETIES.length > 0)
     ? VARIETIES
     : GUIDES.map(g => ({
-        id: g.productId || g.id,
-        categoryId: g.category,
-        categoryName: g.scientificName || 'Giống cây trồng',
-        name: g.plantName,
-        origin: g.scientificName || '',
-        characteristics: '',
-        growingDays: null,
-        season: g.growingPeriod || '',
-        soilType: g.soilType || '',
-        temperature: g.climate || '',
-        description: g.guideSummary || '',
-        guideId: g.id,
-        batchCount: 0
+        maGiongCay: g.maGiongCay || g.maCamNang,
+        maDanhMuc: g.maDanhMuc,
+        tenDanhMuc: g.tenDanhMuc || 'Giống cây trồng',
+        tenGiongCay: g.tenGiongCay,
+        xuatXu: g.xuatXu || '',
+        dacDiem: g.dacDiem || '',
+        thoiGianSinhTruong: null,
+        muaVuTrong: g.thoiGianSinhTruongHienThi || '',
+        loaiDatPhuHop: g.loaiDatPhuHop || '',
+        nhietDoPhuHop: g.nhietDoPhuHop || '',
+        moTa: g.moTaNgan || '',
+        maCamNang: g.maCamNang,
+        soLuongDotTrong: 0
       }));
 
   const q = (document.getElementById('varietySearchInput')?.value || '').trim().toLowerCase();
   const catFilter = document.getElementById('varietyFilterCategory')?.value || 'all';
 
   const filtered = sourceList.filter(v => {
-    const okCat = catFilter === 'all' || String(v.categoryId) === String(catFilter);
-    const hay = `${v.id} ${v.name || ''} ${v.origin || ''} ${v.categoryName || ''} ${v.characteristics || ''} ${v.description || ''} ${v.season || ''} ${v.soilType || ''}`.toLowerCase();
+    const okCat = catFilter === 'all' || String(v.maDanhMuc) === String(catFilter);
+    const hay = `${v.maGiongCay} ${v.tenGiongCay || ''} ${v.xuatXu || ''} ${v.tenDanhMuc || ''} ${v.dacDiem || ''} ${v.moTa || ''} ${v.muaVuTrong || ''} ${v.loaiDatPhuHop || ''}`.toLowerCase();
     const okSearch = !q || hay.includes(q);
     return okCat && okSearch;
   });
@@ -840,47 +840,47 @@ function renderGuidePlants() {
   }
 
   listEl.innerHTML = filtered.map(v => {
-    const linkedGuide = v.guideId
-      ? GUIDES.find(g => Number(g.id) === Number(v.guideId))
-      : GUIDES.find(g => Number(g.productId) === Number(v.id));
-    const targetGuideId = linkedGuide ? linkedGuide.id : v.guideId;
+    const linkedGuide = v.maCamNang
+      ? GUIDES.find(g => Number(g.maCamNang) === Number(v.maCamNang))
+      : GUIDES.find(g => Number(g.maGiongCay) === Number(v.maGiongCay));
+    const targetGuideId = linkedGuide ? linkedGuide.maCamNang : v.maCamNang;
 
-    const hasExtraSpecs = Boolean(v.lifeCycle || v.sunlight || v.watering || v.soilPh || v.toxicityNote);
+    const hasExtraSpecs = Boolean(v.chuKySong || v.anhSang || v.nhuCauNuoc || v.doPhDat || v.luuYDocTinh);
 
-    const thumbUrl = v.image || '/static/images/hoanong-placeholder.svg';
+    const thumbUrl = v.hinhAnh || '/static/images/hoanong-placeholder.svg';
 
     return `
       <div class="p-4 rounded-md bg-white border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2.5 transition">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="flex items-start gap-3 min-w-0">
-            <img src="${escGuideHtml(thumbUrl)}" alt="${escGuideHtml(v.name)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">
+            <img src="${escGuideHtml(thumbUrl)}" alt="${escGuideHtml(v.tenGiongCay)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.id).padStart(2, '0')}</span>
-                <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.name)}</h5>
-                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.categoryName)}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">#GC-${String(v.maGiongCay).padStart(2, '0')}</span>
+                <h5 class="font-heading font-bold text-sm text-slate-900">${escGuideHtml(v.tenGiongCay)}</h5>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(v.tenDanhMuc)}</span>
               </div>
               <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
-                ${v.scientificName ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.scientificName)}${v.englishName ? ` (${escGuideHtml(v.englishName)})` : ''}</span>` : (v.englishName ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.englishName)}</span>` : '')}
-                ${v.origin ? `<span>Xuất xứ: ${escGuideHtml(v.origin)}</span>` : ''}
+                ${v.tenKhoaHoc ? `<span class="italic font-serif text-slate-600 font-semibold">${escGuideHtml(v.tenKhoaHoc)}${v.tenTiengAnh ? ` (${escGuideHtml(v.tenTiengAnh)})` : ''}</span>` : (v.tenTiengAnh ? `<span class="text-slate-600 font-medium">${escGuideHtml(v.tenTiengAnh)}</span>` : '')}
+                ${v.xuatXu ? `<span>Xuất xứ: ${escGuideHtml(v.xuatXu)}</span>` : ''}
               </div>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded text-[11px] font-bold ${v.batchCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
-            ${v.batchCount > 0 ? `${v.batchCount} cây trồng` : 'Chưa có đợt trồng'}
+          <span class="px-2.5 py-1 rounded text-[11px] font-bold ${v.soLuongDotTrong > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+            ${v.soLuongDotTrong > 0 ? `${v.soLuongDotTrong} cây trồng` : 'Chưa có đợt trồng'}
           </span>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-emerald-50/40 border border-emerald-100 p-3 rounded">
-          <div><strong class="text-slate-800">Sinh trưởng:</strong> ${v.growingDays ? `${v.growingDays} ngày` : '—'}</div>
-          <div><strong class="text-slate-800">Mùa vụ:</strong> ${escGuideHtml(v.season || 'Quanh năm')}</div>
-          <div><strong class="text-slate-800">Loại đất:</strong> ${escGuideHtml(v.soilType || '—')}</div>
-          <div><strong class="text-slate-800">Nhiệt độ:</strong> ${escGuideHtml(v.temperature || '—')}</div>
+          <div><strong class="text-slate-800">Sinh trưởng:</strong> ${v.thoiGianSinhTruong ? `${v.thoiGianSinhTruong} ngày` : '—'}</div>
+          <div><strong class="text-slate-800">Mùa vụ:</strong> ${escGuideHtml(v.muaVuTrong || 'Quanh năm')}</div>
+          <div><strong class="text-slate-800">Loại đất:</strong> ${escGuideHtml(v.loaiDatPhuHop || '—')}</div>
+          <div><strong class="text-slate-800">Nhiệt độ:</strong> ${escGuideHtml(v.nhietDoPhuHop || '—')}</div>
           ${hasExtraSpecs ? `
-            <div><strong class="text-slate-800">Chu kỳ:</strong> ${escGuideHtml(v.lifeCycle || '—')}</div>
-            <div><strong class="text-slate-800">Ánh sáng:</strong> ${escGuideHtml(v.sunlight || '—')}</div>
-            <div><strong class="text-slate-800">Nước tưới:</strong> ${escGuideHtml(v.watering || '—')}</div>
-            <div><strong class="text-slate-800">pH đất:</strong> ${escGuideHtml(v.soilPh || '—')}</div>
+            <div><strong class="text-slate-800">Chu kỳ:</strong> ${escGuideHtml(v.chuKySong || '—')}</div>
+            <div><strong class="text-slate-800">Ánh sáng:</strong> ${escGuideHtml(v.anhSang || '—')}</div>
+            <div><strong class="text-slate-800">Nước tưới:</strong> ${escGuideHtml(v.nhuCauNuoc || '—')}</div>
+            <div><strong class="text-slate-800">pH đất:</strong> ${escGuideHtml(v.doPhDat || '—')}</div>
           ` : ''}
         </div>
 
@@ -890,10 +890,10 @@ function renderGuidePlants() {
               <i class="fa-solid fa-eye mr-1"></i> Xem chi tiết
             </button>
           ` : ''}
-          <button type="button" onclick="loadVarietyIntoForm(${v.id})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-xs font-bold transition">
+          <button type="button" onclick="loadVarietyIntoForm(${v.maGiongCay})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-xs font-bold transition">
             <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa giống &amp; cẩm nang
           </button>
-          <button type="button" onclick="handleDeleteVariety(${v.id})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-xs font-bold transition">
+          <button type="button" onclick="handleDeleteVariety(${v.maGiongCay})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-xs font-bold transition">
             <i class="fa-solid fa-trash-can mr-1"></i> Xóa
           </button>
         </div>
@@ -905,72 +905,69 @@ function renderGuidePlants() {
 async function handleSaveVariety() {
   const getVal = id => (document.getElementById(id)?.value || '').trim();
   const editId = getVal('varietyEditId');
-  const name = getVal('varietyName');
-  const englishName = getVal('varietyEnglishName') || null;
-  const scientificName = getVal('varietyScientificName') || null;
-  const plantApiSource = getVal('varietyPlantApiSource') || null;
-  const plantApiId = getVal('varietyPlantApiId') || null;
-  const specSourceUrl = getVal('varietySpecSourceUrl');
-  const guideSourceUrl = getVal('varietyGuideSourceUrl');
-  const categoryId = parseInt(getVal('varietyCategory') || '0', 10);
-  const origin = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
+  const tenGiongCay = getVal('varietyName');
+  const tenTiengAnh = getVal('varietyEnglishName') || null;
+  const tenKhoaHoc = getVal('varietyScientificName') || null;
+  const nguonDuLieu = getVal('varietyPlantApiSource') || null;
+  const maNguonDuLieu = getVal('varietyPlantApiId') || null;
+  const duongDanThongSo = getVal('varietySpecSourceUrl');
+  const duongDanCamNang = getVal('varietyGuideSourceUrl');
+  const maDanhMuc = parseInt(getVal('varietyCategory') || '0', 10);
+  const xuatXu = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
   const growingDaysRaw = parseInt(getVal('varietyGrowingDays') || '45', 10);
-  const growingDays = Number.isFinite(growingDaysRaw) && growingDaysRaw > 0 ? growingDaysRaw : 45;
-  const season = getVal('varietySeason') || 'Quanh năm';
-  const soilType = getVal('varietySoil') || 'Đất tơi xốp, giàu mùn';
-  const temperature = getVal('varietyTemp') || '20°C - 30°C';
-  const characteristics = getVal('varietyCharacteristics');
-  const description = characteristics;
-  const image = getVal('varietyImageUrl');
-  const lifeCycle = getVal('varietyLifeCycle') || null;
-  const soilPh = getVal('varietySoilPh') || null;
-  const sunlight = getVal('varietySunlight') || null;
-  const watering = getVal('varietyWatering') || null;
-  const toxicityNote = getVal('varietyToxicityNote') || null;
-  const guideTitle = getVal('varietyGuideTitle') || null;
-  const guideSummary = characteristics ? characteristics.slice(0, 220) : null;
-  const guideDetail = getVal('varietyGuideDetail') || null;
-  const guidePestManagement = getVal('varietyGuidePest') || null;
+  const thoiGianSinhTruong = Number.isFinite(growingDaysRaw) && growingDaysRaw > 0 ? growingDaysRaw : 45;
+  const muaVuTrong = getVal('varietySeason') || 'Quanh năm';
+  const loaiDatPhuHop = getVal('varietySoil') || 'Đất tơi xốp, giàu mùn';
+  const nhietDoPhuHop = getVal('varietyTemp') || '20°C - 30°C';
+  const dacDiem = getVal('varietyCharacteristics');
+  const moTa = dacDiem;
+  const hinhAnh = getVal('varietyImageUrl');
+  const chuKySong = getVal('varietyLifeCycle') || null;
+  const doPhDat = getVal('varietySoilPh') || null;
+  const anhSang = getVal('varietySunlight') || null;
+  const nhuCauNuoc = getVal('varietyWatering') || null;
+  const luuYDocTinh = getVal('varietyToxicityNote') || null;
+  const tieuDeCamNang = getVal('varietyGuideTitle') || null;
+  const moTaNganCamNang = dacDiem ? dacDiem.slice(0, 220) : null;
+  const noiDungChiTietCamNang = getVal('varietyGuideDetail') || null;
+  const noiDungSauBenh = getVal('varietyGuidePest') || null;
 
-  if (name.length < 2) {
+  if (tenGiongCay.length < 2) {
     showToast('Vui lòng nhập tên cây giống (tối thiểu 2 ký tự)!', 'error');
     return;
   }
-  if (!categoryId || categoryId <= 0) {
+  if (!maDanhMuc || maDanhMuc <= 0) {
     showToast('Vui lòng chọn danh mục cây giống hợp lệ!', 'error');
     return;
   }
 
   const payload = {
-    categoryId,
-    name,
-    englishName,
-    scientificName,
-    origin,
-    growingDays,
-    season,
-    soilType,
-    temperature,
-    characteristics,
-    description,
-    image,
-    lifeCycle,
-    sunlight,
-    watering,
-    soilPh,
-    toxicityNote,
-    plantApiSource,
-    plantApiId,
-    specSourceUrl,
-    guideSourceUrl,
-    guideTitle,
-    guideSummary,
-    guideDetail,
-    guidePestManagement
+    maDanhMuc,
+    tenGiongCay,
+    tenTiengAnh,
+    tenKhoaHoc,
+    xuatXu,
+    thoiGianSinhTruong,
+    muaVuTrong,
+    loaiDatPhuHop,
+    nhietDoPhuHop,
+    dacDiem,
+    moTa,
+    hinhAnh,
+    chuKySong,
+    anhSang,
+    nhuCauNuoc,
+    doPhDat,
+    luuYDocTinh,
+    nguonDuLieu,
+    maNguonDuLieu,
+    duongDanThongSo,
+    duongDanCamNang,
+    tieuDeCamNang,
+    moTaNganCamNang,
+    noiDungChiTietCamNang,
+    noiDungSauBenh
   };
-  if (!editId) {
-    payload.autoSyncPlant = false;
-  }
 
   const staffName = currentUser?.hoTen || 'Kỹ sư Trần Thị Bích';
   const submitBtn = document.getElementById('varietySubmitBtn');
@@ -1291,14 +1288,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 async function handleDeleteVariety(varietyId) {
-  const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
-  const label = v ? `${v.name} (#GC-${String(v.id).padStart(2, '0')})` : `#${varietyId}`;
-  const meta = v ? `Danh mục: ${v.categoryName || '—'} • Xuất xứ: ${v.origin || 'Nông trại Hoa Nông'}` : '';
+  const v = VARIETIES.find(item => Number(item.maGiongCay) === Number(varietyId));
+  const label = v ? `${v.tenGiongCay} (#GC-${String(v.maGiongCay).padStart(2, '0')})` : `#${varietyId}`;
+  const meta = v ? `Danh mục: ${v.tenDanhMuc || '—'} • Xuất xứ: ${v.xuatXu || 'Nông trại Hoa Nông'}` : '';
   const warnings = [
     'Thao tác này sẽ xóa vĩnh viễn hồ sơ cây giống và cẩm nang canh tác liên quan khỏi MySQL, không thể hoàn tác.'
   ];
-  if (v && Number(v.batchCount) > 0) {
-    warnings.unshift(`Cảnh báo: Cây giống này hiện đang có ${v.batchCount} cây trồng (GiongTrong) liên kết — hệ thống sẽ chặn xóa cho đến khi bạn xóa hết cây trồng liên quan trước.`);
+  if (v && Number(v.soLuongDotTrong) > 0) {
+    warnings.unshift(`Cảnh báo: Cây giống này hiện đang có ${v.soLuongDotTrong} cây trồng (GiongTrong) liên kết — hệ thống sẽ chặn xóa cho đến khi bạn xóa hết cây trồng liên quan trước.`);
   } else {
     warnings.push('Nếu giống này đang được tham chiếu bởi cây trồng ở bảng GiongTrong, hệ thống sẽ tự động ngăn xóa để đảm bảo toàn vẹn dữ liệu.');
   }
@@ -1378,20 +1375,20 @@ function populateBatchProductSelects() {
   const filterSel = document.getElementById('batchFilterProduct');
   const sourceItems = (Array.isArray(VARIETIES) && VARIETIES.length > 0)
     ? VARIETIES.map(v => {
-        const p = Array.isArray(PRODUCTS) ? PRODUCTS.find(item => Number(item.id) === Number(v.id)) : null;
+        const p = Array.isArray(PRODUCTS) ? PRODUCTS.find(item => Number(item.maGiongCay || item.id) === Number(v.maGiongCay)) : null;
         return {
-          id: v.id,
-          name: v.name,
-          stock: p?.stock ?? INVENTORY[v.id] ?? 0
+          maGiongCay: v.maGiongCay,
+          tenGiongCay: v.tenGiongCay,
+          soLuongTon: p?.soLuongTon ?? p?.stock ?? INVENTORY[v.maGiongCay] ?? 0
         };
       })
-    : (Array.isArray(PRODUCTS) ? PRODUCTS : []);
+    : (Array.isArray(PRODUCTS) ? PRODUCTS.map(p => ({ maGiongCay: p.maGiongCay || p.id, tenGiongCay: p.tenGiongCay || p.name, soLuongTon: p.soLuongTon ?? p.stock ?? 0 })) : []);
 
   if (formSel) {
     const currentVal = formSel.value;
     formSel.innerHTML = `<option value="">-- Chọn cây giống cần trồng --</option>` +
-      sourceItems.map(p => `<option value="${p.id}">#${p.id} - ${escGuideHtml(p.name)} (SL bán: ${p.stock ?? INVENTORY[p.id] ?? 0})</option>`).join('');
-    if (currentVal && sourceItems.some(p => String(p.id) === String(currentVal))) {
+      sourceItems.map(p => `<option value="${p.maGiongCay}">#${p.maGiongCay} - ${escGuideHtml(p.tenGiongCay)} (SL bán: ${p.soLuongTon ?? INVENTORY[p.maGiongCay] ?? 0})</option>`).join('');
+    if (currentVal && sourceItems.some(p => String(p.maGiongCay) === String(currentVal))) {
       formSel.value = currentVal;
     } else {
       formSel.value = '';
@@ -1401,7 +1398,7 @@ function populateBatchProductSelects() {
   if (filterSel) {
     const currentFilter = filterSel.value || 'all';
     filterSel.innerHTML = `<option value="all">Tất cả cây giống</option>` +
-      sourceItems.map(p => `<option value="${p.id}">${escGuideHtml(p.name)}</option>`).join('');
+      sourceItems.map(p => `<option value="${p.maGiongCay}">${escGuideHtml(p.tenGiongCay)}</option>`).join('');
     filterSel.value = currentFilter;
   }
   const sownInput = document.getElementById('batchSownDate');
@@ -1463,23 +1460,23 @@ function openBatchFormForCreate() {
 }
 
 function loadBatchIntoForm(batchId) {
-  const b = BATCHES.find(item => item.id === batchId);
+  const b = BATCHES.find(item => Number(item.maGiongTrong) === Number(batchId));
   if (!b) return;
-  document.getElementById('batchEditId').value = b.id;
+  document.getElementById('batchEditId').value = b.maGiongTrong;
   populateBatchProductSelects();
-  document.getElementById('batchProductSelect').value = b.productId;
-  document.getElementById('batchArea').value = b.area || '';
-  document.getElementById('batchSownDate').value = b.sownDateRaw || '';
-  document.getElementById('batchHarvestDate').value = b.harvestDateRaw || '';
-  document.getElementById('batchConsumeDate').value = b.consumeDateRaw || '';
-  document.getElementById('batchSownQty').value = b.sownQty || 1;
-  document.getElementById('batchHarvestQty').value = b.harvestQty || 0;
-  document.getElementById('batchPrice').value = b.price ?? 0;
-  document.getElementById('batchStatus').value = normalizeBatchStatus(b.status);
-  document.getElementById('batchImage').value = b.imageRaw || '';
+  document.getElementById('batchProductSelect').value = b.maGiongCay;
+  document.getElementById('batchArea').value = b.khuVucTrong || '';
+  document.getElementById('batchSownDate').value = b.ngayGieo || '';
+  document.getElementById('batchHarvestDate').value = b.ngayThuHoach || '';
+  document.getElementById('batchConsumeDate').value = b.thoiGianTieuThu || '';
+  document.getElementById('batchSownQty').value = b.soLuongGieo || 1;
+  document.getElementById('batchHarvestQty').value = b.soLuongThuHoach || 0;
+  document.getElementById('batchPrice').value = b.donGia ?? 0;
+  document.getElementById('batchStatus').value = normalizeBatchStatus(b.trangThai);
+  document.getElementById('batchImage').value = b.hinhAnhGoc || '';
   updateImageFieldPreview('batchImage', 'batchImagePreview');
-  document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.batchCode} (${b.plantName})`;
-  document.getElementById('batchSubmitBtn').innerHTML = ` Cập Nhật Cây Trồng #${b.batchCode}`;
+  document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.maLoHienThi} (${b.tenGiongCay})`;
+  document.getElementById('batchSubmitBtn').innerHTML = ` Cập Nhật Cây Trồng #${b.maLoHienThi}`;
   const card = document.getElementById('batchFormCard');
   if (card) {
     card.classList.remove('hidden');
@@ -1495,11 +1492,11 @@ function renderCultivationBatches() {
   populateBatchProductSelects();
 
   const total = BATCHES.length;
-  const cntDangBan = BATCHES.filter(b => normalizeBatchStatus(b.status) === 'DangBan').length;
-  const cntChamSoc = BATCHES.filter(b => normalizeBatchStatus(b.status) === 'DangGieo').length;
+  const cntDangBan = BATCHES.filter(b => normalizeBatchStatus(b.trangThai) === 'DangBan').length;
+  const cntChamSoc = BATCHES.filter(b => normalizeBatchStatus(b.trangThai) === 'DangGieo').length;
   const totalSellableQty = BATCHES
-    .filter(b => normalizeBatchStatus(b.status) === 'DangBan')
-    .reduce((acc, b) => acc + (b.harvestQty || 0), 0);
+    .filter(b => normalizeBatchStatus(b.trangThai) === 'DangBan')
+    .reduce((acc, b) => acc + (b.soLuongThuHoach || 0), 0);
 
   if (statsEl) {
     statsEl.innerHTML = `
@@ -1527,10 +1524,10 @@ function renderCultivationBatches() {
   const batchSearch = (document.getElementById('batchSearchInput')?.value || '').trim().toLowerCase();
 
   const filtered = BATCHES.filter(b => {
-    const normSt = normalizeBatchStatus(b.status);
+    const normSt = normalizeBatchStatus(b.trangThai);
     const okStatus = statusFilter === 'all' || normSt === statusFilter;
-    const okProd = productFilter === 'all' || String(b.productId) === String(productFilter);
-    const hay = `${b.batchCode || ''} ${b.plantName || ''} ${b.area || ''}`.toLowerCase();
+    const okProd = productFilter === 'all' || String(b.maGiongCay) === String(productFilter);
+    const hay = `${b.maLoHienThi || ''} ${b.tenGiongCay || ''} ${b.khuVucTrong || ''}`.toLowerCase();
     const okSearch = !batchSearch || hay.includes(batchSearch);
     return okStatus && okProd && okSearch;
   });
@@ -1545,16 +1542,15 @@ function renderCultivationBatches() {
   }
 
   listEl.innerHTML = filtered.map(b => {
-    const normSt = normalizeBatchStatus(b.status);
+    const normSt = normalizeBatchStatus(b.trangThai);
     const meta = BATCH_STATUS_META[normSt] || { label: normSt, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
-    const pct = b.sownQty > 0 ? Math.min(100, Math.round((b.harvestQty / b.sownQty) * 100)) : 0;
-    const priceFormatted = (b.price || 0).toLocaleString('vi-VN') + 'đ';
+    const priceFormatted = (b.donGia || 0).toLocaleString('vi-VN') + 'đ';
     return `
       <div class="p-4 rounded-md bg-white border border-slate-200 shadow-sm hover:border-emerald-300 transition space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-mono font-extrabold text-xs px-2.5 py-1 rounded bg-slate-900 text-white">#${b.batchCode}</span>
-            <h5 class="font-heading font-bold text-sm text-slate-900">${b.plantName}</h5>
+            <span class="font-mono font-extrabold text-xs px-2.5 py-1 rounded bg-slate-900 text-white">#${b.maLoHienThi}</span>
+            <h5 class="font-heading font-bold text-sm text-slate-900">${b.tenGiongCay}</h5>
             <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">${priceFormatted}</span>
           </div>
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-bold border w-fit ${meta.cls}">
@@ -1565,33 +1561,33 @@ function renderCultivationBatches() {
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs bg-slate-50 p-3 rounded">
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">Khu vực trồng</span>
-            <span class="font-semibold text-slate-800">${b.area}</span>
+            <span class="font-semibold text-slate-800">${b.khuVucTrong}</span>
           </div>
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">Ngày gieo</span>
-            <span class="font-semibold text-slate-800">${b.sownDate}</span>
+            <span class="font-semibold text-slate-800">${b.ngayGieoHienThi}</span>
           </div>
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">Ngày thu hoạch</span>
-            <span class="font-semibold text-slate-800">${b.harvestDate || 'Chưa thu hoạch'}</span>
+            <span class="font-semibold text-slate-800">${b.ngayThuHoachHienThi || 'Chưa thu hoạch'}</span>
           </div>
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">Hạn tiêu thụ</span>
-            <span class="font-semibold text-slate-800">${b.consumeDate || 'Chưa cập nhật'}</span>
+            <span class="font-semibold text-slate-800">${b.thoiGianTieuThuHienThi || 'Chưa cập nhật'}</span>
           </div>
           <div>
             <span class="text-[10px] text-slate-400 font-bold block">SL thu hoạch (bán) / Gieo</span>
-            <span class="font-bold text-emerald-700">${b.harvestQty} / ${b.sownQty}</span>
+            <span class="font-bold text-emerald-700">${b.soLuongThuHoach} / ${b.soLuongGieo}</span>
           </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-[11px] text-slate-500">Tổng SL đang mở bán của giống: <strong class="text-brand-700">${b.currentStock ?? INVENTORY[b.productId] ?? 0}</strong></span>
+          <span class="text-[11px] text-slate-500">Tổng SL đang mở bán của giống: <strong class="text-brand-700">${b.tonKhoHienTai ?? INVENTORY[b.maGiongCay] ?? 0}</strong></span>
           <div class="flex items-center gap-2">
-            <button onclick="loadBatchIntoForm(${b.id})" class="px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+            <button onclick="loadBatchIntoForm(${b.maGiongTrong})" class="px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
               <i class="fa-solid fa-pen-to-square mr-1"></i> Cập nhật cây trồng
             </button>
-            <button onclick="handleDeleteCultivationBatch(${b.id})" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa cây trồng">
+            <button onclick="handleDeleteCultivationBatch(${b.maGiongTrong})" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition" title="Xóa cây trồng">
               <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
@@ -1603,43 +1599,43 @@ function renderCultivationBatches() {
 
 async function handleSaveCultivationBatch() {
   const editId = document.getElementById('batchEditId').value.trim();
-  const productId = parseInt(document.getElementById('batchProductSelect').value);
-  const area = document.getElementById('batchArea').value.trim();
-  const sownDate = document.getElementById('batchSownDate').value;
-  const harvestDate = document.getElementById('batchHarvestDate').value || null;
-  const consumeDate = document.getElementById('batchConsumeDate').value || null;
-  const sownQty = parseInt(document.getElementById('batchSownQty').value);
-  const harvestQty = parseInt(document.getElementById('batchHarvestQty').value) || 0;
-  const price = parseInt(document.getElementById('batchPrice').value);
-  const status = document.getElementById('batchStatus').value;
-  const image = document.getElementById('batchImage').value.trim() || null;
+  const maGiongCay = parseInt(document.getElementById('batchProductSelect').value);
+  const khuVucTrong = document.getElementById('batchArea').value.trim();
+  const ngayGieo = document.getElementById('batchSownDate').value;
+  const ngayThuHoach = document.getElementById('batchHarvestDate').value || null;
+  const thoiGianTieuThu = document.getElementById('batchConsumeDate').value || null;
+  const soLuongGieo = parseInt(document.getElementById('batchSownQty').value);
+  const soLuongThuHoach = parseInt(document.getElementById('batchHarvestQty').value) || 0;
+  const donGia = parseInt(document.getElementById('batchPrice').value);
+  const trangThai = document.getElementById('batchStatus').value;
+  const hinhAnh = document.getElementById('batchImage').value.trim() || null;
 
-  if (!productId || !area || !sownDate) {
+  if (!maGiongCay || !khuVucTrong || !ngayGieo) {
     showToast('Vui lòng chọn giống cây, nhập khu vực trồng và ngày gieo!', 'error');
     return;
   }
-  if (!sownQty || sownQty <= 0) {
+  if (!soLuongGieo || soLuongGieo <= 0) {
     showToast('Số lượng gieo phải lớn hơn 0!', 'error');
     return;
   }
-  if (harvestQty < 0) {
+  if (soLuongThuHoach < 0) {
     showToast('Số lượng thu hoạch / bán không được nhỏ hơn 0!', 'error');
     return;
   }
-  if (isNaN(price) || price < 0) {
+  if (isNaN(donGia) || donGia < 0) {
     showToast('Đơn giá bán phải lớn hơn hoặc bằng 0!', 'error');
     return;
   }
-  if (harvestDate && harvestDate < sownDate) {
+  if (ngayThuHoach && ngayThuHoach < ngayGieo) {
     showToast('Ngày thu hoạch không được nhỏ hơn ngày gieo!', 'error');
     return;
   }
-  if (consumeDate && harvestDate && consumeDate < harvestDate) {
+  if (thoiGianTieuThu && ngayThuHoach && thoiGianTieuThu < ngayThuHoach) {
     showToast('Hạn tiêu thụ không được nhỏ hơn ngày thu hoạch!', 'error');
     return;
   }
 
-  const payload = { productId, area, sownDate, harvestDate, consumeDate, sownQty, harvestQty, price, image, status };
+  const payload = { maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu, soLuongGieo, soLuongThuHoach, donGia, hinhAnh, trangThai };
 
   if (isApiConnected) {
     try {
@@ -1672,20 +1668,20 @@ async function handleSaveCultivationBatch() {
 }
 
 async function handleDeleteCultivationBatch(batchId) {
-  const b = BATCHES.find(item => item.id === batchId);
+  const b = BATCHES.find(item => Number(item.maGiongTrong) === Number(batchId));
   if (!b) return;
-  const meta = `Khu vực: ${b.area || '—'} • SL thu hoạch/bán: ${(b.harvestQty || 0).toLocaleString('vi-VN')} • Trạng thái: ${(BATCH_STATUS_META[b.status]?.label || b.status)}`;
+  const meta = `Khu vực: ${b.khuVucTrong || '—'} • SL thu hoạch/bán: ${(b.soLuongThuHoach || 0).toLocaleString('vi-VN')} • Trạng thái: ${(BATCH_STATUS_META[b.trangThai]?.label || b.trangThai)}`;
   const warnings = [
     'Hành động này sẽ xóa vĩnh viễn đợt cây trồng khỏi bảng GiongTrong và không thể khôi phục.'
   ];
-  if ((b.status === 'DangBan' || b.status === 'DaThuHoach') && (b.harvestQty || 0) > 0) {
-    warnings.unshift(`Cảnh báo: Đợt cây trồng này đang mở bán ${b.harvestQty.toLocaleString('vi-VN')} cây — sau khi xóa, số lượng mở bán trên cửa hàng sẽ giảm tương ứng.`);
+  if ((b.trangThai === 'DangBan' || b.trangThai === 'DaThuHoach') && (b.soLuongThuHoach || 0) > 0) {
+    warnings.unshift(`Cảnh báo: Đợt cây trồng này đang mở bán ${b.soLuongThuHoach.toLocaleString('vi-VN')} cây — sau khi xóa, số lượng mở bán trên cửa hàng sẽ giảm tương ứng.`);
   }
   warnings.push('Nếu đợt cây trồng này đã có đơn hàng hoặc đánh giá liên kết, hệ thống sẽ chặn xóa để bảo vệ lịch sử giao dịch.');
 
   const confirmed = await showDeleteConfirmModal({
     title: 'Xác nhận xóa cây trồng?',
-    targetLabel: `#${b.batchCode} — ${b.plantName}`,
+    targetLabel: `#${b.maLoHienThi} — ${b.tenGiongCay}`,
     targetMeta: meta,
     warnings,
     confirmText: 'Xóa cây trồng'
@@ -1700,7 +1696,7 @@ async function handleDeleteCultivationBatch(batchId) {
         showToast(data.detail || 'Không thể xóa cây trồng', 'error');
         return;
       }
-      BATCHES = BATCHES.filter(item => item.id !== batchId);
+      BATCHES = BATCHES.filter(item => Number(item.maGiongTrong) !== Number(batchId));
       await loadProductsFromApi();
       renderCultivationBatches();
       showToast(data.message || 'Đã xóa cây trồng!', 'info');

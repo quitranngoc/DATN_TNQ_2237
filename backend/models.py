@@ -257,114 +257,101 @@ class RssRunRequest(BaseModel):
     sourceId: Optional[int] = None
 
 
-# ================= CẨM NANG & GIỐNG CÂY TRỒNG =================
+# ================= CẨM NANG & GIỐNG CÂY TRỒNG (CamNang, ChiTietCamNang, GiongCay) =================
 class GuideStep(BaseModel):
-    id: Optional[int] = None
-    stepOrder: int
-    title: str
-    content: str
-    image: Optional[str] = None
+    maChiTietCN: Optional[int] = None
+    thuTuBuoc: int
+    tenBuoc: str
+    noiDungBuoc: str
+    hinhAnhBuoc: Optional[str] = None
 
 
 class PlantGuide(BaseModel):
-    id: int
-    productId: Optional[int] = None
-    title: Optional[str] = None
-    plantName: str
-    englishName: Optional[str] = None
-    scientificName: str
-    scientificNameRaw: Optional[str] = None
-    category: str
-    categoryName: Optional[str] = None
-    origin: Optional[str] = None
-    growingPeriod: str
-    lifeCycle: Optional[str] = None
-    soilType: str
-    soilPh: Optional[str] = None
-    climate: str
-    sunlight: Optional[str] = None
-    watering: str
-    characteristics: Optional[str] = None
-    toxicityNote: Optional[str] = None
-    guideSummary: str
-    guideDetail: str
-    pestManagement: str
-    updatedBy: str
-    updatedAt: str
-    steps: Optional[List[GuideStep]] = []
-
-
-class PlantGuideCreate(BaseModel):
-    productId: Optional[int] = None
-    plantName: str
-    scientificName: str
-    category: str
-    growingPeriod: str
-    soilType: str
-    climate: str
-    watering: str
-    guideSummary: str
-    guideDetail: str
-    pestManagement: str
+    maCamNang: int
+    maGiongCay: Optional[int] = None
+    tieuDe: Optional[str] = None
+    tenGiongCay: str
+    tenTiengAnh: Optional[str] = None
+    tenKhoaHoc: Optional[str] = None
+    tenKhoaHocHienThi: str
+    maDanhMuc: str
+    tenDanhMuc: Optional[str] = None
+    xuatXu: Optional[str] = None
+    thoiGianSinhTruongHienThi: str
+    chuKySong: Optional[str] = None
+    loaiDatPhuHop: str
+    doPhDat: Optional[str] = None
+    nhietDoPhuHop: str
+    anhSang: Optional[str] = None
+    nhuCauNuoc: str
+    dacDiem: Optional[str] = None
+    luuYDocTinh: Optional[str] = None
+    duongDanThongSo: Optional[str] = None
+    duongDanCamNang: Optional[str] = None
+    moTaNgan: str
+    noiDungChiTiet: str
+    noiDung: str
+    tacGia: str
+    ngayDang: str
+    cacBuoc: Optional[List[GuideStep]] = []
 
 
 class PlantVarietyCreate(BaseModel):
-    categoryId: int = Field(..., gt=0, description="Mã danh mục (maDanhMuc)")
-    name: str = Field(..., min_length=2, max_length=200, description="Tên cây giống (tenGiongCay)")
-    englishName: Optional[str] = Field(None, max_length=200, description="Tên tiếng Anh (tenTiengAnh)")
-    scientificName: Optional[str] = Field(None, max_length=200, description="Tên khoa học (tenKhoaHoc)")
-    origin: Optional[str] = Field("Nông trại Hoa Nông", max_length=255)
-    characteristics: Optional[str] = Field("", description="Đặc điểm (dacDiem)")
-    growingDays: Optional[int] = Field(45, gt=0, description="Thời gian sinh trưởng (ngày)")
-    season: Optional[str] = Field("Quanh năm", max_length=255)
-    soilType: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
-    temperature: Optional[str] = Field("20°C - 30°C", max_length=100)
-    description: Optional[str] = Field("", description="Mô tả ngắn (moTa)")
-    image: Optional[str] = Field(None, max_length=500, description="Ảnh đại diện cây giống (GiongCay.hinhAnh)")
-    lifeCycle: Optional[str] = Field(None, max_length=120)
-    sunlight: Optional[str] = Field(None, max_length=255)
-    watering: Optional[str] = Field(None, max_length=255)
-    soilPh: Optional[str] = Field(None, max_length=100)
-    toxicityNote: Optional[str] = None
-    plantApiSource: Optional[str] = Field(None, max_length=30)
-    plantApiId: Optional[str] = Field(None, max_length=64)
-    plantSyncStatus: Optional[str] = Field(None, max_length=30)
-    specSourceUrl: Optional[str] = Field(None, max_length=500, description="Đường link gốc chứa thông số sinh học")
-    guideSourceUrl: Optional[str] = Field(None, max_length=500, description="Đường link gốc chứa cẩm nang canh tác")
-    guideTitle: Optional[str] = Field(None, max_length=255)
-    guideSummary: Optional[str] = None
-    guideDetail: Optional[str] = None
-    guidePestManagement: Optional[str] = None
-    autoSyncPlant: bool = Field(False, description="Tự động đồng bộ thông số & cẩm nang từ Plant API ngay sau khi thêm")
+    maDanhMuc: int = Field(..., gt=0, description="Mã danh mục (DanhMucGiongCay.maDanhMuc)")
+    tenGiongCay: str = Field(..., min_length=2, max_length=200, description="Tên cây giống (GiongCay.tenGiongCay)")
+    tenTiengAnh: Optional[str] = Field(None, max_length=200)
+    tenKhoaHoc: Optional[str] = Field(None, max_length=200)
+    xuatXu: Optional[str] = Field("Nông trại Hoa Nông", max_length=255)
+    dacDiem: Optional[str] = Field("")
+    thoiGianSinhTruong: Optional[int] = Field(45, gt=0)
+    muaVuTrong: Optional[str] = Field("Quanh năm", max_length=255)
+    loaiDatPhuHop: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
+    nhietDoPhuHop: Optional[str] = Field("20°C - 30°C", max_length=100)
+    moTa: Optional[str] = Field("")
+    hinhAnh: Optional[str] = Field(None, max_length=500)
+    chuKySong: Optional[str] = Field(None, max_length=120)
+    anhSang: Optional[str] = Field(None, max_length=255)
+    nhuCauNuoc: Optional[str] = Field(None, max_length=255)
+    doPhDat: Optional[str] = Field(None, max_length=100)
+    luuYDocTinh: Optional[str] = None
+    nguonDuLieu: Optional[str] = Field(None, max_length=30)
+    maNguonDuLieu: Optional[str] = Field(None, max_length=64)
+    trangThaiDongBo: Optional[str] = Field(None, max_length=30)
+    duongDanThongSo: Optional[str] = Field(None, max_length=500)
+    duongDanCamNang: Optional[str] = Field(None, max_length=500)
+    tieuDeCamNang: Optional[str] = Field(None, max_length=255)
+    moTaNganCamNang: Optional[str] = None
+    noiDungChiTietCamNang: Optional[str] = None
+    noiDungSauBenh: Optional[str] = None
 
 
 class PlantVarietyUpdate(BaseModel):
-    categoryId: Optional[int] = Field(None, gt=0)
-    name: Optional[str] = Field(None, min_length=2, max_length=200)
-    englishName: Optional[str] = Field(None, max_length=200)
-    scientificName: Optional[str] = Field(None, max_length=200)
-    origin: Optional[str] = Field(None, max_length=255)
-    characteristics: Optional[str] = None
-    growingDays: Optional[int] = Field(None, gt=0)
-    season: Optional[str] = Field(None, max_length=255)
-    soilType: Optional[str] = Field(None, max_length=255)
-    temperature: Optional[str] = Field(None, max_length=100)
-    description: Optional[str] = None
-    image: Optional[str] = Field(None, max_length=500)
-    lifeCycle: Optional[str] = Field(None, max_length=120)
-    sunlight: Optional[str] = Field(None, max_length=255)
-    watering: Optional[str] = Field(None, max_length=255)
-    soilPh: Optional[str] = Field(None, max_length=100)
-    toxicityNote: Optional[str] = None
-    plantApiSource: Optional[str] = Field(None, max_length=30)
-    plantApiId: Optional[str] = Field(None, max_length=64)
-    plantSyncStatus: Optional[str] = Field(None, max_length=30)
-    specSourceUrl: Optional[str] = Field(None, max_length=500)
-    guideSourceUrl: Optional[str] = Field(None, max_length=500)
-    guideTitle: Optional[str] = Field(None, max_length=255)
-    guideSummary: Optional[str] = None
-    guideDetail: Optional[str] = None
-    guidePestManagement: Optional[str] = None
+    maDanhMuc: Optional[int] = Field(None, gt=0)
+    tenGiongCay: Optional[str] = Field(None, min_length=2, max_length=200)
+    tenTiengAnh: Optional[str] = Field(None, max_length=200)
+    tenKhoaHoc: Optional[str] = Field(None, max_length=200)
+    xuatXu: Optional[str] = Field(None, max_length=255)
+    dacDiem: Optional[str] = None
+    thoiGianSinhTruong: Optional[int] = Field(None, gt=0)
+    muaVuTrong: Optional[str] = Field(None, max_length=255)
+    loaiDatPhuHop: Optional[str] = Field(None, max_length=255)
+    nhietDoPhuHop: Optional[str] = Field(None, max_length=100)
+    moTa: Optional[str] = None
+    hinhAnh: Optional[str] = Field(None, max_length=500)
+    chuKySong: Optional[str] = Field(None, max_length=120)
+    anhSang: Optional[str] = Field(None, max_length=255)
+    nhuCauNuoc: Optional[str] = Field(None, max_length=255)
+    doPhDat: Optional[str] = Field(None, max_length=100)
+    luuYDocTinh: Optional[str] = None
+    nguonDuLieu: Optional[str] = Field(None, max_length=30)
+    maNguonDuLieu: Optional[str] = Field(None, max_length=64)
+    trangThaiDongBo: Optional[str] = Field(None, max_length=30)
+    duongDanThongSo: Optional[str] = Field(None, max_length=500)
+    duongDanCamNang: Optional[str] = Field(None, max_length=500)
+    tieuDeCamNang: Optional[str] = Field(None, max_length=255)
+    moTaNganCamNang: Optional[str] = None
+    noiDungChiTietCamNang: Optional[str] = None
+    noiDungSauBenh: Optional[str] = None
 
 
 class PlantPreviewRequest(BaseModel):
@@ -376,43 +363,31 @@ class PlantPreviewRequest(BaseModel):
     selectedSource: Optional[str] = None
 
 
-class GuideFullUpdate(BaseModel):
-    title: Optional[str] = Field(None, max_length=255)
-    guideSummary: Optional[str] = Field(None, max_length=500)
-    guideDetail: str = Field(..., min_length=1)
-    pestManagement: Optional[str] = None
-    staffName: Optional[str] = "Kỹ sư Trần Thị Bích"
-
-
-# ================= LÔ SẢN PHẨM (LoSanPham) =================
+# ================= ĐỢT GIỐNG TRỒNG (GiongTrong) =================
 class CultivationBatchCreate(BaseModel):
-    productId: int = Field(..., gt=0, description="Mã giống cây trồng (maGiong)")
-    area: str = Field(..., min_length=2, max_length=100, description="Khu vực trồng (khuVucTrong)")
-    sownDate: str = Field(..., description="Ngày gieo dạng YYYY-MM-DD")
-    harvestDate: Optional[str] = Field(None, description="Ngày thu hoạch dạng YYYY-MM-DD")
-    consumeDate: Optional[str] = Field(None, description="Hạn tiêu thụ tự động = ngayThuHoach + 1 tháng (thoiGianTieuThu)")
-    sownQty: int = Field(..., gt=0, description="Số lượng gieo (> 0)")
-    harvestQty: int = Field(0, ge=0, description="Số lượng thu hoạch / số lượng bán (>= 0)")
-    price: Optional[int] = Field(None, ge=0, description="Đơn giá bán của lô (donGia)")
-    image: Optional[str] = Field(None, max_length=1000, description="URL hình ảnh lô sản phẩm (hinhAnh)")
-    note: Optional[str] = ""
-    status: str = Field("DangGieo", description="DangGieo, DangChamSoc, DaThuHoach, DangBan, HetHang, HetHan, DaHuy")
-    syncStock: bool = Field(True, description="Tương thích ngược; số lượng thu hoạch ở lô DangBan/DaThuHoach là tồn kho bán trực tiếp")
+    maGiongCay: int = Field(..., gt=0, description="Mã giống cây (GiongCay.maGiongCay)")
+    khuVucTrong: str = Field(..., min_length=2, max_length=100, description="Khu vực trồng (GiongTrong.khuVucTrong)")
+    ngayGieo: str = Field(..., description="Ngày gieo dạng YYYY-MM-DD (GiongTrong.ngayGieo)")
+    ngayThuHoach: Optional[str] = Field(None, description="Ngày thu hoạch dạng YYYY-MM-DD")
+    thoiGianTieuThu: Optional[str] = Field(None, description="Hạn tiêu thụ = ngayThuHoach + 1 tháng")
+    soLuongGieo: int = Field(..., gt=0, description="Số lượng gieo (> 0)")
+    soLuongThuHoach: int = Field(0, ge=0, description="Số lượng thu hoạch / số lượng bán (>= 0)")
+    donGia: Optional[int] = Field(None, ge=0, description="Đơn giá bán (GiongTrong.donGia)")
+    hinhAnh: Optional[str] = Field(None, max_length=1000, description="Ảnh đợt giống trồng (GiongTrong.hinhAnh)")
+    trangThai: str = Field("DangGieo", description="DangGieo, DangBan, HetHang, HetHan")
 
 
 class CultivationBatchUpdate(BaseModel):
-    productId: Optional[int] = Field(None, gt=0)
-    area: Optional[str] = Field(None, min_length=2, max_length=100)
-    sownDate: Optional[str] = None
-    harvestDate: Optional[str] = None
-    consumeDate: Optional[str] = None
-    sownQty: Optional[int] = Field(None, gt=0)
-    harvestQty: Optional[int] = Field(None, ge=0)
-    price: Optional[int] = Field(None, ge=0)
-    image: Optional[str] = Field(None, max_length=1000)
-    note: Optional[str] = None
-    status: Optional[str] = None
-    syncStock: bool = Field(True, description="Tương thích ngược; tồn kho tính trực tiếp từ LoSanPham.soLuongThuHoach")
+    maGiongCay: Optional[int] = Field(None, gt=0)
+    khuVucTrong: Optional[str] = Field(None, min_length=2, max_length=100)
+    ngayGieo: Optional[str] = None
+    ngayThuHoach: Optional[str] = None
+    thoiGianTieuThu: Optional[str] = None
+    soLuongGieo: Optional[int] = Field(None, gt=0)
+    soLuongThuHoach: Optional[int] = Field(None, ge=0)
+    donGia: Optional[int] = Field(None, ge=0)
+    hinhAnh: Optional[str] = Field(None, max_length=1000)
+    trangThai: Optional[str] = None
 
 
 # ================= ĐÁNH GIÁ & PHẢN HỒI =================

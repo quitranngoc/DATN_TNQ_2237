@@ -5,11 +5,9 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
 from backend.models import (
     PlantGuide,
-    PlantGuideCreate,
     PlantVarietyCreate,
     PlantVarietyUpdate,
     PlantPreviewRequest,
-    GuideFullUpdate,
     CultivationBatchCreate,
     CultivationBatchUpdate,
 )
@@ -73,23 +71,14 @@ async def upload_variety_image(file: UploadFile = File(...)):
     }
 
 
-@router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay (hỗ trợ tự đồng bộ Plant API)")
+@router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay")
 def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
     try:
         variety = db.create_variety(payload, staff_name=staff_name)
-        sync_res = None
-        if payload.autoSyncPlant:
-            sync_res = plant_api_service.sync_variety(
-                variety_id=variety["id"],
-                selected_english_name=payload.englishName,
-                selected_scientific_name=payload.scientificName,
-            )
-            variety = db.get_variety_by_id(variety["id"]) or variety
         return {
             "success": True,
-            "message": f"Đã thêm cây giống '{variety['name']}' vào cơ sở dữ liệu thành công!",
+            "message": f"Đã thêm cây giống '{variety['tenGiongCay']}' vào cơ sở dữ liệu thành công!",
             "data": variety,
-            "syncResult": sync_res,
         }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -154,7 +143,7 @@ def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_nam
         raise HTTPException(status_code=404, detail="Không tìm thấy cây giống để cập nhật")
     return {
         "success": True,
-        "message": f"Đã cập nhật cây giống '{updated['name']}' thành công!",
+        "message": f"Đã cập nhật cây giống '{updated['tenGiongCay']}' thành công!",
         "data": updated,
     }
 
@@ -185,7 +174,7 @@ def create_cultivation_batch(payload: CultivationBatchCreate):
         batch = db.create_batch(payload)
         return {
             "success": True,
-            "message": f"Đã tạo cây trồng #{batch['batchCode']} ({batch['plantName']}) thành công!",
+            "message": f"Đã tạo cây trồng #{batch['maLoHienThi']} ({batch['tenGiongCay']}) thành công!",
             "data": batch,
         }
     except ValueError as exc:
@@ -202,7 +191,7 @@ def update_cultivation_batch(batch_id: int, payload: CultivationBatchUpdate):
         extra = f" (số lượng bán thay đổi {delta:+d})" if delta != 0 else ""
         return {
             "success": True,
-            "message": f"Đã cập nhật cây trồng #{updated['batchCode']} thành công{extra}!",
+            "message": f"Đã cập nhật cây trồng #{updated['maLoHienThi']} thành công{extra}!",
             "data": updated,
         }
     except ValueError as exc:
@@ -220,91 +209,10 @@ def delete_cultivation_batch(batch_id: int):
     return {"success": True, "message": f"Đã xóa cây trồng #GT-{batch_id:02d} thành công!"}
 
 
-# ================= CHI TIẾT & CẬP NHẬT CẨM NANG =================
+# ================= CHI TIẾT CẨM NANG =================
 @router.get("/{guide_id}", response_model=PlantGuide, summary="Xem chi tiết cẩm nang giống cây trồng")
 def get_plant_guide_detail(guide_id: int):
     guide = db.get_guide_by_id(guide_id)
     if not guide:
         raise HTTPException(status_code=404, detail="Không tìm thấy cẩm nang giống cây trồng này")
     return guide
-
-
-@router.post("", response_model=PlantGuide, status_code=status.HTTP_201_CREATED, summary="Thêm mới cẩm nang vào MySQL")
-def create_plant_guide(payload: PlantGuideCreate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
-    return db.create_guide(payload, staff_name=staff_name)
-
-
-@router.put("/{guide_id}/plant-info", summary="Cập nhật thông tin giống cây trồng")
-def update_plant_variety_info(
-    guide_id: int,
-    plantName: Optional[str] = None,
-    scientificName: Optional[str] = None,
-    growingPeriod: Optional[str] = None,
-    soilType: Optional[str] = None,
-    climate: Optional[str] = None,
-    staff_name: str = Query("Kỹ sư Trần Thị Bích")
-):
-    updated = db.update_guide_plant_info(
-        guide_id=guide_id,
-        plant_name=plantName,
-        soil_type=soilType,
-        climate=climate,
-        staff_name=staff_name,
-    )
-    if not updated:
-        raise HTTPException(status_code=404, detail="Không tìm thấy giống cây trồng")
-    return {
-        "success": True,
-        "guideId": guide_id,
-        "message": f"Đã cập nhật thông tin giống cây '{updated['plantName']}' thành công",
-        "data": updated
-    }
-
-
-@router.put("/{guide_id}/handbook", summary="Cập nhật tóm tắt cẩm nang canh tác")
-def update_handbook_summary(
-    guide_id: int,
-    guideSummary: str,
-    watering: Optional[str] = None,
-    staff_name: str = Query("Kỹ sư Trần Thị Bích")
-):
-    updated = db.update_guide_handbook(guide_id=guide_id, guide_summary=guideSummary, staff_name=staff_name)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Không tìm thấy cẩm nang cần cập nhật")
-    return {
-        "success": True,
-        "guideId": guide_id,
-        "message": f"Đã cập nhật cẩm nang canh tác cho '{updated['plantName']}'",
-        "data": updated
-    }
-
-
-@router.put("/{guide_id}/detail", summary="Cập nhật chi tiết từng bước cẩm nang vào CamNang & ChiTietCamNang")
-def update_handbook_detail(
-    guide_id: int,
-    guideDetail: Optional[str] = Query(None),
-    pestManagement: Optional[str] = Query(None),
-    guideSummary: Optional[str] = Query(None),
-    title: Optional[str] = Query(None),
-    staff_name: str = Query("Kỹ sư Trần Thị Bích"),
-    payload: Optional[GuideFullUpdate] = None,
-):
-    detail_val = payload.guideDetail if payload is not None else (guideDetail or "")
-    if not detail_val.strip():
-        raise HTTPException(status_code=400, detail="Nội dung hướng dẫn chi tiết không được để trống")
-    updated = db.update_guide_detail(
-        guide_id=guide_id,
-        guide_detail=detail_val,
-        pest_management=payload.pestManagement if payload is not None else pestManagement,
-        staff_name=(payload.staffName or staff_name) if payload is not None else staff_name,
-        guide_summary=payload.guideSummary if payload is not None else guideSummary,
-        title=payload.title if payload is not None else title,
-    )
-    if not updated:
-        raise HTTPException(status_code=404, detail="Không tìm thấy cẩm nang cần cập nhật chi tiết")
-    return {
-        "success": True,
-        "guideId": guide_id,
-        "message": f"Đã cập nhật cẩm nang cho '{updated['plantName']}' thành công!",
-        "data": updated
-    }

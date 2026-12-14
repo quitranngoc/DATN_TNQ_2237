@@ -437,16 +437,16 @@ function viewOrderPlantGuide(productId, orderId) {
     return;
   }
 
-  let guide = GUIDES.find(g => g.productId === productId || g.id === productId);
+  let guide = GUIDES.find(g => Number(g.maGiongCay) === Number(productId) || Number(g.maCamNang) === Number(productId));
   if (!guide) {
-    const prod = PRODUCTS.find(p => p.id === productId);
+    const prod = PRODUCTS.find(p => Number(p.id) === Number(productId));
     if (prod) {
-      guide = GUIDES.find(g => g.plantName.toLowerCase().includes(prod.name.toLowerCase()) || prod.name.toLowerCase().includes(g.plantName.toLowerCase()));
+      guide = GUIDES.find(g => (g.tenGiongCay || '').toLowerCase().includes((prod.name || '').toLowerCase()) || (prod.name || '').toLowerCase().includes((g.tenGiongCay || '').toLowerCase()));
     }
   }
 
   if (guide) {
-    openGuideDetailModal(guide.id, orderId);
+    openGuideDetailModal(guide.maCamNang, orderId);
   } else {
     showToast('Chưa có cẩm nang cho giống cây này!', 'warning');
   }

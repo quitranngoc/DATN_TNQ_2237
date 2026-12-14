@@ -408,30 +408,30 @@ function _pushGuideRoute(guideId, orderId) {
 }
 
 function openGuideDetailModal(guideId, orderId) {
-  const g = GUIDES.find(item => item.id === guideId);
+  const g = GUIDES.find(item => Number(item.maCamNang) === Number(guideId));
   if (!g) return;
 
   const modal = document.getElementById('guideDetailModalBackdrop');
   const contentEl = document.getElementById('guideModalContent');
   if (!modal || !contentEl) return;
 
-  const prodId = g.productId || g.id;
+  const prodId = g.maGiongCay || g.maCamNang;
   const isStaffOrAdmin = currentUser && (currentUser.vaiTro === 'admin' || currentUser.vaiTro === 'guide');
   const parentLabel = orderId ? `Đơn hàng #${orderId}` : '';
 
   // 1. Staff / Admin preview mode
   if (isStaffOrAdmin) {
     renderFullGuideContent(g, null, true);
-    showGuideDetailPanel(g.plantName || 'Chi Tiết Cây Giống & Cẩm Nang', parentLabel);
-    _pushGuideRoute(g.id, orderId);
+    showGuideDetailPanel(g.tenGiongCay || 'Chi Tiết Cây Giống & Cẩm Nang', parentLabel);
+    _pushGuideRoute(g.maCamNang, orderId);
     return;
   }
 
   // 2. Unauthenticated / Guest: Strictly Block
   if (!currentUser) {
     showAccessDeniedModal(g, 'guest');
-    showGuideDetailPanel(g.plantName || 'Chi Tiết Cẩm Nang', parentLabel);
-    _pushGuideRoute(g.id, orderId);
+    showGuideDetailPanel(g.tenGiongCay || 'Chi Tiết Cẩm Nang', parentLabel);
+    _pushGuideRoute(g.maCamNang, orderId);
     return;
   }
 
@@ -446,33 +446,33 @@ function openGuideDetailModal(guideId, orderId) {
   // If user has never ordered this plant
   if (!customerOrder) {
     showAccessDeniedModal(g, 'not_purchased');
-    showGuideDetailPanel(g.plantName || 'Chi Tiết Cẩm Nang', parentLabel);
-    _pushGuideRoute(g.id, orderId);
+    showGuideDetailPanel(g.tenGiongCay || 'Chi Tiết Cẩm Nang', parentLabel);
+    _pushGuideRoute(g.maCamNang, orderId);
     return;
   }
 
   // Strictly check payment & confirmation rule
   if (!isOrderGuideUnlocked(customerOrder)) {
     showAccessDeniedModal(g, getOrderGuideLockReason(customerOrder), customerOrder);
-    showGuideDetailPanel(g.plantName || 'Chi Tiết Cẩm Nang', parentLabel);
-    _pushGuideRoute(g.id, orderId);
+    showGuideDetailPanel(g.tenGiongCay || 'Chi Tiết Cẩm Nang', parentLabel);
+    _pushGuideRoute(g.maCamNang, orderId);
     return;
   }
 
   // 4. Authorized buyer with paid order: Display full cultivation guide
   renderFullGuideContent(g, customerOrder, false);
-  showGuideDetailPanel(g.plantName || 'Chi Tiết Cây Giống & Cẩm Nang', parentLabel);
-  _pushGuideRoute(g.id, orderId);
+  showGuideDetailPanel(g.tenGiongCay || 'Chi Tiết Cây Giống & Cẩm Nang', parentLabel);
+  _pushGuideRoute(g.maCamNang, orderId);
 }
 
 function showAccessDeniedModal(g, reason, order = null) {
   const contentEl = document.getElementById('guideModalContent');
   if (!contentEl) return;
 
-  const prodId = g.productId || g.id;
+  const prodId = g.maGiongCay || g.maCamNang;
   const prod = PRODUCTS.find(p => String(p.id) === String(prodId)) || {
     id: prodId,
-    name: g.plantName,
+    name: g.tenGiongCay,
     price: 95000,
     originalPrice: 120000,
     unit: "Bầu cây giống chuẩn F1",
@@ -594,7 +594,7 @@ function showAccessDeniedModal(g, reason, order = null) {
           <div class="space-y-0.5">
             <p class="font-bold text-rose-800">Tạm ngưng bán — Hết đợt thu hoạch / Đang chờ đợt mới</p>
             <p class="text-[11px] text-rose-700 leading-relaxed">
-              Giống cây <strong>${g.plantName}</strong> hiện đã tạm hết đợt thu hoạch. Vui lòng chờ nông trại mở bán đợt thu hoạch tiếp theo!
+              Giống cây <strong>${g.tenGiongCay}</strong> hiện đã tạm hết đợt thu hoạch. Vui lòng chờ nông trại mở bán đợt thu hoạch tiếp theo!
             </p>
           </div>
         </div>
@@ -649,22 +649,22 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
     `;
   }
 
-  const targetProdId = g.productId || g.id;
+  const targetProdId = g.maGiongCay || g.maCamNang;
   const linkedProd = PRODUCTS.find(p => Number(p.id) === Number(targetProdId));
-  const linkedVariety = Array.isArray(VARIETIES) ? VARIETIES.find(v => Number(v.id) === Number(targetProdId)) : null;
+  const linkedVariety = Array.isArray(VARIETIES) ? VARIETIES.find(v => Number(v.maGiongCay) === Number(targetProdId)) : null;
 
-  const plantImg = linkedProd?.image || '/static/images/hoanong-placeholder.svg';
-  const englishName = g.englishName || linkedVariety?.englishName || '';
-  const sciRaw = g.scientificNameRaw || linkedVariety?.scientificName || '';
-  const categoryName = g.categoryName || linkedVariety?.categoryName || linkedProd?.categoryLabel || 'Giống cây trồng';
-  const originText = g.origin || linkedVariety?.origin || linkedProd?.origin || 'Nông trại Hoa Nông';
-  const lifeCycle = g.lifeCycle || linkedVariety?.lifeCycle || linkedProd?.chuKySong || 'Đang cập nhật';
-  const soilPh = g.soilPh || linkedVariety?.soilPh || linkedProd?.doPhDat || '6.0 - 6.8';
-  const sunlight = g.sunlight || linkedVariety?.sunlight || linkedProd?.anhSang || 'Ưa sáng tự nhiên';
-  const characteristics = g.characteristics || linkedVariety?.characteristics || linkedProd?.description || '';
-  const toxicityNote = g.toxicityNote || linkedVariety?.toxicityNote || linkedProd?.luuYDocTinh || '';
-  const rawSpecUrl = (g.specSourceUrl || linkedVariety?.specSourceUrl || linkedProd?.specSourceUrl || '').trim();
-  const rawGuideUrl = (g.guideSourceUrl || linkedVariety?.guideSourceUrl || linkedProd?.guideSourceUrl || '').trim();
+  const plantImg = linkedProd?.image || linkedVariety?.hinhAnh || '/static/images/hoanong-placeholder.svg';
+  const englishName = g.tenTiengAnh || linkedVariety?.tenTiengAnh || '';
+  const sciRaw = g.tenKhoaHoc || linkedVariety?.tenKhoaHoc || '';
+  const categoryName = g.tenDanhMuc || linkedVariety?.tenDanhMuc || linkedProd?.categoryLabel || 'Giống cây trồng';
+  const originText = g.xuatXu || linkedVariety?.xuatXu || linkedProd?.origin || 'Nông trại Hoa Nông';
+  const lifeCycle = g.chuKySong || linkedVariety?.chuKySong || linkedProd?.lifeCycle || 'Đang cập nhật';
+  const soilPh = g.doPhDat || linkedVariety?.doPhDat || linkedProd?.soilPh || '6.0 - 6.8';
+  const sunlight = g.anhSang || linkedVariety?.anhSang || linkedProd?.sunlight || 'Ưa sáng tự nhiên';
+  const characteristics = g.dacDiem || linkedVariety?.dacDiem || linkedProd?.description || '';
+  const toxicityNote = g.luuYDocTinh || linkedVariety?.luuYDocTinh || linkedProd?.toxicityNote || '';
+  const rawSpecUrl = (g.duongDanThongSo || linkedVariety?.duongDanThongSo || linkedProd?.specSourceUrl || '').trim();
+  const rawGuideUrl = (g.duongDanCamNang || linkedVariety?.duongDanCamNang || linkedProd?.guideSourceUrl || '').trim();
   const specSourceUrl = /^https?:\/\/\S+/i.test(rawSpecUrl) ? rawSpecUrl : '';
   const guideSourceUrl = /^https?:\/\/\S+/i.test(rawGuideUrl) ? rawGuideUrl : '';
   const _formatSourceHost = (u) => {
@@ -681,18 +681,18 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 leading-tight">${escGuideHtml(g.plantName)}</h3>
+              <h3 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 leading-tight">${escGuideHtml(g.tenGiongCay)}</h3>
               <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(categoryName)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
-              ${sciRaw ? `<span class="italic font-serif font-semibold text-slate-700">${escGuideHtml(sciRaw)}${englishName ? ` (${escGuideHtml(englishName)})` : ''}</span>` : `<span class="italic font-serif">${escGuideHtml(g.scientificName || '')}</span>`}
+              ${sciRaw ? `<span class="italic font-serif font-semibold text-slate-700">${escGuideHtml(sciRaw)}${englishName ? ` (${escGuideHtml(englishName)})` : ''}</span>` : `<span class="italic font-serif">${escGuideHtml(g.tenKhoaHocHienThi || '')}</span>`}
               <span>Xuất xứ: <strong>${escGuideHtml(originText)}</strong></span>
             </div>
           </div>
         </div>
         <div class="text-[11px] text-slate-400 text-right hidden md:block shrink-0">
-          <div>Biên soạn: <strong class="text-slate-600">${escGuideHtml(g.updatedBy || 'Kỹ sư Hoa Nông')}</strong></div>
-          <div>Cập nhật: <strong class="text-slate-600">${escGuideHtml(g.updatedAt || '')}</strong></div>
+          <div>Biên soạn: <strong class="text-slate-600">${escGuideHtml(g.tacGia || 'Kỹ sư Hoa Nông')}</strong></div>
+          <div>Cập nhật: <strong class="text-slate-600">${escGuideHtml(g.ngayDang || '')}</strong></div>
         </div>
       </div>
 
@@ -700,10 +700,10 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
 
       <!-- Bố cục 2 cột rộng rãi sang 2 bên -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- CỘT TRÁI (4/12): Ảnh giống + Đầy đủ 8 thông số sinh trưởng + Đặc điểm + Mua nhanh -->
+        <!-- CỘT TRÁI (4/12): Ảnh giống + Đầy đủ 8 thông số sinh trưởng + Đặc điểm -->
         <div class="lg:col-span-4 space-y-3.5">
           <div class="rounded-md overflow-hidden border border-emerald-100 bg-emerald-50/40 aspect-[4/3] shadow-xs">
-            <img src="${escGuideHtml(plantImg)}" alt="${escGuideHtml(g.plantName)}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+            <img src="${escGuideHtml(plantImg)}" alt="${escGuideHtml(g.tenGiongCay)}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           </div>
 
           <div class="p-3.5 rounded-md bg-emerald-50/60 border border-emerald-100 space-y-2.5">
@@ -711,13 +711,13 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
               Thông Số Sinh Trưởng Đầy Đủ
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 text-xs leading-relaxed text-slate-700">
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Thời gian sinh trưởng &amp; Mùa vụ</strong>${escGuideHtml(g.growingPeriod || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Thời gian sinh trưởng &amp; Mùa vụ</strong>${escGuideHtml(g.thoiGianSinhTruongHienThi || 'Đang cập nhật')}</div>
               <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Chu kỳ sống</strong>${escGuideHtml(lifeCycle)}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Loại đất phù hợp</strong>${escGuideHtml(g.soilType || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Loại đất phù hợp</strong>${escGuideHtml(g.loaiDatPhuHop || 'Đang cập nhật')}</div>
               <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Độ pH đất</strong>${escGuideHtml(soilPh)}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhiệt độ thích hợp</strong>${escGuideHtml(g.climate || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhiệt độ thích hợp</strong>${escGuideHtml(g.nhietDoPhuHop || 'Đang cập nhật')}</div>
               <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Ánh sáng</strong>${escGuideHtml(sunlight)}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.watering || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.nhuCauNuoc || 'Đang cập nhật')}</div>
               ${toxicityNote ? `<div class="p-2 rounded bg-amber-50/80 border border-amber-200/70 text-amber-950"><strong class="text-amber-800 block text-[11px] mb-0.5">Lưu ý an toàn</strong>${escGuideHtml(toxicityNote)}</div>` : ''}
             </div>
             ${specSourceUrl ? `
@@ -744,20 +744,20 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
             </h4>
             <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2.5">
               ${(() => {
-                if (!Array.isArray(g.steps) || g.steps.length === 0) {
-                  return `<p class="whitespace-pre-line p-2">${escGuideHtml(g.guideDetail || '')}</p>`;
+                if (!Array.isArray(g.cacBuoc) || g.cacBuoc.length === 0) {
+                  return `<p class="whitespace-pre-line p-2">${escGuideHtml(g.noiDungChiTiet || '')}</p>`;
                 }
                 const grouped = [];
-                for (const s of g.steps) {
-                  const titleKey = (s.title || '').trim();
+                for (const s of g.cacBuoc) {
+                  const titleKey = (s.tenBuoc || '').trim();
                   const last = grouped[grouped.length - 1];
                   if (last && last.title === titleKey) {
-                    last.contents.push(s.content);
+                    last.contents.push(s.noiDungBuoc);
                   } else {
                     grouped.push({
                       index: grouped.length + 1,
-                      title: titleKey || `Bước ${s.stepOrder}`,
-                      contents: [s.content]
+                      title: titleKey || `Bước ${s.thuTuBuoc}`,
+                      contents: [s.noiDungBuoc]
                     });
                   }
                 }
@@ -783,7 +783,7 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
             <h4 class="font-bold text-rose-800 text-[13px] mb-1.5 flex items-center gap-1.5">
               Phác Đồ Phòng Trừ Sâu Bệnh &amp; Cách Ly An Toàn
             </h4>
-            <p class="p-3.5 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs leading-relaxed whitespace-pre-line">${escGuideHtml(g.pestManagement || '')}</p>
+            <p class="p-3.5 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs leading-relaxed whitespace-pre-line">${escGuideHtml(g.noiDung || '')}</p>
           </div>
 
           ${(specSourceUrl || guideSourceUrl) ? `
@@ -807,8 +807,8 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
           ` : ''}
 
           <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between md:hidden">
-            <span>Biên soạn: <strong>${escGuideHtml(g.updatedBy || 'Kỹ sư Hoa Nông')}</strong></span>
-            <span>Cập nhật: <strong>${escGuideHtml(g.updatedAt || '')}</strong></span>
+            <span>Biên soạn: <strong>${escGuideHtml(g.tacGia || 'Kỹ sư Hoa Nông')}</strong></span>
+            <span>Cập nhật: <strong>${escGuideHtml(g.ngayDang || '')}</strong></span>
           </p>
         </div>
       </div>
