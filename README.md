@@ -154,23 +154,27 @@ DATN_TNQ_2237/
 │       └── scheduler.py            # Bộ lập lịch nền chạy tự động luồng RSS
 ├── database/
 │   └── schema.sql                  # Lược đồ MySQL (17 bảng 100% Tiếng Việt chuẩn utf8mb4 của hoanong_erd_2)
-├── static/
+├── frontend/                       # Toàn bộ giao diện người dùng (HTML, CSS, Ảnh & 10 module JS)
+│   ├── index.html                  # Giao diện chính SPA nạp CSS & 10 module JS từ /static/
 │   ├── css/
 │   │   └── styles.css              # CSS tùy chỉnh giao diện (hiệu ứng slideshow, nhấp nháy ưu đãi, layout)
-│   └── js/                         # 10 module JS rõ nghĩa theo chức năng & Actor
-│       ├── app_core.js             # Biến trạng thái chung, kết nối API, điều hướng URL, Toast & tiện ích
-│       ├── auth_account.js         # Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ cá nhân
-│       ├── product_store.js        # Gian hàng, Bộ lọc, Tìm kiếm, Ưu đãi mùa giống, Yêu thích & Chi tiết cây
-│       ├── shopping_cart.js        # Giỏ hàng (lưu localStorage theo tài khoản & thao tác ngăn kéo giỏ)
-│       ├── order_checkout.js       # Mã giảm giá, Thanh toán, Đặt hàng, Đặt lại đơn hủy & VietQR SePay
-│       ├── article_guide_viewer.js # Trình đọc Tin tức toàn màn hình & Cẩm nang canh tác (khóa/mở theo đơn)
-│       ├── customer_workspace.js   # Tác nhân B (Khách hàng): Trạng thái đơn, Lịch sử mua & Đánh giá
-│       ├── sales_workspace.js      # Tác nhân C (NV Bán hàng): Xử lý đơn, Voucher, Ưu đãi & Phản hồi
-│       ├── cultivation_workspace.js# Tác nhân D (NV Trồng trọt): Giống cây & Cẩm nang + AI, Đợt giống trồng
-│       └── admin_workspace.js      # Tác nhân A (Admin): Users, Danh mục, Tin RSS, Doanh thu & Đối soát SePay
+│   ├── images/                     # Ảnh dùng chung (logo placeholder, avatar)
+│   └── js/                         # 10 module JS chia theo 3 nhóm rõ nghĩa
+│       ├── core/                   # 1. Nền tảng & Tài khoản
+│       │   ├── app_core.js         # Biến trạng thái chung, kết nối API, điều hướng URL, Toast & tiện ích
+│       │   └── auth_account.js     # Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ cá nhân
+│       ├── store/                  # 2. Gian hàng, Giỏ hàng, Thanh toán & Đọc bài
+│       │   ├── product_store.js    # Gian hàng, Bộ lọc, Tìm kiếm, Ưu đãi mùa giống, Yêu thích & Chi tiết cây
+│       │   ├── shopping_cart.js    # Giỏ hàng (lưu localStorage theo tài khoản & thao tác ngăn kéo giỏ)
+│       │   ├── order_checkout.js   # Mã giảm giá, Thanh toán, Đặt hàng, Đặt lại đơn hủy & VietQR SePay
+│       │   └── article_guide_viewer.js # Trình đọc Tin tức toàn màn hình & Cẩm nang canh tác (khóa/mở theo đơn)
+│       └── actors/                 # 3. 4 Không gian làm việc theo Tác nhân
+│           ├── customer_workspace.js    # Tác nhân B (Khách hàng): Trạng thái đơn, Lịch sử mua & Đánh giá
+│           ├── sales_workspace.js       # Tác nhân C (NV Bán hàng): Xử lý đơn, Voucher, Ưu đãi & Phản hồi
+│           ├── cultivation_workspace.js # Tác nhân D (NV Trồng trọt): Giống cây & Cẩm nang + AI, Đợt giống trồng
+│           └── admin_workspace.js       # Tác nhân A (Admin): Users, Danh mục, Tin RSS, Doanh thu & Đối soát SePay
 ├── uploads/                        # Lưu trữ ảnh/video tải lên (vườn ươm, giống cây, đánh giá)
 ├── .env.example                    # Mẫu cấu hình biến môi trường (sao chép thành .env, không chứa key thật)
-├── index.html                      # Giao diện HTML SPA nạp CSS & 10 module JS từ /static/
 ├── requirements.txt                # Thư viện Python cần thiết
 ├── run_server.py                   # Script khởi động Uvicorn
 ├── start.bat                       # Chạy nhanh 1-click trên Windows

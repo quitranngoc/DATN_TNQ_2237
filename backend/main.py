@@ -54,15 +54,15 @@ app.include_router(products.router)
 app.include_router(orders.router)
 app.include_router(payment.router)
 
-# Đường dẫn tới thư mục gốc chứa file index.html, static/ và thư mục ảnh uploads/
+# Đường dẫn tới thư mục giao diện frontend/ và thư mục ảnh tải lên uploads/
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+INDEX_HTML_PATH = os.path.join(FRONTEND_DIR, "index.html")
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
-STATIC_DIR = os.path.join(BASE_DIR, "static")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
-os.makedirs(STATIC_DIR, exist_ok=True)
+os.makedirs(FRONTEND_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
 @app.middleware("http")
