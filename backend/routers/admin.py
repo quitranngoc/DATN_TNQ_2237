@@ -34,19 +34,19 @@ def get_all_users(role: Optional[str] = Query(None, description="Lọc theo vai 
 @router.put("/users/{user_id}/status", summary="Khóa hoặc mở khóa tài khoản người dùng")
 def update_user_status(user_id: int, payload: UserStatusUpdate):
     try:
-        ok = db.update_user_status(user_id, payload.status)
+        ok = db.update_user_status(user_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not ok:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng với ID này")
-    label = "Đã khóa" if payload.status in ("blocked", "BiKhoa") else "Đã mở khóa"
+    label = "Đã khóa" if payload.trangThai in ("blocked", "BiKhoa") else "Đã mở khóa"
     return {"success": True, "message": f"{label} tài khoản người dùng #{user_id} thành công!"}
 
 
 @router.put("/users/{user_id}/role", summary="Phân quyền vai trò cho người dùng (customer, sales, guide)")
 def update_user_role(user_id: int, payload: UserRoleUpdate):
     try:
-        updated = db.update_user_role(user_id, payload.role)
+        updated = db.update_user_role(user_id, payload.vaiTro)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
@@ -58,7 +58,7 @@ def update_user_role(user_id: int, payload: UserRoleUpdate):
     }
     return {
         "success": True,
-        "message": f"Đã phân quyền '{updated['fullName']}' sang vai trò {role_names.get(updated['role'], updated['role'])}!",
+        "message": f"Đã phân quyền '{updated['hoTen']}' sang vai trò {role_names.get(updated['vaiTro'], updated['vaiTro'])}!",
         "user": updated,
     }
 
@@ -75,47 +75,36 @@ def delete_user(user_id: int):
 
 
 @router.post("/categories", status_code=status.HTTP_201_CREATED, summary="Thêm mới danh mục vào bảng DanhMucGiongCay")
-def create_category(
-    name: Optional[str] = Query(None),
-    id: Optional[str] = Query(None),
-    icon: str = Query("fa-seedling"),
-    payload: Optional[CategoryCreate] = None,
-):
-    cat_name = payload.name if payload is not None else (name or "")
-    sub_name = payload.subName if payload is not None else None
-    description = payload.description if payload is not None else None
+def create_category(payload: CategoryCreate):
     try:
-        new_cat = db.create_category(name=cat_name, sub_name=sub_name, description=description)
+        new_cat = db.create_category(
+            name=payload.tenDanhMuc,
+            sub_name=payload.tenDanhMucCayGiong,
+            description=payload.moTa,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    if icon:
-        new_cat["icon"] = icon
-    return {"success": True, "category": new_cat, "message": f"Đã thêm danh mục '{new_cat['name']}' thành công!"}
+    return {"success": True, "danhMuc": new_cat, "message": f"Đã thêm danh mục '{new_cat['tenDanhMuc']}' thành công!"}
 
 
 @router.put("/categories/{category_id}", summary="Cập nhật danh mục trong DanhMucGiongCay")
-def update_category(
-    category_id: str,
-    name: Optional[str] = Query(None),
-    icon: Optional[str] = Query(None),
-    payload: Optional[CategoryUpdate] = None,
-):
-    cat_name = payload.name if payload is not None else (name or "")
-    sub_name = payload.subName if payload is not None else None
-    description = payload.description if payload is not None else None
+def update_category(category_id: str, payload: CategoryUpdate):
     try:
-        updated = db.update_category(category_id, name=cat_name, sub_name=sub_name, description=description)
+        updated = db.update_category(
+            category_id,
+            name=payload.tenDanhMuc,
+            sub_name=payload.tenDanhMucCayGiong,
+            description=payload.moTa,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy danh mục để cập nhật")
     return {
         "success": True,
-        "category": updated,
-        "categoryId": category_id,
-        "newName": updated["name"],
-        "icon": icon or updated.get("icon", "fa-leaf"),
-        "message": f"Đã cập nhật danh mục #{category_id} thành '{updated['name']}'!",
+        "danhMuc": updated,
+        "maDanhMuc": updated["maDanhMuc"],
+        "message": f"Đã cập nhật danh mục #{category_id} thành '{updated['tenDanhMuc']}'!",
     }
 
 
@@ -154,7 +143,7 @@ def edit_article(article_id: int, payload: ArticleUpdate):
 @router.put("/articles/{article_id}/status", summary="Duyệt công khai / Từ chối / Chuyển chờ duyệt bài viết")
 def change_article_status(article_id: int, payload: ArticleStatusUpdate):
     try:
-        updated = db.update_article_status(article_id, payload.status)
+        updated = db.update_article_status(article_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
@@ -162,7 +151,7 @@ def change_article_status(article_id: int, payload: ArticleStatusUpdate):
     labels = {"HienThi": "đã duyệt công khai", "ChoDuyet": "chuyển về chờ duyệt", "TuChoi": "đã từ chối"}
     return {
         "success": True,
-        "message": f"Bài viết '{updated['title']}' {labels.get(payload.status, payload.status)}!",
+        "message": f"Bài viết '{updated['tieuDe']}' {labels.get(payload.trangThai, payload.trangThai)}!",
         "article": updated,
     }
 
@@ -185,10 +174,10 @@ def get_rss_config():
 def update_rss_config(payload: RssConfigUpdate):
     try:
         cfg = rss_news_service.update_config(
-            auto_enabled=payload.autoEnabled,
-            schedule_hours=payload.scheduleHours,
-            publish_mode=payload.publishMode,
-            max_per_run=payload.maxPerRun,
+            auto_enabled=payload.tuDongQuetTin,
+            schedule_hours=payload.gioQuetTuDong,
+            publish_mode=payload.cheDoXuatBanTin,
+            max_per_run=payload.soBaiToiDaMoiLuot,
         )
         return {"success": True, "config": cfg, "message": "Đã lưu cấu hình tự động hóa tin tức RSS!"}
     except ValueError as exc:
@@ -204,25 +193,25 @@ def list_rss_sources():
 def create_rss_source(payload: RssSourceCreate):
     try:
         src = rss_news_service.create_source(
-            name=payload.name,
-            url=payload.url,
-            category=payload.category,
-            enabled=payload.enabled,
+            name=payload.tenNguon,
+            url=payload.duongDanRss,
+            category=payload.chuyenMuc,
+            enabled=payload.dangBat,
         )
-        return {"success": True, "source": src, "message": f"Đã thêm nguồn RSS '{src['name']}'!"}
+        return {"success": True, "source": src, "message": f"Đã thêm nguồn RSS '{src['tenNguon']}'!"}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.put("/automation/rss/sources/{source_id}/toggle", summary="Bật / tắt một nguồn RSS")
 def toggle_rss_source(source_id: int, payload: RssSourceToggle):
-    updated = rss_news_service.toggle_source(source_id, payload.enabled)
+    updated = rss_news_service.toggle_source(source_id, payload.dangBat)
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy nguồn RSS")
     return {
         "success": True,
         "source": updated,
-        "message": f"Đã {'bật' if payload.enabled else 'tắt'} nguồn '{updated['name']}'",
+        "message": f"Đã {'bật' if payload.dangBat else 'tắt'} nguồn '{updated['tenNguon']}'",
     }
 
 
@@ -237,14 +226,14 @@ def delete_rss_source(source_id: int):
 @router.post("/automation/rss/run", summary="Chạy quét tin tức RSS + Gemini AI ngay lập tức")
 def run_rss_now(payload: Optional[RssRunRequest] = None):
     return rss_news_service.run_rss_pipeline(
-        trigger="manual",
-        publish_mode_override=payload.publishMode if payload else None,
-        max_articles_override=payload.maxArticles if payload else None,
-        source_id_filter=payload.sourceId if payload else None,
+        trigger="ThuCong",
+        publish_mode_override=payload.cheDoXuatBan if payload else None,
+        max_articles_override=payload.soBaiToiDa if payload else None,
+        source_id_filter=payload.maNguon if payload else None,
     )
 
 
-@router.get("/automation/logs", summary="Xem lịch sử chạy tự động hóa (AutomationLog)")
+@router.get("/automation/logs", summary="Xem lịch sử chạy tự động hóa (NhatKyTuDong)")
 def list_automation_logs(limit: int = Query(20, ge=1, le=100)):
     return rss_news_service.get_logs(limit=limit)
 

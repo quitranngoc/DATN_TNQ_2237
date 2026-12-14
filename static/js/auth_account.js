@@ -1,33 +1,6 @@
-// ================= DATA REPOSITORY (TẢI TRỰC TIẾP TỪ MYSQL API) =================
-let PRODUCTS = [];
-
-// ================= STATE MANAGEMENT =================
-let cart = [];
-let wishlist = [];
-let isWishlistFilterActive = false;
-let currentCategory = 'all';
-let selectedCategories = []; // Cho phép chọn nhiều danh mục cùng lúc ở sidebar
-let currentStatusFilter = 'all'; // 'all' | 'in_stock' | 'out_of_stock'
-let catalogCategorySearchTerm = '';
-let currentSearchTerm = '';
-let currentSort = 'featured';
-let appliedCoupon = null;
-let currentUser = null; // null = Khách Vãng Lai (Guest)
-let currentActiveRole = 'guest'; // admin, customer, sales, guide, guest
-let selectedRating = 5;
-
-// ================= KHO DỮ LIỆU ĐỒNG BỘ TỪ BACKEND MYSQL =================
-let USERS = [];
-let CATEGORIES = [
-  { id: "all", name: "Tất cả giống cây", icon: "fa-layer-group" }
-];
-let ARTICLES = [];
-let GUIDES = [];
-let REVIEWS = [];
-let INVENTORY = {};
-let COUPONS = {};
-let ORDERS = [];
-let FLASH_SALE_CAMPAIGN = null;
+// ============================================================================
+// AUTH & ACCOUNT: Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ
+// ============================================================================
 
 // ================= AUTHENTICATION & ROLE MANAGEMENT SYSTEM =================
 const AUTH_STORAGE_USER_KEY = 'hoanong_current_user';
@@ -82,8 +55,26 @@ function initAuth() {
   try {
     const savedUser = localStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_USER_KEY);
     if (savedUser) {
-      currentUser = JSON.parse(savedUser);
-      currentActiveRole = currentUser.role || 'guest';
+      const parsed = JSON.parse(savedUser);
+      // Tương thích phiên cũ trước khi đồng bộ tên trường Tiếng Việt 1-1
+      if (parsed && !parsed.maNguoiDung && parsed.id) {
+        currentUser = {
+          maNguoiDung: parsed.id,
+          tenDangNhap: parsed.username || '',
+          hoTen: parsed.fullName || '',
+          email: parsed.email || '',
+          soDienThoai: parsed.phone || '',
+          diaChi: parsed.address || '',
+          vaiTro: parsed.role || 'guest',
+          vaiTroDb: parsed.dbRole || '',
+          trangThai: parsed.status === 'blocked' ? 'BiKhoa' : 'HoatDong',
+          ngaySinh: parsed.createdAt || ''
+        };
+        persistCurrentUserProfile(currentUser);
+      } else {
+        currentUser = parsed;
+      }
+      currentActiveRole = currentUser?.vaiTro || 'guest';
     } else {
       currentUser = null;
       currentActiveRole = 'guest';
@@ -104,7 +95,6 @@ function updateAuthUI() {
   const statusContainer = document.getElementById('userAuthStatusContainer');
   const actionGroup = document.getElementById('authActionGroup');
   const headerAuth = document.getElementById('headerAuthContainer');
-  const headerRoleText = document.getElementById('headerRoleBtnText');
 
   if (!currentUser) {
     // Guest state: Hide account status completely from UI, align Login / Register to far right
@@ -133,7 +123,6 @@ function updateAuthUI() {
         <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
       `;
     }
-    if (headerRoleText) headerRoleText.innerText = "Bảng Tác Nhân (5 Vai Trò)";
   } else {
     // Authenticated user state
     const roleIcons = {
@@ -161,10 +150,10 @@ function updateAuthUI() {
       sales: { label: "Bán Hàng" },
       guide: { label: "Canh Tác & Cẩm Nang" }
     };
-    const currentAction = roleActionLabels[currentUser.role] || { label: "Quản Lý" };
+    const currentAction = roleActionLabels[currentUser.vaiTro] || { label: "Quản Lý" };
 
     // For regular customers (user interface): Hide internal status badge to keep interface clean
-    if (currentUser.role === 'customer') {
+    if (currentUser.vaiTro === 'customer') {
       if (statusContainer) {
         statusContainer.classList.add('hidden');
         statusContainer.classList.remove('flex');
@@ -173,9 +162,9 @@ function updateAuthUI() {
         actionGroup.innerHTML = `
           <span class="text-xs text-slate-300 mr-1 hidden sm:inline-flex items-center gap-1.5">
             <img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">
-            <span>Xin chào, <strong class="text-white">${currentUser.fullName}</strong></span>
+            <span>Xin chào, <strong class="text-white">${currentUser.hoTen}</strong></span>
           </span>
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
           <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
@@ -193,15 +182,15 @@ function updateAuthUI() {
         statusContainer.classList.add('flex');
       }
       if (iconEl) iconEl.innerHTML = `<img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">`;
-      if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.role]}:</span> <strong>${currentUser.fullName}</strong> (@${currentUser.username})`;
+      if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.vaiTro]}:</span> <strong>${currentUser.hoTen}</strong> (@${currentUser.tenDangNhap})`;
       if (pillEl) {
-        pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
-        pillEl.innerText = currentUser.role.toUpperCase();
+        pillEl.className = `${rolePills[currentUser.vaiTro] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
+        pillEl.innerText = currentUser.vaiTro.toUpperCase();
       }
 
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
           <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
@@ -226,7 +215,7 @@ function updateAuthUI() {
     const mobileAuth = document.getElementById('mobileAuthRow');
     if (mobileAuth) {
       mobileAuth.innerHTML = `
-        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.role}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.vaiTro}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
           ${currentAction.label}
         </button>
         <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
@@ -237,7 +226,6 @@ function updateAuthUI() {
         </button>
       `;
     }
-    if (headerRoleText) headerRoleText.innerText = `Phân Hệ: ${currentUser.role.toUpperCase()}`;
   }
 }
 
@@ -352,12 +340,12 @@ function closeLoginModal() {
 
 function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '', toastMessage = '') {
   currentUser = user;
-  currentActiveRole = user.role;
+  currentActiveRole = user.vaiTro;
   saveAuthSession(user, accessToken, rememberMe, expiresAt);
 
   // Đồng bộ vào danh sách USERS trong bộ nhớ nếu là tài khoản mới
   if (Array.isArray(USERS)) {
-    const existingIdx = USERS.findIndex(u => Number(u.id) === Number(user.id));
+    const existingIdx = USERS.findIndex(u => Number(u.maNguoiDung) === Number(user.maNguoiDung));
     if (existingIdx >= 0) {
       USERS[existingIdx] = { ...USERS[existingIdx], ...user };
     } else {
@@ -373,19 +361,19 @@ function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '',
   closeLoginModal();
   if (typeof closeGuestRegisterModal === 'function') closeGuestRegisterModal();
   if (typeof closeRoleModal === 'function') closeRoleModal();
-  showToast(toastMessage || `Đăng nhập thành công! Chào mừng ${currentUser.fullName}`, 'success');
+  showToast(toastMessage || `Đăng nhập thành công! Chào mừng ${currentUser.hoTen}`, 'success');
 }
 
 async function handleLoginSubmit(e) {
   e.preventDefault();
   setInlineFormAlert('loginErrorBox', '');
 
-  const username = (document.getElementById('loginUsername')?.value || '').trim();
-  const password = document.getElementById('loginPassword')?.value || '';
-  const rememberMe = Boolean(document.getElementById('loginRememberMe')?.checked);
+  const taiKhoan = (document.getElementById('loginUsername')?.value || '').trim();
+  const matKhau = document.getElementById('loginPassword')?.value || '';
+  const ghiNhoDangNhap = Boolean(document.getElementById('loginRememberMe')?.checked);
   const submitBtn = document.getElementById('loginSubmitBtn');
 
-  if (!username || !password) {
+  if (!taiKhoan || !matKhau) {
     setInlineFormAlert('loginErrorBox', 'Vui lòng nhập đầy đủ Email/Số điện thoại và Mật khẩu.');
     return;
   }
@@ -399,7 +387,7 @@ async function handleLoginSubmit(e) {
     const res = await fetch(`${API_BASE}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, rememberMe })
+      body: JSON.stringify({ taiKhoan, matKhau, ghiNhoDangNhap })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {
@@ -408,7 +396,7 @@ async function handleLoginSubmit(e) {
     }
 
     isApiConnected = true;
-    completeUserLogin(data.user, data.accessToken, rememberMe, data.expiresAt, data.message);
+    completeUserLogin(data.user, data.accessToken, ghiNhoDangNhap, data.expiresAt, data.message);
   } catch (err) {
     setInlineFormAlert('loginErrorBox', 'Không thể kết nối tới máy chủ xác thực. Vui lòng khởi chạy backend (start.bat) rồi thử lại.');
   } finally {
@@ -422,9 +410,9 @@ async function handleLoginSubmit(e) {
 async function handleRequestPasswordOtp(e) {
   e.preventDefault();
   setInlineFormAlert('forgotErrorBox', '');
-  const identifier = (document.getElementById('forgotIdentifier')?.value || '').trim();
+  const taiKhoan = (document.getElementById('forgotIdentifier')?.value || '').trim();
   const btn = document.getElementById('forgotSendOtpBtn');
-  if (!identifier) {
+  if (!taiKhoan) {
     setInlineFormAlert('forgotErrorBox', 'Vui lòng nhập Email hoặc Số điện thoại đã đăng ký.');
     return;
   }
@@ -438,7 +426,7 @@ async function handleRequestPasswordOtp(e) {
     const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier })
+      body: JSON.stringify({ taiKhoan })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -499,7 +487,7 @@ async function handleConfirmPasswordReset(e) {
     const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp, newPassword })
+      body: JSON.stringify({ email, otp, matKhauMoi: newPassword })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -631,7 +619,7 @@ async function handleGoogleCredentialResponse(response) {
     const res = await fetch(`${API_BASE}/api/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken, rememberMe })
+      body: JSON.stringify({ idToken, ghiNhoDangNhap: rememberMe })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {
@@ -667,7 +655,7 @@ async function verifyAuthSessionWithServer() {
       const data = await res.json();
       if (data.user) {
         currentUser = data.user;
-        currentActiveRole = currentUser.role;
+        currentActiveRole = currentUser.vaiTro;
         persistCurrentUserProfile(currentUser);
         updateAuthUI();
       }
@@ -711,465 +699,297 @@ function handleLogout(silent = false) {
   }
 }
 
-// Giỏ hàng được quản lý riêng biệt theo từng tài khoản trong loadUserCart() / persistCart()
 
-// ================= QUY TẮC THANH TOÁN & MỞ KHÓA CẨM NANG =================
-function isOnlinePaymentMethod(paymentMethod) {
-  const pm = String(paymentMethod || 'COD').trim().toUpperCase();
-  return ['CHUYENKHOAN', 'BANK_QR', 'VIETQR', 'MOMO', 'VNPAY'].includes(pm);
+// ================= 5. ĐĂNG KÝ TÀI KHOẢN KHÁCH HÀNG =================
+function openGuestRegisterModal() {
+  closeRoleModal();
+  document.getElementById('guestRegisterForm')?.reset();
+  if (typeof setInlineFormAlert === 'function') setInlineFormAlert('registerErrorBox', '');
+  updateRegisterPasswordStrength();
+  document.getElementById('guestRegisterModalBackdrop')?.classList.remove('hidden');
+  if (typeof renderGoogleSignInButtons === 'function') renderGoogleSignInButtons();
+  setTimeout(() => document.getElementById('regFullName')?.focus(), 60);
 }
 
-function isOrderCodPaid(order) {
-  if (!order || isOnlinePaymentMethod(order.paymentMethod)) return false;
-  return Boolean(order.codPaidConfirmed) || String(order.deliveryNote || '').includes('[Đã nhận tiền COD');
+function closeGuestRegisterModal() {
+  document.getElementById('guestRegisterModalBackdrop')?.classList.add('hidden');
 }
 
-function normalizeOrderStatus(status) {
-  const s = String(status || '').trim();
-  if (!s || ['ChoThanhToan', 'ChoXacNhan', 'DaXacNhan', 'Chờ thanh toán', 'Chờ xác nhận', 'Đã xác nhận', 'Chờ xử lý'].includes(s)) {
-    return 'Chờ xử lý';
-  }
-  if (s === 'DangGiao' || s === 'Đang vận chuyển') return 'Đang vận chuyển';
-  if (s === 'HoanThanh' || s === 'Hoàn thành' || s === 'Giao thành công') return 'Giao thành công';
-  if (s === 'DaHuy' || s === 'Đã hủy' || s.toLowerCase().includes('hủy')) return 'Đã hủy';
-  return s;
+function updateRegisterPasswordStrength() {
+  const pw = document.getElementById('regPassword')?.value || '';
+  const bar = document.getElementById('regPasswordStrengthBar');
+  const text = document.getElementById('regPasswordStrengthText');
+  if (!bar || !text || typeof evaluatePasswordStrength !== 'function') return;
+  const st = evaluatePasswordStrength(pw);
+  bar.style.width = `${st.percent}%`;
+  bar.className = `h-full rounded transition-all duration-200 ${st.barClass}`;
+  text.textContent = st.label;
+  text.className = `text-[10px] font-semibold whitespace-nowrap ${st.textClass}`;
 }
 
-function isOrderPaymentConfirmed(order) {
-  if (!order) return false;
-  const st = normalizeOrderStatus(order.status);
-  if (st === 'Đã hủy') return false;
-  if (typeof order.paymentConfirmed === 'boolean') return order.paymentConfirmed;
-  const note = String(order.deliveryNote || '');
-  if (isOnlinePaymentMethod(order.paymentMethod)) {
-    return st === 'Giao thành công' || note.includes('[Đã thanh toán VietQR');
-  }
-  return isOrderCodPaid(order) || st === 'Giao thành công';
-}
+async function handleGuestRegister(e) {
+  e.preventDefault();
+  if (typeof setInlineFormAlert === 'function') setInlineFormAlert('registerErrorBox', '');
 
-function isOrderGuideUnlocked(order) {
-  // Bắt buộc đơn hàng đã Giao thành công VÀ khách đã bấm 'Xác nhận đã nhận hàng' mới mở khóa cẩm nang
-  return isOrderConfirmedReceived(order);
-}
+  const fullName = (document.getElementById('regFullName')?.value || '').trim();
+  const email = (document.getElementById('regEmail')?.value || '').trim();
+  const phone = (document.getElementById('regPhone')?.value || '').trim();
+  const password = document.getElementById('regPassword')?.value || '';
+  const confirmPassword = document.getElementById('regPasswordConfirm')?.value || '';
+  const address = (document.getElementById('regAddress')?.value || '').trim();
+  const submitBtn = document.getElementById('registerSubmitBtn');
 
-function getOrderGuideLockReason(order) {
-  if (!order) return 'not_purchased';
-  const st = normalizeOrderStatus(order.status);
-  if (st === 'Đã hủy') return 'cancelled';
-  if (isOrderConfirmedReceived(order)) return 'unlocked';
-  if (st === 'Giao thành công') return 'awaiting_confirm_received';
-  if (isOnlinePaymentMethod(order.paymentMethod) && !isOrderPaymentConfirmed(order)) {
-    return 'unpaid_qr';
-  }
-  return 'not_delivered';
-}
-
-function findUserPaidOrderForProduct(productId) {
-  if (!currentUser) return null;
-  return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
-    isOrderGuideUnlocked(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(i => String(i.id) === String(productId))
-  ) || null;
-}
-
-function findUserLatestOrderForProduct(productId) {
-  if (!currentUser) return null;
-  const paid = findUserPaidOrderForProduct(productId);
-  if (paid) return paid;
-  return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
-    Array.isArray(o.items) &&
-    o.items.some(i => String(i.id) === String(productId))
-  ) || null;
-}
-
-// ================= QUY TẮC XÁC NHẬN NHẬN HÀNG & ĐÁNH GIÁ SẢN PHẨM =================
-function isOrderConfirmedReceived(order) {
-  if (!order) return false;
-  if (order.status !== 'Giao thành công') return false;
-  return Boolean(order.customerConfirmedReceived) || String(order.deliveryNote || '').includes('[Khách đã xác nhận nhận hàng]');
-}
-
-function getReviewableProductsForCurrentUser() {
-  if (!currentUser) return [];
-  const prodIds = new Set();
-  ORDERS.forEach(o => {
-    if (String(o.customerId) === String(currentUser.id) && isOrderConfirmedReceived(o)) {
-      (o.items || []).forEach(it => prodIds.add(String(it.id)));
-    }
-  });
-  return PRODUCTS.filter(p => prodIds.has(String(p.id)));
-}
-
-function getCurrentUserProductReviewQuota(productId) {
-  if (!currentUser) {
-    return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
-  }
-  const purchasedCount = ORDERS.filter(o =>
-    String(o.customerId) === String(currentUser.id) &&
-    isOrderConfirmedReceived(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(it => String(it.id) === String(productId))
-  ).length;
-  const reviewedCount = REVIEWS.filter(r =>
-    String(r.customerId) === String(currentUser.id) &&
-    String(r.productId) === String(productId)
-  ).length;
-  const remainingCount = Math.max(0, purchasedCount - reviewedCount);
-  return {
-    purchasedCount,
-    reviewedCount,
-    remainingCount,
-    canReview: remainingCount > 0
-  };
-}
-
-function canCurrentUserReviewProduct(productId) {
-  return getCurrentUserProductReviewQuota(productId).canReview;
-}
-
-function findUnconfirmedDeliveredOrderForProduct(productId) {
-  if (!currentUser) return null;
-  return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
-    o.status === 'Giao thành công' &&
-    !isOrderConfirmedReceived(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(it => String(it.id) === String(productId))
-  ) || null;
-}
-
-function hasCurrentUserReviewedProduct(productId) {
-  if (!currentUser) return false;
-  return REVIEWS.some(r =>
-    String(r.customerId) === String(currentUser.id) &&
-    String(r.productId) === String(productId)
-  );
-}
-
-function getProductReviewStats(productId) {
-  const list = REVIEWS.filter(r => String(r.productId) === String(productId));
-  const count = list.length;
-  const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-  if (count === 0) {
-    return { avg: 0, count: 0, reviews: [], breakdown };
-  }
-  let sum = 0;
-  list.forEach(r => {
-    const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
-    breakdown[star]++;
-    sum += star;
-  });
-  const avg = Math.round((sum / count) * 10) / 10;
-  return { avg, count, reviews: list, breakdown };
-}
-
-function renderStarsHtml(ratingVal, sizeClass = 'text-xs') {
-  const val = Number(ratingVal) || 0;
-  let html = '';
-  for (let i = 1; i <= 5; i++) {
-    if (val >= i) {
-      html += `<i class="fa-solid fa-star text-amber-400 ${sizeClass}"></i>`;
-    } else if (val >= i - 0.5) {
-      html += `<i class="fa-solid fa-star-half-stroke text-amber-400 ${sizeClass}"></i>`;
-    } else {
-      html += `<i class="fa-regular fa-star text-slate-300 ${sizeClass}"></i>`;
-    }
-  }
-  return html;
-}
-
-// ================= API BACKEND CLIENT =================
-const API_BASE = (window.location.origin.includes(':8000') || window.location.origin.includes(':8001')) 
-  ? window.location.origin 
-  : 'http://127.0.0.1:8000';
-let isApiConnected = false;
-
-function renderCategoryTabs() {
-  if (typeof renderCatalogSidebarFilters === 'function') {
-    renderCatalogSidebarFilters();
-  }
-}
-
-async function checkApiConnection() {
-  try {
-    const res = await fetch(`${API_BASE}/api/health`, { method: 'GET' });
-    if (res.ok) {
-      isApiConnected = true;
-      const health = await res.json();
-      const badge = document.getElementById('apiStatusBadge');
-      const dot = document.getElementById('apiStatusDot');
-      const text = document.getElementById('apiStatusText');
-      if (badge) {
-        badge.href = `${API_BASE}/docs`;
-        if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400 badge-pulse";
-        if (text) {
-          text.innerText = health.database?.connected
-            ? `MySQL: ${health.database.database} (${health.database.productsCount} giống)`
-            : "FastAPI: 5 Tác Nhân (/docs)";
-        }
-      }
-      console.log("Connected to HOANONG FastAPI + MySQL Backend at", API_BASE, health.database);
-      await Promise.all([
-        loadAuthPublicConfig(),
-        verifyAuthSessionWithServer(),
-        syncActorsDataFromApi(),
-        loadProductsFromApi()
-      ]);
-      // Khôi phục đúng màn hình / tab theo URL hiện tại khi F5 hoặc mở link trực tiếp
-      applyAppRouteFromUrl();
-    }
-  } catch (err) {
-    console.log("Backend FastAPI not detected. Running in client-side demo mode.");
-    renderGoogleSignInButtons();
-    applyAppRouteFromUrl();
-    const text = document.getElementById('apiStatusText');
-    const dot = document.getElementById('apiStatusDot');
-    if (text) text.innerText = "FastAPI: Chưa chạy (start.bat)";
-    if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
-  }
-}
-
-async function syncActorsDataFromApi() {
-  try {
-    const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes, varRes] = await Promise.all([
-      fetch(`${API_BASE}/api/categories`),
-      fetch(`${API_BASE}/api/guest/articles`),
-      fetch(`${API_BASE}/api/guides`),
-      fetch(`${API_BASE}/api/guest/reviews`),
-      fetch(`${API_BASE}/api/orders`),
-      fetch(`${API_BASE}/api/admin/users`),
-      fetch(`${API_BASE}/api/sales/inventory`),
-      fetch(`${API_BASE}/api/sales/coupons`),
-      fetch(`${API_BASE}/api/guides/batches`),
-      fetch(`${API_BASE}/api/guides/varieties`)
-    ]);
-
-    if (catRes.ok) {
-      const cats = await catRes.json();
-      if (Array.isArray(cats) && cats.length > 0) {
-        CATEGORIES = cats;
-        renderCategoryTabs();
-      }
-    }
-    if (artRes.ok) ARTICLES = await artRes.json();
-    if (guiRes.ok) GUIDES = await guiRes.json();
-    if (revRes.ok) REVIEWS = await revRes.json();
-    if (ordRes.ok) ORDERS = await ordRes.json();
-    if (usrRes.ok) USERS = await usrRes.json();
-    if (invRes.ok) {
-      const invList = await invRes.json();
-      if (Array.isArray(invList)) {
-        INVENTORY = {};
-        invList.forEach(item => { INVENTORY[item.productId] = item.stock; });
-      }
-    }
-    if (cpnRes.ok) {
-      const cpnList = await cpnRes.json();
-      if (Array.isArray(cpnList)) {
-        COUPONS = {};
-        cpnList.forEach(c => { COUPONS[c.code] = c; });
-      }
-    }
-    if (batRes.ok) {
-      BATCHES = await batRes.json();
-    }
-    if (varRes.ok) {
-      VARIETIES = await varRes.json();
-    }
-
-    renderArticles();
-    renderDynamicReviews();
-    renderCustomerOrders();
-    populateVarietyCategorySelects();
-    renderGuidePlants();
-    populateBatchProductSelects();
-    renderCultivationBatches();
-    loadCustomerProfile();
-  } catch (e) {
-    console.warn("Could not sync actors data from API", e);
-  }
-}
-
-async function loadProductsFromApi() {
-  try {
-    const [res, fsRes] = await Promise.all([
-      fetch(`${API_BASE}/api/products`),
-      fetch(`${API_BASE}/api/flash-sale`).catch(() => null)
-    ]);
-    if (fsRes && fsRes.ok) {
-      FLASH_SALE_CAMPAIGN = await fsRes.json();
-    }
-    if (res.ok) {
-      const apiProducts = await res.json();
-      if (Array.isArray(apiProducts) && apiProducts.length > 0) {
-        PRODUCTS = apiProducts;
-        renderProducts();
-        renderFlashSale();
-        populateReviewProductSelect();
-      }
-    }
-  } catch (e) {
-    console.warn("Could not load from API, keeping local items", e);
-  }
-}
-
-// ================= SPA BROWSER HISTORY ROUTER (BACK / FORWARD + GIỮ TRANG KHI F5) =================
-let _isApplyingHashRoute = false;
-
-function pushAppRoute(routePath, replace = false) {
-  if (_isApplyingHashRoute) return;
-  const clean = String(routePath || '').trim().replace(/^#/, '');
-  const targetHash = (!clean || clean === '/') ? '' : (clean.startsWith('/') ? `#${clean}` : `#/${clean}`);
-  const currentHash = window.location.hash || '';
-  if (currentHash === targetHash) return;
-
-  const basePath = window.location.pathname + window.location.search;
-  const targetUrl = targetHash ? `${basePath}${targetHash}` : basePath;
-  try {
-    if (replace) {
-      window.history.replaceState({ appRoute: targetHash }, '', targetUrl);
-    } else {
-      window.history.pushState({ appRoute: targetHash }, '', targetUrl);
-    }
-  } catch (e) {}
-}
-
-function applyAppRouteFromUrl() {
-  const rawHash = window.location.hash || '';
-  _isApplyingHashRoute = true;
-  try {
-    // 1. Trang chủ hoặc neo section (#hero, #productsSection...)
-    if (!rawHash || rawHash === '#' || rawHash === '#/' || !rawHash.startsWith('#/')) {
-      if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews();
-      if (rawHash && rawHash.length > 1 && !rawHash.startsWith('#/')) {
-        const sec = document.getElementById(rawHash.slice(1));
-        if (sec) sec.scrollIntoView({ behavior: 'smooth' });
-      }
-      return;
-    }
-
-    const [pathPart, queryPart] = rawHash.slice(1).split('?');
-    const params = new URLSearchParams(queryPart || '');
-
-    // 2. Chi tiết cây giống: #/san-pham/19
-    let m = pathPart.match(/^\/san-pham\/(\d+)$/);
-    if (m) {
-      const pid = Number(m[1]);
-      if (typeof openQuickView === 'function' && PRODUCTS.some(p => Number(p.id) === pid)) {
-        openQuickView(pid);
-      } else if (typeof closeAllFullPageViews === 'function') {
-        closeAllFullPageViews();
-      }
-      return;
-    }
-
-    // 3. Thanh toán: #/thanh-toan
-    if (pathPart === '/thanh-toan') {
-      if (typeof openCheckoutModal === 'function' && currentUser && Array.isArray(cart) && cart.length > 0) {
-        openCheckoutModal();
-      } else if (typeof closeAllFullPageViews === 'function') {
-        closeAllFullPageViews();
-      }
-      return;
-    }
-
-    // 4. Đọc bài báo: #/bai-viet/5
-    m = pathPart.match(/^\/bai-viet\/(\d+)$/);
-    if (m) {
-      const aid = Number(m[1]);
-      const fromAdmin = params.get('admin') === '1';
-      if (fromAdmin && currentUser?.role === 'admin' && typeof openRoleModal === 'function') {
-        openRoleModal('admin');
-        if (typeof switchSubTab === 'function') switchSubTab('admin', 'articles');
-      }
-      if (typeof openArticleModal === 'function') {
-        openArticleModal(aid, fromAdmin ? true : null);
-      }
-      return;
-    }
-
-    // 5. Xem chi tiết cẩm nang bên trong Workspace: #/phan-he/guide/plants/cam-nang/27
-    m = pathPart.match(/^\/phan-he\/([a-z]+)\/([a-z0-9_-]+)\/cam-nang\/(\d+)$/);
-    if (m) {
-      const [, role, tab, gid] = m;
-      const orderId = params.get('order') || undefined;
-      if (typeof openRoleModal === 'function') openRoleModal(role);
-      if (typeof switchSubTab === 'function') switchSubTab(role, tab);
-      if (typeof openGuideDetailModal === 'function') openGuideDetailModal(Number(gid), orderId);
-      return;
-    }
-
-    // 6. Phân hệ làm việc (Workspace + subtab): #/phan-he/guide/plants
-    m = pathPart.match(/^\/phan-he\/([a-z]+)(?:\/([a-z0-9_-]+))?$/);
-    if (m) {
-      const [, role, tab] = m;
-      if (typeof closeGuideDetailModal === 'function') closeGuideDetailModal();
-      if (typeof openRoleModal === 'function') openRoleModal(role);
-      if (tab && typeof switchSubTab === 'function') switchSubTab(role, tab);
-      return;
-    }
-
-    // 7. Xem chi tiết cẩm nang độc lập: #/cam-nang/27
-    m = pathPart.match(/^\/cam-nang\/(\d+)$/);
-    if (m) {
-      const gid = Number(m[1]);
-      const orderId = params.get('order') || undefined;
-      if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews('guideDetailModalBackdrop');
-      if (typeof openGuideDetailModal === 'function') openGuideDetailModal(gid, orderId);
-      return;
-    }
-
-    if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews();
-  } finally {
-    _isApplyingHashRoute = false;
-  }
-}
-
-window.addEventListener('popstate', () => {
-  applyAppRouteFromUrl();
-});
-
-// ================= INITIALIZATION =================
-window.addEventListener('DOMContentLoaded', () => {
-  initAuth();
-  updateCartUI();
-  updateWishlistUI();
-  startCountdownTimer();
-  checkApiConnection();
-  loadCustomerProfile();
-});
-
-// Load & Save Cart riêng cho từng tài khoản người dùng
-function loadUserCart() {
-  appliedCoupon = null;
-  if (!currentUser) {
-    cart = [];
-    updateCartUI();
+  if (fullName.length < 2) {
+    setInlineFormAlert('registerErrorBox', 'Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).');
     return;
   }
-  try {
-    const userCartKey = `hoanong_cart_${currentUser.id}`;
-    const saved = localStorage.getItem(userCartKey);
-    cart = saved ? JSON.parse(saved) : [];
-    if (!Array.isArray(cart)) cart = [];
-  } catch (e) {
-    cart = [];
+  if (!email.includes('@')) {
+    setInlineFormAlert('registerErrorBox', 'Địa chỉ email không hợp lệ.');
+    return;
   }
-  updateCartUI();
-}
+  const phoneDigits = phone.replace(/\D/g, '');
+  if (phoneDigits.length < 9 || phoneDigits.length > 11) {
+    setInlineFormAlert('registerErrorBox', 'Số điện thoại phải gồm 9–11 chữ số.');
+    return;
+  }
+  if (password.length < 6) {
+    setInlineFormAlert('registerErrorBox', 'Mật khẩu phải có tối thiểu 6 ký tự.');
+    return;
+  }
+  if (password !== confirmPassword) {
+    setInlineFormAlert('registerErrorBox', 'Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.');
+    return;
+  }
 
-function persistCart() {
-  if (!currentUser) return;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang tạo tài khoản...</span>';
+  }
+
   try {
-    const userCartKey = `hoanong_cart_${currentUser.id}`;
-    localStorage.setItem(userCartKey, JSON.stringify(cart));
-  } catch (e) {}
+    const res = await fetch(`${API_BASE}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hoTen: fullName, email, soDienThoai: phone, matKhau: password, diaChi: address })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      setInlineFormAlert('registerErrorBox', data.detail || 'Không thể đăng ký tài khoản. Vui lòng kiểm tra lại thông tin.');
+      return;
+    }
+
+    isApiConnected = true;
+    e.target.reset();
+    updateRegisterPasswordStrength();
+    completeUserLogin(data.user, data.accessToken, true, data.expiresAt, data.message || `Chào mừng ${fullName}! Đăng ký tài khoản thành công.`);
+  } catch (err) {
+    setInlineFormAlert('registerErrorBox', 'Không thể kết nối máy chủ để đăng ký. Vui lòng khởi chạy backend (start.bat).');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = ' <span>Tạo Tài Khoản &amp; Đăng Nhập</span>';
+    }
+  }
 }
 
-// Currency Formatter
-function formatVND(amount) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount).replace('₫', 'đ');
+
+// ================= CẬP NHẬT THÔNG TIN CÁ NHÂN (DÙNG CHUNG CHO TẤT CẢ TÀI KHOẢN) =================
+function openAccountProfileModal() {
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập để cập nhật thông tin cá nhân!', 'info');
+    openLoginModal();
+    return;
+  }
+  const roleLabels = {
+    admin: 'Quản Trị Viên',
+    sales: 'Nhân Viên Bán Hàng',
+    guide: 'Nhân Viên Canh Tác',
+    customer: 'Khách Hàng'
+  };
+  const avatarEl = document.getElementById('accountProfileAvatar');
+  const badgeEl = document.getElementById('accountProfileRoleBadge');
+  if (avatarEl) avatarEl.innerHTML = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
+  if (badgeEl) badgeEl.textContent = `${roleLabels[currentUser.vaiTro] || currentUser.vaiTro} • @${currentUser.tenDangNhap}`;
+
+  document.getElementById('accountProfileName').value = currentUser.hoTen || '';
+  document.getElementById('accountProfilePhone').value = currentUser.soDienThoai || '';
+  document.getElementById('accountProfileEmail').value = currentUser.email || '';
+  document.getElementById('accountProfileAddress').value = currentUser.diaChi || '';
+
+  // Reset tab mật khẩu về trạng thái sạch
+  document.getElementById('accountProfilePasswordPanel')?.reset();
+  setInlineFormAlert('changePwErrorBox', '');
+  updateChangePasswordStrength();
+  switchAccountProfileTab('info');
+
+  document.getElementById('accountProfileModalBackdrop')?.classList.remove('hidden');
 }
+
+function closeAccountProfileModal() {
+  document.getElementById('accountProfileModalBackdrop')?.classList.add('hidden');
+}
+
+function switchAccountProfileTab(tab = 'info') {
+  const infoPanel = document.getElementById('accountProfileInfoPanel');
+  const pwPanel = document.getElementById('accountProfilePasswordPanel');
+  const infoBtn = document.getElementById('accountTabInfoBtn');
+  const pwBtn = document.getElementById('accountTabPasswordBtn');
+
+  setInlineFormAlert('changePwErrorBox', '');
+
+  if (tab === 'password') {
+    infoPanel?.classList.add('hidden');
+    pwPanel?.classList.remove('hidden');
+    if (infoBtn) infoBtn.className = 'px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5 transition';
+    if (pwBtn) pwBtn.className = 'px-4 py-2.5 text-xs font-bold border-b-2 border-brand-600 text-brand-700 flex items-center gap-1.5 transition';
+    setTimeout(() => document.getElementById('cpCurrentPassword')?.focus(), 50);
+  } else {
+    pwPanel?.classList.add('hidden');
+    infoPanel?.classList.remove('hidden');
+    if (infoBtn) infoBtn.className = 'px-4 py-2.5 text-xs font-bold border-b-2 border-brand-600 text-brand-700 flex items-center gap-1.5 transition';
+    if (pwBtn) pwBtn.className = 'px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5 transition';
+  }
+}
+
+function updateChangePasswordStrength() {
+  const pw = document.getElementById('cpNewPassword')?.value || '';
+  const bar = document.getElementById('cpStrengthBar');
+  const text = document.getElementById('cpStrengthText');
+  if (!bar || !text || typeof evaluatePasswordStrength !== 'function') return;
+  const st = evaluatePasswordStrength(pw);
+  bar.style.width = `${st.percent}%`;
+  bar.className = `h-full rounded transition-all duration-200 ${st.barClass}`;
+  text.textContent = st.label;
+  text.className = `text-[10px] font-semibold whitespace-nowrap ${st.textClass}`;
+}
+
+async function handleChangeAccountPassword(e) {
+  e.preventDefault();
+  setInlineFormAlert('changePwErrorBox', '');
+
+  const currentPassword = document.getElementById('cpCurrentPassword')?.value || '';
+  const newPassword = document.getElementById('cpNewPassword')?.value || '';
+  const confirmPassword = document.getElementById('cpConfirmPassword')?.value || '';
+  const btn = document.getElementById('cpSubmitBtn');
+
+  if (!currentPassword) {
+    setInlineFormAlert('changePwErrorBox', 'Vui lòng nhập mật khẩu hiện tại.');
+    return;
+  }
+  if (newPassword.length < 6) {
+    setInlineFormAlert('changePwErrorBox', 'Mật khẩu mới phải có tối thiểu 6 ký tự.');
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    setInlineFormAlert('changePwErrorBox', 'Xác nhận mật khẩu mới không khớp.');
+    return;
+  }
+  if (newPassword === currentPassword) {
+    setInlineFormAlert('changePwErrorBox', 'Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+    return;
+  }
+
+  const token = typeof getAuthToken === 'function' ? getAuthToken() : '';
+  if (!token) {
+    setInlineFormAlert('changePwErrorBox', 'Phiên đăng nhập không hợp lệ. Vui lòng đăng xuất và đăng nhập lại.');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang cập nhật...</span>';
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ matKhauHienTai: currentPassword, matKhauMoi: newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setInlineFormAlert('changePwErrorBox', data.detail || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại.');
+      return;
+    }
+
+    document.getElementById('accountProfilePasswordPanel')?.reset();
+    updateChangePasswordStrength();
+    closeAccountProfileModal();
+    showToast(data.message || 'Đã đổi mật khẩu thành công!', 'success');
+  } catch (err) {
+    setInlineFormAlert('changePwErrorBox', 'Lỗi kết nối máy chủ khi đổi mật khẩu.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = ' <span>Cập Nhật Mật Khẩu</span>';
+    }
+  }
+}
+
+async function handleSaveAccountProfile() {
+  if (!currentUser) return;
+  const fullName = (document.getElementById('accountProfileName')?.value || '').trim();
+  const phone = (document.getElementById('accountProfilePhone')?.value || '').trim();
+  const email = (document.getElementById('accountProfileEmail')?.value || '').trim();
+  const address = (document.getElementById('accountProfileAddress')?.value || '').trim();
+
+  if (fullName.length < 2) {
+    showToast('Vui lòng nhập họ và tên hợp lệ!', 'error');
+    return;
+  }
+  if (!email || !email.includes('@')) {
+    showToast('Vui lòng nhập địa chỉ email hợp lệ!', 'error');
+    return;
+  }
+
+  if (isApiConnected) {
+    try {
+      const res = await fetch(`${API_BASE}/api/customer/profile?customer_id=${currentUser.maNguoiDung}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hoTen: fullName, soDienThoai: phone, email, diaChi: address })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.detail || 'Không thể cập nhật thông tin cá nhân!', 'error');
+        return;
+      }
+      if (data.hoTen) {
+        currentUser.hoTen = data.hoTen;
+        currentUser.soDienThoai = data.soDienThoai || '';
+        currentUser.email = data.email || email;
+        currentUser.diaChi = data.diaChi || '';
+      }
+    } catch (e) {
+      showToast('Lỗi kết nối máy chủ khi lưu thông tin cá nhân!', 'error');
+      return;
+    }
+  } else {
+    currentUser.hoTen = fullName;
+    currentUser.soDienThoai = phone;
+    currentUser.email = email;
+    currentUser.diaChi = address;
+  }
+
+  // Đồng bộ bộ nhớ & localStorage & UI
+  const userInList = USERS.find(u => Number(u.maNguoiDung) === Number(currentUser.maNguoiDung));
+  if (userInList) {
+    userInList.hoTen = currentUser.hoTen;
+    userInList.soDienThoai = currentUser.soDienThoai;
+    userInList.email = currentUser.email;
+    userInList.diaChi = currentUser.diaChi;
+  }
+  persistCurrentUserProfile(currentUser);
+
+  updateAuthUI();
+  const topUserEl = document.getElementById('workspaceTopUserName');
+  if (topUserEl) topUserEl.innerText = `${currentUser.hoTen} (@${currentUser.tenDangNhap})`;
+  if (typeof renderAdminUsers === 'function') renderAdminUsers();
+
+  closeAccountProfileModal();
+  showToast('Đã cập nhật thông tin cá nhân thành công!', 'success');
+}
+

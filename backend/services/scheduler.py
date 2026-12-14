@@ -35,8 +35,8 @@ class RssAutoScheduler:
             try:
                 now = datetime.now()
                 cfg = rss_news_service.get_config()
-                if cfg.get("autoEnabled"):
-                    hours = cfg.get("scheduleHours") or [7, 12, 17]
+                if cfg.get("tuDongQuetTin"):
+                    hours = cfg.get("gioQuetTuDong") or [7, 12, 17]
                     slot = (now.strftime("%Y-%m-%d"), now.hour)
                     # Chỉ kích hoạt trong 5 phút đầu của mỗi khung giờ mục tiêu (VD 07:00–07:05)
                     if now.hour in hours and now.minute < 5 and slot not in self._executed_slots:
@@ -45,7 +45,7 @@ class RssAutoScheduler:
                         if len(self._executed_slots) > 30:
                             self._executed_slots = {slot}
                         print(f"[RSS Scheduler] Kích hoạt quét RSS tự động lúc {now.strftime('%d/%m/%Y %H:%M')}...")
-                        rss_news_service.run_rss_pipeline(trigger="scheduled")
+                        rss_news_service.run_rss_pipeline(trigger="TuDong")
             except Exception as exc:
                 print(f"[RSS Scheduler] Lỗi kiểm tra chu kỳ: {exc}")
 

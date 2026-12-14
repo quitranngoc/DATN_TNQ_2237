@@ -1,8 +1,7 @@
 -- ==============================================================================
 -- HOA NÔNG SEEDLINGS (DATN_TNQ_2237) — CẤU TRÚC CƠ SỞ DỮ LIỆU MYSQL
--- Database: hoanong_erd_2 (15 bảng)
--- Exported: 2026-12-08 11:14:01
--- Hướng dẫn: Import file này vào MySQL 8.x để khởi tạo nhanh toàn bộ lược đồ.
+-- Database: hoanong_erd_2 (17 bảng — 100% chuẩn Tiếng Việt ERD)
+-- Exported: 2026-12-14 19:12:17
 -- ==============================================================================
 
 CREATE DATABASE IF NOT EXISTS `hoanong_erd_2`
@@ -10,39 +9,8 @@ CREATE DATABASE IF NOT EXISTS `hoanong_erd_2`
   COLLATE utf8mb4_unicode_ci;
 
 USE `hoanong_erd_2`;
-
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-
--- -----------------------------------------------------
--- Bảng: `automationconfig`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `automationconfig`;
-CREATE TABLE `automationconfig` (
-  `configKey` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `configValue` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`configKey`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------
--- Bảng: `automationlog`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `automationlog`;
-CREATE TABLE `automationlog` (
-  `maLog` int NOT NULL AUTO_INCREMENT,
-  `luong` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `kichHoat` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
-  `cheDoXuatBan` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChoDuyet',
-  `trangThai` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ThanhCong',
-  `soLuongQuet` int NOT NULL DEFAULT '0',
-  `soLuongTaoMoi` int NOT NULL DEFAULT '0',
-  `soLuongTrung` int NOT NULL DEFAULT '0',
-  `soLuongLocBo` int NOT NULL DEFAULT '0',
-  `chiTiet` text COLLATE utf8mb4_unicode_ci,
-  `thoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`maLog`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
 -- Bảng: `baiviet`
@@ -57,13 +25,13 @@ CREATE TABLE `baiviet` (
   `loaiBaiViet` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ngayDang` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `trangThai` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'HienThi',
-  `sourceGuid` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `sourceUrl` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `sourceName` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `metaDescription` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `relatedProductIds` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `maDinhDanhNguon` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `duongDanNguon` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tenNguonTin` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `moTaTomTat` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `danhSachMaGiong` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`maBaiViet`),
-  UNIQUE KEY `uq_baiviet_source_guid` (`sourceGuid`),
+  UNIQUE KEY `uq_baiviet_source_guid` (`maDinhDanhNguon`),
   KEY `fk_baiviet_nguoidung` (`maNguoiDung`),
   CONSTRAINT `fk_baiviet_nguoidung` FOREIGN KEY (`maNguoiDung`) REFERENCES `nguoidung` (`maNguoiDung`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -85,6 +53,17 @@ CREATE TABLE `camnang` (
   PRIMARY KEY (`maCamNang`),
   KEY `fk_camnang_giongcay` (`maGiongCay`),
   CONSTRAINT `fk_camnang_giongcay` FOREIGN KEY (`maGiongCay`) REFERENCES `giongcay` (`maGiongCay`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------
+-- Bảng: `cauhinhtudong`
+-- -----------------------------------------------------
+DROP TABLE IF EXISTS `cauhinhtudong`;
+CREATE TABLE `cauhinhtudong` (
+  `khoaCauHinh` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `giaTriCauHinh` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ngayCapNhat` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`khoaCauHinh`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
@@ -121,6 +100,24 @@ CREATE TABLE `chitietdonhang` (
   CONSTRAINT `fk_chitietdh_giongtrong` FOREIGN KEY (`maGiongTrong`) REFERENCES `giongtrong` (`maGiongTrong`),
   CONSTRAINT `chk_chitietdh_dongia` CHECK ((`donGia` >= 0)),
   CONSTRAINT `chk_chitietdh_soluong` CHECK ((`soLuong` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------
+-- Bảng: `chitietuudaimuagiong`
+-- -----------------------------------------------------
+DROP TABLE IF EXISTS `chitietuudaimuagiong`;
+CREATE TABLE `chitietuudaimuagiong` (
+  `maChiTiet` int NOT NULL AUTO_INCREMENT,
+  `maUuDai` int NOT NULL,
+  `maGiongCay` int NOT NULL,
+  `phanTramGiam` int NOT NULL DEFAULT '15',
+  `soLuongUuDai` int NOT NULL DEFAULT '50',
+  `soLuongDaBan` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`maChiTiet`),
+  UNIQUE KEY `uq_uudai_giongcay` (`maUuDai`,`maGiongCay`),
+  KEY `fk_ct_giongcay` (`maGiongCay`),
+  CONSTRAINT `fk_ct_giongcay` FOREIGN KEY (`maGiongCay`) REFERENCES `giongcay` (`maGiongCay`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ct_uudai` FOREIGN KEY (`maUuDai`) REFERENCES `uudaimuagiong` (`maUuDai`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
@@ -213,14 +210,16 @@ CREATE TABLE `giongcay` (
   `hinhAnh` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tenTiengAnh` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tenKhoaHoc` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `plantApiSource` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `plantApiId` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `plantSyncStatus` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChuaDongBo',
+  `nguonDuLieu` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `maNguonDuLieu` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `trangThaiDongBo` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChuaDongBo',
   `chuKySong` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `anhSang` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `nhuCauNuoc` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `doPhDat` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `luuYDocTinh` text COLLATE utf8mb4_unicode_ci,
+  `duongDanThongSo` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `duongDanCamNang` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`maGiongCay`),
   KEY `fk_giongcay_danhmuc` (`maDanhMuc`),
   CONSTRAINT `fk_giongcay_danhmuc` FOREIGN KEY (`maDanhMuc`) REFERENCES `danhmucgiongcay` (`maDanhMuc`),
@@ -271,19 +270,38 @@ CREATE TABLE `nguoidung` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
--- Bảng: `rsssource`
+-- Bảng: `nguontinrss`
 -- -----------------------------------------------------
-DROP TABLE IF EXISTS `rsssource`;
-CREATE TABLE `rsssource` (
+DROP TABLE IF EXISTS `nguontinrss`;
+CREATE TABLE `nguontinrss` (
   `maNguon` int NOT NULL AUTO_INCREMENT,
   `tenNguon` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rssUrl` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `duongDanRss` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
   `chuyenMuc` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Tin tức trang trại',
   `dangBat` tinyint(1) NOT NULL DEFAULT '1',
   `lanQuetCuoi` datetime DEFAULT NULL,
   `ngayTao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`maNguon`),
-  UNIQUE KEY `rssUrl` (`rssUrl`)
+  UNIQUE KEY `rssUrl` (`duongDanRss`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------
+-- Bảng: `nhatkytudong`
+-- -----------------------------------------------------
+DROP TABLE IF EXISTS `nhatkytudong`;
+CREATE TABLE `nhatkytudong` (
+  `maNhatKy` int NOT NULL AUTO_INCREMENT,
+  `luong` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kichHoat` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
+  `cheDoXuatBan` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChoDuyet',
+  `trangThai` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ThanhCong',
+  `soLuongQuet` int NOT NULL DEFAULT '0',
+  `soLuongTaoMoi` int NOT NULL DEFAULT '0',
+  `soLuongTrung` int NOT NULL DEFAULT '0',
+  `soLuongLocBo` int NOT NULL DEFAULT '0',
+  `chiTiet` text COLLATE utf8mb4_unicode_ci,
+  `thoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`maNhatKy`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
@@ -303,28 +321,19 @@ CREATE TABLE `thegiamgia` (
   CONSTRAINT `chk_thegiamgia_soluong` CHECK ((`soLuong` >= 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- -----------------------------------------------------
+-- Bảng: `uudaimuagiong`
+-- -----------------------------------------------------
+DROP TABLE IF EXISTS `uudaimuagiong`;
+CREATE TABLE `uudaimuagiong` (
+  `maUuDai` int NOT NULL AUTO_INCREMENT,
+  `tenChuongTrinh` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `moTa` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT '',
+  `ngayBatDau` datetime NOT NULL,
+  `ngayKetThuc` datetime NOT NULL,
+  `trangThai` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DangDienRa',
+  `ngayCapNhat` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`maUuDai`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
-
-
--- ================= ƯU ĐÃI MÙA GIỐNG (FLASH SALE THEO THỜI GIAN & SUẤT) =================
-CREATE TABLE IF NOT EXISTS UuDaiMuaGiong (
-    maUuDai INT AUTO_INCREMENT PRIMARY KEY,
-    tenChuongTrinh VARCHAR(150) NOT NULL,
-    moTa VARCHAR(300) DEFAULT '',
-    ngayBatDau DATETIME NOT NULL,
-    ngayKetThuc DATETIME NOT NULL,
-    trangThai VARCHAR(25) NOT NULL DEFAULT 'DangDienRa',
-    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS ChiTietUuDaiMuaGiong (
-    maChiTiet INT AUTO_INCREMENT PRIMARY KEY,
-    maUuDai INT NOT NULL,
-    maGiongCay INT NOT NULL,
-    phanTramGiam INT NOT NULL DEFAULT 15,
-    soLuongUuDai INT NOT NULL DEFAULT 50,
-    soLuongDaBan INT NOT NULL DEFAULT 0,
-    UNIQUE KEY uq_uudai_giongcay (maUuDai, maGiongCay),
-    CONSTRAINT fk_ct_uudai FOREIGN KEY (maUuDai) REFERENCES UuDaiMuaGiong(maUuDai) ON DELETE CASCADE,
-    CONSTRAINT fk_ct_giongcay FOREIGN KEY (maGiongCay) REFERENCES GiongCay(maGiongCay) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

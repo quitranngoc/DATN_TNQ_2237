@@ -18,20 +18,7 @@ router = APIRouter(
 )
 
 
-@router.get("/products/{product_id}", summary="Xem chi tiết sản phẩm & tồn kho từ GiongCayTrong")
-def get_product_details_for_sales(product_id: int):
-    product = db.get_product_by_id(product_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
-    stock = int(product.get("stock") or 0)
-    return {
-        "product": product,
-        "currentStock": stock,
-        "isAvailable": stock > 0
-    }
-
-
-@router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongCayTrong")
+@router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongTrong")
 def get_inventory_status():
     return db.get_inventory()
 
@@ -44,17 +31,17 @@ def list_orders_to_process():
 @router.put("/orders/{order_id}/status", summary="Cập nhật trạng thái đơn hàng trong DonHang")
 def update_order_status(order_id: str, payload: OrderStatusUpdate):
     try:
-        updated = db.update_order_status(order_id, payload.status)
+        updated = db.update_order_status(order_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng")
     return {
         "success": True,
-        "orderId": updated["orderId"],
-        "newStatus": updated["status"],
+        "maDonHang": updated["maDonHang"],
+        "trangThai": updated["trangThai"],
         "order": updated,
-        "message": f"Đã cập nhật đơn hàng #{updated['orderId']} sang trạng thái: '{updated['status']}'"
+        "message": f"Đã cập nhật đơn hàng #{updated['maDonHang']} sang trạng thái: '{updated['trangThai']}'"
     }
 
 
@@ -69,7 +56,7 @@ def save_coupon(payload: CouponManage):
     return {
         "success": True,
         "coupon": saved,
-        "message": f"Đã lưu thành công thẻ giảm giá: {saved['code']}"
+        "message": f"Đã lưu thành công thẻ giảm giá: {saved['maGiamGia']}"
     }
 
 
@@ -78,13 +65,13 @@ def toggle_coupon(code: str):
     res = db.toggle_coupon(code)
     if not res:
         raise HTTPException(status_code=404, detail="Mã giảm giá không tồn tại")
-    state_str = "Kích hoạt" if res["isActive"] else "Tạm tắt"
+    state_str = "Kích hoạt" if res["dangHoatDong"] else "Tạm tắt"
     return {
         "success": True,
-        "code": res["code"],
-        "isActive": res["isActive"],
-        "quantity": res["quantity"],
-        "message": f"Đã {state_str} mã giảm giá {res['code']}"
+        "maGiamGia": res["maGiamGia"],
+        "dangHoatDong": res["dangHoatDong"],
+        "soLuong": res["soLuong"],
+        "message": f"Đã {state_str} mã giảm giá {res['maGiamGia']}"
     }
 
 
@@ -136,13 +123,13 @@ def get_customer_reviews():
 
 @router.post("/reviews/{review_id}/reply", summary="Gửi câu trả lời cho đánh giá của khách hàng")
 def reply_to_review(review_id: int, payload: ReviewReply, staff_name: str = Query("Lê Văn Bán Hàng", description="Tên nhân viên phản hồi")):
-    ok = db.reply_review(review_id, payload.reply, staff_name)
+    ok = db.reply_review(review_id, payload.phanHoi, staff_name)
     if not ok:
         raise HTTPException(status_code=404, detail="Không tìm thấy đánh giá với ID này")
     return {
         "success": True,
-        "reviewId": review_id,
-        "reply": payload.reply,
-        "repliedBy": staff_name,
+        "maDanhGia": review_id,
+        "phanHoi": payload.phanHoi,
+        "nguoiPhanHoi": staff_name,
         "message": "Đã gửi phản hồi đánh giá thành công!"
     }

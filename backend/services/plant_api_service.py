@@ -15,75 +15,6 @@ from backend.services.ai_client import ai_client
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
 
-# ================= CÁCH 2: THƯ VIỆN 50 LOÀI CÂY TRỒNG PHỔ BIẾN VIỆT NAM =================
-# Khớp 100% với 7 danh mục chuẩn trong DanhMucGiongCay (1..7)
-VN_PLANT_PRESETS: List[Dict[str, Any]] = [
-    # 1. Rau ăn lá (11 cây)
-    {"viName": "Cải ngọt", "enName": "Choy Sum", "scientificName": "Brassica rapa", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai ngot", "cải ngọt"]},
-    {"viName": "Cải thìa (Cải chip)", "enName": "Bok Choy", "scientificName": "Brassica rapa subsp. chinensis", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai thia", "cải thìa", "cai chip", "bok choy"]},
-    {"viName": "Cải thảo", "enName": "Napa Cabbage", "scientificName": "Brassica rapa subsp. pekinensis", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai thao", "cải thảo"]},
-    {"viName": "Cải xoăn Kale", "enName": "Kale", "scientificName": "Brassica oleracea var. sabellica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai xoan", "kale", "cải xoăn"]},
-    {"viName": "Cải bó xôi (Rau chân vịt)", "enName": "Spinach", "scientificName": "Spinacia oleracea", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["cai bo xoi", "cải bó xôi", "chan vit", "spinach"]},
-    {"viName": "Bắp cải", "enName": "Cabbage", "scientificName": "Brassica oleracea var. capitata", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["bap cai", "bắp cải"]},
-    {"viName": "Xà lách mỡ / Xà lách", "enName": "Butterhead Lettuce", "scientificName": "Lactuca sativa", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["xa lach", "xà lách", "lettuce"]},
-    {"viName": "Rau muống", "enName": "Water Spinach", "scientificName": "Ipomoea aquatica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["rau muong", "rau muống"]},
-    {"viName": "Mồng tơi", "enName": "Malabar Spinach", "scientificName": "Basella alba", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["mong toi", "mồng tơi"]},
-    {"viName": "Rau dền", "enName": "Amaranth", "scientificName": "Amaranthus tricolor", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["rau den", "rau dền"]},
-    {"viName": "Súp lơ xanh (Bông cải xanh)", "enName": "Broccoli", "scientificName": "Brassica oleracea var. italica", "group": "Rau ăn lá", "categoryId": 1, "aliases": ["sup lo", "súp lơ", "bong cai", "bông cải"]},
-
-    # 2. Rau ăn quả (5 cây)
-    {"viName": "Cà chua bi / Cà chua", "enName": "Cherry Tomato", "scientificName": "Solanum lycopersicum", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ca chua", "cà chua", "tomato"]},
-    {"viName": "Ớt chuông", "enName": "Bell Pepper", "scientificName": "Capsicum annuum", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ot chuong", "ớt chuông", "bell pepper"]},
-    {"viName": "Ớt chỉ thiên / Ớt cay", "enName": "Chili Pepper", "scientificName": "Capsicum frutescens", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ot chi thien", "ớt chỉ thiên", "ot cay", "ớt cay", "chili", "ớt"]},
-    {"viName": "Đậu bắp", "enName": "Okra", "scientificName": "Abelmoschus esculentus", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["dau bap", "đậu bắp"]},
-    {"viName": "Cà tím", "enName": "Eggplant", "scientificName": "Solanum melongena", "group": "Rau ăn quả", "categoryId": 2, "aliases": ["ca tim", "cà tím"]},
-
-    # 3. Cây dây leo & Bầu bí dưa (8 cây)
-    {"viName": "Dưa lưới", "enName": "Cantaloupe Melon", "scientificName": "Cucumis melo", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua luoi", "dưa lưới", "melon"]},
-    {"viName": "Dưa leo (Dưa chuột)", "enName": "Cucumber", "scientificName": "Cucumis sativus", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua leo", "dưa leo", "dua chuot", "dưa chuột"]},
-    {"viName": "Dưa hấu", "enName": "Watermelon", "scientificName": "Citrullus lanatus", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dua hau", "dưa hấu"]},
-    {"viName": "Bí đỏ (Bí ngô)", "enName": "Pumpkin", "scientificName": "Cucurbita moschata", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["bi do", "bí đỏ", "bi ngo", "bí ngô", "bí"]},
-    {"viName": "Bí đao (Bí xanh)", "enName": "Winter Melon", "scientificName": "Benincasa hispida", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["bi dao", "bí đao", "bi xanh", "bí xanh"]},
-    {"viName": "Khổ qua (Mướp đắng)", "enName": "Bitter Melon", "scientificName": "Momordica charantia", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["kho qua", "khổ qua", "muop dang", "mướp đắng"]},
-    {"viName": "Mướp hương", "enName": "Loofah", "scientificName": "Luffa cylindrica", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["muop huong", "mướp hương", "mướp"]},
-    {"viName": "Đậu cô ve", "enName": "Green Bean", "scientificName": "Phaseolus vulgaris", "group": "Cây dây leo & Bầu bí dưa", "categoryId": 3, "aliases": ["dau co ve", "đậu cô ve", "đậu que"]},
-
-    # 4. Rau ăn củ (2 cây)
-    {"viName": "Cà rốt", "enName": "Carrot", "scientificName": "Daucus carota", "group": "Rau ăn củ", "categoryId": 4, "aliases": ["ca rot", "cà rốt"]},
-    {"viName": "Củ cải trắng", "enName": "Daikon Radish", "scientificName": "Raphanus sativus", "group": "Rau ăn củ", "categoryId": 4, "aliases": ["cu cai", "củ cải"]},
-
-    # 5. Cây ăn trái (10 cây)
-    {"viName": "Dâu tây", "enName": "Strawberry", "scientificName": "Fragaria × ananassa", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["dau tay", "dâu tây", "strawberry"]},
-    {"viName": "Sầu riêng", "enName": "Durian", "scientificName": "Durio zibethinus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["sau rieng", "sầu riêng", "durian"]},
-    {"viName": "Bưởi da xanh / Bưởi", "enName": "Pomelo", "scientificName": "Citrus maxima", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["buoi", "bưởi", "pomelo"]},
-    {"viName": "Bơ sáp / Bơ", "enName": "Avocado", "scientificName": "Persea americana", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["bo sap", "bơ sáp", "cây bơ", "avocado"]},
-    {"viName": "Mít ruột đỏ / Mít", "enName": "Jackfruit", "scientificName": "Artocarpus heterophyllus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["mit", "mít", "jackfruit"]},
-    {"viName": "Xoài", "enName": "Mango", "scientificName": "Mangifera indica", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["xoai", "xoài", "mango"]},
-    {"viName": "Ổi lê / Ổi", "enName": "Guava", "scientificName": "Psidium guajava", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["oi le", "ổi lê", "cây ổi", "ổi", "guava"]},
-    {"viName": "Chanh dây", "enName": "Passion Fruit", "scientificName": "Passiflora edulis", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["chanh day", "chanh dây", "chanh leo"]},
-    {"viName": "Đu đủ", "enName": "Papaya", "scientificName": "Carica papaya", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["du du", "đu đủ", "papaya"]},
-    {"viName": "Thanh long", "enName": "Dragon Fruit", "scientificName": "Selenicereus undatus", "group": "Cây ăn trái", "categoryId": 5, "aliases": ["thanh long", "dragon fruit"]},
-
-    # 6. Hoa & Cây cảnh (8 cây)
-    {"viName": "Hoa hướng dương", "enName": "Sunflower", "scientificName": "Helianthus annuus", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["huong duong", "hướng dương", "sunflower"]},
-    {"viName": "Hoa dạ yến thảo", "enName": "Petunia", "scientificName": "Petunia × atkinsiana", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["da yen thao", "dạ yến thảo", "petunia"]},
-    {"viName": "Hoa cúc mâm xôi / Hoa cúc", "enName": "Chrysanthemum", "scientificName": "Chrysanthemum × morifolium", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["cuc mam xoi", "cúc mâm xôi", "hoa cuc", "hoa cúc"]},
-    {"viName": "Hoa hồng leo / Hoa hồng", "enName": "Climbing Rose", "scientificName": "Rosa chinensis", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["hoa hong", "hoa hồng", "hong leo", "hồng leo"]},
-    {"viName": "Hoa vạn thọ", "enName": "Marigold", "scientificName": "Tagetes erecta", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["van tho", "vạn thọ", "marigold"]},
-    {"viName": "Hoa cẩm tú cầu", "enName": "Hydrangea", "scientificName": "Hydrangea macrophylla", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["cam tu cau", "cẩm tú cầu", "hydrangea"]},
-    {"viName": "Hoa oải hương (Lavender)", "enName": "Lavender", "scientificName": "Lavandula angustifolia", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["oai huong", "oải hương", "lavender"]},
-    {"viName": "Lan hồ điệp", "enName": "Moth Orchid", "scientificName": "Phalaenopsis amabilis", "group": "Hoa & Cây cảnh", "categoryId": 6, "aliases": ["lan ho diep", "lan hồ điệp", "orchid"]},
-
-    # 7. Gia vị & Thảo mộc (6 cây)
-    {"viName": "Húng quế", "enName": "Sweet Basil", "scientificName": "Ocimum basilicum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["hung que", "húng quế", "basil"]},
-    {"viName": "Ngò rí (Rau mùi)", "enName": "Coriander", "scientificName": "Coriandrum sativum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["ngo ri", "ngò rí", "rau mui", "rau mùi", "cilantro"]},
-    {"viName": "Bạc hà", "enName": "Peppermint", "scientificName": "Mentha × piperita", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["bac ha", "bạc hà", "mint"]},
-    {"viName": "Hương thảo (Rosemary)", "enName": "Rosemary", "scientificName": "Salvia rosmarinus", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["huong thao", "hương thảo", "rosemary"]},
-    {"viName": "Hành lá", "enName": "Green Onion", "scientificName": "Allium fistulosum", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["hanh la", "hành lá", "scallion"]},
-    {"viName": "Sả chanh", "enName": "Lemongrass", "scientificName": "Cymbopogon citratus", "group": "Gia vị & Thảo mộc", "categoryId": 7, "aliases": ["sa chanh", "sả chanh", "cây sả", "lemongrass"]},
-]
-
-
 def _http_get_html(url: str, timeout: int = 12) -> str:
     req = urllib.request.Request(
         url,
@@ -181,18 +112,7 @@ def _clean_base_vn_crop_name(vn_name: str) -> str:
     s = (vn_name or "").strip()
     if not s:
         return ""
-    # Nếu khớp preset trong 50 cây VN -> ưu tiên tên Việt chuẩn của preset
-    low = s.lower()
-    best_preset_name = ""
-    best_len = 0
-    for p in VN_PLANT_PRESETS:
-        for al in p.get("aliases", []):
-            if al in low and len(al) > best_len:
-                best_len = len(al)
-                best_preset_name = p["viName"].split("/")[0].split("(")[0].strip()
-    if best_preset_name:
-        return best_preset_name
-    # Nếu không thuộc 50 preset -> bỏ hậu tố F1, mã giống, vùng miền phổ biến
+    # Bỏ hậu tố thương mại F1, mã giống, vùng miền phổ biến để tìm chính xác tên cây gốc
     s = re.sub(r"\b(?:f1|f2|hn-\d+|tl\d+|vn\d+|giống|cây giống|hạt giống|đầu dòng|chuẩn|chịu nhiệt|đà lạt|nhật bản|nhật|thái lan|mỹ|hà lan)\b", " ", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip(" -–—,/()")
     return s or vn_name.strip()
@@ -221,41 +141,18 @@ def _is_upgrade_placeholder(val: Any) -> bool:
     return False
 
 
-def _split_step_chunks_local(text: str, max_len: int = 200) -> List[str]:
-    clean = (text or "").strip()
-    if not clean:
-        return ["Đang cập nhật quy trình chi tiết."]
-    chunks: List[str] = []
-    for raw_line in clean.split("\n"):
-        ln = raw_line.strip()
-        if not ln:
-            continue
-        while len(ln) > max_len:
-            cut = ln.rfind(" ", 0, max_len)
-            if cut < max_len // 2:
-                cut = max_len
-            chunks.append(ln[:cut].strip())
-            ln = ln[cut:].strip()
-        if ln:
-            chunks.append(ln)
-    return chunks or [clean[:max_len]]
-
-
 class PlantApiService:
     """
-    Dịch vụ Luồng 2:
-    - Cách 2: Thư viện gợi ý nhanh ~50 loài cây trồng phổ biến Việt Nam.
-    - Nguồn Plant API ưu tiên: Perenual API v2 -> Trefle API (nếu có token) -> GBIF Open Botanical API (bổ trợ miễn phí).
-    - Cách 3: Thẻ xác nhận 1-click khi trả về nhiều loài gần nhau (tránh sai kỹ thuật trồng).
-    - Bản địa hóa nông học bằng Gemini AI & Dual-Output Sync (GiongCay + CamNang/ChiTietCamNang).
+    Dịch vụ Luồng 2 — Tra cứu thực vật & Chuẩn hóa nông học Việt Nam:
+    - Gợi ý mở rộng toàn bộ cây trồng VN (Gemini AI + camnangcaytrong.com) theo danh mục động MySQL.
+    - Nhận diện ảnh cây con bằng Gemini Vision.
+    - Ưu tiên nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn), dự phòng Perenual API / GBIF.
+    - Trả bản nháp xem trước (preview) để nhân viên duyệt trước khi lưu vào GiongCay + CamNang.
     """
 
-    def _keys(self) -> Tuple[str, str]:
+    def _get_perenual_key(self) -> str:
         load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
-        return (
-            os.getenv("PERENUAL_API_KEY", "").strip(),
-            os.getenv("TREFLE_API_TOKEN", "").strip(),
-        )
+        return os.getenv("PERENUAL_API_KEY", "").strip()
 
     def _get_db_categories(self) -> List[Dict[str, Any]]:
         """Đọc danh sách danh mục đang hiển thị từ bảng DanhMucGiongCay (tự động thích ứng khi thêm/sửa danh mục)."""
@@ -374,14 +271,16 @@ class PlantApiService:
             cols = [
                 ("tenTiengAnh", "VARCHAR(200) NULL"),
                 ("tenKhoaHoc", "VARCHAR(200) NULL"),
-                ("plantApiSource", "VARCHAR(30) NULL"),
-                ("plantApiId", "VARCHAR(64) NULL"),
-                ("plantSyncStatus", "VARCHAR(30) NOT NULL DEFAULT 'ChuaDongBo'"),
+                ("nguonDuLieu", "VARCHAR(30) NULL"),
+                ("maNguonDuLieu", "VARCHAR(64) NULL"),
+                ("trangThaiDongBo", "VARCHAR(30) NOT NULL DEFAULT 'ChuaDongBo'"),
                 ("chuKySong", "VARCHAR(120) NULL"),
                 ("anhSang", "VARCHAR(255) NULL"),
                 ("nhuCauNuoc", "VARCHAR(255) NULL"),
                 ("doPhDat", "VARCHAR(100) NULL"),
                 ("luuYDocTinh", "TEXT NULL"),
+                ("duongDanThongSo", "VARCHAR(500) NULL"),
+                ("duongDanCamNang", "VARCHAR(500) NULL"),
             ]
             for col_name, col_def in cols:
                 cur.execute(
@@ -405,38 +304,7 @@ class PlantApiService:
             if col_info and str(col_info.get("DATA_TYPE") or "").lower() == "varchar":
                 cur.execute("ALTER TABLE ChiTietCamNang MODIFY COLUMN noiDungBuoc TEXT NOT NULL")
 
-    def get_presets(self, q: Optional[str] = None) -> List[Dict[str, Any]]:
-        if not q or not q.strip():
-            return VN_PLANT_PRESETS
-        low = q.strip().lower()
-        out = []
-        for p in VN_PLANT_PRESETS:
-            hay = f"{p['viName']} {p['enName']} {p['scientificName']} {p['group']} {' '.join(p['aliases'])}".lower()
-            if low in hay:
-                out.append(p)
-        return out
-
-    def match_presets_from_vn_name(self, vn_name: str) -> List[Dict[str, Any]]:
-        low = (vn_name or "").strip().lower()
-        if not low:
-            return []
-        matches = []
-        for p in VN_PLANT_PRESETS:
-            for alias in p["aliases"]:
-                if alias in low:
-                    matches.append((len(alias), p))
-                    break
-        matches.sort(key=lambda x: -x[0])
-        # Loại trùng preset
-        seen = set()
-        result = []
-        for _, p in matches:
-            if p["scientificName"] not in seen:
-                seen.add(p["scientificName"])
-                result.append(p)
-        return result
-
-    # ================= TRA CỨU PERENUAL / TREFLE / GBIF =================
+    # ================= TRA CỨU PERENUAL / GBIF (DỰ PHÒNG) =================
     # ================= NGUỒN CHÍNH VIỆT NAM: CAMNANGCAYTRONG.COM + KHUYENNONGVN.GOV.VN =================
     def _fetch_camnangcaytrong(self, vn_query: str) -> Optional[Dict[str, Any]]:
         """Tra cứu trực tiếp bằng tiếng Việt trên camnangcaytrong.com (hồ sơ từ điển -ctd*.html + bài kỹ thuật -nd*.html)."""
@@ -511,6 +379,8 @@ class PlantApiService:
             guide_path = next((p for p in ranked if "-nd" in p.lower()), None)
 
         chosen_urls: List[str] = []
+        spec_url = ""
+        guide_url = ""
         text_parts: List[str] = []
         sci_found = ""
         en_found = ""
@@ -521,6 +391,7 @@ class PlantApiService:
             prof_html = _http_get_html(u_prof, timeout=12)
             if prof_html:
                 chosen_urls.append(u_prof)
+                spec_url = u_prof
                 m_id = re.search(r"-(ctd\d+)\.html", profile_path, flags=re.I)
                 if m_id:
                     api_id = m_id.group(1)
@@ -542,6 +413,7 @@ class PlantApiService:
             guide_html = _http_get_html(u_guide, timeout=12)
             if guide_html:
                 chosen_urls.append(u_guide)
+                guide_url = u_guide
                 if not api_id:
                     m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
                     if m_id:
@@ -559,6 +431,8 @@ class PlantApiService:
             "scientificName": sci_found,
             "englishName": en_found,
             "urls": chosen_urls,
+            "specUrl": spec_url or guide_url,
+            "guideUrl": guide_url or spec_url,
             "text": "\n\n".join(text_parts),
         }
 
@@ -609,7 +483,63 @@ class PlantApiService:
         ]
         phrase = " ".join(norm_tokens)
 
+        non_guide_url_parts = (
+            "/guong-san-xuat-gioi/",
+            "/hoat-dong-khuyen-nong/",
+            "/su-kien-khuyen-nong/",
+            "/diem-tin-",
+            "/thong-tin-huan-luyen/",
+            "/30-nam-hoat-dong-",
+            "/tin-tuc-",
+            "/thong-tin-thi-truong/",
+            "/chinh-sach-",
+        )
+        tech_url_parts = (
+            "/ky-thuat-trong-trot/",
+            "/thu-vien-sach-kn/",
+            "/tu-van-khuyen-nong/",
+            "/khcn-trong-nuoc/",
+        )
+        tech_title_keywords = (
+            "ky thuat trong",
+            "ky thuat cham soc",
+            "ky thuat canh tac",
+            "ky thuat gieo",
+            "ky thuat uom",
+            "quy trinh trong",
+            "quy trinh san xuat",
+            "quy trinh ky thuat",
+            "huong dan trong",
+            "huong dan ky thuat",
+            "cach trong",
+            "bien phap ky thuat",
+            "cham soc cay",
+        )
+        news_title_keywords = (
+            "hoi thao",
+            "toa dam",
+            "tham quan",
+            "tap huan",
+            "khuyen khich nong dan",
+            "hieu qua kinh te cao",
+            "diem tin",
+            "hoc tap kinh nghiem",
+        )
+
         def _hit_matches_crop(h: Dict[str, Any]) -> bool:
+            u_clean = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
+            if any(bad in u_clean for bad in non_guide_url_parts):
+                return False
+
+            t_norm = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
+            if any(bad_t in t_norm for bad_t in news_title_keywords):
+                return False
+
+            # Bắt buộc phải là bài hướng dẫn kỹ thuật thật (chuyên mục kỹ thuật hoặc tiêu đề kỹ thuật)
+            is_tech_guide = any(tp in u_clean for tp in tech_url_parts) or any(kw in t_norm for kw in tech_title_keywords)
+            if not is_tech_guide:
+                return False
+
             hay = re.sub(
                 r"[^a-z0-9]+",
                 " ",
@@ -622,14 +552,16 @@ class PlantApiService:
 
         def _score_hit(h: Dict[str, Any]) -> int:
             t_low = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
-            u_low = str(h.get("url") or "").lower()
+            u_low = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
             sc = 0
             if phrase and f" {phrase} " in f" {t_low} ":
                 sc += 60
             sc += sum(12 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
-            if any(k in t_low for k in ("ky thuat trong", "quy trinh", "huong dan trong", "cham soc")):
-                sc += 30
-            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low or "khcn-trong-nuoc" in u_low:
+            if any(k in t_low for k in tech_title_keywords):
+                sc += 35
+            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low:
+                sc += 25
+            elif "khcn-trong-nuoc" in u_low or "tu-van-khuyen-nong" in u_low:
                 sc += 12
             return sc
 
@@ -639,20 +571,21 @@ class PlantApiService:
         if not top or not top.get("url"):
             return None
 
-        art_url = str(top["url"]).strip()
+        art_url = re.sub(r"\s+", "", str(top["url"] or ""))
         if art_url.startswith("/"):
             art_url = f"https://khuyennongvn.gov.vn{art_url}"
         art_html = _http_get_html(art_url, timeout=14)
         art_text = _extract_vn_paragraphs(art_html, max_chars=7500) if art_html else ""
         summary = str(top.get("summary") or "").strip()
         combined = f"Tiêu đề: {top.get('title', '')}\n{summary}\n{art_text}".strip()
-        if len(combined) < 80:
+        if len(combined) < 250:
             return None
 
         return {
             "source": "khuyennongvn",
             "apiId": f"kn{top.get('id', '')}",
             "urls": [art_url],
+            "guideUrl": art_url,
             "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:7800]}",
         }
 
@@ -697,14 +630,54 @@ class PlantApiService:
             en_name = cn_data.get("englishName") or ""
 
         source_tag = "+".join(sources)[:30]
+        spec_url = (
+            (cn_data.get("specUrl") if cn_data else "")
+            or (kn_data.get("guideUrl") if kn_data else "")
+            or (urls[0] if urls else "")
+        )
+        guide_url = (
+            (kn_data.get("guideUrl") if kn_data else "")
+            or (cn_data.get("guideUrl") if cn_data else "")
+            or spec_url
+        )
         return {
             "source": source_tag,
             "apiId": api_id or "vn",
             "scientificName": sci_name,
             "englishName": en_name,
             "urls": urls,
+            "specSourceUrl": spec_url,
+            "guideSourceUrl": guide_url,
             "vnReferenceText": "\n\n".join(parts)[:12000],
         }
+
+    def _resolve_source_urls(self, source: str, api_id: str, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
+        """Tách rõ 2 đường link gốc: (specSourceUrl, guideSourceUrl) từ nguồn VN hoặc nguồn quốc tế."""
+        det = matched_detail or {}
+        spec_url = str(det.get("specSourceUrl") or "").strip()
+        guide_url = str(det.get("guideSourceUrl") or "").strip()
+        raw_urls = [str(u).strip() for u in (det.get("urls") or []) if str(u).strip()]
+
+        if not spec_url and raw_urls:
+            spec_url = next((u for u in raw_urls if "-ctd" in u.lower()), raw_urls[0])
+        if not guide_url and raw_urls:
+            guide_url = next(
+                (u for u in raw_urls if "khuyennongvn.gov.vn" in u.lower() or "-nd" in u.lower()),
+                raw_urls[-1],
+            )
+
+        src_low = str(source or "").lower()
+        clean_id = str(api_id or "").strip()
+        if not spec_url and clean_id:
+            if src_low == "perenual" and clean_id.isdigit():
+                spec_url = f"https://perenual.com/plant-species-database-search-finder/species/{clean_id}"
+            elif src_low == "gbif" and clean_id.isdigit():
+                spec_url = f"https://www.gbif.org/species/{clean_id}"
+            elif src_low == "trefle":
+                spec_url = f"https://trefle.io/plants/{urllib.parse.quote(clean_id)}"
+        if not guide_url and spec_url:
+            guide_url = spec_url
+        return spec_url[:500], guide_url[:500]
 
     def _search_perenual(self, query: str, api_key: str) -> List[Dict[str, Any]]:
         if not api_key or not query:
@@ -771,28 +744,6 @@ class PlantApiService:
             "hardiness": det.get("hardiness"),
         }
 
-    def _search_trefle(self, query: str, token: str) -> List[Dict[str, Any]]:
-        if not token or not query:
-            return []
-        q_enc = urllib.parse.quote(query.strip())
-        data = _http_get_json(f"https://trefle.io/api/v1/plants/search?token={urllib.parse.quote(token)}&q={q_enc}")
-        if not data or not isinstance(data.get("data"), list):
-            return []
-        out = []
-        for it in data["data"][:5]:
-            if not it.get("id"):
-                continue
-            out.append({
-                "apiId": str(it["id"]),
-                "source": "trefle",
-                "commonName": it.get("common_name") or it.get("scientific_name") or query,
-                "scientificName": it.get("scientific_name") or "",
-                "family": it.get("family") or "",
-                "thumbnail": it.get("image_url") or "",
-                "isFreeDetail": True,
-            })
-        return out
-
     def _match_gbif(self, query: str) -> List[Dict[str, Any]]:
         """Tra cứu định danh thực vật học chuẩn quốc tế từ GBIF (miễn phí, không cần key, dùng làm bổ trợ khi Perenual free không có loài rau/hoa)."""
         if not query or len(query.strip()) < 3:
@@ -818,8 +769,8 @@ class PlantApiService:
         return []
 
     def search_candidates(self, query: str, scientific_hint: str = "") -> List[Dict[str, Any]]:
-        """Tìm ứng viên loài cho Cách 3 (ưu tiên Perenual -> Trefle -> GBIF)."""
-        perenual_key, trefle_token = self._keys()
+        """Tìm ứng viên loài (ưu tiên Perenual -> GBIF)."""
+        perenual_key = self._get_perenual_key()
         candidates: List[Dict[str, Any]] = []
         seen_sci = set()
 
@@ -838,12 +789,7 @@ class PlantApiService:
                 for c in self._search_perenual(query, perenual_key):
                     add_cand(c)
 
-        # 2. Bổ sung Trefle nếu có token
-        if trefle_token and len(candidates) < 5:
-            for c in self._search_trefle(scientific_hint or query, trefle_token):
-                add_cand(c)
-
-        # 3. Bổ sung GBIF nếu chưa có ứng viên free hoặc khớp tên khoa học chính xác
+        # 2. Bổ sung GBIF nếu chưa có ứng viên free hoặc khớp tên khoa học chính xác
         free_perenual = [c for c in candidates if c["source"] == "perenual" and c.get("isFreeDetail")]
         if not free_perenual:
             for c in self._match_gbif(scientific_hint or query):
@@ -911,307 +857,6 @@ class PlantApiService:
         # Mơ hồ nhiều loài khác chi -> trả None để hiện Thẻ xác nhận 1-click (Cách 3)!
         return None
 
-    # ================= ĐỒNG BỘ DUAL-OUTPUT CHO 1 GIỐNG CÂY =================
-    def sync_variety(
-        self,
-        variety_id: int,
-        query: Optional[str] = None,
-        selected_api_id: Optional[str] = None,
-        selected_source: Optional[str] = None,
-        selected_scientific_name: Optional[str] = None,
-        selected_english_name: Optional[str] = None,
-        force: bool = False,
-    ) -> Dict[str, Any]:
-        self.ensure_schema()
-        perenual_key, trefle_token = self._keys()
-
-        with db_cursor() as cur:
-            cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
-            var_row = cur.fetchone()
-        if not var_row:
-            raise ValueError(f"Không tìm thấy cây giống #{variety_id}")
-
-        vn_name = var_row["tenGiongCay"]
-        cur_en = (selected_english_name or var_row.get("tenTiengAnh") or "").strip()
-        cur_sci = (selected_scientific_name or var_row.get("tenKhoaHoc") or "").strip()
-        existing_api_id = (var_row.get("plantApiId") or "").strip()
-        existing_source = (var_row.get("plantApiSource") or "").strip()
-
-        # 1. Cache hit: đã lưu plantApiId và không ép chạy lại -> tiết kiệm quota 100%
-        if existing_api_id and not force and not selected_api_id:
-            return {
-                "success": True,
-                "status": "cached",
-                "varietyId": variety_id,
-                "plantApiSource": existing_source,
-                "plantApiId": existing_api_id,
-                "scientificName": cur_sci,
-                "message": f"Giống '{vn_name}' đã được đồng bộ trước đó (#{existing_api_id} • {existing_source}). Không cần gọi lại Plant API!",
-            }
-
-        # 2. Nếu chưa có tên tiếng Anh / khoa học -> đối chiếu Cách 2 (Thư viện preset VN)
-        preset_matches: List[Dict[str, Any]] = []
-        if not cur_sci and not cur_en and not query:
-            preset_matches = self.match_presets_from_vn_name(vn_name)
-            if len(preset_matches) == 1:
-                cur_en = preset_matches[0]["enName"]
-                cur_sci = preset_matches[0]["scientificName"]
-            elif len(preset_matches) > 1:
-                # Nhiều preset khớp tên tiếng Việt -> đánh dấu Cần nhập tay & trả thẻ chọn 1-click (Cách 3)
-                with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
-                return {
-                    "success": False,
-                    "status": "ambiguous",
-                    "varietyId": variety_id,
-                    "message": f"Tên '{vn_name}' khớp nhiều loài gần nhau. Vui lòng chọn đúng 1 loài bên dưới để tạo thông số chính xác!",
-                    "candidates": [
-                        {
-                            "apiId": "",
-                            "source": "preset",
-                            "commonName": f"{p['viName']} ({p['enName']})",
-                            "scientificName": p["scientificName"],
-                            "englishName": p["enName"],
-                            "family": p["group"],
-                            "thumbnail": "",
-                        }
-                        for p in preset_matches[:5]
-                    ],
-                }
-
-        search_q = (query or cur_en or cur_sci or "").strip()
-        matched_detail: Optional[Dict[str, Any]] = None
-
-        # 3. Ưu tiên nguồn chính Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) khi không chỉ định đích danh nguồn quốc tế
-        vn_ref_text = ""
-        vn_urls: List[str] = []
-        if not (selected_api_id and selected_source in ("perenual", "trefle", "gbif")) and not query:
-            vn_primary = self.fetch_vn_primary_data(vn_name)
-            if vn_primary:
-                vn_ref_text = vn_primary["vnReferenceText"]
-                vn_urls = vn_primary["urls"]
-                matched_detail = {
-                    "apiId": vn_primary["apiId"],
-                    "source": vn_primary["source"],
-                    "commonName": cur_en or vn_primary.get("englishName") or vn_name,
-                    "scientificName": cur_sci or vn_primary.get("scientificName") or "",
-                    "urls": vn_urls,
-                }
-
-        # 4. Nếu nhân viên chọn đích danh ứng viên quốc tế hoặc 2 trang VN không có -> fallback Perenual / Trefle / GBIF
-        if matched_detail is None and selected_api_id and selected_source:
-            if selected_source == "perenual" and perenual_key:
-                matched_detail = self._fetch_perenual_detail(selected_api_id, perenual_key)
-                if not matched_detail:
-                    matched_detail = {
-                        "apiId": selected_api_id,
-                        "source": "perenual",
-                        "commonName": cur_en or vn_name,
-                        "scientificName": cur_sci or search_q,
-                        "family": "",
-                    }
-            elif selected_source == "gbif":
-                matched_detail = {
-                    "apiId": selected_api_id,
-                    "source": "gbif",
-                    "commonName": cur_en or vn_name,
-                    "scientificName": cur_sci or search_q,
-                    "family": "",
-                }
-            else:
-                matched_detail = {
-                    "apiId": selected_api_id,
-                    "source": selected_source,
-                    "commonName": cur_en or vn_name,
-                    "scientificName": cur_sci or search_q,
-                    "family": "",
-                }
-        elif matched_detail is None:
-            if not search_q:
-                with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
-                return {
-                    "success": False,
-                    "status": "needs_manual",
-                    "varietyId": variety_id,
-                    "message": f"Chưa tìm thấy '{vn_name}' trên nguồn Việt Nam hoặc Plant API. Hãy chọn nhanh loài trong danh sách gợi ý hoặc nhập tên chuẩn!",
-                    "candidates": [],
-                }
-
-            hint_for_search = (selected_scientific_name or "").strip() if query else cur_sci
-            candidates = self.search_candidates(search_q, scientific_hint=hint_for_search)
-            chosen = self._pick_exact_single_match(candidates, expected_sci=hint_for_search, expected_en=query or cur_en or search_q)
-
-            if not chosen:
-                with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
-                if candidates:
-                    return {
-                        "success": False,
-                        "status": "ambiguous",
-                        "varietyId": variety_id,
-                        "message": f"Plant API trả về {len(candidates)} loài gần nhau cho '{search_q}'. Hãy chọn đúng 1 loài bên dưới để tránh sai kỹ thuật trồng!",
-                        "candidates": candidates,
-                    }
-                return {
-                    "success": False,
-                    "status": "needs_manual",
-                    "varietyId": variety_id,
-                    "message": f"Không tìm thấy loài '{search_q}' trên các nguồn dữ liệu. Đã đánh dấu 'Cần nhập tay' để bạn bổ sung tên loài chuẩn.",
-                    "candidates": [],
-                }
-
-            if chosen["source"] == "perenual" and perenual_key:
-                matched_detail = self._fetch_perenual_detail(chosen["apiId"], perenual_key) or chosen
-            else:
-                matched_detail = chosen
-
-        # 5. Tổng hợp & chuẩn hóa nông học Việt Nam bằng Gemini AI (2 đầu ra: specs + guide 4 bước)
-        categories = self._get_db_categories()
-        final_sci = matched_detail.get("scientificName") or cur_sci or search_q
-        final_en = cur_en or matched_detail.get("commonName") or search_q
-        final_source = matched_detail.get("source") or "camnangcaytrong"
-        final_api_id = str(matched_detail.get("apiId") or "")
-
-        localized = ai_client.localize_plant_guide(
-            vietnamese_name=vn_name,
-            scientific_name=final_sci,
-            english_name=final_en,
-            raw_attributes=matched_detail,
-            api_source=final_source,
-            vn_reference_text=vn_ref_text,
-            categories=categories,
-        )
-        if not final_sci and localized.get("scientificName"):
-            final_sci = str(localized.get("scientificName")).strip()
-        if not final_en and localized.get("englishName"):
-            final_en = str(localized.get("englishName")).strip()
-        specs = localized.get("specs") or {}
-        guide = localized.get("guide") or {}
-
-        # 6. Dual-Output Sync vào MySQL (GiongCay + CamNang + ChiTietCamNang)
-        growing_days = specs.get("thoiGianSinhTruong")
-        try:
-            growing_days_int = int(growing_days) if growing_days else (var_row.get("thoiGianSinhTruong") or 45)
-            if growing_days_int <= 0:
-                growing_days_int = 45
-        except Exception:
-            growing_days_int = var_row.get("thoiGianSinhTruong") or 45
-
-        with db_cursor(commit=True) as cur:
-            # Đầu ra 1: Cập nhật bảng GiongCay (Thông số sinh trưởng + cache plantApiId)
-            cur.execute(
-                """
-                UPDATE GiongCay
-                SET tenTiengAnh = %s,
-                    tenKhoaHoc = %s,
-                    plantApiSource = %s,
-                    plantApiId = %s,
-                    plantSyncStatus = 'DaDongBo',
-                    chuKySong = %s,
-                    anhSang = %s,
-                    nhuCauNuoc = %s,
-                    doPhDat = %s,
-                    loaiDatPhuHop = %s,
-                    nhietDoPhuHop = %s,
-                    muaVuTrong = %s,
-                    thoiGianSinhTruong = %s,
-                    dacDiem = %s,
-                    luuYDocTinh = %s
-                WHERE maGiongCay = %s
-                """,
-                (
-                    final_en[:200],
-                    final_sci[:200],
-                    final_source[:30],
-                    final_api_id[:64],
-                    str(specs.get("chuKySong") or "")[:120],
-                    str(specs.get("anhSang") or "")[:255],
-                    str(specs.get("nhuCauNuoc") or "")[:255],
-                    str(specs.get("doPhDat") or "")[:100],
-                    str(specs.get("loaiDatPhuHop") or var_row.get("loaiDatPhuHop") or "")[:255],
-                    str(specs.get("nhietDoPhuHop") or var_row.get("nhietDoPhuHop") or "")[:100],
-                    str(specs.get("muaVuTrong") or var_row.get("muaVuTrong") or "")[:255],
-                    growing_days_int,
-                    str(specs.get("dacDiem") or var_row.get("dacDiem") or ""),
-                    str(specs.get("luuYDocTinh") or ""),
-                    variety_id,
-                ),
-            )
-
-            # Đầu ra 2: Tạo mới hoặc cập nhật CamNang + 4 phần ChiTietCamNang
-            guide_title = str(guide.get("title") or f"Cẩm nang trồng và chăm sóc {vn_name}")[:255]
-            guide_summary = str(guide.get("summary") or "")[:500]
-            guide_pest = str(guide.get("pestManagement") or "")
-            author_label = f"Nông học AI ({final_source.upper()} + Gemini)"
-
-            cur.execute("SELECT maCamNang FROM CamNang WHERE maGiongCay = %s LIMIT 1", (variety_id,))
-            cn_row = cur.fetchone()
-            if cn_row:
-                ma_cam_nang = int(cn_row["maCamNang"])
-                cur.execute(
-                    """
-                    UPDATE CamNang
-                    SET tieuDe = %s, moTaNgan = %s, noiDung = %s, tacGia = %s, ngayDang = NOW(), trangThai = 'HienThi'
-                    WHERE maCamNang = %s
-                    """,
-                    (guide_title, guide_summary, guide_pest, author_label[:150], ma_cam_nang),
-                )
-            else:
-                cur.execute(
-                    """
-                    INSERT INTO CamNang (maGiongCay, tieuDe, moTaNgan, noiDung, tacGia, ngayDang, trangThai)
-                    VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi')
-                    """,
-                    (variety_id, guide_title, guide_summary, guide_pest, author_label[:150]),
-                )
-                ma_cam_nang = cur.lastrowid
-
-            # Lưu nguyên vẹn từng bước chuyên sâu vào ChiTietCamNang (cột TEXT, không cắt vụn 200 ký tự)
-            cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (ma_cam_nang,))
-            raw_steps = guide.get("steps") if isinstance(guide.get("steps"), list) else []
-            step_order = 1
-            for st_item in raw_steps:
-                st_title = str(st_item.get("title") or f"Bước {step_order}")[:200]
-                st_content = str(st_item.get("content") or "").strip()
-                if not st_content:
-                    continue
-                cur.execute(
-                    """
-                    INSERT INTO ChiTietCamNang (maCamNang, thuTuBuoc, tenBuoc, noiDungBuoc)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (ma_cam_nang, step_order, st_title, st_content),
-                )
-                step_order += 1
-
-            # Ghi nhật ký vào AutomationLog
-            cur.execute(
-                """
-                INSERT INTO AutomationLog
-                    (luong, kichHoat, cheDoXuatBan, trangThai, soLuongQuet, soLuongTaoMoi, soLuongTrung, soLuongLocBo, chiTiet)
-                VALUES ('PLANT_GUIDE', 'manual', 'DualOutput', 'ThanhCong', 1, 1, 0, 0, %s)
-                """,
-                (f"Đồng bộ giống #{variety_id} ({vn_name}) -> {final_sci} [{final_source} #{final_api_id}]",),
-            )
-
-        return {
-            "success": True,
-            "status": "synced",
-            "varietyId": variety_id,
-            "guideId": ma_cam_nang,
-            "source": final_source,
-            "apiId": final_api_id,
-            "plantApiSource": final_source,
-            "plantApiId": final_api_id,
-            "scientificName": final_sci,
-            "englishName": final_en,
-            "usedAI": bool(localized.get("usedAI")),
-            "specs": specs,
-            "guideTitle": guide_title,
-            "message": f"Đã đồng bộ thông số sinh trưởng & cẩm nang 4 phần cho '{vn_name}' ({final_sci} • {final_source.upper()})!",
-        }
-
     def preview_variety_data(
         self,
         vn_name: str,
@@ -1222,7 +867,7 @@ class PlantApiService:
         selected_source: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Tra cứu nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) & Gemini AI trả bản nháp xem trước (CHƯA ghi MySQL)."""
-        perenual_key, _ = self._keys()
+        perenual_key = self._get_perenual_key()
         vn_clean = (vn_name or "").strip()
         cur_en = (english_name or "").strip()
         cur_sci = (scientific_name or "").strip()
@@ -1247,6 +892,8 @@ class PlantApiService:
                     "commonName": cur_en or vn_primary.get("englishName") or "",
                     "scientificName": cur_sci or vn_primary.get("scientificName") or "",
                     "urls": source_urls,
+                    "specSourceUrl": vn_primary.get("specSourceUrl") or "",
+                    "guideSourceUrl": vn_primary.get("guideSourceUrl") or "",
                 }
 
         # 2. Nếu nhân viên chọn đích danh nguồn quốc tế hoặc 2 trang VN chưa có bài -> thử Perenual/GBIF hoặc Gemini AI nông học VN
@@ -1291,6 +938,9 @@ class PlantApiService:
         final_en = (cur_en or matched_detail.get("commonName") or "").strip()
         final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
+        spec_source_url, guide_source_url = self._resolve_source_urls(final_source, final_api_id, matched_detail)
+        if not source_urls:
+            source_urls = [u for u in dict.fromkeys([spec_source_url, guide_source_url]) if u]
 
         localized = ai_client.localize_plant_guide(
             vietnamese_name=vn_clean or final_en,
@@ -1348,6 +998,8 @@ class PlantApiService:
             "source": final_source,
             "sourceLabel": readable_source,
             "sourceUrls": source_urls,
+            "specSourceUrl": spec_source_url,
+            "guideSourceUrl": guide_source_url,
             "apiId": final_api_id,
             "plantApiSource": final_source,
             "plantApiId": final_api_id,
@@ -1493,41 +1145,5 @@ class PlantApiService:
             "preview": None,
             "message": f"AI dự đoán gần nhất là '{vn_name}' (độ tin cậy: {confidence}). Hãy bấm chọn 1 loài đúng nhất bên dưới để tự điền dữ liệu & xếp danh mục!",
         }
-
-    def batch_sync_missing(self, max_items: int = 3) -> Dict[str, Any]:
-        """Quét hàng loạt các giống cây chưa đồng bộ (ChuaDongBo) tối đa max_items giống/lượt."""
-        self.ensure_schema()
-        limit_n = max(1, min(10, int(max_items)))
-        with db_cursor() as cur:
-            cur.execute(
-                """
-                SELECT maGiongCay, tenGiongCay
-                FROM GiongCay
-                WHERE plantSyncStatus = 'ChuaDongBo' OR plantApiId IS NULL OR plantApiId = ''
-                ORDER BY maGiongCay ASC
-                LIMIT %s
-                """,
-                (limit_n,),
-            )
-            rows = cur.fetchall()
-
-        synced_list = []
-        manual_list = []
-        for r in rows:
-            res = self.sync_variety(int(r["maGiongCay"]))
-            if res.get("status") in ("synced", "cached"):
-                synced_list.append(res)
-            else:
-                manual_list.append(res)
-
-        return {
-            "success": True,
-            "scanned": len(rows),
-            "synced": len(synced_list),
-            "needsManual": len(manual_list),
-            "results": synced_list + manual_list,
-            "message": f"Đã quét {len(rows)} giống cây: đồng bộ thành công {len(synced_list)} giống, cần chọn/nhập tay {len(manual_list)} giống.",
-        }
-
 
 plant_api_service = PlantApiService()

@@ -61,7 +61,7 @@ def _matches_order_transfer_content(tx_content: str, order_id: str) -> bool:
     digits = re.sub(r"\D", "", str(order_id))
     content_up = (tx_content or "").upper()
     if digits:
-        pattern = rf"(?<![A-Z0-9])HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
+        pattern = rf"(?<![A-Z])HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
         return re.search(pattern, content_up) is not None
     expected_norm = _normalize_code(_build_transfer_content(order_id))
     return expected_norm in _normalize_code(content_up)
@@ -179,7 +179,7 @@ def get_sepay_transactions_for_admin(
 
     # Lấy toàn bộ đơn hàng trong MySQL để tự động đối soát theo mã DH...
     all_orders = db.get_all_orders()
-    orders_by_id = {str(o["orderId"]).upper(): o for o in all_orders}
+    orders_by_id = {str(o["maDonHang"]).upper(): o for o in all_orders}
 
     items: List[Dict[str, Any]] = []
     total_in = 0
@@ -232,27 +232,27 @@ def get_sepay_transactions_for_admin(
             "content": content,
             "referenceNumber": ref_no,
             "accumulated": int(float(tx.get("accumulated") or 0)) if tx.get("accumulated") is not None else None,
-            "matchedOrderId": matched_order["orderId"] if matched_order else None,
-            "matchedOrderStatus": matched_order["status"] if matched_order else None,
-            "matchedOrderPaid": bool(matched_order.get("paymentConfirmed")) if matched_order else False,
-            "matchedOrderTotal": matched_order["finalTotal"] if matched_order else None,
-            "matchedCustomerName": matched_order["customerName"] if matched_order else None,
+            "matchedOrderId": matched_order["maDonHang"] if matched_order else None,
+            "matchedOrderStatus": matched_order["trangThai"] if matched_order else None,
+            "matchedOrderPaid": bool(matched_order.get("daXacNhanThanhToan")) if matched_order else False,
+            "matchedOrderTotal": matched_order["tongTien"] if matched_order else None,
+            "matchedCustomerName": matched_order["tenNguoiNhan"] if matched_order else None,
         })
 
     pending_qr_orders = [
         {
-            "orderId": o["orderId"],
-            "customerName": o.get("customerName") or "",
-            "customerPhone": o.get("customerPhone") or "",
-            "finalTotal": int(o.get("finalTotal") or 0),
-            "createdAt": o.get("createdAt") or "",
-            "status": o.get("status") or "Chờ xử lý",
-            "transferContent": _build_transfer_content(o["orderId"]),
+            "maDonHang": o["maDonHang"],
+            "tenNguoiNhan": o.get("tenNguoiNhan") or "",
+            "soDienThoai": o.get("soDienThoai") or "",
+            "tongTien": int(o.get("tongTien") or 0),
+            "ngayDat": o.get("ngayDat") or "",
+            "trangThai": o.get("trangThai") or "Chờ xử lý",
+            "noiDungChuyenKhoan": _build_transfer_content(o["maDonHang"]),
         }
         for o in all_orders
-        if (o.get("paymentMethod") or "").strip().upper() in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
-        and o.get("status") != "Đã hủy"
-        and not bool(o.get("paymentConfirmed"))
+        if (o.get("phuongThucThanhToan") or "").strip().upper() in ("CHUYENKHOAN", "BANK_QR", "VIETQR", "MOMO", "VNPAY")
+        and o.get("trangThai") != "Đã hủy"
+        and not bool(o.get("daXacNhanThanhToan"))
     ]
 
     return {
@@ -279,21 +279,21 @@ def create_vietqr_order(order_data: OrderCreate):
     và sinh mã VietQR động (quét được bằng App MoMo và mọi app ngân hàng).
     """
     cfg = _get_payment_config()
-    order_data.paymentMethod = "ChuyenKhoan"
+    order_data.phuongThucThanhToan = "ChuyenKhoan"
     try:
         order = db.create_order(order_data)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Không thể tạo đơn hàng thanh toán QR: {str(exc)}")
 
-    transfer_content = _build_transfer_content(order.orderId)
-    qr_url = _build_vietqr_url(cfg, order.finalTotal, transfer_content)
+    transfer_content = _build_transfer_content(order.maDonHang)
+    qr_url = _build_vietqr_url(cfg, order.tongTien, transfer_content)
 
     return {
         "order": order.model_dump(),
         "payment": {
-            "orderId": order.orderId,
-            "amount": order.finalTotal,
-            "transferContent": transfer_content,
+            "maDonHang": order.maDonHang,
+            "soTien": order.tongTien,
+            "noiDungChuyenKhoan": transfer_content,
             "bankId": cfg["bankId"],
             "bankName": cfg["bankName"],
             "accountNo": cfg["accountNo"],
@@ -315,7 +315,7 @@ def check_payment_status(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
 
-    if order["status"] == "Đã hủy":
+    if order["trangThai"] == "Đã hủy":
         return {
             "paid": False,
             "cancelled": True,
@@ -323,7 +323,7 @@ def check_payment_status(order_id: str):
             "message": "Đơn hàng đã bị hủy.",
         }
 
-    if order.get("paymentConfirmed"):
+    if order.get("daXacNhanThanhToan"):
         return {
             "paid": True,
             "order": order,
@@ -340,10 +340,10 @@ def check_payment_status(order_id: str):
             "message": "Chưa cấu hình SEPAY_API_TOKEN trong file .env",
         }
 
-    expected_content = _build_transfer_content(order["orderId"])
-    expected_amount = int(order["finalTotal"])
-    order_created_raw = order.get("createdAtRaw") or order.get("createdAt")
-    order_db_id = order.get("dbId")
+    expected_content = _build_transfer_content(order["maDonHang"])
+    expected_amount = int(order["tongTien"])
+    order_created_raw = order.get("ngayDatGoc") or order.get("ngayDat")
+    order_db_id = order.get("maDonHangSo")
 
     try:
         transactions = _fetch_sepay_transactions(cfg, limit=25)
@@ -370,7 +370,7 @@ def check_payment_status(order_id: str):
 
         if amount_in < expected_amount:
             continue
-        if not _matches_order_transfer_content(tx_content, order["orderId"]):
+        if not _matches_order_transfer_content(tx_content, order["maDonHang"]):
             continue
         # Bắt buộc giao dịch phải xảy ra SAU khi tạo đơn hàng (chặn khớp nhầm giao dịch cũ từ ngày trước / DB cũ)
         if not _is_tx_after_order(tx_date, order_created_raw):
@@ -379,7 +379,7 @@ def check_payment_status(order_id: str):
         if tx_ref and db.is_tx_ref_used(tx_ref, exclude_order_id=order_db_id):
             continue
 
-        updated = db.mark_order_paid(order["orderId"], tx_ref=tx_ref, amount=int(amount_in))
+        updated = db.mark_order_paid(order["maDonHang"], tx_ref=tx_ref, amount=int(amount_in))
         return {
             "paid": True,
             "order": updated or order,
@@ -426,15 +426,15 @@ async def sepay_webhook(request: Request):
     if not order:
         return {"success": True, "matched": False, "message": f"Không tìm thấy đơn {order_id}"}
 
-    if tx_date and not _is_tx_after_order(tx_date, order.get("createdAtRaw") or order.get("createdAt")):
+    if tx_date and not _is_tx_after_order(tx_date, order.get("ngayDatGoc") or order.get("ngayDat")):
         return {"success": True, "matched": False, "message": "Giao dịch diễn ra trước thời điểm tạo đơn hàng"}
 
-    if ref_code and db.is_tx_ref_used(ref_code, exclude_order_id=order.get("dbId")):
+    if ref_code and db.is_tx_ref_used(ref_code, exclude_order_id=order.get("maDonHangSo")):
         return {"success": True, "matched": False, "message": "Mã tham chiếu giao dịch đã được sử dụng cho đơn khác"}
 
-    if amount >= int(order["finalTotal"]):
+    if amount >= int(order["tongTien"]):
         updated = db.mark_order_paid(order_id, tx_ref=ref_code, amount=amount)
-        return {"success": True, "matched": True, "orderId": order_id, "order": updated}
+        return {"success": True, "matched": True, "maDonHang": order_id, "order": updated}
 
     return {"success": True, "matched": False, "message": "Số tiền chuyển nhỏ hơn tổng đơn hàng"}
 
@@ -448,12 +448,12 @@ def confirm_payment_manual(
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
-    if order.get("status") == "Đã hủy":
+    if order.get("trangThai") == "Đã hủy":
         raise HTTPException(status_code=400, detail="Đơn hàng đã bị hủy, không thể xác nhận thanh toán!")
 
-    is_cod = (order.get("paymentMethod") or "COD").strip().upper() == "COD"
+    is_cod = (order.get("phuongThucThanhToan") or "COD").strip().upper() == "COD"
     actor = db.get_user_by_id(actor_id) if actor_id is not None else None
-    actor_role = (actor.get("role") if actor else "") or ""
+    actor_role = (actor.get("vaiTro") if actor else "") or ""
 
     if not is_cod:
         if actor_role != "admin":
@@ -470,11 +470,11 @@ def confirm_payment_manual(
 
     clean_ref = (tx_ref or "").strip()
     ref_to_save = "COD_CONFIRMED" if is_cod else (clean_ref or "ADMIN_SEPAY")
-    updated = db.mark_order_paid(order["orderId"], tx_ref=ref_to_save, amount=int(order["finalTotal"]))
+    updated = db.mark_order_paid(order["maDonHang"], tx_ref=ref_to_save, amount=int(order["tongTien"]))
     msg = (
-        f"Đã xác nhận đã nhận tiền COD cho đơn #{order['orderId']}! Bây giờ bạn có thể chuyển đơn sang 'Giao thành công'."
+        f"Đã xác nhận đã nhận tiền COD cho đơn #{order['maDonHang']}! Bây giờ bạn có thể chuyển đơn sang 'Giao thành công'."
         if is_cod
-        else f"Quản trị viên đã đối soát SePay và chuyển đơn #{order['orderId']} sang 'Đã thanh toán - Chờ xử lý'!"
+        else f"Quản trị viên đã đối soát SePay và chuyển đơn #{order['maDonHang']} sang 'Đã thanh toán - Chờ xử lý'!"
     )
     return {
         "paid": True,
@@ -489,11 +489,11 @@ def cancel_pending_qr_order(order_id: str):
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
-    if order.get("paymentConfirmed") or order["status"] not in ("Chờ xử lý", "Chờ thanh toán", "ChoThanhToan", "ChoXacNhan"):
+    if order.get("daXacNhanThanhToan") or order["trangThai"] not in ("Chờ xử lý", "Chờ thanh toán", "ChoThanhToan", "ChoXacNhan"):
         return {"cancelled": False, "order": order, "message": "Đơn hàng không còn ở trạng thái chờ thanh toán"}
-    updated = db.cancel_pending_payment_order(order["orderId"])
+    updated = db.cancel_pending_payment_order(order["maDonHang"])
     return {
         "cancelled": True,
         "order": updated,
-        "message": f"Đã hủy giao dịch đơn #{order['orderId']} và giữ nguyên giỏ hàng của bạn.",
+        "message": f"Đã hủy giao dịch đơn #{order['maDonHang']} và giữ nguyên giỏ hàng của bạn.",
     }
