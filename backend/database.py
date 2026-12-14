@@ -2711,20 +2711,20 @@ class MySQLDatabase:
             pid = it.get("maGiongCay") or it["maGiongTrong"]
             fallback_img = DEFAULT_PLANT_PLACEHOLDER
             items_by_order.setdefault(it["maDonHang"], []).append({
-                "id": pid,
-                "giongTrongId": it["maGiongTrong"],
-                "name": it.get("tenGiongCay") or f"Giống #{pid}",
-                "price": int(float(it["donGia"])),
-                "unit": (it.get("moTa") or "Gói giống F1")[:45],
-                "qty": int(it["soLuong"]),
-                "image": _resolve_image(it.get("hinhAnh"), fallback_img),
+                "maGiongCay": pid,
+                "maGiongTrong": it["maGiongTrong"],
+                "tenGiongCay": it.get("tenGiongCay") or f"Giống #{pid}",
+                "donGia": int(float(it["donGia"])),
+                "donVi": (it.get("moTa") or "Gói giống F1")[:45],
+                "soLuong": int(it["soLuong"]),
+                "hinhAnh": _resolve_image(it.get("hinhAnh"), fallback_img),
             })
 
         result = []
         for r in order_rows:
             oid = r["maDonHang"]
             items = items_by_order.get(oid, [])
-            subtotal = sum(i["price"] * i["qty"] for i in items)
+            subtotal = sum(i["donGia"] * i["soLuong"] for i in items)
             final_total = int(float(r["tongTien"]))
             km = int(r["khuyenMai"]) if r.get("khuyenMai") is not None else 0
             discount = int(subtotal * km / 100) if 0 < km <= 100 else km
@@ -2741,26 +2741,26 @@ class MySQLDatabase:
             )
             is_paid_flag = online_paid if is_online_pm else (cod_paid or r["trangThai"] == "HoanThanh")
             result.append({
-                "orderId": f"DH-{oid}",
-                "dbId": oid,
-                "customerId": r["maNguoiDung"],
-                "customerName": r.get("tenNguoiNhan") or r.get("userHoTen") or "Khách hàng",
-                "customerPhone": r.get("shipSdt") or r.get("userSdt") or "",
-                "customerAddress": r.get("shipDiaChi") or r.get("userDiaChi") or "",
-                "deliveryNote": note_str,
-                "paymentMethod": pm_raw,
-                "subtotal": subtotal,
-                "discount": discount,
-                "shippingFee": shipping_fee,
-                "finalTotal": final_total,
-                "status": DB_TO_UI_ORDER_STATUS.get(r["trangThai"], r["trangThai"]),
-                "paymentConfirmed": is_paid_flag,
-                "isPaid": is_paid_flag,
-                "codPaidConfirmed": cod_paid,
-                "customerConfirmedReceived": "[Khách đã xác nhận nhận hàng]" in note_str,
-                "createdAt": _format_dt(r["ngayDat"]),
-                "createdAtRaw": r["ngayDat"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(r["ngayDat"], "strftime") else str(r["ngayDat"] or ""),
-                "items": items,
+                "maDonHang": f"DH-{oid}",
+                "maDonHangSo": oid,
+                "maNguoiDung": r["maNguoiDung"],
+                "tenNguoiNhan": r.get("tenNguoiNhan") or r.get("userHoTen") or "Khách hàng",
+                "soDienThoai": r.get("shipSdt") or r.get("userSdt") or "",
+                "diaChi": r.get("shipDiaChi") or r.get("userDiaChi") or "",
+                "ghiChu": note_str,
+                "phuongThucThanhToan": pm_raw,
+                "tamTinh": subtotal,
+                "soTienGiam": discount,
+                "phiVanChuyen": shipping_fee,
+                "tongTien": final_total,
+                "trangThai": DB_TO_UI_ORDER_STATUS.get(r["trangThai"], r["trangThai"]),
+                "daXacNhanThanhToan": is_paid_flag,
+                "daThanhToan": is_paid_flag,
+                "daThuTienCod": cod_paid,
+                "khachDaXacNhanNhanHang": "[Khách đã xác nhận nhận hàng]" in note_str,
+                "ngayDat": _format_dt(r["ngayDat"]),
+                "ngayDatGoc": r["ngayDat"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(r["ngayDat"], "strftime") else str(r["ngayDat"] or ""),
+                "chiTietDonHang": items,
             })
         return result
 
@@ -2778,30 +2778,30 @@ class MySQLDatabase:
         return rows[0] if rows else None
 
     def create_order(self, order_data: OrderCreate, customer_id: Optional[int] = None) -> OrderResponse:
-        uid = customer_id or order_data.customerId or 3  # Mặc định khách hàng đầu tiên trong hoanong_farm
+        uid = customer_id or order_data.maNguoiDung or 3  # Mặc định khách hàng đầu tiên trong hoanong_farm
         active_camp, active_flash_map = self._get_active_flash_sale_map()
 
         # Tính lại đơn giá thực từ DB (áp dụng giá Ưu đãi mùa giống nếu còn hiệu lực & còn suất)
         resolved_prices: Dict[int, int] = {}
         flash_used_items: List[tuple] = []
-        for item in order_data.items:
-            live_prod = self.get_product_by_id(item.id)
-            unit_price = int(live_prod["donGia"]) if (live_prod and int(live_prod.get("donGia") or 0) > 0) else int(item.price)
-            resolved_prices[item.id] = unit_price
-            item.price = unit_price
-            if item.id in active_flash_map and live_prod and live_prod.get("dangUuDai"):
-                flash_used_items.append((active_flash_map[item.id]["maUuDai"], item.id, int(item.qty)))
+        for item in order_data.chiTietDonHang:
+            live_prod = self.get_product_by_id(item.maGiongCay)
+            unit_price = int(live_prod["donGia"]) if (live_prod and int(live_prod.get("donGia") or 0) > 0) else int(item.donGia)
+            resolved_prices[item.maGiongCay] = unit_price
+            item.donGia = unit_price
+            if item.maGiongCay in active_flash_map and live_prod and live_prod.get("dangUuDai"):
+                flash_used_items.append((active_flash_map[item.maGiongCay]["maUuDai"], item.maGiongCay, int(item.soLuong)))
 
-        subtotal = sum(resolved_prices.get(item.id, item.price) * item.qty for item in order_data.items)
-        coupon_info = self.calculate_coupon_discount(order_data.couponCode, subtotal)
+        subtotal = sum(resolved_prices.get(item.maGiongCay, item.donGia) * item.soLuong for item in order_data.chiTietDonHang)
+        coupon_info = self.calculate_coupon_discount(order_data.maGiamGia, subtotal)
         discount = coupon_info["soTienGiam"] if coupon_info["hopLe"] else 0
         coupon_id = coupon_info["maTheGiamGia"] if coupon_info["hopLe"] else None
 
-        is_freeship = subtotal >= 300000 or (order_data.couponCode and "FREESHIP" in order_data.couponCode.upper())
+        is_freeship = subtotal >= 300000 or (order_data.maGiamGia and "FREESHIP" in order_data.maGiamGia.upper())
         shipping_fee = 0 if is_freeship else 30000
         final_total = max(0, subtotal - discount + shipping_fee)
 
-        pm = order_data.paymentMethod
+        pm = order_data.phuongThucThanhToan
         initial_status = "ChoXacNhan"
         if pm in ("BANK_QR", "ChuyenKhoan", "VietQR", "MoMo"):
             pm = "ChuyenKhoan"
@@ -2819,7 +2819,7 @@ class MySQLDatabase:
                 INSERT INTO DonHang (maNguoiDung, maDiaChiGiao, maTheGiamGia, ngayDat, tongTien, trangThai, phuongThucThanhToan, ghiChu)
                 VALUES (%s, NULL, %s, NOW(), %s, %s, %s, %s)
                 """,
-                (uid, coupon_id, final_total, initial_status, pm, order_data.deliveryNote or ""),
+                (uid, coupon_id, final_total, initial_status, pm, order_data.ghiChu or ""),
             )
             new_order_id = cur.lastrowid
 
@@ -2828,7 +2828,7 @@ class MySQLDatabase:
                 INSERT INTO DiaChiGiaoHang (maDonHang, diaChi, soDienThoai, tenNguoiNhan)
                 VALUES (%s, %s, %s, %s)
                 """,
-                (new_order_id, order_data.customerAddress, order_data.customerPhone, order_data.customerName),
+                (new_order_id, order_data.diaChi, order_data.soDienThoai, order_data.tenNguoiNhan),
             )
             new_addr_id = cur.lastrowid
 
@@ -2837,10 +2837,10 @@ class MySQLDatabase:
                 (new_addr_id, new_order_id),
             )
 
-            for item in order_data.items:
+            for item in order_data.chiTietDonHang:
                 # Trừ tồn trực tiếp trên các đợt thu hoạch GiongTrong đang mở bán (chặn nếu hết đợt / vượt số lượng)
-                allocations = self._deduct_product_stock(cur, item.id, item.qty, strict=True)
-                unit_p = resolved_prices.get(item.id, item.price)
+                allocations = self._deduct_product_stock(cur, item.maGiongCay, item.soLuong, strict=True)
+                unit_p = resolved_prices.get(item.maGiongCay, item.donGia)
                 for ma_giong_trong, taken_qty in allocations:
                     cur.execute(
                         """
@@ -2868,20 +2868,22 @@ class MySQLDatabase:
 
         saved = self.get_order(f"DH-{new_order_id}")
         return OrderResponse(
-            orderId=f"DH-{new_order_id}",
-            customerId=uid,
-            customerName=order_data.customerName,
-            customerPhone=order_data.customerPhone,
-            customerAddress=order_data.customerAddress,
-            deliveryNote=order_data.deliveryNote,
-            paymentMethod=pm,
-            subtotal=subtotal,
-            discount=discount,
-            shippingFee=shipping_fee,
-            finalTotal=final_total,
-            status=saved["status"] if saved else "Chờ xử lý",
-            createdAt=saved["createdAt"] if saved else datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
-            items=order_data.items,
+            maDonHang=f"DH-{new_order_id}",
+            maDonHangSo=new_order_id,
+            maNguoiDung=uid,
+            tenNguoiNhan=order_data.tenNguoiNhan,
+            soDienThoai=order_data.soDienThoai,
+            diaChi=order_data.diaChi,
+            ghiChu=order_data.ghiChu,
+            phuongThucThanhToan=pm,
+            tamTinh=subtotal,
+            soTienGiam=discount,
+            phiVanChuyen=shipping_fee,
+            tongTien=final_total,
+            trangThai=saved["trangThai"] if saved else "Chờ xử lý",
+            ngayDat=saved["ngayDat"] if saved else datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+            ngayDatGoc=saved.get("ngayDatGoc") if saved else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            chiTietDonHang=order_data.chiTietDonHang,
         )
 
     def update_order_status(self, order_id: str, new_status: str) -> Optional[Dict]:
@@ -2986,9 +2988,9 @@ class MySQLDatabase:
         purchased_count = sum(
             1
             for o in orders
-            if o.get("status") == "Giao thành công"
-            and o.get("customerConfirmedReceived")
-            and any(int(it["id"]) == int(product_id) for it in o.get("items", []))
+            if o.get("trangThai") == "Giao thành công"
+            and o.get("khachDaXacNhanNhanHang")
+            and any(int(it["maGiongCay"]) == int(product_id) for it in o.get("chiTietDonHang", []))
         )
         with db_cursor() as cur:
             cur.execute(
@@ -3057,13 +3059,13 @@ class MySQLDatabase:
         """
         if not order:
             return False
-        st = (order.get("status") or "").strip()
+        st = (order.get("trangThai") or "").strip()
         if not st or st == "Đã hủy" or "hủy" in st.lower() or st == "DaHuy":
             return False
         if st not in ("Giao thành công", "HoanThanh"):
             return False
-        note = order.get("deliveryNote") or ""
-        return bool(order.get("customerConfirmedReceived")) or ("[Khách đã xác nhận nhận hàng]" in note)
+        note = order.get("ghiChu") or ""
+        return bool(order.get("khachDaXacNhanNhanHang")) or ("[Khách đã xác nhận nhận hàng]" in note)
 
     def is_tx_ref_used(self, tx_ref: str, exclude_order_id: Optional[int] = None) -> bool:
         """Kiểm tra mã tham chiếu giao dịch ngân hàng (tx_ref) đã được gắn cho đơn hàng nào khác chưa."""
@@ -3124,46 +3126,46 @@ class MySQLDatabase:
                 )
         return self.get_order(f"DH-{oid}")
 
-    # ================= BÁO CÁO DOANH THU =================
+    # ================= BÁO CÁO DOANH THU (1-1 Tiếng Việt) =================
     def get_revenue_report(self) -> Dict:
         all_orders = self.get_all_orders()
 
-        valid_orders = [o for o in all_orders if o["status"] != "Đã hủy"]
-        completed_list = [o for o in all_orders if o["status"] == "Giao thành công"]
-        cancelled_list = [o for o in all_orders if o["status"] == "Đã hủy"]
-        processing_list = [o for o in valid_orders if o["status"] != "Giao thành công"]
+        valid_orders = [o for o in all_orders if o["trangThai"] != "Đã hủy"]
+        completed_list = [o for o in all_orders if o["trangThai"] == "Giao thành công"]
+        cancelled_list = [o for o in all_orders if o["trangThai"] == "Đã hủy"]
+        processing_list = [o for o in valid_orders if o["trangThai"] != "Giao thành công"]
 
         # Doanh thu thực nhận = đơn Giao thành công + đơn đã thanh toán VietQR / đã nhận COD (không hủy)
         confirmed_revenue = sum(
-            int(o.get("finalTotal") or 0)
+            int(o.get("tongTien") or 0)
             for o in valid_orders
-            if o["status"] == "Giao thành công" or bool(o.get("isPaid"))
+            if o["trangThai"] == "Giao thành công" or bool(o.get("daThanhToan"))
         )
-        total_revenue = sum(int(o.get("finalTotal") or 0) for o in valid_orders)
+        total_revenue = sum(int(o.get("tongTien") or 0) for o in valid_orders)
         pending_revenue = max(0, total_revenue - confirmed_revenue)
-        cancelled_revenue = sum(int(o.get("finalTotal") or 0) for o in cancelled_list)
+        cancelled_revenue = sum(int(o.get("tongTien") or 0) for o in cancelled_list)
 
         # Thống kê theo trạng thái
         status_map: Dict[str, Dict[str, Any]] = {}
         for o in all_orders:
-            st = o.get("status") or "Khác"
-            entry = status_map.setdefault(st, {"status": st, "count": 0, "revenue": 0})
-            entry["count"] += 1
-            entry["revenue"] += int(o.get("finalTotal") or 0)
+            st = o.get("trangThai") or "Khác"
+            entry = status_map.setdefault(st, {"trangThai": st, "soDon": 0, "doanhThu": 0})
+            entry["soDon"] += 1
+            entry["doanhThu"] += int(o.get("tongTien") or 0)
         status_order = ["Giao thành công", "Đang vận chuyển", "Chờ xử lý", "Đã hủy"]
         status_breakdown = sorted(
             status_map.values(),
-            key=lambda x: status_order.index(x["status"]) if x["status"] in status_order else 99,
+            key=lambda x: status_order.index(x["trangThai"]) if x["trangThai"] in status_order else 99,
         )
 
         # Thống kê theo phương thức thanh toán (trên các đơn không hủy)
         pm_map: Dict[str, Dict[str, Any]] = {}
         for o in valid_orders:
-            pm = (o.get("paymentMethod") or "COD").upper()
+            pm = (o.get("phuongThucThanhToan") or "COD").upper()
             label = "Chuyển khoản VietQR" if pm in ("CHUYENKHOAN", "VIETQR", "BANK", "CK") else "Thanh toán khi nhận hàng (COD)"
-            entry = pm_map.setdefault(label, {"method": label, "count": 0, "revenue": 0})
-            entry["count"] += 1
-            entry["revenue"] += int(o.get("finalTotal") or 0)
+            entry = pm_map.setdefault(label, {"phuongThuc": label, "soDon": 0, "doanhThu": 0})
+            entry["soDon"] += 1
+            entry["doanhThu"] += int(o.get("tongTien") or 0)
         payment_breakdown = list(pm_map.values())
 
         with db_cursor() as cur:
@@ -3182,17 +3184,17 @@ class MySQLDatabase:
             total_sold_qty = int(cur.fetchone()["total_sold"] or 0)
             cur.execute(
                 """
-                SELECT g.maGiongCay AS productId,
-                       g.tenGiongCay AS name,
-                       COALESCE(SUM(ct.soLuong), 0) AS sold,
-                       COALESCE(SUM(ct.soLuong * ct.donGia), 0) AS revenue
+                SELECT g.maGiongCay AS maGiongCay,
+                       g.tenGiongCay AS tenGiongCay,
+                       COALESCE(SUM(ct.soLuong), 0) AS soLuongBan,
+                       COALESCE(SUM(ct.soLuong * ct.donGia), 0) AS doanhThu
                 FROM ChiTietDonHang ct
                 JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
                 JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
                 JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
                 WHERE dh.trangThai <> 'DaHuy'
                 GROUP BY g.maGiongCay, g.tenGiongCay
-                ORDER BY sold DESC, revenue DESC
+                ORDER BY soLuongBan DESC, doanhThu DESC
                 LIMIT 5
                 """
             )
@@ -3200,29 +3202,29 @@ class MySQLDatabase:
 
         top_products = [
             {
-                "productId": int(r["productId"]),
-                "name": r["name"],
-                "sold": int(r["sold"]),
-                "revenue": int(float(r["revenue"])),
+                "maGiongCay": int(r["maGiongCay"]),
+                "tenGiongCay": r["tenGiongCay"],
+                "soLuongBan": int(r["soLuongBan"]),
+                "doanhThu": int(float(r["doanhThu"])),
             }
             for r in top_rows
         ]
         return {
-            "totalRevenue": total_revenue,
-            "confirmedRevenue": confirmed_revenue,
-            "pendingRevenue": pending_revenue,
-            "cancelledRevenue": cancelled_revenue,
-            "totalOrders": len(all_orders),
-            "completedOrders": len(completed_list),
-            "processingOrders": len(processing_list),
-            "cancelledOrders": len(cancelled_list),
-            "totalCustomers": customer_count,
-            "totalUsers": total_users,
-            "totalSoldQuantity": total_sold_qty,
-            "topSellingProducts": top_products,
-            "statusBreakdown": status_breakdown,
-            "paymentBreakdown": payment_breakdown,
-            "recentOrders": all_orders[:8],
+            "tongDoanhThu": total_revenue,
+            "doanhThuThucNhan": confirmed_revenue,
+            "doanhThuChoThu": pending_revenue,
+            "doanhThuDaHuy": cancelled_revenue,
+            "tongDonHang": len(all_orders),
+            "donHoanThanh": len(completed_list),
+            "donDangXuLy": len(processing_list),
+            "donDaHuy": len(cancelled_list),
+            "tongKhachHang": customer_count,
+            "tongNguoiDung": total_users,
+            "tongSoLuongDaBan": total_sold_qty,
+            "sanPhamBanChay": top_products,
+            "thongKeTrangThai": status_breakdown,
+            "thongKeThanhToan": payment_breakdown,
+            "donHangGanDay": all_orders[:8],
         }
 
 

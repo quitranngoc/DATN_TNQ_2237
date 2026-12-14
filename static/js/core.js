@@ -122,7 +122,6 @@ function updateAuthUI() {
   const statusContainer = document.getElementById('userAuthStatusContainer');
   const actionGroup = document.getElementById('authActionGroup');
   const headerAuth = document.getElementById('headerAuthContainer');
-  const headerRoleText = document.getElementById('headerRoleBtnText');
 
   if (!currentUser) {
     // Guest state: Hide account status completely from UI, align Login / Register to far right
@@ -151,7 +150,6 @@ function updateAuthUI() {
         <button onclick="toggleMobileMenu(); openGuestRegisterModal();" class="w-full text-center py-2.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">Đăng ký tài khoản mới</button>
       `;
     }
-    if (headerRoleText) headerRoleText.innerText = "Bảng Tác Nhân (5 Vai Trò)";
   } else {
     // Authenticated user state
     const roleIcons = {
@@ -255,7 +253,6 @@ function updateAuthUI() {
         </button>
       `;
     }
-    if (headerRoleText) headerRoleText.innerText = `Phân Hệ: ${currentUser.vaiTro.toUpperCase()}`;
   }
 }
 
@@ -738,8 +735,8 @@ function isOnlinePaymentMethod(paymentMethod) {
 }
 
 function isOrderCodPaid(order) {
-  if (!order || isOnlinePaymentMethod(order.paymentMethod)) return false;
-  return Boolean(order.codPaidConfirmed) || String(order.deliveryNote || '').includes('[Đã nhận tiền COD');
+  if (!order || isOnlinePaymentMethod(order.phuongThucThanhToan)) return false;
+  return Boolean(order.daThuTienCod) || String(order.ghiChu || '').includes('[Đã nhận tiền COD');
 }
 
 function normalizeOrderStatus(status) {
@@ -755,11 +752,11 @@ function normalizeOrderStatus(status) {
 
 function isOrderPaymentConfirmed(order) {
   if (!order) return false;
-  const st = normalizeOrderStatus(order.status);
+  const st = normalizeOrderStatus(order.trangThai);
   if (st === 'Đã hủy') return false;
-  if (typeof order.paymentConfirmed === 'boolean') return order.paymentConfirmed;
-  const note = String(order.deliveryNote || '');
-  if (isOnlinePaymentMethod(order.paymentMethod)) {
+  if (typeof order.daXacNhanThanhToan === 'boolean') return order.daXacNhanThanhToan;
+  const note = String(order.ghiChu || '');
+  if (isOnlinePaymentMethod(order.phuongThucThanhToan)) {
     return st === 'Giao thành công' || note.includes('[Đã thanh toán VietQR');
   }
   return isOrderCodPaid(order) || st === 'Giao thành công';
@@ -772,11 +769,11 @@ function isOrderGuideUnlocked(order) {
 
 function getOrderGuideLockReason(order) {
   if (!order) return 'not_purchased';
-  const st = normalizeOrderStatus(order.status);
+  const st = normalizeOrderStatus(order.trangThai);
   if (st === 'Đã hủy') return 'cancelled';
   if (isOrderConfirmedReceived(order)) return 'unlocked';
   if (st === 'Giao thành công') return 'awaiting_confirm_received';
-  if (isOnlinePaymentMethod(order.paymentMethod) && !isOrderPaymentConfirmed(order)) {
+  if (isOnlinePaymentMethod(order.phuongThucThanhToan) && !isOrderPaymentConfirmed(order)) {
     return 'unpaid_qr';
   }
   return 'not_delivered';
@@ -785,10 +782,10 @@ function getOrderGuideLockReason(order) {
 function findUserPaidOrderForProduct(productId) {
   if (!currentUser) return null;
   return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.maNguoiDung) &&
+    String(o.maNguoiDung) === String(currentUser.maNguoiDung) &&
     isOrderGuideUnlocked(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(i => String(i.id) === String(productId))
+    Array.isArray(o.chiTietDonHang) &&
+    o.chiTietDonHang.some(i => String(i.maGiongCay) === String(productId))
   ) || null;
 }
 
@@ -797,17 +794,17 @@ function findUserLatestOrderForProduct(productId) {
   const paid = findUserPaidOrderForProduct(productId);
   if (paid) return paid;
   return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.maNguoiDung) &&
-    Array.isArray(o.items) &&
-    o.items.some(i => String(i.id) === String(productId))
+    String(o.maNguoiDung) === String(currentUser.maNguoiDung) &&
+    Array.isArray(o.chiTietDonHang) &&
+    o.chiTietDonHang.some(i => String(i.maGiongCay) === String(productId))
   ) || null;
 }
 
 // ================= QUY TẮC XÁC NHẬN NHẬN HÀNG & ĐÁNH GIÁ SẢN PHẨM =================
 function isOrderConfirmedReceived(order) {
   if (!order) return false;
-  if (order.status !== 'Giao thành công') return false;
-  return Boolean(order.customerConfirmedReceived) || String(order.deliveryNote || '').includes('[Khách đã xác nhận nhận hàng]');
+  if (order.trangThai !== 'Giao thành công') return false;
+  return Boolean(order.khachDaXacNhanNhanHang) || String(order.ghiChu || '').includes('[Khách đã xác nhận nhận hàng]');
 }
 
 function getCurrentUserProductReviewQuota(productId) {
@@ -815,10 +812,10 @@ function getCurrentUserProductReviewQuota(productId) {
     return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
   }
   const purchasedCount = ORDERS.filter(o =>
-    String(o.customerId) === String(currentUser.maNguoiDung) &&
+    String(o.maNguoiDung) === String(currentUser.maNguoiDung) &&
     isOrderConfirmedReceived(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(it => String(it.id) === String(productId))
+    Array.isArray(o.chiTietDonHang) &&
+    o.chiTietDonHang.some(it => String(it.maGiongCay) === String(productId))
   ).length;
   const reviewedCount = REVIEWS.filter(r =>
     String(r.maNguoiDung) === String(currentUser.maNguoiDung) &&
@@ -1126,7 +1123,7 @@ window.addEventListener('DOMContentLoaded', () => {
   loadCustomerProfile();
 });
 
-// Load & Save Cart riêng cho từng tài khoản người dùng
+// Load & Save Cart riêng cho từng tài khoản người dùng (tương thích dữ liệu cũ trong localStorage)
 function loadUserCart() {
   appliedCoupon = null;
   if (!currentUser) {
@@ -1137,8 +1134,28 @@ function loadUserCart() {
   try {
     const userCartKey = `hoanong_cart_${currentUser.maNguoiDung}`;
     const saved = localStorage.getItem(userCartKey);
-    cart = saved ? JSON.parse(saved) : [];
-    if (!Array.isArray(cart)) cart = [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    if (Array.isArray(parsed)) {
+      let migrated = false;
+      cart = parsed.map(item => {
+        if (item && item.maGiongCay === undefined && item.id !== undefined) {
+          migrated = true;
+          return {
+            maGiongCay: item.id,
+            tenGiongCay: item.name || '',
+            donGia: Number(item.price || 0),
+            donVi: item.unit || 'Bầu cây chuẩn F1',
+            hinhAnh: item.image || '/static/images/hoanong-placeholder.svg',
+            soLuong: Number(item.qty || 1),
+            daChon: item.selected !== false
+          };
+        }
+        return item;
+      });
+      if (migrated) persistCart();
+    } else {
+      cart = [];
+    }
   } catch (e) {
     cart = [];
   }

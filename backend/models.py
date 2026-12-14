@@ -47,14 +47,15 @@ class Product(BaseModel):
     duongDanCamNang: Optional[str] = ""
 
 
-# ================= GIỎ HÀNG & MÃ KHUYẾN MÃI =================
+# ================= GIỎ HÀNG & MÃ KHUYẾN MÃI (ChiTietDonHang & TheGiamGia — 1-1 Tiếng Việt) =================
 class OrderItem(BaseModel):
-    id: int
-    name: str
-    price: int
-    unit: str
-    qty: int = Field(gt=0, description="Số lượng phải lớn hơn 0")
-    image: Optional[str] = None
+    maGiongCay: int
+    maGiongTrong: Optional[int] = None
+    tenGiongCay: str
+    donGia: int
+    donVi: str
+    soLuong: int = Field(gt=0, description="Số lượng phải lớn hơn 0")
+    hinhAnh: Optional[str] = None
 
 
 class CouponRequest(BaseModel):
@@ -69,36 +70,39 @@ class CouponResponse(BaseModel):
     thongBao: str
 
 
-# ================= ĐƠN HÀNG =================
+# ================= ĐƠN HÀNG (DonHang & DiaChiGiaoHang — 1-1 Tiếng Việt) =================
 class OrderCreate(BaseModel):
-    customerId: Optional[int] = None
-    customerName: str = Field(..., min_length=2, description="Họ và tên người nhận")
-    customerPhone: str = Field(..., min_length=9, max_length=15, description="Số điện thoại")
-    customerAddress: str = Field(..., min_length=5, description="Địa chỉ nhận hàng")
-    deliveryNote: Optional[str] = None
-    paymentMethod: str = Field(..., description="COD hoặc BANK_QR")
-    couponCode: Optional[str] = None
-    items: List[OrderItem] = Field(..., min_items=1, description="Danh sách sản phẩm trong giỏ")
+    maNguoiDung: Optional[int] = None
+    tenNguoiNhan: str = Field(..., min_length=2, description="Họ và tên người nhận (DiaChiGiaoHang.tenNguoiNhan)")
+    soDienThoai: str = Field(..., min_length=9, max_length=15, description="Số điện thoại (DiaChiGiaoHang.soDienThoai)")
+    diaChi: str = Field(..., min_length=5, description="Địa chỉ nhận hàng (DiaChiGiaoHang.diaChi)")
+    ghiChu: Optional[str] = None
+    phuongThucThanhToan: str = Field(..., description="COD hoặc BANK_QR / ChuyenKhoan")
+    maGiamGia: Optional[str] = None
+    chiTietDonHang: List[OrderItem] = Field(..., min_items=1, description="Danh sách sản phẩm trong đơn")
 
 
 class OrderResponse(BaseModel):
-    orderId: str
-    customerId: Optional[int] = None
-    customerName: str
-    customerPhone: str
-    customerAddress: str
-    deliveryNote: Optional[str] = None
-    paymentMethod: str
-    subtotal: int
-    discount: int
-    shippingFee: int
-    finalTotal: int
-    status: str = "Chờ xác nhận"
-    paymentConfirmed: bool = False
-    codPaidConfirmed: bool = False
-    customerConfirmedReceived: bool = False
-    createdAt: str
-    items: List[OrderItem]
+    maDonHang: str
+    maDonHangSo: Optional[int] = None
+    maNguoiDung: Optional[int] = None
+    tenNguoiNhan: str
+    soDienThoai: str
+    diaChi: str
+    ghiChu: Optional[str] = None
+    phuongThucThanhToan: str
+    tamTinh: int
+    soTienGiam: int
+    phiVanChuyen: int
+    tongTien: int
+    trangThai: str = "Chờ xử lý"
+    daXacNhanThanhToan: bool = False
+    daThanhToan: bool = False
+    daThuTienCod: bool = False
+    khachDaXacNhanNhanHang: bool = False
+    ngayDat: str
+    ngayDatGoc: Optional[str] = None
+    chiTietDonHang: List[OrderItem]
 
 
 # ================= NGƯỜI DÙNG & TÁC NHÂN (ROLES) =================
@@ -433,7 +437,7 @@ class InventoryItem(BaseModel):
 
 
 class OrderStatusUpdate(BaseModel):
-    status: str = Field(..., description="Chờ xử lý, Đã xác nhận, Đang thu hoạch tươi & chuẩn bị giao, Đang vận chuyển, Giao thành công, Đã hủy")
+    trangThai: str = Field(..., description="Chờ xử lý, Đang vận chuyển, Giao thành công, Đã hủy")
 
 
 class CouponManage(BaseModel):
@@ -460,20 +464,20 @@ class FlashSaleItemUpsert(BaseModel):
     soLuongUuDai: int = Field(default=50, ge=1, le=10000)
 
 
-# ================= BÁO CÁO DOANH THU =================
+# ================= BÁO CÁO DOANH THU (1-1 Tiếng Việt) =================
 class RevenueReport(BaseModel):
-    totalRevenue: int
-    confirmedRevenue: int = 0
-    pendingRevenue: int = 0
-    cancelledRevenue: int = 0
-    totalOrders: int
-    completedOrders: int
-    processingOrders: int = 0
-    cancelledOrders: int = 0
-    totalCustomers: int
-    totalUsers: int = 0
-    totalSoldQuantity: int = 0
-    topSellingProducts: List[dict]
-    statusBreakdown: List[dict] = []
-    paymentBreakdown: List[dict] = []
-    recentOrders: List[dict]
+    tongDoanhThu: int
+    doanhThuThucNhan: int = 0
+    doanhThuChoThu: int = 0
+    doanhThuDaHuy: int = 0
+    tongDonHang: int
+    donHoanThanh: int
+    donDangXuLy: int = 0
+    donDaHuy: int = 0
+    tongKhachHang: int
+    tongNguoiDung: int = 0
+    tongSoLuongDaBan: int = 0
+    sanPhamBanChay: List[dict]
+    thongKeTrangThai: List[dict] = []
+    thongKeThanhToan: List[dict] = []
+    donHangGanDay: List[dict]

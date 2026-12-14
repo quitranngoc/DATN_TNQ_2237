@@ -31,17 +31,17 @@ def list_orders_to_process():
 @router.put("/orders/{order_id}/status", summary="Cập nhật trạng thái đơn hàng trong DonHang")
 def update_order_status(order_id: str, payload: OrderStatusUpdate):
     try:
-        updated = db.update_order_status(order_id, payload.status)
+        updated = db.update_order_status(order_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng")
     return {
         "success": True,
-        "orderId": updated["orderId"],
-        "newStatus": updated["status"],
+        "maDonHang": updated["maDonHang"],
+        "trangThai": updated["trangThai"],
         "order": updated,
-        "message": f"Đã cập nhật đơn hàng #{updated['orderId']} sang trạng thái: '{updated['status']}'"
+        "message": f"Đã cập nhật đơn hàng #{updated['maDonHang']} sang trạng thái: '{updated['trangThai']}'"
     }
 
 

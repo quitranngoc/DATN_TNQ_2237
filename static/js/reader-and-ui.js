@@ -637,12 +637,12 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
 
   let orderBanner = '';
   if (order) {
-    const isOnline = isOnlinePaymentMethod(order.paymentMethod);
+    const isOnline = isOnlinePaymentMethod(order.phuongThucThanhToan);
     orderBanner = `
       <div class="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <div>
-            <strong>Đã xác thực thanh toán:</strong> Đơn hàng <strong class="font-mono">#${order.orderId}</strong> (${order.status}) ${isOnline ? 'đã thanh toán qua VietQR / SePay.' : 'đã được Nhân viên bán hàng xác nhận nhận tiền COD.'}
+            <strong>Đã xác thực thanh toán:</strong> Đơn hàng <strong class="font-mono">#${order.maDonHang}</strong> (${order.trangThai}) ${isOnline ? 'đã thanh toán qua VietQR / SePay.' : 'đã được Nhân viên bán hàng xác nhận nhận tiền COD.'}
           </div>
         </div>
       </div>

@@ -670,15 +670,9 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
     return;
   }
 
-  const btn = document.getElementById('varietyAiPrefillBtn');
-  const prevHtml = btn ? btn.innerHTML : '';
   let filledSuccess = false;
   try {
     startVarietyAiProgress('text');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI đang tra cứu &amp; điền dữ liệu...`;
-    }
     const payload = {
       name: name || englishName || scientificName,
       englishName,
@@ -717,10 +711,6 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
     showToast('Lỗi kết nối máy chủ khi gọi AI điền dữ liệu trước!', 'error');
   } finally {
     if (!filledSuccess) finishVarietyAiProgress(false);
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml || ` AI Điền Thông Tin &amp; Cẩm Nang Trước`;
-    }
   }
 }
 
@@ -1162,63 +1152,14 @@ function confirmPlantCandidateByIndex(idx) {
 }
 
 async function confirmPlantCandidate(choice) {
-  if (_plantCandidateState.mode === 'preview') {
-    const loadingEl = document.getElementById('plantCandidateLoadingBox');
-    const loadingText = document.getElementById('plantCandidateLoadingText');
-    try {
-      if (loadingEl) loadingEl.classList.remove('hidden');
-      if (loadingText) {
-        loadingText.textContent = `Đang lấy bản nháp cho ${choice.scientificName || choice.englishName} qua Gemini AI (chưa lưu vào DB)...`;
-      }
-      await handleAiPrefillVarietyForm(choice);
-    } finally {
-      if (loadingEl) loadingEl.classList.add('hidden');
-    }
-    return;
-  }
-
-  const varietyId = _plantCandidateState.varietyId;
-  if (!varietyId) return;
   const loadingEl = document.getElementById('plantCandidateLoadingBox');
   const loadingText = document.getElementById('plantCandidateLoadingText');
   try {
     if (loadingEl) loadingEl.classList.remove('hidden');
     if (loadingText) {
-      loadingText.textContent = `Đang lấy thông số cho ${choice.scientificName || choice.englishName} và biên dịch cẩm nang 4 phần qua Gemini AI...`;
+      loadingText.textContent = `Đang lấy bản nháp cho ${choice.scientificName || choice.englishName} qua Gemini AI (chưa lưu vào DB)...`;
     }
-    const payload = {
-      force: true,
-      selectedEnglishName: choice.englishName || null,
-      selectedScientificName: choice.scientificName || null
-    };
-    if (choice.apiId && choice.source && choice.source !== 'preset') {
-      payload.selectedApiId = String(choice.apiId);
-      payload.selectedSource = String(choice.source);
-    }
-    const res = await fetch(`${API_BASE}/api/guides/varieties/${varietyId}/auto-sync`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      showToast(data.detail || 'Không thể đồng bộ loài đã chọn!', 'error');
-      return;
-    }
-    await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
-    if (data.status === 'ambiguous' || data.status === 'needs_manual') {
-      _plantCandidateState.candidates = data.candidates || [];
-      _plantCandidateState.reason = data.message || '';
-      const reasonEl = document.getElementById('plantCandidateReasonText');
-      if (reasonEl) reasonEl.textContent = _plantCandidateState.reason;
-      renderPlantCandidateCards();
-      showToast(data.message || 'Vui lòng chọn cụ thể 1 ứng viên bên dưới!', 'info');
-      return;
-    }
-    closePlantCandidateModal();
-    showToast(data.message || 'Đã xác nhận loài & tạo thông số sinh trưởng + cẩm nang 4 phần!', 'success');
-  } catch (e) {
-    showToast('Lỗi kết nối máy chủ khi xác nhận loài!', 'error');
+    await handleAiPrefillVarietyForm(choice);
   } finally {
     if (loadingEl) loadingEl.classList.add('hidden');
   }

@@ -774,25 +774,25 @@ function addToCart(productId, quantity = 1) {
     return;
   }
 
-  const existingIndex = cart.findIndex(item => item.id === productId);
-  const currentInCart = existingIndex > -1 ? cart[existingIndex].qty : 0;
+  const existingIndex = cart.findIndex(item => Number(item.maGiongCay) === Number(productId));
+  const currentInCart = existingIndex > -1 ? cart[existingIndex].soLuong : 0;
   if (currentInCart + quantity > availStock) {
     showToast(`Đợt thu hoạch hiện tại của '${product.tenGiongCay}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
     return;
   }
 
   if (existingIndex > -1) {
-    cart[existingIndex].qty += quantity;
-    cart[existingIndex].selected = true;
+    cart[existingIndex].soLuong += quantity;
+    cart[existingIndex].daChon = true;
   } else {
     cart.push({
-      id: product.maGiongCay,
-      name: product.tenGiongCay,
-      price: product.donGia,
-      unit: product.donVi,
-      image: product.hinhAnh,
-      qty: quantity,
-      selected: true
+      maGiongCay: product.maGiongCay,
+      tenGiongCay: product.tenGiongCay,
+      donGia: product.donGia,
+      donVi: product.donVi,
+      hinhAnh: product.hinhAnh,
+      soLuong: quantity,
+      daChon: true
     });
   }
 
@@ -802,19 +802,19 @@ function addToCart(productId, quantity = 1) {
 }
 
 function getSelectedCartItems() {
-  return cart.filter(item => item.selected !== false);
+  return cart.filter(item => item.daChon !== false);
 }
 
 function toggleCartItemSelection(productId) {
-  const item = cart.find(i => i.id === productId);
+  const item = cart.find(i => Number(i.maGiongCay) === Number(productId));
   if (!item) return;
-  item.selected = item.selected === false ? true : false;
+  item.daChon = item.daChon === false ? true : false;
   persistCart();
   updateCartUI();
 }
 
 function toggleSelectAllCart(checked) {
-  cart.forEach(item => { item.selected = Boolean(checked); });
+  cart.forEach(item => { item.daChon = Boolean(checked); });
   persistCart();
   updateCartUI();
 }
@@ -825,7 +825,7 @@ function removeSelectedCartItems() {
     showToast('Chưa có sản phẩm nào được tích chọn!', 'info');
     return;
   }
-  cart = cart.filter(item => item.selected === false);
+  cart = cart.filter(item => item.daChon === false);
   persistCart();
   updateCartUI();
   showToast(`Đã xóa ${selectedCount} sản phẩm đã chọn khỏi giỏ hàng`, 'info');
@@ -833,32 +833,32 @@ function removeSelectedCartItems() {
 
 function removePurchasedItemsFromCart(purchasedItems) {
   if (!Array.isArray(purchasedItems) || purchasedItems.length === 0) return;
-  const purchasedIds = new Set(purchasedItems.map(i => String(i.id)));
-  cart = cart.filter(item => !purchasedIds.has(String(item.id)));
+  const purchasedIds = new Set(purchasedItems.map(i => String(i.maGiongCay)));
+  cart = cart.filter(item => !purchasedIds.has(String(item.maGiongCay)));
   appliedCoupon = null;
   persistCart();
   updateCartUI();
 }
 
 function updateCartItemQty(productId, delta) {
-  const index = cart.findIndex(item => item.id === productId);
+  const index = cart.findIndex(item => Number(item.maGiongCay) === Number(productId));
   if (index === -1) return;
 
   if (delta > 0) {
     const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
     const availStock = Number(product?.soLuongTon ?? INVENTORY[productId] ?? 0);
     if (availStock <= 0) {
-      showToast(`Giống '${cart[index].name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
+      showToast(`Giống '${cart[index].tenGiongCay}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
       return;
     }
-    if (cart[index].qty + delta > availStock) {
-      showToast(`Đợt thu hoạch hiện tại của '${cart[index].name}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
+    if (cart[index].soLuong + delta > availStock) {
+      showToast(`Đợt thu hoạch hiện tại của '${cart[index].tenGiongCay}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
       return;
     }
   }
 
-  cart[index].qty += delta;
-  if (cart[index].qty <= 0) {
+  cart[index].soLuong += delta;
+  if (cart[index].soLuong <= 0) {
     cart.splice(index, 1);
   }
 
@@ -867,7 +867,7 @@ function updateCartItemQty(productId, delta) {
 }
 
 function removeCartItem(productId) {
-  cart = cart.filter(item => item.id !== productId);
+  cart = cart.filter(item => Number(item.maGiongCay) !== Number(productId));
   persistCart();
   updateCartUI();
   showToast('Đã xóa sản phẩm khỏi giỏ', 'info');
@@ -894,19 +894,19 @@ function updateCartUI() {
   const freeshipPercent = document.getElementById('freeshipPercent');
   const freeshipBar = document.getElementById('freeshipBar');
 
-  // Chuẩn hóa mặc định selected = true cho dữ liệu cũ trong localStorage
+  // Chuẩn hóa mặc định daChon = true
   cart.forEach(item => {
-    if (typeof item.selected === 'undefined') item.selected = true;
+    if (typeof item.daChon === 'undefined') item.daChon = true;
   });
 
-  const totalItemsInCart = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalItemsInCart = cart.reduce((sum, item) => sum + item.soLuong, 0);
   const selectedItems = getSelectedCartItems();
-  const selectedQtyTotal = selectedItems.reduce((sum, item) => sum + item.qty, 0);
-  const subtotal = selectedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const selectedQtyTotal = selectedItems.reduce((sum, item) => sum + item.soLuong, 0);
+  const subtotal = selectedItems.reduce((sum, item) => sum + item.donGia * item.soLuong, 0);
 
   const isReorderCheckout = Array.isArray(checkoutOverrideItems) && checkoutOverrideItems.length > 0;
   const activeCkItems = isReorderCheckout ? checkoutOverrideItems : selectedItems;
-  const ckSubtotalVal = activeCkItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const ckSubtotalVal = activeCkItems.reduce((sum, item) => sum + item.donGia * item.soLuong, 0);
   const couponBaseSubtotal = isReorderCheckout ? ckSubtotalVal : subtotal;
 
   const computeDiscountFor = (subVal) => {
@@ -943,8 +943,6 @@ function updateCartUI() {
 
   if (countEl) countEl.innerText = totalItemsInCart;
   if (drawerBadge) drawerBadge.innerText = totalItemsInCart;
-  const qvCartBadgeEl = document.getElementById('quickViewCartBadge');
-  if (qvCartBadgeEl) qvCartBadgeEl.innerText = totalItemsInCart;
   if (headerTotalEl) headerTotalEl.innerText = formatVND(subtotal);
 
   if (subtotalEl) subtotalEl.innerText = formatVND(subtotal);
@@ -1030,29 +1028,29 @@ function updateCartUI() {
   }
 
   itemsContainer.innerHTML = cart.map(item => {
-    const isChecked = item.selected !== false;
+    const isChecked = item.daChon !== false;
     return `
       <div class="flex items-center gap-2.5 p-3 rounded-md bg-white border ${isChecked ? 'border-emerald-200 shadow-sm' : 'border-slate-100 opacity-65'} transition">
         <input 
           type="checkbox" 
           ${isChecked ? 'checked' : ''} 
-          onchange="toggleCartItemSelection(${item.id})"
+          onchange="toggleCartItemSelection(${item.maGiongCay})"
           class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
           title="Chọn sản phẩm này để mua"
         >
-        <img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded object-cover flex-shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+        <img src="${item.hinhAnh}" alt="${item.tenGiongCay}" class="w-14 h-14 rounded object-cover flex-shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="flex-1 min-w-0">
-          <h4 class="font-heading font-bold text-xs text-slate-800 truncate">${item.name}</h4>
-          <p class="text-[11px] text-slate-500 truncate">${item.unit}</p>
-          <p class="font-extrabold text-xs text-brand-700 mt-1">${formatVND(item.price)}</p>
+          <h4 class="font-heading font-bold text-xs text-slate-800 truncate">${item.tenGiongCay}</h4>
+          <p class="text-[11px] text-slate-500 truncate">${item.donVi}</p>
+          <p class="font-extrabold text-xs text-brand-700 mt-1">${formatVND(item.donGia)}</p>
         </div>
         <div class="flex items-center gap-1.5">
           <div class="flex items-center border border-slate-200 rounded bg-slate-50">
-            <button onclick="updateCartItemQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-200 rounded-l-lg text-xs font-bold">-</button>
-            <span class="w-6 text-center text-xs font-bold text-slate-800">${item.qty}</span>
-            <button onclick="updateCartItemQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-200 rounded-r-lg text-xs font-bold">+</button>
+            <button onclick="updateCartItemQty(${item.maGiongCay}, -1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-200 rounded-l-lg text-xs font-bold">-</button>
+            <span class="w-6 text-center text-xs font-bold text-slate-800">${item.soLuong}</span>
+            <button onclick="updateCartItemQty(${item.maGiongCay}, 1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-200 rounded-r-lg text-xs font-bold">+</button>
           </div>
-          <button onclick="removeCartItem(${item.id})" class="p-1 text-slate-300 hover:text-rose-500 transition" title="Xóa">
+          <button onclick="removeCartItem(${item.maGiongCay})" class="p-1 text-slate-300 hover:text-rose-500 transition" title="Xóa">
             <i class="fa-solid fa-trash-can text-xs"></i>
           </button>
         </div>
@@ -1069,7 +1067,7 @@ async function applyCouponByCode(rawCode, source = 'cart') {
   const cartInput = document.getElementById('couponInput');
   const ckInput = document.getElementById('checkoutCouponInput');
   const selectedItems = source === 'checkout' ? getActiveCheckoutItems() : getSelectedCartItems();
-  const subtotal = selectedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const subtotal = selectedItems.reduce((sum, item) => sum + item.donGia * item.soLuong, 0);
 
   const setFeedback = (ok, text) => {
     const cls = ok ? 'text-[11px] font-semibold text-brand-700 block' : 'text-[11px] font-semibold text-rose-600 block';
@@ -1170,7 +1168,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
   if (!box) return;
   const subtotal = subtotalVal !== null
     ? subtotalVal
-    : getActiveCheckoutItems().reduce((sum, item) => sum + item.price * item.qty, 0);
+    : getActiveCheckoutItems().reduce((sum, item) => sum + item.donGia * item.soLuong, 0);
 
   const activeList = Object.values(COUPONS || {}).filter(c => c && c.dangHoatDong && (typeof c.soLuong !== 'number' || c.soLuong > 0));
   if (activeList.length === 0) {
@@ -2126,10 +2124,6 @@ function addFromModal(productId) {
   const input = document.getElementById('modalQtyInput');
   const qty = parseInt(input.value) || 1;
   addToCart(productId, qty);
-  const qvCartBadge = document.getElementById('quickViewCartBadge');
-  if (qvCartBadge) {
-    qvCartBadge.textContent = String(cart.reduce((acc, c) => acc + (Number(c.qty) || 0), 0));
-  }
   toggleCartDrawer();
 }
 
@@ -2162,7 +2156,7 @@ function renderCheckoutItemsPreview() {
   const isReorder = Array.isArray(checkoutOverrideItems);
   const items = getActiveCheckoutItems();
   const countLbl = document.getElementById('checkoutItemsCountLabel');
-  const totalSelectedQty = items.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+  const totalSelectedQty = items.reduce((sum, it) => sum + (Number(it.soLuong) || 0), 0);
   if (countLbl) countLbl.innerText = `${totalSelectedQty} bầu cây`;
 
   const previewEl = document.getElementById('checkoutSelectedItemsPreview');
@@ -2176,21 +2170,21 @@ function renderCheckoutItemsPreview() {
   previewEl.innerHTML = items.map((item, idx) => `
     <div class="flex items-center justify-between gap-2.5 p-2.5 rounded bg-slate-50 border border-slate-200/80 text-xs">
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
-        <img src="${item.image}" alt="${item.name}" class="w-10 h-10 rounded object-cover shrink-0 border border-slate-200" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+        <img src="${item.hinhAnh}" alt="${item.tenGiongCay}" class="w-10 h-10 rounded object-cover shrink-0 border border-slate-200" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="min-w-0 flex-1">
-          <p class="font-bold text-slate-800 truncate">${item.name}</p>
-          <p class="text-[11px] text-slate-500">${formatVND(item.price)} × <strong>${item.qty}</strong>${isReorder && item.maxStock ? ` <span class="text-[10px] text-slate-400">(Tồn: ${item.maxStock})</span>` : ''}</p>
+          <p class="font-bold text-slate-800 truncate">${item.tenGiongCay}</p>
+          <p class="text-[11px] text-slate-500">${formatVND(item.donGia)} × <strong>${item.soLuong}</strong>${isReorder && item.tonKhoToiDa ? ` <span class="text-[10px] text-slate-400">(Tồn: ${item.tonKhoToiDa})</span>` : ''}</p>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         ${isReorder ? `
           <div class="inline-flex items-center border border-slate-200 rounded bg-white">
             <button type="button" onclick="adjustCheckoutReorderQty(${idx}, -1)" class="w-6 h-6 text-slate-600 hover:bg-slate-100 font-bold text-xs transition">−</button>
-            <span class="px-2 text-[11px] font-bold text-slate-800">${item.qty}</span>
+            <span class="px-2 text-[11px] font-bold text-slate-800">${item.soLuong}</span>
             <button type="button" onclick="adjustCheckoutReorderQty(${idx}, 1)" class="w-6 h-6 text-slate-600 hover:bg-slate-100 font-bold text-xs transition">+</button>
           </div>
         ` : ''}
-        <span class="font-extrabold text-brand-700 min-w-[68px] text-right">${formatVND(item.price * item.qty)}</span>
+        <span class="font-extrabold text-brand-700 min-w-[68px] text-right">${formatVND(item.donGia * item.soLuong)}</span>
       </div>
     </div>
   `).join('');
@@ -2199,8 +2193,8 @@ function renderCheckoutItemsPreview() {
 function adjustCheckoutReorderQty(index, delta) {
   if (!Array.isArray(checkoutOverrideItems) || !checkoutOverrideItems[index]) return;
   const item = checkoutOverrideItems[index];
-  const maxStock = Number(item.maxStock || 999);
-  const nextQty = (Number(item.qty) || 1) + delta;
+  const maxStock = Number(item.tonKhoToiDa || 999);
+  const nextQty = (Number(item.soLuong) || 1) + delta;
   if (nextQty <= 0) {
     if (checkoutOverrideItems.length <= 1) {
       showToast('Đơn đặt lại cần có ít nhất 1 sản phẩm!', 'warning');
@@ -2208,10 +2202,10 @@ function adjustCheckoutReorderQty(index, delta) {
     }
     checkoutOverrideItems.splice(index, 1);
   } else if (nextQty > maxStock) {
-    showToast(`Giống "${item.name}" hiện chỉ còn ${maxStock} bầu trong kho!`, 'warning');
-    item.qty = maxStock;
+    showToast(`Giống "${item.tenGiongCay}" hiện chỉ còn ${maxStock} bầu trong kho!`, 'warning');
+    item.soLuong = maxStock;
   } else {
-    item.qty = nextQty;
+    item.soLuong = nextQty;
   }
   renderCheckoutItemsPreview();
   updateCartUI();
@@ -2231,12 +2225,12 @@ function reorderCancelledOrder(orderId) {
     openLoginModal('customer');
     return;
   }
-  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
+  const order = ORDERS.find(o => o.maDonHang === orderId && String(o.maNguoiDung) === String(currentUser.maNguoiDung));
   if (!order) {
     showToast('Không tìm thấy đơn hàng này trong tài khoản của bạn!', 'error');
     return;
   }
-  if (!Array.isArray(order.items) || order.items.length === 0) {
+  if (!Array.isArray(order.chiTietDonHang) || order.chiTietDonHang.length === 0) {
     showToast('Đơn hàng cũ không có danh sách sản phẩm để đặt lại!', 'error');
     return;
   }
@@ -2245,28 +2239,28 @@ function reorderCancelledOrder(orderId) {
   const skippedOutOfStock = [];
   const adjustedQtyNames = [];
 
-  order.items.forEach(it => {
+  order.chiTietDonHang.forEach(it => {
     const liveProd = Array.isArray(PRODUCTS)
-      ? PRODUCTS.find(p => String(p.maGiongCay) === String(it.id))
+      ? PRODUCTS.find(p => String(p.maGiongCay) === String(it.maGiongCay))
       : null;
-    const stock = liveProd ? Number(liveProd.soLuongTon || 0) : Number(it.qty || 1);
+    const stock = liveProd ? Number(liveProd.soLuongTon || 0) : Number(it.soLuong || 1);
     if (liveProd && stock <= 0) {
-      skippedOutOfStock.push(it.name || liveProd.tenGiongCay);
+      skippedOutOfStock.push(it.tenGiongCay || liveProd.tenGiongCay);
       return;
     }
-    const desiredQty = Math.max(1, Number(it.qty || 1));
+    const desiredQty = Math.max(1, Number(it.soLuong || 1));
     const finalQty = liveProd ? Math.min(desiredQty, stock) : desiredQty;
     if (liveProd && finalQty < desiredQty) {
       adjustedQtyNames.push(`${liveProd.tenGiongCay} (còn ${stock})`);
     }
     validItems.push({
-      id: liveProd ? liveProd.maGiongCay : it.id,
-      name: liveProd ? liveProd.tenGiongCay : it.name,
-      price: liveProd ? Number(liveProd.donGia) : Number(it.price || 0),
-      unit: liveProd ? (liveProd.donVi || it.unit || 'Cây giống F1') : (it.unit || 'Cây giống F1'),
-      qty: finalQty,
-      maxStock: liveProd ? stock : 999,
-      image: (liveProd && liveProd.hinhAnh) ? liveProd.hinhAnh : (it.image || '/static/images/hoanong-placeholder.svg')
+      maGiongCay: liveProd ? liveProd.maGiongCay : it.maGiongCay,
+      tenGiongCay: liveProd ? liveProd.tenGiongCay : it.tenGiongCay,
+      donGia: liveProd ? Number(liveProd.donGia) : Number(it.donGia || 0),
+      donVi: liveProd ? (liveProd.donVi || it.donVi || 'Cây giống F1') : (it.donVi || 'Cây giống F1'),
+      soLuong: finalQty,
+      tonKhoToiDa: liveProd ? stock : 999,
+      hinhAnh: (liveProd && liveProd.hinhAnh) ? liveProd.hinhAnh : (it.hinhAnh || '/static/images/hoanong-placeholder.svg')
     });
   });
 
@@ -2297,7 +2291,7 @@ function openCheckoutModal(options = null) {
 
   if (reorderOrder && reorderItems && reorderItems.length > 0) {
     checkoutOverrideItems = reorderItems.map(it => ({ ...it }));
-    checkoutReorderOrderId = reorderOrder.orderId;
+    checkoutReorderOrderId = reorderOrder.maDonHang;
   } else {
     checkoutOverrideItems = null;
     checkoutReorderOrderId = null;
@@ -2347,9 +2341,9 @@ function openCheckoutModal(options = null) {
   const otherRadio = document.getElementById('addrModeOther');
 
   if (reorderOrder) {
-    const oldName = (reorderOrder.customerName || '').trim();
-    const oldPhone = (reorderOrder.customerPhone || '').trim();
-    const oldAddr = (reorderOrder.customerAddress || '').trim();
+    const oldName = (reorderOrder.tenNguoiNhan || '').trim();
+    const oldPhone = (reorderOrder.soDienThoai || '').trim();
+    const oldAddr = (reorderOrder.diaChi || '').trim();
     const sameAsDefault = (
       defName.length >= 2 && defPhone.length >= 9 && defAddr.length >= 5 &&
       oldName.toLowerCase() === defName.toLowerCase() &&
@@ -2370,9 +2364,9 @@ function openCheckoutModal(options = null) {
     }
 
     const noteEl = document.getElementById('orderNote');
-    if (noteEl) noteEl.value = _stripSystemOrderNotes(reorderOrder.deliveryNote);
+    if (noteEl) noteEl.value = _stripSystemOrderNotes(reorderOrder.ghiChu);
 
-    const oldIsOnline = isOnlinePaymentMethod(reorderOrder.paymentMethod);
+    const oldIsOnline = isOnlinePaymentMethod(reorderOrder.phuongThucThanhToan);
     const targetPmValue = oldIsOnline ? 'BANK_QR' : 'COD';
     const pmRadio = document.querySelector(`input[name="paymentMethod"][value="${targetPmValue}"]`);
     if (pmRadio) pmRadio.checked = true;
@@ -2418,10 +2412,10 @@ function renderSavedOtherAddresses() {
   const seen = new Set([defKey]);
   const saved = [];
   (ORDERS || []).forEach(o => {
-    if (String(o.customerId) !== String(currentUser.maNguoiDung)) return;
-    const n = (o.customerName || '').trim();
-    const p = (o.customerPhone || '').trim();
-    const a = (o.customerAddress || '').trim();
+    if (String(o.maNguoiDung) !== String(currentUser.maNguoiDung)) return;
+    const n = (o.tenNguoiNhan || '').trim();
+    const p = (o.soDienThoai || '').trim();
+    const a = (o.diaChi || '').trim();
     if (!n || !p || !a) return;
     const k = `${n}|${p}|${a}`.toLowerCase();
     if (!seen.has(k)) {
@@ -2541,7 +2535,7 @@ function closeVietQrModal() {
 }
 
 async function cancelVietQrAndReturnToCart() {
-  const orderId = activeVietQrSession?.payment?.orderId;
+  const orderId = activeVietQrSession?.payment?.maDonHang;
   closeVietQrModal();
 
   if (orderId && isApiConnected) {
@@ -2552,7 +2546,7 @@ async function cancelVietQrAndReturnToCart() {
       if (res.ok) {
         const data = await res.json();
         if (data.order) {
-          const idx = ORDERS.findIndex(o => o.orderId === data.order.orderId);
+          const idx = ORDERS.findIndex(o => o.maDonHang === data.order.maDonHang);
           if (idx > -1) ORDERS[idx] = data.order;
         }
         loadProductsFromApi();
@@ -2570,7 +2564,7 @@ async function cancelVietQrAndReturnToCart() {
 }
 
 async function reopenOrderQrPayment(orderId) {
-  const order = ORDERS.find(o => o.orderId === orderId);
+  const order = ORDERS.find(o => o.maDonHang === orderId);
   if (!order) return;
   let bankCfg = { bankId: 'TPB', bankName: 'TPBank', accountNo: '93171828888', accountName: 'TRAN NGOC QUI', sepayConfigured: true };
   if (isApiConnected) {
@@ -2579,21 +2573,21 @@ async function reopenOrderQrPayment(orderId) {
       if (res.ok) bankCfg = await res.json();
     } catch (e) {}
   }
-  const digits = String(order.orderId).replace(/\D/g, '');
-  const transferContent = digits ? `HOANONG DH${digits}` : `HOANONG ${order.orderId}`;
-  const qrUrl = `https://img.vietqr.io/image/${bankCfg.bankId}-${bankCfg.accountNo}-compact2.png?amount=${Math.max(0, Number(order.finalTotal || 0))}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(bankCfg.accountName)}`;
+  const digits = String(order.maDonHang).replace(/\D/g, '');
+  const transferContent = digits ? `HOANONG DH${digits}` : `HOANONG ${order.maDonHang}`;
+  const qrUrl = `https://img.vietqr.io/image/${bankCfg.bankId}-${bankCfg.accountNo}-compact2.png?amount=${Math.max(0, Number(order.tongTien || 0))}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(bankCfg.accountName)}`;
   closeRoleModal();
   openVietQrPaymentModal(order, {
-    orderId: order.orderId,
-    amount: order.finalTotal,
-    transferContent,
+    maDonHang: order.maDonHang,
+    soTien: order.tongTien,
+    noiDungChuyenKhoan: transferContent,
     bankId: bankCfg.bankId,
     bankName: bankCfg.bankName,
     accountNo: bankCfg.accountNo,
     accountName: bankCfg.accountName,
     qrUrl,
     sepayConfigured: bankCfg.sepayConfigured
-  }, order.items || []);
+  }, order.chiTietDonHang || []);
 }
 
 function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) {
@@ -2601,19 +2595,19 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) 
   activeVietQrSession = {
     order: orderObj,
     payment: paymentInfo,
-    amount: paymentInfo.amount,
-    orderedItems: orderedItems || orderObj.items || [],
+    amount: paymentInfo.soTien,
+    orderedItems: orderedItems || orderObj.chiTietDonHang || [],
     skipCartRemoval: Boolean(opts && opts.skipCartRemoval),
     remainingSeconds: 600
   };
 
-  document.getElementById('vietqrOrderId').innerText = '#' + paymentInfo.orderId;
+  document.getElementById('vietqrOrderId').innerText = '#' + paymentInfo.maDonHang;
   document.getElementById('vietqrModalImg').src = paymentInfo.qrUrl;
   document.getElementById('vietqrBankName').innerText = paymentInfo.bankName || 'TPBank';
   document.getElementById('vietqrAccountNo').innerText = paymentInfo.accountNo;
   document.getElementById('vietqrAccountName').innerText = paymentInfo.accountName;
-  document.getElementById('vietqrAmountText').innerText = formatVND(paymentInfo.amount);
-  document.getElementById('vietqrTransferContent').innerText = paymentInfo.transferContent;
+  document.getElementById('vietqrAmountText').innerText = formatVND(paymentInfo.soTien);
+  document.getElementById('vietqrTransferContent').innerText = paymentInfo.noiDungChuyenKhoan;
   document.getElementById('vietqrCountdown').innerText = '10:00';
 
   const statusBanner = document.getElementById('vietqrStatusBanner');
@@ -2652,7 +2646,7 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) 
 
 async function checkVietQrPaymentNow(isManualClick = false) {
   if (!activeVietQrSession || !isApiConnected) return;
-  const orderId = activeVietQrSession.payment.orderId;
+  const orderId = activeVietQrSession.payment.maDonHang;
   const statusTextEl = document.getElementById('vietqrStatusText');
 
   if (isManualClick && statusTextEl) {
@@ -2665,7 +2659,7 @@ async function checkVietQrPaymentNow(isManualClick = false) {
     const data = await res.json();
 
     // Nếu người dùng đã đóng hoặc hủy modal QR trong lúc chờ phản hồi thì bỏ qua
-    if (!activeVietQrSession || activeVietQrSession.payment.orderId !== orderId) return;
+    if (!activeVietQrSession || activeVietQrSession.payment.maDonHang !== orderId) return;
 
     if (data.paid) {
       stopVietQrTimers();
@@ -2674,7 +2668,7 @@ async function checkVietQrPaymentNow(isManualClick = false) {
       const txInfo = data.transaction || null;
 
       // Cập nhật trạng thái đơn trong mảng ORDERS
-      const idx = ORDERS.findIndex(o => o.orderId === paidOrder.orderId);
+      const idx = ORDERS.findIndex(o => o.maDonHang === paidOrder.maDonHang);
       if (idx > -1) {
         ORDERS[idx] = paidOrder;
       } else {
@@ -2718,11 +2712,11 @@ async function checkVietQrPaymentNow(isManualClick = false) {
 }
 
 function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txInfo = null) {
-  const finalOrderId = orderObj.orderId;
+  const finalOrderId = orderObj.maDonHang;
   document.getElementById('successOrderId').innerText = '#' + finalOrderId;
-  document.getElementById('successName').innerText = orderObj.customerName;
-  document.getElementById('successPhone').innerText = orderObj.customerPhone;
-  document.getElementById('successAddress').innerText = orderObj.customerAddress;
+  document.getElementById('successName').innerText = orderObj.tenNguoiNhan;
+  document.getElementById('successPhone').innerText = orderObj.soDienThoai;
+  document.getElementById('successAddress').innerText = orderObj.diaChi;
 
   const titleEl = document.getElementById('successModalTitle');
   const paidBadge = document.getElementById('successPaidBadge');
@@ -2731,7 +2725,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
     if (titleEl) titleEl.innerText = 'Thanh Toán Thành Công!';
     if (paidBadge) paidBadge.classList.remove('hidden');
     if (paidText) {
-      const amountLabel = txInfo?.amountIn ? formatVND(txInfo.amountIn) : formatVND(orderObj.finalTotal);
+      const amountLabel = txInfo?.amountIn ? formatVND(txInfo.amountIn) : formatVND(orderObj.tongTien);
       paidText.innerText = `Đã nhận ${amountLabel} qua VietQR / TPBank`;
     }
   } else {
@@ -2739,7 +2733,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
     if (paidBadge) paidBadge.classList.add('hidden');
   }
 
-  const itemsList = orderedItems && orderedItems.length > 0 ? orderedItems : (orderObj.items || []);
+  const itemsList = orderedItems && orderedItems.length > 0 ? orderedItems : (orderObj.chiTietDonHang || []);
   const canViewGuidesNow = isOrderGuideUnlocked(orderObj);
   const successGuidesEl = document.getElementById('successOrderGuides');
   if (successGuidesEl) {
@@ -2753,10 +2747,10 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
             ${itemsList.map(item => `
               <div class="flex items-center justify-between bg-white p-2.5 rounded border border-emerald-100 shadow-xs">
                 <div class="space-y-0.5">
-                  <p class="text-xs font-bold text-slate-800">${item.name}</p>
-                  <p class="text-[10px] text-slate-400">SL: x${item.qty}</p>
+                  <p class="text-xs font-bold text-slate-800">${item.tenGiongCay}</p>
+                  <p class="text-[10px] text-slate-400">SL: x${item.soLuong}</p>
                 </div>
-                <button onclick="closeSuccessModal(); viewOrderPlantGuide(${item.id}, '${finalOrderId}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded shadow-xs transition flex items-center gap-1">
+                <button onclick="closeSuccessModal(); viewOrderPlantGuide(${item.maGiongCay}, '${finalOrderId}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded shadow-xs transition flex items-center gap-1">
                   <i class="fa-solid fa-book-open text-[10px] text-amber-300"></i> Xem chi tiết
                 </button>
               </div>
@@ -2818,35 +2812,35 @@ async function handlePlaceOrder(e) {
     showToast('Vui lòng chọn ít nhất 1 sản phẩm để đặt hàng!', 'error');
     return;
   }
-  const subtotal = orderedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const subtotal = orderedItems.reduce((sum, item) => sum + item.donGia * item.soLuong, 0);
   let discount = 0;
   if (appliedCoupon && COUPONS[appliedCoupon]) {
     const c = COUPONS[appliedCoupon];
-    const minReq = Math.max(0, Number(c.minOrderValue || 0));
-    if (c.isActive && subtotal >= minReq) {
-      discount = c.discountPercent > 0
-        ? Math.min(Math.round(subtotal * c.discountPercent / 100), c.maxDiscount || subtotal)
-        : Math.min(c.discountAmount || c.maxDiscount || 0, subtotal);
+    const minReq = Math.max(0, Number(c.donToiThieu || 0));
+    if (c.dangHoatDong && subtotal >= minReq) {
+      discount = c.phanTramGiam > 0
+        ? Math.min(Math.round(subtotal * c.phanTramGiam / 100), c.giamToiDa || subtotal)
+        : Math.min(c.khuyenMai || c.giamToiDa || 0, subtotal);
     }
   }
   const shipping = subtotal >= 300000 || (appliedCoupon && appliedCoupon.includes('FREESHIP')) ? 0 : 30000;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   const orderPayload = {
-    customerId: currentUser?.maNguoiDung || 3,
-    customerName: name,
-    customerPhone: phone,
-    customerAddress: address,
-    deliveryNote: note || null,
-    paymentMethod: paymentMethod,
-    couponCode: appliedCoupon || null,
-    items: orderedItems.map(i => ({
-      id: i.id,
-      name: i.name,
-      price: i.price,
-      unit: i.unit,
-      qty: i.qty,
-      image: i.image
+    maNguoiDung: currentUser?.maNguoiDung || 3,
+    tenNguoiNhan: name,
+    soDienThoai: phone,
+    diaChi: address,
+    ghiChu: note || null,
+    phuongThucThanhToan: paymentMethod,
+    maGiamGia: appliedCoupon || null,
+    chiTietDonHang: orderedItems.map(i => ({
+      maGiongCay: i.maGiongCay,
+      tenGiongCay: i.tenGiongCay,
+      donGia: i.donGia,
+      donVi: i.donVi,
+      soLuong: i.soLuong,
+      hinhAnh: i.hinhAnh
     }))
   };
 
@@ -2897,7 +2891,7 @@ async function handlePlaceOrder(e) {
 
       if (res.ok) {
         serverOrder = await res.json();
-        finalOrderId = serverOrder.orderId;
+        finalOrderId = serverOrder.maDonHang;
         console.log("Order saved successfully on MySQL backend:", serverOrder);
       } else {
         const errData = await res.json().catch(() => ({}));
@@ -2910,20 +2904,20 @@ async function handlePlaceOrder(e) {
   }
 
   const newOrder = serverOrder || {
-    orderId: finalOrderId,
-    customerId: currentUser?.maNguoiDung || 3,
-    customerName: name,
-    customerPhone: phone,
-    customerAddress: address,
-    deliveryNote: note || 'Đóng thùng bảo đảm giống cây F1',
-    paymentMethod: paymentMethod,
-    subtotal: subtotal,
-    discount: discount,
-    shippingFee: shipping,
-    finalTotal: finalTotal,
-    status: "Chờ xử lý",
-    createdAt: new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN'),
-    items: orderedItems
+    maDonHang: finalOrderId,
+    maNguoiDung: currentUser?.maNguoiDung || 3,
+    tenNguoiNhan: name,
+    soDienThoai: phone,
+    diaChi: address,
+    ghiChu: note || 'Đóng thùng bảo đảm giống cây F1',
+    phuongThucThanhToan: paymentMethod,
+    tamTinh: subtotal,
+    soTienGiam: discount,
+    phiVanChuyen: shipping,
+    tongTien: finalTotal,
+    trangThai: "Chờ xử lý",
+    ngayDat: new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN'),
+    chiTietDonHang: orderedItems
   };
   ORDERS.unshift(newOrder);
   if (isApiConnected) {
