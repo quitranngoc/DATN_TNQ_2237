@@ -821,8 +821,8 @@ function getCurrentUserProductReviewQuota(productId) {
     o.items.some(it => String(it.id) === String(productId))
   ).length;
   const reviewedCount = REVIEWS.filter(r =>
-    String(r.customerId) === String(currentUser.maNguoiDung) &&
-    String(r.productId) === String(productId)
+    String(r.maNguoiDung) === String(currentUser.maNguoiDung) &&
+    String(r.maGiongCay) === String(productId)
   ).length;
   const remainingCount = Math.max(0, purchasedCount - reviewedCount);
   return {
@@ -840,13 +840,13 @@ function canCurrentUserReviewProduct(productId) {
 function hasCurrentUserReviewedProduct(productId) {
   if (!currentUser) return false;
   return REVIEWS.some(r =>
-    String(r.customerId) === String(currentUser.maNguoiDung) &&
-    String(r.productId) === String(productId)
+    String(r.maNguoiDung) === String(currentUser.maNguoiDung) &&
+    String(r.maGiongCay) === String(productId)
   );
 }
 
 function getProductReviewStats(productId) {
-  const list = REVIEWS.filter(r => String(r.productId) === String(productId));
+  const list = REVIEWS.filter(r => String(r.maGiongCay) === String(productId));
   const count = list.length;
   const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
   if (count === 0) {
@@ -854,7 +854,7 @@ function getProductReviewStats(productId) {
   }
   let sum = 0;
   list.forEach(r => {
-    const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
+    const star = Math.min(5, Math.max(1, Math.round(Number(r.soSao) || 5)));
     breakdown[star]++;
     sum += star;
   });

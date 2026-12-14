@@ -143,7 +143,7 @@ def edit_article(article_id: int, payload: ArticleUpdate):
 @router.put("/articles/{article_id}/status", summary="Duyệt công khai / Từ chối / Chuyển chờ duyệt bài viết")
 def change_article_status(article_id: int, payload: ArticleStatusUpdate):
     try:
-        updated = db.update_article_status(article_id, payload.status)
+        updated = db.update_article_status(article_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
@@ -151,7 +151,7 @@ def change_article_status(article_id: int, payload: ArticleStatusUpdate):
     labels = {"HienThi": "đã duyệt công khai", "ChoDuyet": "chuyển về chờ duyệt", "TuChoi": "đã từ chối"}
     return {
         "success": True,
-        "message": f"Bài viết '{updated['title']}' {labels.get(payload.status, payload.status)}!",
+        "message": f"Bài viết '{updated['tieuDe']}' {labels.get(payload.trangThai, payload.trangThai)}!",
         "article": updated,
     }
 
@@ -174,10 +174,10 @@ def get_rss_config():
 def update_rss_config(payload: RssConfigUpdate):
     try:
         cfg = rss_news_service.update_config(
-            auto_enabled=payload.autoEnabled,
-            schedule_hours=payload.scheduleHours,
-            publish_mode=payload.publishMode,
-            max_per_run=payload.maxPerRun,
+            auto_enabled=payload.tuDongQuetTin,
+            schedule_hours=payload.gioQuetTuDong,
+            publish_mode=payload.cheDoXuatBanTin,
+            max_per_run=payload.soBaiToiDaMoiLuot,
         )
         return {"success": True, "config": cfg, "message": "Đã lưu cấu hình tự động hóa tin tức RSS!"}
     except ValueError as exc:
@@ -193,25 +193,25 @@ def list_rss_sources():
 def create_rss_source(payload: RssSourceCreate):
     try:
         src = rss_news_service.create_source(
-            name=payload.name,
-            url=payload.url,
-            category=payload.category,
-            enabled=payload.enabled,
+            name=payload.tenNguon,
+            url=payload.duongDanRss,
+            category=payload.chuyenMuc,
+            enabled=payload.dangBat,
         )
-        return {"success": True, "source": src, "message": f"Đã thêm nguồn RSS '{src['name']}'!"}
+        return {"success": True, "source": src, "message": f"Đã thêm nguồn RSS '{src['tenNguon']}'!"}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.put("/automation/rss/sources/{source_id}/toggle", summary="Bật / tắt một nguồn RSS")
 def toggle_rss_source(source_id: int, payload: RssSourceToggle):
-    updated = rss_news_service.toggle_source(source_id, payload.enabled)
+    updated = rss_news_service.toggle_source(source_id, payload.dangBat)
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy nguồn RSS")
     return {
         "success": True,
         "source": updated,
-        "message": f"Đã {'bật' if payload.enabled else 'tắt'} nguồn '{updated['name']}'",
+        "message": f"Đã {'bật' if payload.dangBat else 'tắt'} nguồn '{updated['tenNguon']}'",
     }
 
 
@@ -226,10 +226,10 @@ def delete_rss_source(source_id: int):
 @router.post("/automation/rss/run", summary="Chạy quét tin tức RSS + Gemini AI ngay lập tức")
 def run_rss_now(payload: Optional[RssRunRequest] = None):
     return rss_news_service.run_rss_pipeline(
-        trigger="manual",
-        publish_mode_override=payload.publishMode if payload else None,
-        max_articles_override=payload.maxArticles if payload else None,
-        source_id_filter=payload.sourceId if payload else None,
+        trigger="ThuCong",
+        publish_mode_override=payload.cheDoXuatBan if payload else None,
+        max_articles_override=payload.soBaiToiDa if payload else None,
+        source_id_filter=payload.maNguon if payload else None,
     )
 
 

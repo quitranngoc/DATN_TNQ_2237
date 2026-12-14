@@ -5,23 +5,23 @@ function renderArticles() {
 
   container.innerHTML = ARTICLES.map(a => `
     <div class="p-4 rounded-md bg-white border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row gap-4">
-      <img src="${a.thumbnail}" alt="${a.title}" class="w-full sm:w-36 h-32 rounded object-cover flex-shrink-0">
+      <img src="${a.hinhAnh}" alt="${a.tieuDe}" class="w-full sm:w-36 h-32 rounded object-cover flex-shrink-0">
       <div class="flex-1 flex flex-col justify-between">
         <div>
           <div class="flex items-center gap-2 mb-1">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">${a.category}</span>
-            <span class="text-[10px] text-slate-400">• ${a.publishedAt}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">${a.loaiBaiViet}</span>
+            <span class="text-[10px] text-slate-400">• ${a.ngayDang}</span>
           </div>
-          <h4 class="font-heading font-bold text-slate-900 text-sm line-clamp-2 hover:text-brand-700 transition cursor-pointer leading-snug" onclick="openArticleModal(${a.id})">
-            ${a.title}
+          <h4 class="font-heading font-bold text-slate-900 text-sm line-clamp-2 hover:text-brand-700 transition cursor-pointer leading-snug" onclick="openArticleModal(${a.maBaiViet})">
+            ${a.tieuDe}
           </h4>
           <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
-            ${a.summary}
+            ${a.moTaTomTat}
           </p>
         </div>
         <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-          <span class="text-slate-400"><i class="fa-regular fa-eye"></i> ${a.views} lượt đọc</span>
-          <button onclick="openArticleModal(${a.id})" class="text-brand-700 font-bold hover:underline flex items-center gap-1">
+          <span class="text-slate-400"><i class="fa-regular fa-eye"></i> ${a.luotXem} lượt đọc</span>
+          <button onclick="openArticleModal(${a.maBaiViet})" class="text-brand-700 font-bold hover:underline flex items-center gap-1">
             Đọc toàn bộ 
           </button>
         </div>
@@ -45,8 +45,8 @@ function getFilteredReaderArticles() {
   const q = (document.getElementById('articleSidebarSearch')?.value || '').trim().toLowerCase();
   const cat = document.getElementById('articleSidebarCategory')?.value || 'all';
   return pool.filter(item => {
-    const okCat = cat === 'all' || (item.category || 'Tin tức') === cat;
-    const hay = `${item.title || ''} ${item.category || ''} ${item.summary || ''} ${item.sourceName || ''}`.toLowerCase();
+    const okCat = cat === 'all' || (item.loaiBaiViet || 'Tin tức') === cat;
+    const hay = `${item.tieuDe || ''} ${item.loaiBaiViet || ''} ${item.moTaTomTat || ''} ${item.tenNguonTin || ''}`.toLowerCase();
     return okCat && (!q || hay.includes(q));
   });
 }
@@ -69,7 +69,7 @@ function populateArticleReaderCategories() {
   if (!sel) return;
   const pool = getArticleReaderPool();
   const prev = sel.value || 'all';
-  const cats = Array.from(new Set(pool.map(a => a.category || 'Tin tức')));
+  const cats = Array.from(new Set(pool.map(a => a.loaiBaiViet || 'Tin tức')));
   sel.innerHTML = `<option value="all">Tất cả chuyên mục (${pool.length})</option>` +
     cats.map(c => `<option value="${escGuideHtml(c)}">${escGuideHtml(c)}</option>`).join('');
   if (Array.from(sel.options).some(o => o.value === prev)) {
@@ -100,17 +100,17 @@ function renderArticleReaderSidebar() {
   }
 
   listEl.innerHTML = filtered.map(item => {
-    const isCurrent = Number(item.id) === Number(articleReaderState.currentId);
-    const isPending = item.status === 'ChoDuyet';
-    const isRejected = item.status === 'TuChoi';
+    const isCurrent = Number(item.maBaiViet) === Number(articleReaderState.currentId);
+    const isPending = item.trangThai === 'ChoDuyet';
+    const isRejected = item.trangThai === 'TuChoi';
     return `
-      <button type="button" onclick="openArticleModal(${item.id})"
+      <button type="button" onclick="openArticleModal(${item.maBaiViet})"
         class="w-full text-left p-2.5 rounded-md border transition flex items-start gap-2.5 ${
           isCurrent
             ? 'bg-emerald-50/90 border-brand-500 border-l-4 shadow-xs'
             : 'bg-white border-slate-200/80 hover:border-brand-300 hover:bg-slate-50/80'
         }">
-        <img src="${escGuideHtml(resolveUploadedImageUrl(item.thumbnail))}" alt="${escGuideHtml(item.title)}"
+        <img src="${escGuideHtml(resolveUploadedImageUrl(item.hinhAnh))}" alt="${escGuideHtml(item.tieuDe)}"
           class="w-14 h-14 rounded object-cover shrink-0 border border-slate-100"
           onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=200&q=80';">
         <div class="min-w-0 flex-1 space-y-1">
@@ -118,12 +118,12 @@ function renderArticleReaderSidebar() {
             ${isCurrent ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-brand-600 text-white uppercase">Đang đọc</span>` : ''}
             ${isPending ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">Chờ duyệt</span>` : ''}
             ${isRejected ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">Từ chối</span>` : ''}
-            <span class="text-[10px] font-bold text-brand-700 truncate">${escGuideHtml(item.category || 'Tin tức')}</span>
+            <span class="text-[10px] font-bold text-brand-700 truncate">${escGuideHtml(item.loaiBaiViet || 'Tin tức')}</span>
           </div>
           <p class="font-heading font-bold text-xs ${isCurrent ? 'text-brand-900' : 'text-slate-800'} line-clamp-2 leading-snug">
-            ${escGuideHtml(item.title)}
+            ${escGuideHtml(item.tieuDe)}
           </p>
-          <span class="text-[10px] text-slate-400 block">${escGuideHtml(item.publishedAt || '')}</span>
+          <span class="text-[10px] text-slate-400 block">${escGuideHtml(item.ngayDang || '')}</span>
         </div>
       </button>
     `;
@@ -134,7 +134,7 @@ function renderArticleReaderSidebar() {
 
 function updateArticleReaderNavButtons() {
   const list = getFilteredReaderArticles();
-  const idx = list.findIndex(item => Number(item.id) === Number(articleReaderState.currentId));
+  const idx = list.findIndex(item => Number(item.maBaiViet) === Number(articleReaderState.currentId));
   const prevBtn = document.getElementById('articlePrevBtn');
   const nextBtn = document.getElementById('articleNextBtn');
   if (prevBtn) prevBtn.disabled = idx <= 0;
@@ -143,10 +143,10 @@ function updateArticleReaderNavButtons() {
 
 function navigateArticleReader(delta) {
   const list = getFilteredReaderArticles();
-  const idx = list.findIndex(item => Number(item.id) === Number(articleReaderState.currentId));
+  const idx = list.findIndex(item => Number(item.maBaiViet) === Number(articleReaderState.currentId));
   if (idx === -1) return;
   const target = list[idx + delta];
-  if (target) openArticleModal(target.id);
+  if (target) openArticleModal(target.maBaiViet);
 }
 
 async function approveCurrentReaderArticle() {
@@ -167,13 +167,13 @@ function openArticleModal(articleId, fromAdmin = null) {
   }
 
   const pool = getArticleReaderPool();
-  const a = pool.find(item => Number(item.id) === Number(articleId))
-    || ARTICLES.find(item => Number(item.id) === Number(articleId))
-    || (Array.isArray(ADMIN_ARTICLES) ? ADMIN_ARTICLES.find(item => Number(item.id) === Number(articleId)) : null);
+  const a = pool.find(item => Number(item.maBaiViet) === Number(articleId))
+    || ARTICLES.find(item => Number(item.maBaiViet) === Number(articleId))
+    || (Array.isArray(ADMIN_ARTICLES) ? ADMIN_ARTICLES.find(item => Number(item.maBaiViet) === Number(articleId)) : null);
   if (!a) return;
 
-  articleReaderState.currentId = a.id;
-  a.views = (a.views || 0) + 1;
+  articleReaderState.currentId = a.maBaiViet;
+  a.luotXem = (a.luotXem || 0) + 1;
 
   populateArticleReaderCategories();
   renderArticleReaderSidebar();
@@ -182,19 +182,19 @@ function openArticleModal(articleId, fromAdmin = null) {
   const topCat = document.getElementById('articleReaderTopCategory');
   const topTitle = document.getElementById('articleReaderTopTitle');
   const approveBtn = document.getElementById('articleReaderApproveBtn');
-  if (topCat) topCat.textContent = a.category || 'Tin tức';
-  if (topTitle) topTitle.textContent = a.title || '';
+  if (topCat) topCat.textContent = a.loaiBaiViet || 'Tin tức';
+  if (topTitle) topTitle.textContent = a.tieuDe || '';
   if (approveBtn) {
-    const showApprove = articleReaderState.fromAdmin && a.status === 'ChoDuyet';
+    const showApprove = articleReaderState.fromAdmin && a.trangThai === 'ChoDuyet';
     approveBtn.classList.toggle('hidden', !showApprove);
   }
 
-  const rawLines = (a.content || '')
+  const rawLines = (a.noiDung || '')
     .split(/\n+/)
     .map(line => line.trim())
     .filter(Boolean);
 
-  const bodyLines = a.sourceUrl
+  const bodyLines = a.duongDanNguon
     ? rawLines.filter(line =>
         line !== '---' &&
         !line.startsWith('Nguồn tham khảo:') &&
@@ -215,7 +215,7 @@ function openArticleModal(articleId, fromAdmin = null) {
     })
     .join('');
 
-  const relProds = Array.isArray(a.relatedProducts) ? a.relatedProducts : [];
+  const relProds = Array.isArray(a.giongLienQuan) ? a.giongLienQuan : [];
   const relatedHtml = relProds.length > 0 ? `
     <div class="mt-8 p-5 sm:p-6 rounded-lg bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-200 shadow-xs space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -243,7 +243,7 @@ function openArticleModal(articleId, fromAdmin = null) {
     </div>
   ` : '';
 
-  const sourceBoxHtml = a.sourceUrl ? `
+  const sourceBoxHtml = a.duongDanNguon ? `
     <div class="mt-6 p-4 rounded-md bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
@@ -251,10 +251,10 @@ function openArticleModal(articleId, fromAdmin = null) {
         </div>
         <div class="min-w-0">
           <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Nguồn tham khảo &amp; Bản quyền</span>
-          <strong class="text-slate-800 truncate block text-xs sm:text-sm">${escGuideHtml(a.sourceName || 'Báo chí nông nghiệp')}</strong>
+          <strong class="text-slate-800 truncate block text-xs sm:text-sm">${escGuideHtml(a.tenNguonTin || 'Báo chí nông nghiệp')}</strong>
         </div>
       </div>
-      <a href="${escGuideHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
+      <a href="${escGuideHtml(a.duongDanNguon)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
         Đọc bài gốc 
       </a>
     </div>
@@ -262,25 +262,25 @@ function openArticleModal(articleId, fromAdmin = null) {
 
   // Thẻ điều hướng Bài trước / Bài tiếp theo ở cuối bài
   const filteredList = getFilteredReaderArticles();
-  const curIdx = filteredList.findIndex(item => Number(item.id) === Number(a.id));
+  const curIdx = filteredList.findIndex(item => Number(item.maBaiViet) === Number(a.maBaiViet));
   const prevArt = curIdx > 0 ? filteredList[curIdx - 1] : null;
   const nextArt = (curIdx !== -1 && curIdx < filteredList.length - 1) ? filteredList[curIdx + 1] : null;
   const bottomNavHtml = (prevArt || nextArt) ? `
     <div class="mt-8 pt-6 border-t border-slate-200 grid sm:grid-cols-2 gap-3">
       ${prevArt ? `
-        <button type="button" onclick="openArticleModal(${prevArt.id})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-left transition group">
+        <button type="button" onclick="openArticleModal(${prevArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-left transition group">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mb-1">
             <i class="fa-solid fa-arrow-left text-brand-600"></i> Bài viết trước
           </span>
-          <p class="font-heading font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-800 line-clamp-2">${escGuideHtml(prevArt.title)}</p>
+          <p class="font-heading font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-800 line-clamp-2">${escGuideHtml(prevArt.tieuDe)}</p>
         </button>
       ` : `<div></div>`}
       ${nextArt ? `
-        <button type="button" onclick="openArticleModal(${nextArt.id})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-right transition group">
+        <button type="button" onclick="openArticleModal(${nextArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-right transition group">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-end gap-1 mb-1">
             Bài viết tiếp theo 
           </span>
-          <p class="font-heading font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-800 line-clamp-2">${escGuideHtml(nextArt.title)}</p>
+          <p class="font-heading font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-800 line-clamp-2">${escGuideHtml(nextArt.tieuDe)}</p>
         </button>
       ` : `<div></div>`}
     </div>
@@ -291,11 +291,11 @@ function openArticleModal(articleId, fromAdmin = null) {
     <div class="bg-white rounded-lg border border-slate-200/80 shadow-sm overflow-hidden">
       <!-- Ảnh bìa lớn -->
       <div class="relative w-full h-64 sm:h-80 lg:h-96 bg-slate-900 overflow-hidden">
-        <img src="${escGuideHtml(resolveUploadedImageUrl(a.thumbnail))}" alt="${escGuideHtml(a.title)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1000&q=80';">
+        <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1000&q=80';">
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent"></div>
         <div class="absolute bottom-5 left-6 right-6 sm:left-10 sm:right-10 flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-bold px-3.5 py-1 rounded bg-brand-600 text-white uppercase tracking-wider shadow">${escGuideHtml(a.category)}</span>
-          ${a.status === 'ChoDuyet' ? `<span class="text-xs font-bold px-3 py-1 rounded bg-amber-400 text-slate-950 shadow">Bản xem trước (Chờ duyệt)</span>` : ''}
+          <span class="text-xs font-bold px-3.5 py-1 rounded bg-brand-600 text-white uppercase tracking-wider shadow">${escGuideHtml(a.loaiBaiViet)}</span>
+          ${a.trangThai === 'ChoDuyet' ? `<span class="text-xs font-bold px-3 py-1 rounded bg-amber-400 text-slate-950 shadow">Bản xem trước (Chờ duyệt)</span>` : ''}
         </div>
       </div>
 
@@ -303,18 +303,18 @@ function openArticleModal(articleId, fromAdmin = null) {
       <div class="px-6 py-7 sm:px-10 sm:py-9 space-y-6">
         <div class="space-y-3">
           <h1 class="font-heading font-extrabold text-2xl sm:text-3xl lg:text-[32px] text-slate-900 leading-snug tracking-tight">
-            ${escGuideHtml(a.title)}
+            ${escGuideHtml(a.tieuDe)}
           </h1>
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 pb-4 border-b border-slate-200">
-            <span class="flex items-center gap-1.5">${escGuideHtml(a.publishedAt)}</span>
+            <span class="flex items-center gap-1.5">${escGuideHtml(a.ngayDang)}</span>
             <span class="flex items-center gap-1.5">~${readMinutes} phút đọc</span>
-            <span class="flex items-center gap-1.5"><i class="fa-regular fa-eye text-slate-400"></i> ${(a.views || 0).toLocaleString('vi-VN')} lượt xem</span>
+            <span class="flex items-center gap-1.5"><i class="fa-regular fa-eye text-slate-400"></i> ${(a.luotXem || 0).toLocaleString('vi-VN')} lượt xem</span>
           </div>
         </div>
 
         <!-- Sapo mở đầu -->
         <div class="p-4 sm:p-5 bg-emerald-50/60 rounded-md border-l-4 border-brand-600 text-[15px] sm:text-base font-semibold text-slate-800 leading-relaxed">
-          ${escGuideHtml(a.summary)}
+          ${escGuideHtml(a.moTaTomTat)}
         </div>
 
         <!-- Thân bài -->
@@ -862,9 +862,9 @@ function renderDynamicReviews() {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     let mediaCnt = 0;
     allList.forEach(r => {
-      const s = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
+      const s = Math.min(5, Math.max(1, Math.round(Number(r.soSao) || 5)));
       counts[s]++;
-      if (Array.isArray(r.media) && r.media.length > 0) mediaCnt++;
+      if (Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0) mediaCnt++;
     });
     const pills = [
       { key: 'all', label: `Tất cả (${allList.length})` },
@@ -882,8 +882,8 @@ function renderDynamicReviews() {
 
   const list = allList.filter(r => {
     if (currentHomeReviewFilter === 'all') return true;
-    if (currentHomeReviewFilter === 'media') return Array.isArray(r.media) && r.media.length > 0;
-    return Math.round(Number(r.rating) || 0) === Number(currentHomeReviewFilter);
+    if (currentHomeReviewFilter === 'media') return Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0;
+    return Math.round(Number(r.soSao) || 0) === Number(currentHomeReviewFilter);
   });
 
   if (list.length === 0) {
@@ -904,31 +904,31 @@ function renderDynamicReviews() {
     <div class="p-4 rounded-md bg-[#fcfdfa] border border-emerald-100 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-3">
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-amber-400 text-xs">${'★'.repeat(r.rating)}</span>
-          <span class="text-[10px] text-slate-400">${escGuideHtml(r.createdAt || '')}</span>
+          <span class="text-amber-400 text-xs">${'★'.repeat(r.soSao)}</span>
+          <span class="text-[10px] text-slate-400">${escGuideHtml(r.ngayDanhGia || '')}</span>
         </div>
-        <p class="text-[11px] font-bold text-brand-700 mb-1">Sản phẩm: ${escGuideHtml(r.productName || '')}</p>
+        <p class="text-[11px] font-bold text-brand-700 mb-1">Sản phẩm: ${escGuideHtml(r.tenGiongCay || '')}</p>
         <p class="text-slate-600 text-xs sm:text-[13px] italic leading-relaxed">
-          "${escGuideHtml(r.comment || '')}"
+          "${escGuideHtml(r.noiDung || '')}"
         </p>
-        ${renderReviewMediaHtml(r.media, 'mt-2')}
+        ${renderReviewMediaHtml(r.hinhAnhVideo, 'mt-2')}
       </div>
 
-      ${r.reply ? `
+      ${r.phanHoi ? `
         <div class="p-3 rounded-md bg-blue-50/70 border border-blue-100 text-xs text-blue-900">
           <p class="font-bold flex items-center gap-1 text-[11px] text-blue-700">
-            ${escGuideHtml(r.repliedBy || 'Nhân viên bán hàng')}:
+            ${escGuideHtml(r.nguoiPhanHoi || 'Nhân viên bán hàng')}:
           </p>
-          <p class="mt-0.5">${escGuideHtml(r.reply)}</p>
+          <p class="mt-0.5">${escGuideHtml(r.phanHoi)}</p>
         </div>
       ` : ''}
 
       <div class="pt-3 border-t border-slate-100 flex items-center gap-3">
         <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xs">
-          ${escGuideHtml((r.customerName || 'K').charAt(0).toUpperCase())}
+          ${escGuideHtml((r.hoTen || 'K').charAt(0).toUpperCase())}
         </div>
         <div>
-          <h5 class="font-bold text-xs text-slate-900">${escGuideHtml(r.customerName || 'Khách hàng')}</h5>
+          <h5 class="font-bold text-xs text-slate-900">${escGuideHtml(r.hoTen || 'Khách hàng')}</h5>
           <p class="text-[10px] text-slate-400">Khách hàng đã mua hàng</p>
         </div>
       </div>

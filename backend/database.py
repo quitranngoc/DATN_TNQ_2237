@@ -1203,18 +1203,18 @@ class MySQLDatabase:
 
         return self.get_user_by_id(user_id)
 
-    # ================= BÀI VIẾT & TIN TỨC =================
+    # ================= BÀI VIẾT & TIN TỨC (BaiViet — 1-1 Tiếng Việt) =================
     def _attach_related_products(self, articles: List[Dict]) -> List[Dict]:
         all_ids = set()
         for a in articles:
-            for pid in a.get("relatedProductIds") or []:
+            for pid in a.get("danhSachMaGiong") or []:
                 all_ids.add(pid)
         if not all_ids:
             return articles
         prod_map = {p["maGiongCay"]: p for p in self.get_all_products()}
         for a in articles:
             rel = []
-            for pid in a.get("relatedProductIds") or []:
+            for pid in a.get("danhSachMaGiong") or []:
                 p = prod_map.get(pid)
                 if p:
                     rel.append({
@@ -1225,7 +1225,7 @@ class MySQLDatabase:
                         "hinhAnh": p["hinhAnh"],
                         "soLuongTon": p.get("soLuongTon", 0),
                     })
-            a["relatedProducts"] = rel
+            a["giongLienQuan"] = rel
         return articles
 
     def _row_to_article(self, r: Dict, idx: int = 0) -> Dict:
@@ -1237,21 +1237,20 @@ class MySQLDatabase:
         raw_rel = (r.get("danhSachMaGiong") or "").strip()
         rel_ids = [int(x) for x in raw_rel.split(",") if x.strip().isdigit()] if raw_rel else []
         return {
-            "id": aid,
-            "title": r["tieuDe"],
-            "category": r.get("loaiBaiViet") or "Tin tức",
-            "summary": summary,
-            "content": content,
-            "author": r.get("tacGiaTen") or "Quản Trị Viên",
-            "thumbnail": _resolve_image(r.get("hinhAnh"), fallback_img),
-            "publishedAt": _format_dt(r.get("ngayDang")),
-            "views": self._article_views.get(aid, 120 + aid * 45),
-            "status": r.get("trangThai") or "HienThi",
-            "sourceUrl": r.get("duongDanNguon"),
-            "sourceName": r.get("tenNguonTin"),
-            "metaDescription": meta_desc or None,
-            "relatedProductIds": rel_ids,
-            "relatedProducts": [],
+            "maBaiViet": aid,
+            "tieuDe": r["tieuDe"],
+            "loaiBaiViet": r.get("loaiBaiViet") or "Tin tức",
+            "moTaTomTat": summary,
+            "noiDung": content,
+            "tacGia": r.get("tacGiaTen") or "Quản Trị Viên",
+            "hinhAnh": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "ngayDang": _format_dt(r.get("ngayDang")),
+            "luotXem": self._article_views.get(aid, 120 + aid * 45),
+            "trangThai": r.get("trangThai") or "HienThi",
+            "duongDanNguon": r.get("duongDanNguon"),
+            "tenNguonTin": r.get("tenNguonTin"),
+            "danhSachMaGiong": rel_ids,
+            "giongLienQuan": [],
         }
 
     def get_articles(self, category: Optional[str] = None, status_filter: Optional[str] = "HienThi") -> List[Dict]:
@@ -1300,8 +1299,8 @@ class MySQLDatabase:
         return self._attach_related_products([art])[0]
 
     def create_article(self, payload: Any, author_id: int = 1) -> Dict:
-        full_content = (payload.content or "").strip()
-        summary = (payload.summary or "").strip()
+        full_content = (payload.noiDung or "").strip()
+        summary = (payload.moTaTomTat or "").strip()
         if summary and summary not in full_content:
             full_content = f"{summary}\n\n{full_content}" if full_content else summary
         with db_cursor(commit=True) as cur:
@@ -1312,10 +1311,10 @@ class MySQLDatabase:
                 """,
                 (
                     author_id,
-                    payload.title.strip(),
+                    payload.tieuDe.strip(),
                     full_content,
-                    (payload.thumbnail or "").strip() or FALLBACK_ARTICLE_IMAGES[0],
-                    (payload.category or "Tin tức").strip(),
+                    (payload.hinhAnh or "").strip() or FALLBACK_ARTICLE_IMAGES[0],
+                    (payload.loaiBaiViet or "Tin tức").strip(),
                     summary[:500] if summary else None,
                 ),
             )
@@ -1332,16 +1331,16 @@ class MySQLDatabase:
             if not existing:
                 return None
 
-            new_title = payload.title.strip() if payload.title and payload.title.strip() else existing["tieuDe"]
-            new_cat = payload.category.strip() if payload.category and payload.category.strip() else existing["loaiBaiViet"]
-            new_thumb = payload.thumbnail.strip() if payload.thumbnail is not None and payload.thumbnail.strip() else existing["hinhAnh"]
+            new_title = payload.tieuDe.strip() if payload.tieuDe and payload.tieuDe.strip() else existing["tieuDe"]
+            new_cat = payload.loaiBaiViet.strip() if payload.loaiBaiViet and payload.loaiBaiViet.strip() else existing["loaiBaiViet"]
+            new_thumb = payload.hinhAnh.strip() if payload.hinhAnh is not None and payload.hinhAnh.strip() else existing["hinhAnh"]
             new_status = existing.get("trangThai") or "HienThi"
-            if getattr(payload, "status", None) in ("HienThi", "ChoDuyet", "TuChoi"):
-                new_status = payload.status
-            new_meta = (payload.summary.strip()[:500] if payload.summary is not None and payload.summary.strip() else existing.get("moTaTomTat"))
+            if getattr(payload, "trangThai", None) in ("HienThi", "ChoDuyet", "TuChoi"):
+                new_status = payload.trangThai
+            new_meta = (payload.moTaTomTat.strip()[:500] if payload.moTaTomTat is not None and payload.moTaTomTat.strip() else existing.get("moTaTomTat"))
 
-            if payload.content is not None:
-                body = payload.content.strip()
+            if payload.noiDung is not None:
+                body = payload.noiDung.strip()
                 new_content = body or existing["noiDung"]
             else:
                 new_content = existing["noiDung"]
@@ -2344,19 +2343,19 @@ class MySQLDatabase:
             rep = self._review_replies.get(rid, {})
             clean_comment, media_list = self._decode_review_content(r.get("noiDung"))
             result.append({
-                "id": rid,
-                "productId": r["maGiongCay"],
-                "giongTrongId": r["maGiongTrong"],
-                "productName": r["tenSanPham"],
-                "customerId": r["maNguoiDung"],
-                "customerName": r["tenKhachHang"],
-                "rating": int(r["soSao"]),
-                "comment": clean_comment,
-                "media": media_list,
-                "createdAt": _format_dt(r["ngayDanhGia"]),
-                "reply": rep.get("reply"),
-                "repliedBy": rep.get("repliedBy"),
-                "repliedAt": rep.get("repliedAt"),
+                "maDanhGia": rid,
+                "maGiongCay": r["maGiongCay"],
+                "maGiongTrong": r["maGiongTrong"],
+                "tenGiongCay": r["tenSanPham"],
+                "maNguoiDung": r["maNguoiDung"],
+                "hoTen": r["tenKhachHang"],
+                "soSao": int(r["soSao"]),
+                "noiDung": clean_comment,
+                "hinhAnhVideo": media_list,
+                "ngayDanhGia": _format_dt(r["ngayDanhGia"]),
+                "phanHoi": rep.get("phanHoi"),
+                "nguoiPhanHoi": rep.get("nguoiPhanHoi"),
+                "ngayPhanHoi": rep.get("ngayPhanHoi"),
             })
         return result
 
@@ -2375,13 +2374,13 @@ class MySQLDatabase:
                 ORDER BY dh.maDonHang DESC
                 LIMIT 1
                 """,
-                (customer_id, payload.productId),
+                (customer_id, payload.maGiongCay),
             )
             lot_row = cur.fetchone()
             if not lot_row:
                 cur.execute(
                     "SELECT maGiongTrong FROM GiongTrong WHERE maGiongCay = %s ORDER BY maGiongTrong DESC LIMIT 1",
-                    (payload.productId,),
+                    (payload.maGiongCay,),
                 )
                 lot_row = cur.fetchone()
             if not lot_row:
@@ -2389,20 +2388,20 @@ class MySQLDatabase:
 
             ma_giong_trong = int(lot_row["maGiongTrong"])
             encoded_content = self._encode_review_content(
-                payload.comment,
-                getattr(payload, "media", None),
+                payload.noiDung,
+                getattr(payload, "hinhAnhVideo", None),
             )
             cur.execute(
                 """
                 INSERT INTO DanhGia (maNguoiDung, maGiongTrong, noiDung, ngayDanhGia, trangThai, soSao)
                 VALUES (%s, %s, %s, NOW(), 'HienThi', %s)
                 """,
-                (customer_id, ma_giong_trong, encoded_content, payload.rating),
+                (customer_id, ma_giong_trong, encoded_content, payload.soSao),
             )
             new_id = cur.lastrowid
-        reviews = self.get_reviews(payload.productId)
+        reviews = self.get_reviews(payload.maGiongCay)
         for r in reviews:
-            if r["id"] == new_id:
+            if r["maDanhGia"] == new_id:
                 return r
         return reviews[0]
 
@@ -2412,9 +2411,9 @@ class MySQLDatabase:
             if not cur.fetchone():
                 return False
         self._review_replies[review_id] = {
-            "reply": reply_text,
-            "repliedBy": staff_name,
-            "repliedAt": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+            "phanHoi": reply_text,
+            "nguoiPhanHoi": staff_name,
+            "ngayPhanHoi": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
         }
         return True
 

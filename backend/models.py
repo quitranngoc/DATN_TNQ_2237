@@ -193,68 +193,67 @@ class CategoryUpdate(BaseModel):
     moTa: Optional[str] = None
 
 
-# ================= BÀI VIẾT & TIN TỨC =================
+# ================= BÀI VIẾT & TIN TỨC (BaiViet — 1-1 Tiếng Việt) =================
 class Article(BaseModel):
-    id: int
-    title: str
-    category: str
-    summary: str
-    content: str
-    author: str
-    thumbnail: str
-    publishedAt: str
-    views: int = 0
-    status: str = "HienThi"
-    sourceUrl: Optional[str] = None
-    sourceName: Optional[str] = None
-    metaDescription: Optional[str] = None
-    relatedProductIds: List[int] = []
-    relatedProducts: List[dict] = []
+    maBaiViet: int
+    tieuDe: str
+    loaiBaiViet: str
+    moTaTomTat: str
+    noiDung: str
+    tacGia: str
+    hinhAnh: str
+    ngayDang: str
+    luotXem: int = 0
+    trangThai: str = "HienThi"
+    duongDanNguon: Optional[str] = None
+    tenNguonTin: Optional[str] = None
+    danhSachMaGiong: List[int] = []
+    giongLienQuan: List[dict] = []
 
 
 class ArticleCreate(BaseModel):
-    title: str
-    category: str
-    summary: str
-    content: str
-    thumbnail: Optional[str] = None
+    tieuDe: str
+    loaiBaiViet: str
+    moTaTomTat: str
+    noiDung: str
+    hinhAnh: Optional[str] = None
 
 
 class ArticleUpdate(BaseModel):
-    title: Optional[str] = None
-    category: Optional[str] = None
-    summary: Optional[str] = None
-    content: Optional[str] = None
-    thumbnail: Optional[str] = None
-    status: Optional[str] = None
+    tieuDe: Optional[str] = None
+    loaiBaiViet: Optional[str] = None
+    moTaTomTat: Optional[str] = None
+    noiDung: Optional[str] = None
+    hinhAnh: Optional[str] = None
+    trangThai: Optional[str] = None
 
 
 class ArticleStatusUpdate(BaseModel):
-    status: str = Field(..., description="'HienThi', 'ChoDuyet', hoặc 'TuChoi'")
+    trangThai: str = Field(..., description="'HienThi', 'ChoDuyet', hoặc 'TuChoi'")
 
 
 class RssSourceCreate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=150)
-    url: str = Field(..., min_length=8, max_length=500)
-    category: str = Field("Kỹ thuật canh tác", max_length=100)
-    enabled: bool = True
+    tenNguon: str = Field(..., min_length=2, max_length=150)
+    duongDanRss: str = Field(..., min_length=8, max_length=500)
+    chuyenMuc: str = Field("Kỹ thuật canh tác", max_length=100)
+    dangBat: bool = True
 
 
 class RssSourceToggle(BaseModel):
-    enabled: bool
+    dangBat: bool
 
 
 class RssConfigUpdate(BaseModel):
-    autoEnabled: Optional[bool] = None
-    scheduleHours: Optional[List[int]] = None
-    publishMode: Optional[str] = None  # "ChoDuyet" hoặc "HienThi"
-    maxPerRun: Optional[int] = Field(None, ge=1, le=15)
+    tuDongQuetTin: Optional[bool] = None
+    gioQuetTuDong: Optional[List[int]] = None
+    cheDoXuatBanTin: Optional[str] = None  # "ChoDuyet" hoặc "HienThi"
+    soBaiToiDaMoiLuot: Optional[int] = Field(None, ge=1, le=15)
 
 
 class RssRunRequest(BaseModel):
-    publishMode: Optional[str] = None  # override tạm thời cho lần chạy này
-    maxArticles: Optional[int] = Field(None, ge=1, le=15)
-    sourceId: Optional[int] = None
+    cheDoXuatBan: Optional[str] = None  # override tạm thời cho lần chạy này
+    soBaiToiDa: Optional[int] = Field(None, ge=1, le=15)
+    maNguon: Optional[int] = None
 
 
 # ================= CẨM NANG & GIỐNG CÂY TRỒNG (CamNang, ChiTietCamNang, GiongCay) =================
@@ -390,36 +389,37 @@ class CultivationBatchUpdate(BaseModel):
     trangThai: Optional[str] = None
 
 
-# ================= ĐÁNH GIÁ & PHẢN HỒI =================
+# ================= ĐÁNH GIÁ & PHẢN HỒI (DanhGia — 1-1 Tiếng Việt) =================
 class ReviewMediaItem(BaseModel):
     url: str
     type: str = "image"  # "image" hoặc "video"
 
 
 class ProductReview(BaseModel):
-    id: int
-    productId: int
-    productName: str
-    customerId: int
-    customerName: str
-    rating: int = Field(..., ge=1, le=5)
-    comment: str
-    media: List[ReviewMediaItem] = []
-    createdAt: str
-    reply: Optional[str] = None
-    repliedBy: Optional[str] = None
-    repliedAt: Optional[str] = None
+    maDanhGia: int
+    maGiongCay: int
+    maGiongTrong: Optional[int] = None
+    tenGiongCay: str
+    maNguoiDung: int
+    hoTen: str
+    soSao: int = Field(..., ge=1, le=5)
+    noiDung: str
+    hinhAnhVideo: List[ReviewMediaItem] = []
+    ngayDanhGia: str
+    phanHoi: Optional[str] = None
+    nguoiPhanHoi: Optional[str] = None
+    ngayPhanHoi: Optional[str] = None
 
 
 class ReviewCreate(BaseModel):
-    productId: int
-    rating: int = Field(..., ge=1, le=5)
-    comment: str
-    media: Optional[List[ReviewMediaItem]] = []
+    maGiongCay: int
+    soSao: int = Field(..., ge=1, le=5)
+    noiDung: str
+    hinhAnhVideo: Optional[List[ReviewMediaItem]] = []
 
 
 class ReviewReply(BaseModel):
-    reply: str
+    phanHoi: str
 
 
 # ================= TỒN KHO & ĐƠN HÀNG =================

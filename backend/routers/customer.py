@@ -69,10 +69,10 @@ def track_order_status(order_id: str, customer_id: int = Query(..., description=
 
 @router.post("/reviews", response_model=ProductReview, status_code=status.HTTP_201_CREATED, summary="Gửi đánh giá vào bảng DanhGia (1 lượt mua đã nhận hàng = 1 lượt đánh giá)")
 def create_review(payload: ReviewCreate, customer_id: int = Query(3, description="ID tài khoản đánh giá")):
-    product = db.get_product_by_id(payload.productId)
+    product = db.get_product_by_id(payload.maGiongCay)
     if not product:
         raise HTTPException(status_code=404, detail="Sản phẩm đánh giá không tồn tại")
-    quota = db.get_customer_review_quota(customer_id, payload.productId)
+    quota = db.get_customer_review_quota(customer_id, payload.maGiongCay)
     if quota["purchasedCount"] <= 0:
         raise HTTPException(
             status_code=403,

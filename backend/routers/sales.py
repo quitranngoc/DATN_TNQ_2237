@@ -123,13 +123,13 @@ def get_customer_reviews():
 
 @router.post("/reviews/{review_id}/reply", summary="Gửi câu trả lời cho đánh giá của khách hàng")
 def reply_to_review(review_id: int, payload: ReviewReply, staff_name: str = Query("Lê Văn Bán Hàng", description="Tên nhân viên phản hồi")):
-    ok = db.reply_review(review_id, payload.reply, staff_name)
+    ok = db.reply_review(review_id, payload.phanHoi, staff_name)
     if not ok:
         raise HTTPException(status_code=404, detail="Không tìm thấy đánh giá với ID này")
     return {
         "success": True,
-        "reviewId": review_id,
-        "reply": payload.reply,
-        "repliedBy": staff_name,
+        "maDanhGia": review_id,
+        "phanHoi": payload.phanHoi,
+        "nguoiPhanHoi": staff_name,
         "message": "Đã gửi phản hồi đánh giá thành công!"
     }

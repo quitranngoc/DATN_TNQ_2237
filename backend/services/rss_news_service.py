@@ -419,12 +419,12 @@ class RssNewsService:
             hours = [7, 12, 17]
 
         return {
-            "autoEnabled": str(rows.get("tuDongQuetTin", "true")).lower() in ("1", "true", "yes"),
-            "scheduleHours": sorted(set(hours)),
-            "publishMode": rows.get("cheDoXuatBanTin", "ChoDuyet") if rows.get("cheDoXuatBanTin") in ("ChoDuyet", "HienThi") else "ChoDuyet",
-            "maxPerRun": max(1, min(15, int(rows.get("soBaiToiDaMoiLuot", "3") or 3))),
-            "aiConfigured": ai_client.is_configured,
-            "aiModel": ai_client.model,
+            "tuDongQuetTin": str(rows.get("tuDongQuetTin", "true")).lower() in ("1", "true", "yes"),
+            "gioQuetTuDong": sorted(set(hours)),
+            "cheDoXuatBanTin": rows.get("cheDoXuatBanTin", "ChoDuyet") if rows.get("cheDoXuatBanTin") in ("ChoDuyet", "HienThi") else "ChoDuyet",
+            "soBaiToiDaMoiLuot": max(1, min(15, int(rows.get("soBaiToiDaMoiLuot", "3") or 3))),
+            "daCauHinhAi": ai_client.is_configured,
+            "moHinhAi": ai_client.model,
         }
 
     def update_config(
@@ -468,12 +468,12 @@ class RssNewsService:
             rows = cur.fetchall()
         return [
             {
-                "id": r["maNguon"],
-                "name": r["tenNguon"],
-                "url": r["duongDanRss"],
-                "category": r["chuyenMuc"],
-                "enabled": bool(r["dangBat"]),
-                "lastFetchedAt": r["lanQuetCuoi"].strftime("%d/%m/%Y %H:%M:%S") if r.get("lanQuetCuoi") else None,
+                "maNguon": r["maNguon"],
+                "tenNguon": r["tenNguon"],
+                "duongDanRss": r["duongDanRss"],
+                "chuyenMuc": r["chuyenMuc"],
+                "dangBat": bool(r["dangBat"]),
+                "lanQuetCuoi": r["lanQuetCuoi"].strftime("%d/%m/%Y %H:%M:%S") if r.get("lanQuetCuoi") else None,
             }
             for r in rows
         ]
@@ -494,14 +494,14 @@ class RssNewsService:
                 (clean_name, clean_url, (category or "Kỹ thuật canh tác").strip(), 1 if enabled else 0),
             )
             new_id = cur.lastrowid
-        return next(s for s in self.get_sources() if s["id"] == new_id)
+        return next(s for s in self.get_sources() if s["maNguon"] == new_id)
 
     def toggle_source(self, source_id: int, enabled: bool) -> Optional[Dict[str, Any]]:
         with db_cursor(commit=True) as cur:
             cur.execute("UPDATE NguonTinRss SET dangBat = %s WHERE maNguon = %s", (1 if enabled else 0, source_id))
             if cur.rowcount == 0:
                 return None
-        return next((s for s in self.get_sources() if s["id"] == source_id), None)
+        return next((s for s in self.get_sources() if s["maNguon"] == source_id), None)
 
     def delete_source(self, source_id: int) -> bool:
         with db_cursor(commit=True) as cur:
@@ -514,17 +514,17 @@ class RssNewsService:
             rows = cur.fetchall()
         return [
             {
-                "id": r["maNhatKy"],
-                "flow": r["luong"],
-                "trigger": r["kichHoat"],
-                "publishMode": r["cheDoXuatBan"],
-                "status": r["trangThai"],
-                "scanned": int(r["soLuongQuet"] or 0),
-                "created": int(r["soLuongTaoMoi"] or 0),
-                "duplicates": int(r["soLuongTrung"] or 0),
-                "filteredOut": int(r["soLuongLocBo"] or 0),
-                "detail": r.get("chiTiet") or "",
-                "createdAt": r["thoiGian"].strftime("%d/%m/%Y %H:%M:%S") if r.get("thoiGian") else "",
+                "maNhatKy": r["maNhatKy"],
+                "luong": r["luong"],
+                "kichHoat": r["kichHoat"],
+                "cheDoXuatBan": r["cheDoXuatBan"],
+                "trangThai": r["trangThai"],
+                "soLuongQuet": int(r["soLuongQuet"] or 0),
+                "soLuongTaoMoi": int(r["soLuongTaoMoi"] or 0),
+                "soLuongTrung": int(r["soLuongTrung"] or 0),
+                "soLuongLocBo": int(r["soLuongLocBo"] or 0),
+                "chiTiet": r.get("chiTiet") or "",
+                "thoiGian": r["thoiGian"].strftime("%d/%m/%Y %H:%M:%S") if r.get("thoiGian") else "",
             }
             for r in rows
         ]
@@ -665,8 +665,8 @@ class RssNewsService:
     ) -> Dict[str, Any]:
         self.ensure_schema()
         cfg = self.get_config()
-        publish_mode = publish_mode_override if publish_mode_override in ("ChoDuyet", "HienThi") else cfg["publishMode"]
-        max_new = max(1, min(15, int(max_articles_override or cfg["maxPerRun"] or 3)))
+        publish_mode = publish_mode_override if publish_mode_override in ("ChoDuyet", "HienThi") else cfg["cheDoXuatBanTin"]
+        max_new = max(1, min(15, int(max_articles_override or cfg["soBaiToiDaMoiLuot"] or 3)))
 
         scanned = 0
         created = 0
@@ -677,27 +677,27 @@ class RssNewsService:
 
         if custom_items is not None:
             source_batches = [
-                {"id": None, "name": "Nguồn kiểm thử RSS", "category": "Kỹ thuật canh tác", "items": custom_items}
+                {"maNguon": None, "tenNguon": "Nguồn kiểm thử RSS", "chuyenMuc": "Kỹ thuật canh tác", "items": custom_items}
             ]
         else:
-            sources = [s for s in self.get_sources() if s["enabled"]]
+            sources = [s for s in self.get_sources() if s["dangBat"]]
             if source_id_filter is not None:
-                sources = [s for s in sources if s["id"] == source_id_filter]
+                sources = [s for s in sources if s["maNguon"] == source_id_filter]
             source_batches = []
             for src in sources:
                 try:
-                    items = self.fetch_rss_items(src["url"], max_items=10)
+                    items = self.fetch_rss_items(src["duongDanRss"], max_items=10)
                     source_batches.append({**src, "items": items})
                     with db_cursor(commit=True) as cur:
-                        cur.execute("UPDATE NguonTinRss SET lanQuetCuoi = NOW() WHERE maNguon = %s", (src["id"],))
+                        cur.execute("UPDATE NguonTinRss SET lanQuetCuoi = NOW() WHERE maNguon = %s", (src["maNguon"],))
                 except Exception as exc:
-                    notes.append(f"Lỗi đọc {src['name']}: {str(exc)[:100]}")
+                    notes.append(f"Lỗi đọc {src['tenNguon']}: {str(exc)[:100]}")
 
         for batch in source_batches:
             if created >= max_new:
                 break
-            src_name = batch["name"]
-            category = batch["category"]
+            src_name = batch["tenNguon"]
+            category = batch["chuyenMuc"]
 
             for item in batch["items"]:
                 if created >= max_new:
@@ -782,15 +782,15 @@ class RssNewsService:
                         new_id = cur.lastrowid
                     created += 1
                     created_articles.append({
-                        "id": new_id,
-                        "title": edited["title"],
-                        "category": category,
-                        "publishStatus": publish_mode,
-                        "usedAI": edited["usedAI"],
-                        "usedFallbackImage": used_fallback_img,
-                        "relatedProductIds": related_ids,
-                        "sourceName": src_name,
-                        "sourceUrl": link,
+                        "maBaiViet": new_id,
+                        "tieuDe": edited["title"],
+                        "loaiBaiViet": category,
+                        "trangThai": publish_mode,
+                        "dungAi": edited["usedAI"],
+                        "dungAnhDuPhong": used_fallback_img,
+                        "danhSachMaGiong": related_ids,
+                        "tenNguonTin": src_name,
+                        "duongDanNguon": link,
                     })
                 except Exception as exc:
                     if "Duplicate" in str(exc):
@@ -817,13 +817,13 @@ class RssNewsService:
 
         return {
             "success": True,
-            "trigger": trigger,
-            "publishMode": publish_mode,
-            "scanned": scanned,
-            "created": created,
-            "duplicates": duplicates,
-            "filteredOut": filtered_out,
-            "articles": created_articles,
+            "kichHoat": trigger,
+            "cheDoXuatBan": publish_mode,
+            "soLuongQuet": scanned,
+            "soLuongTaoMoi": created,
+            "soLuongTrung": duplicates,
+            "soLuongLocBo": filtered_out,
+            "danhSachBaiViet": created_articles,
             "message": detail_msg,
         }
 

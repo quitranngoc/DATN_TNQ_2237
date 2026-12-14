@@ -796,30 +796,21 @@ function toggleRssSettingsDrawer() {
 
 function renderRssControlPanel() {
   if (RSS_CONFIG) {
-    const badge = document.getElementById('rssAiStatusBadge');
-    if (badge) {
-      badge.textContent = RSS_CONFIG.aiConfigured
-        ? `✓ Gemini AI (${RSS_CONFIG.aiModel})`
-        : 'Chế độ dự phòng (chưa có Gemini Key)';
-      badge.className = RSS_CONFIG.aiConfigured
-        ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200'
-        : 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200';
-    }
-    const hours = (RSS_CONFIG.scheduleHours || [7, 12, 17]).map(h => `${String(h).padStart(2, '0')}:00`).join(' • ');
+    const hours = (RSS_CONFIG.gioQuetTuDong || [7, 12, 17]).map(h => `${String(h).padStart(2, '0')}:00`).join(' • ');
     const schedSummary = document.getElementById('rssScheduleSummary');
     if (schedSummary) {
-      schedSummary.textContent = RSS_CONFIG.autoEnabled ? hours : `Đang tắt tự động (${hours})`;
+      schedSummary.textContent = RSS_CONFIG.tuDongQuetTin ? hours : `Đang tắt tự động (${hours})`;
     }
     const modeSel = document.getElementById('rssPublishModeSelect');
-    if (modeSel) modeSel.value = RSS_CONFIG.publishMode || 'ChoDuyet';
+    if (modeSel) modeSel.value = RSS_CONFIG.cheDoXuatBanTin || 'ChoDuyet';
     const maxSel = document.getElementById('rssMaxPerRunSelect');
-    if (maxSel && Array.from(maxSel.options).some(o => Number(o.value) === Number(RSS_CONFIG.maxPerRun))) {
-      maxSel.value = String(RSS_CONFIG.maxPerRun);
+    if (maxSel && Array.from(maxSel.options).some(o => Number(o.value) === Number(RSS_CONFIG.soBaiToiDaMoiLuot))) {
+      maxSel.value = String(RSS_CONFIG.soBaiToiDaMoiLuot);
     }
     const autoChk = document.getElementById('rssAutoEnabledCheck');
-    if (autoChk) autoChk.checked = Boolean(RSS_CONFIG.autoEnabled);
+    if (autoChk) autoChk.checked = Boolean(RSS_CONFIG.tuDongQuetTin);
     const hoursInp = document.getElementById('rssScheduleHoursInput');
-    if (hoursInp) hoursInp.value = (RSS_CONFIG.scheduleHours || [7, 12, 17]).join(',');
+    if (hoursInp) hoursInp.value = (RSS_CONFIG.gioQuetTuDong || [7, 12, 17]).join(',');
   }
 
   const srcEl = document.getElementById('rssSourcesList');
@@ -830,14 +821,14 @@ function renderRssControlPanel() {
       srcEl.innerHTML = RSS_SOURCES.map(s => `
         <div class="p-2 rounded bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <p class="font-bold text-slate-800 truncate">${escGuideHtml(s.name)}</p>
-            <p class="text-[10px] text-slate-400 truncate font-mono">${escGuideHtml(s.url)}</p>
+            <p class="font-bold text-slate-800 truncate">${escGuideHtml(s.tenNguon)}</p>
+            <p class="text-[10px] text-slate-400 truncate font-mono">${escGuideHtml(s.duongDanRss)}</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="handleToggleRssSource(${s.id}, ${!s.enabled})" class="px-2 py-1 rounded text-[10px] font-bold ${s.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} transition">
-              ${s.enabled ? 'Đang bật' : 'Đã tắt'}
+            <button type="button" onclick="handleToggleRssSource(${s.maNguon}, ${!s.dangBat})" class="px-2 py-1 rounded text-[10px] font-bold ${s.dangBat ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} transition">
+              ${s.dangBat ? 'Đang bật' : 'Đã tắt'}
             </button>
-            <button type="button" onclick="handleDeleteRssSource(${s.id})" class="p-1 text-rose-500 hover:text-rose-700" title="Xóa nguồn RSS">
+            <button type="button" onclick="handleDeleteRssSource(${s.maNguon})" class="p-1 text-rose-500 hover:text-rose-700" title="Xóa nguồn RSS">
               <i class="fa-solid fa-trash-can text-[11px]"></i>
             </button>
           </div>
@@ -855,16 +846,16 @@ function renderRssControlPanel() {
         <div class="p-2.5 rounded bg-slate-50 border border-slate-200/80 space-y-1">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="font-bold text-[11px] text-slate-800">
-              ${l.trigger === 'scheduled' ? 'Chạy tự động' : 'Quét thủ công'} •
-              <span class="${l.publishMode === 'HienThi' ? 'text-emerald-700' : 'text-amber-700'}">${l.publishMode === 'HienThi' ? 'Công khai' : 'Chờ duyệt'}</span>
+              ${(l.kichHoat === 'TuDong' || l.kichHoat === 'scheduled') ? 'Chạy tự động' : 'Quét thủ công'} •
+              <span class="${l.cheDoXuatBan === 'HienThi' ? 'text-emerald-700' : 'text-amber-700'}">${l.cheDoXuatBan === 'HienThi' ? 'Công khai' : 'Chờ duyệt'}</span>
             </span>
-            <span class="text-[10px] text-slate-400">${escGuideHtml(l.createdAt)}</span>
+            <span class="text-[10px] text-slate-400">${escGuideHtml(l.thoiGian)}</span>
           </div>
           <div class="flex flex-wrap gap-2 text-[10px] font-bold">
-            <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">Quét: ${l.scanned}</span>
-            <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">Tạo mới: ${l.created}</span>
-            <span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700">Trùng GUID: ${l.duplicates}</span>
-            <span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700">Lọc bỏ: ${l.filteredOut}</span>
+            <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">Quét: ${l.soLuongQuet}</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">Tạo mới: ${l.soLuongTaoMoi}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700">Trùng GUID: ${l.soLuongTrung}</span>
+            <span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700">Lọc bỏ: ${l.soLuongLocBo}</span>
           </div>
         </div>
       `).join('');
@@ -874,17 +865,17 @@ function renderRssControlPanel() {
 
 async function handleSaveRssConfig() {
   if (!isApiConnected) return;
-  const publishMode = document.getElementById('rssPublishModeSelect')?.value || 'ChoDuyet';
-  const maxPerRun = parseInt(document.getElementById('rssMaxPerRunSelect')?.value || '3', 10);
-  const autoEnabled = Boolean(document.getElementById('rssAutoEnabledCheck')?.checked);
+  const cheDoXuatBanTin = document.getElementById('rssPublishModeSelect')?.value || 'ChoDuyet';
+  const soBaiToiDaMoiLuot = parseInt(document.getElementById('rssMaxPerRunSelect')?.value || '3', 10);
+  const tuDongQuetTin = Boolean(document.getElementById('rssAutoEnabledCheck')?.checked);
   const hoursStr = (document.getElementById('rssScheduleHoursInput')?.value || '7,12,17').trim();
-  const scheduleHours = hoursStr.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 0 && n <= 23);
+  const gioQuetTuDong = hoursStr.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 0 && n <= 23);
 
   try {
     const res = await fetch(`${API_BASE}/api/admin/automation/rss/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ autoEnabled, scheduleHours: scheduleHours.length ? scheduleHours : [7, 12, 17], publishMode, maxPerRun })
+      body: JSON.stringify({ tuDongQuetTin, gioQuetTuDong: gioQuetTuDong.length ? gioQuetTuDong : [7, 12, 17], cheDoXuatBanTin, soBaiToiDaMoiLuot })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -900,9 +891,9 @@ async function handleSaveRssConfig() {
 }
 
 async function handleAddRssSource() {
-  const name = (document.getElementById('newRssName')?.value || '').trim();
-  const url = (document.getElementById('newRssUrl')?.value || '').trim();
-  if (!name || !url) {
+  const tenNguon = (document.getElementById('newRssName')?.value || '').trim();
+  const duongDanRss = (document.getElementById('newRssUrl')?.value || '').trim();
+  if (!tenNguon || !duongDanRss) {
     showToast('Vui lòng nhập tên nguồn và đường dẫn RSS!', 'error');
     return;
   }
@@ -910,7 +901,7 @@ async function handleAddRssSource() {
     const res = await fetch(`${API_BASE}/api/admin/automation/rss/sources`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, url, category: 'Kỹ thuật canh tác', enabled: true })
+      body: JSON.stringify({ tenNguon, duongDanRss, chuyenMuc: 'Kỹ thuật canh tác', dangBat: true })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -926,12 +917,12 @@ async function handleAddRssSource() {
   }
 }
 
-async function handleToggleRssSource(sourceId, enabled) {
+async function handleToggleRssSource(sourceId, dangBat) {
   try {
     const res = await fetch(`${API_BASE}/api/admin/automation/rss/sources/${sourceId}/toggle`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled })
+      body: JSON.stringify({ dangBat })
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
@@ -958,8 +949,8 @@ async function handleRunRssNow() {
   }
   const btn = document.getElementById('rssRunNowBtn');
   const resultBox = document.getElementById('rssLastRunResult');
-  const publishMode = document.getElementById('rssPublishModeSelect')?.value || 'ChoDuyet';
-  const maxArticles = parseInt(document.getElementById('rssMaxPerRunSelect')?.value || '3', 10);
+  const cheDoXuatBan = document.getElementById('rssPublishModeSelect')?.value || 'ChoDuyet';
+  const soBaiToiDa = parseInt(document.getElementById('rssMaxPerRunSelect')?.value || '3', 10);
 
   const origHtml = btn ? btn.innerHTML : '';
   if (btn) {
@@ -975,7 +966,7 @@ async function handleRunRssNow() {
     const res = await fetch(`${API_BASE}/api/admin/automation/rss/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ publishMode, maxArticles })
+      body: JSON.stringify({ cheDoXuatBan, soBaiToiDa })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -985,11 +976,11 @@ async function handleRunRssNow() {
     }
 
     if (resultBox) {
-      const artsHtml = (data.articles || []).map(a => `
+      const artsHtml = (data.danhSachBaiViet || []).map(a => `
         <li class="flex items-center justify-between gap-2">
-          <span class="truncate">• <strong>${escGuideHtml(a.title)}</strong> <span class="text-slate-400">(${escGuideHtml(a.sourceName)})</span></span>
-          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${a.publishStatus === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-            ${a.usedAI ? 'Gemini AI' : 'Fallback'} • ${a.relatedProductIds?.length || 0} SP liên kết
+          <span class="truncate">• <strong>${escGuideHtml(a.tieuDe)}</strong> <span class="text-slate-400">(${escGuideHtml(a.tenNguonTin)})</span></span>
+          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${a.trangThai === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${a.dungAi ? 'Gemini AI' : 'Fallback'} • ${a.danhSachMaGiong?.length || 0} SP liên kết
           </span>
         </li>
       `).join('');
@@ -1003,10 +994,10 @@ async function handleRunRssNow() {
 
     await syncActorsDataFromApi();
     await loadAdminRssAndArticles();
-    if (data.created > 0 && publishMode === 'ChoDuyet') {
+    if (data.soLuongTaoMoi > 0 && cheDoXuatBan === 'ChoDuyet') {
       setAdminArticleStatusFilter('ChoDuyet');
     }
-    showToast(data.created > 0 ? `Đã tạo ${data.created} bài tin tức mới bằng Gemini AI!` : 'Không có tin mới (các tin đều đã tồn tại hoặc ngoài chủ đề).', data.created > 0 ? 'success' : 'info');
+    showToast(data.soLuongTaoMoi > 0 ? `Đã tạo ${data.soLuongTaoMoi} bài tin tức mới bằng Gemini AI!` : 'Không có tin mới (các tin đều đã tồn tại hoặc ngoài chủ đề).', data.soLuongTaoMoi > 0 ? 'success' : 'info');
   } catch (e) {
     showToast('Lỗi kết nối máy chủ khi chạy quét tin RSS!', 'error');
   } finally {
@@ -1039,7 +1030,7 @@ async function handleAdminChangeArticleStatus(articleId, newStatus) {
     const res = await fetch(`${API_BASE}/api/admin/articles/${articleId}/status`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ trangThai: newStatus })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -1084,27 +1075,27 @@ function openAdminArticleFormForCreate() {
 
 function loadAdminArticleIntoForm(articleId) {
   const pool = ADMIN_ARTICLES.length > 0 ? ADMIN_ARTICLES : ARTICLES;
-  const a = pool.find(item => Number(item.id) === Number(articleId));
+  const a = pool.find(item => Number(item.maBaiViet) === Number(articleId));
   if (!a) return;
-  document.getElementById('adminPostEditId').value = a.id;
-  document.getElementById('adminPostTitle').value = a.title || '';
+  document.getElementById('adminPostEditId').value = a.maBaiViet;
+  document.getElementById('adminPostTitle').value = a.tieuDe || '';
   const catSel = document.getElementById('adminPostCategory');
   if (catSel) {
-    if (!Array.from(catSel.options).some(o => o.value === a.category)) {
+    if (!Array.from(catSel.options).some(o => o.value === a.loaiBaiViet)) {
       const opt = document.createElement('option');
-      opt.value = a.category || 'Tin tức';
-      opt.textContent = a.category || 'Tin tức';
+      opt.value = a.loaiBaiViet || 'Tin tức';
+      opt.textContent = a.loaiBaiViet || 'Tin tức';
       catSel.appendChild(opt);
     }
-    catSel.value = a.category || 'Tin tức';
+    catSel.value = a.loaiBaiViet || 'Tin tức';
   }
-  document.getElementById('adminPostThumb').value = a.thumbnail || '';
+  document.getElementById('adminPostThumb').value = a.hinhAnh || '';
   updateImageFieldPreview('adminPostThumb', 'adminPostThumbPreview');
-  document.getElementById('adminPostSummary').value = a.summary || '';
-  document.getElementById('adminPostContent').value = a.content || '';
+  document.getElementById('adminPostSummary').value = a.moTaTomTat || '';
+  document.getElementById('adminPostContent').value = a.noiDung || '';
 
   const titleEl = document.getElementById('adminArticleFormTitle');
-  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Chỉnh Sửa Bài Viết #${a.id}`;
+  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Chỉnh Sửa Bài Viết #${a.maBaiViet}`;
   const btnEl = document.getElementById('adminPostSubmitBtn');
   if (btnEl) btnEl.innerHTML = ` Lưu Chỉnh Sửa Bài Viết`;
 
@@ -1120,15 +1111,15 @@ function renderAdminArticles() {
   if (!listEl) return;
 
   const sourceList = ADMIN_ARTICLES.length > 0 ? ADMIN_ARTICLES : ARTICLES;
-  const pendingCount = sourceList.filter(a => a.status === 'ChoDuyet').length;
+  const pendingCount = sourceList.filter(a => a.trangThai === 'ChoDuyet').length;
   const pendingBadge = document.getElementById('adminPendingArtCount');
   if (pendingBadge) pendingBadge.textContent = `(${pendingCount})`;
 
   const q = (document.getElementById('adminArticleSearch')?.value || '').trim().toLowerCase();
   const filtered = sourceList.filter(a => {
-    const st = a.status || 'HienThi';
+    const st = a.trangThai || 'HienThi';
     const okStatus = adminArticleStatusFilter === 'all' || st === adminArticleStatusFilter;
-    const hay = `${a.id} ${a.title || ''} ${a.category || ''} ${a.summary || ''} ${a.author || ''} ${a.sourceName || ''}`.toLowerCase();
+    const hay = `${a.maBaiViet} ${a.tieuDe || ''} ${a.loaiBaiViet || ''} ${a.moTaTomTat || ''} ${a.tacGia || ''} ${a.tenNguonTin || ''}`.toLowerCase();
     return okStatus && (!q || hay.includes(q));
   });
 
@@ -1145,51 +1136,51 @@ function renderAdminArticles() {
   }
 
   listEl.innerHTML = filtered.map(a => {
-    const st = a.status || 'HienThi';
+    const st = a.trangThai || 'HienThi';
     const statusBadge = st === 'ChoDuyet'
       ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">Chờ duyệt</span>`
       : st === 'TuChoi'
         ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Đã từ chối</span>`
         : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Công khai</span>`;
-    const relCount = Array.isArray(a.relatedProducts) && a.relatedProducts.length > 0
-      ? a.relatedProducts.length
-      : (Array.isArray(a.relatedProductIds) ? a.relatedProductIds.length : 0);
+    const relCount = Array.isArray(a.giongLienQuan) && a.giongLienQuan.length > 0
+      ? a.giongLienQuan.length
+      : (Array.isArray(a.danhSachMaGiong) ? a.danhSachMaGiong.length : 0);
 
     return `
       <div class="p-4 rounded-md bg-white border ${st === 'ChoDuyet' ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200 hover:border-slate-300'} shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition">
         <div class="flex items-start gap-3.5 min-w-0">
-          <img src="${escGuideHtml(resolveUploadedImageUrl(a.thumbnail))}" alt="${escGuideHtml(a.title)}" class="w-16 h-16 rounded object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';">
+          <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-16 h-16 rounded object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';">
           <div class="min-w-0 space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">#BV-${String(a.id).padStart(2, '0')}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">#BV-${String(a.maBaiViet).padStart(2, '0')}</span>
               ${statusBadge}
-              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.category || 'Tin tức')}</span>
-              ${a.sourceName ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">${escGuideHtml(a.sourceName)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.loaiBaiViet || 'Tin tức')}</span>
+              ${a.tenNguonTin ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">${escGuideHtml(a.tenNguonTin)}</span>` : ''}
               ${relCount > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP liên kết</span>` : ''}
-              <span class="text-[11px] text-slate-400">${escGuideHtml(a.publishedAt || '')}</span>
+              <span class="text-[11px] text-slate-400">${escGuideHtml(a.ngayDang || '')}</span>
             </div>
-            <h5 class="font-heading font-bold text-sm text-slate-900 line-clamp-1">${escGuideHtml(a.title)}</h5>
-            <p class="text-xs text-slate-500 line-clamp-2">${escGuideHtml(a.summary || '')}</p>
+            <h5 class="font-heading font-bold text-sm text-slate-900 line-clamp-1">${escGuideHtml(a.tieuDe)}</h5>
+            <p class="text-xs text-slate-500 line-clamp-2">${escGuideHtml(a.moTaTomTat || '')}</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
           ${st !== 'HienThi' ? `
-            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'HienThi')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition whitespace-nowrap">
+            <button type="button" onclick="handleAdminChangeArticleStatus(${a.maBaiViet}, 'HienThi')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition whitespace-nowrap">
               Duyệt đăng
             </button>
           ` : ''}
           ${st === 'ChoDuyet' ? `
-            <button type="button" onclick="handleAdminChangeArticleStatus(${a.id}, 'TuChoi')" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
+            <button type="button" onclick="handleAdminChangeArticleStatus(${a.maBaiViet}, 'TuChoi')" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
               Từ chối
             </button>
           ` : ''}
-          <button type="button" onclick="openArticleModal(${a.id}, true)" class="px-3 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap" title="Xem trước nội dung & sản phẩm liên kết">
+          <button type="button" onclick="openArticleModal(${a.maBaiViet}, true)" class="px-3 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap" title="Xem trước nội dung & sản phẩm liên kết">
             <i class="fa-regular fa-eye mr-1"></i> Xem
           </button>
-          <button type="button" onclick="loadAdminArticleIntoForm(${a.id})" class="px-3 py-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition whitespace-nowrap">
+          <button type="button" onclick="loadAdminArticleIntoForm(${a.maBaiViet})" class="px-3 py-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition whitespace-nowrap">
             <i class="fa-solid fa-pen-to-square mr-1"></i> Sửa
           </button>
-          <button type="button" onclick="handleAdminDeleteArticle(${a.id})" class="px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
+          <button type="button" onclick="handleAdminDeleteArticle(${a.maBaiViet})" class="px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
             <i class="fa-solid fa-trash-can mr-1"></i> Xóa
           </button>
         </div>
@@ -1200,13 +1191,13 @@ function renderAdminArticles() {
 
 async function handleAdminPublishArticle() {
   const editId = (document.getElementById('adminPostEditId')?.value || '').trim();
-  const title = (document.getElementById('adminPostTitle')?.value || '').trim();
-  const category = document.getElementById('adminPostCategory')?.value || 'Tin tức';
-  const thumbnail = (document.getElementById('adminPostThumb')?.value || '').trim() || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';
-  const summary = (document.getElementById('adminPostSummary')?.value || '').trim();
-  const content = (document.getElementById('adminPostContent')?.value || '').trim();
+  const tieuDe = (document.getElementById('adminPostTitle')?.value || '').trim();
+  const loaiBaiViet = document.getElementById('adminPostCategory')?.value || 'Tin tức';
+  const hinhAnh = (document.getElementById('adminPostThumb')?.value || '').trim() || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';
+  const moTaTomTat = (document.getElementById('adminPostSummary')?.value || '').trim();
+  const noiDung = (document.getElementById('adminPostContent')?.value || '').trim();
 
-  if (!title || !content) {
+  if (!tieuDe || !noiDung) {
     showToast('Vui lòng điền đủ tiêu đề và nội dung chi tiết bài viết!', 'error');
     return;
   }
@@ -1220,7 +1211,7 @@ async function handleAdminPublishArticle() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, category, summary: summary || content.slice(0, 150), content, thumbnail })
+        body: JSON.stringify({ tieuDe, loaiBaiViet, moTaTomTat: moTaTomTat || noiDung.slice(0, 150), noiDung, hinhAnh })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -1231,7 +1222,7 @@ async function handleAdminPublishArticle() {
       await syncActorsDataFromApi();
       await loadAdminRssAndArticles();
       renderArticles();
-      showToast(editId ? `Đã cập nhật bài viết "${title}" thành công!` : `Đã đăng bài viết "${title}" thành công!`, 'success');
+      showToast(editId ? `Đã cập nhật bài viết "${tieuDe}" thành công!` : `Đã đăng bài viết "${tieuDe}" thành công!`, 'success');
       return;
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi lưu bài viết!', 'error');
@@ -1244,11 +1235,11 @@ async function handleAdminPublishArticle() {
 
 async function handleAdminDeleteArticle(articleId) {
   const pool = ADMIN_ARTICLES.length > 0 ? ADMIN_ARTICLES : ARTICLES;
-  const a = pool.find(item => Number(item.id) === Number(articleId));
+  const a = pool.find(item => Number(item.maBaiViet) === Number(articleId));
   const confirmed = await showDeleteConfirmModal({
     title: 'Xác nhận xóa bài viết?',
-    targetLabel: a ? `${a.title} (#BV-${String(a.id).padStart(2, '0')})` : `#${articleId}`,
-    targetMeta: a ? `Chuyên mục: ${a.category} • Ngày đăng: ${a.publishedAt}` : '',
+    targetLabel: a ? `${a.tieuDe} (#BV-${String(a.maBaiViet).padStart(2, '0')})` : `#${articleId}`,
+    targetMeta: a ? `Chuyên mục: ${a.loaiBaiViet} • Ngày đăng: ${a.ngayDang}` : '',
     warnings: [
       'Bài viết sẽ bị xóa vĩnh viễn khỏi bảng BaiViet trong MySQL và không còn hiển thị trên trang chủ.'
     ],
@@ -1278,7 +1269,7 @@ async function handleAdminDeleteArticle(articleId) {
     }
   }
 
-  ARTICLES = ARTICLES.filter(item => Number(item.id) !== Number(articleId));
+  ARTICLES = ARTICLES.filter(item => Number(item.maBaiViet) !== Number(articleId));
   renderAdminArticles();
   renderArticles();
   showToast('Đã xóa bài viết', 'info');

@@ -1506,7 +1506,7 @@ async function handleSubmitQuickViewReview(productId) {
       const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.maNguoiDung}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, rating: quickReviewRating, comment, media: mediaPayload })
+        body: JSON.stringify({ maGiongCay: productId, soSao: quickReviewRating, noiDung: comment, hinhAnhVideo: mediaPayload })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1521,18 +1521,18 @@ async function handleSubmitQuickViewReview(productId) {
   }
 
   const newRev = savedReview || {
-    id: Date.now(),
-    productId,
-    productName: product ? product.tenGiongCay : 'Cây giống Hoa Nông Seedlings',
-    customerId: currentUser.maNguoiDung,
-    customerName: currentUser.hoTen || 'Khách hàng',
-    rating: quickReviewRating,
-    comment,
-    media: mediaPayload,
-    createdAt: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN'),
-    reply: null,
-    repliedBy: null,
-    repliedAt: null
+    maDanhGia: Date.now(),
+    maGiongCay: productId,
+    tenGiongCay: product ? product.tenGiongCay : 'Cây giống Hoa Nông Seedlings',
+    maNguoiDung: currentUser.maNguoiDung,
+    hoTen: currentUser.hoTen || 'Khách hàng',
+    soSao: quickReviewRating,
+    noiDung: comment,
+    hinhAnhVideo: mediaPayload,
+    ngayDanhGia: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN'),
+    phanHoi: null,
+    nguoiPhanHoi: null,
+    ngayPhanHoi: null
   };
 
   REVIEWS.unshift(newRev);
@@ -1554,7 +1554,7 @@ let currentQuickViewProductId = null;
 let currentQuickViewReviewFilter = 'all'; // 'all' | '5' | '4' | '3' | '2' | '1' | 'media'
 
 function _buildQuickViewReviewFilterBarHtml(revStats) {
-  const mediaCount = revStats.reviews.filter(r => Array.isArray(r.media) && r.media.length > 0).length;
+  const mediaCount = revStats.reviews.filter(r => Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0).length;
   const pills = [
     { key: 'all', label: `Tất cả (${revStats.count})` },
     ...[5, 4, 3, 2, 1].map(star => ({
@@ -1576,8 +1576,8 @@ function _buildQuickViewReviewFilterBarHtml(revStats) {
 function _buildQuickViewReviewsListHtml(revStats) {
   const filtered = revStats.reviews.filter(r => {
     if (currentQuickViewReviewFilter === 'all') return true;
-    if (currentQuickViewReviewFilter === 'media') return Array.isArray(r.media) && r.media.length > 0;
-    return Math.round(Number(r.rating) || 0) === Number(currentQuickViewReviewFilter);
+    if (currentQuickViewReviewFilter === 'media') return Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0;
+    return Math.round(Number(r.soSao) || 0) === Number(currentQuickViewReviewFilter);
   });
 
   if (revStats.reviews.length === 0) {
@@ -1606,29 +1606,29 @@ function _buildQuickViewReviewsListHtml(revStats) {
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
-            ${(r.customerName || 'K').charAt(0).toUpperCase()}
+            ${(r.hoTen || 'K').charAt(0).toUpperCase()}
           </div>
           <div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-bold text-xs text-slate-900">${escGuideHtml(r.customerName)}</span>
+              <span class="font-bold text-xs text-slate-900">${escGuideHtml(r.hoTen)}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Đã mua hàng</span>
             </div>
             <div class="flex items-center gap-1.5 mt-0.5">
-              <span class="flex items-center gap-0.5 text-[10px]">${renderStarsHtml(r.rating, 'text-[10px]')}</span>
-              <span class="text-[10px] text-slate-400">• ${escGuideHtml(r.createdAt || '')}</span>
+              <span class="flex items-center gap-0.5 text-[10px]">${renderStarsHtml(r.soSao, 'text-[10px]')}</span>
+              <span class="text-[10px] text-slate-400">• ${escGuideHtml(r.ngayDanhGia || '')}</span>
             </div>
           </div>
         </div>
-        <span class="text-xs font-extrabold text-amber-600 shrink-0">${r.rating}.0 ★</span>
+        <span class="text-xs font-extrabold text-amber-600 shrink-0">${r.soSao}.0 ★</span>
       </div>
-      <p class="text-xs text-slate-700 leading-relaxed pl-10">"${escGuideHtml(r.comment)}"</p>
-      ${renderReviewMediaHtml(r.media, 'pl-10')}
-      ${r.reply ? `
+      <p class="text-xs text-slate-700 leading-relaxed pl-10">"${escGuideHtml(r.noiDung)}"</p>
+      ${renderReviewMediaHtml(r.hinhAnhVideo, 'pl-10')}
+      ${r.phanHoi ? `
         <div class="ml-10 p-2.5 rounded bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
           <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
-            ${escGuideHtml(r.repliedBy || 'Nhân viên bán hàng')}:
+            ${escGuideHtml(r.nguoiPhanHoi || 'Nhân viên bán hàng')}:
           </p>
-          <p class="mt-0.5">${escGuideHtml(r.reply)}</p>
+          <p class="mt-0.5">${escGuideHtml(r.phanHoi)}</p>
         </div>
       ` : ''}
     </div>

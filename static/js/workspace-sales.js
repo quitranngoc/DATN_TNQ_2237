@@ -778,7 +778,7 @@ function closeCustomerReviewForm() {
 
 function openCustomerReviewViewer(productId, orderId = '') {
   const myReviews = REVIEWS.filter(
-    r => currentUser && String(r.customerId) === String(currentUser.maNguoiDung) && Number(r.productId) === Number(productId)
+    r => currentUser && String(r.maNguoiDung) === String(currentUser.maNguoiDung) && Number(r.maGiongCay) === Number(productId)
   );
   if (myReviews.length === 0) {
     showToast('Chưa tìm thấy đánh giá của bạn cho sản phẩm này.', 'info');
@@ -790,26 +790,26 @@ function openCustomerReviewViewer(productId, orderId = '') {
   const titleEl = document.getElementById('custReviewViewTitle');
   const bodyEl = document.getElementById('custReviewViewBody');
   if (titleEl) {
-    titleEl.innerHTML = `<i class="fa-solid fa-eye text-brand-600"></i> Đánh Giá Của Bạn: <span class="text-brand-700">${escGuideHtml(product?.tenGiongCay || myReviews[0].productName)}</span>${orderId ? ` <span class="text-[11px] font-mono text-slate-400">(#${escGuideHtml(orderId)})</span>` : ''}`;
+    titleEl.innerHTML = `<i class="fa-solid fa-eye text-brand-600"></i> Đánh Giá Của Bạn: <span class="text-brand-700">${escGuideHtml(product?.tenGiongCay || myReviews[0].tenGiongCay)}</span>${orderId ? ` <span class="text-[11px] font-mono text-slate-400">(#${escGuideHtml(orderId)})</span>` : ''}`;
   }
   if (bodyEl) {
     bodyEl.innerHTML = myReviews.map(r => `
       <div class="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2">
-            <span class="flex items-center gap-0.5 text-sm">${renderStarsHtml(r.rating, 'text-sm')}</span>
-            <span class="text-xs font-extrabold text-amber-700">${r.rating}.0 / 5 sao</span>
+            <span class="flex items-center gap-0.5 text-sm">${renderStarsHtml(r.soSao, 'text-sm')}</span>
+            <span class="text-xs font-extrabold text-amber-700">${r.soSao}.0 / 5 sao</span>
           </div>
-          <span class="text-[11px] text-slate-400">${escGuideHtml(r.createdAt || '')}</span>
+          <span class="text-[11px] text-slate-400">${escGuideHtml(r.ngayDanhGia || '')}</span>
         </div>
-        <p class="text-xs text-slate-800 leading-relaxed bg-white p-3 rounded border border-slate-100">"${escGuideHtml(r.comment)}"</p>
-        ${renderReviewMediaHtml(r.media)}
-        ${r.reply ? `
+        <p class="text-xs text-slate-800 leading-relaxed bg-white p-3 rounded border border-slate-100">"${escGuideHtml(r.noiDung)}"</p>
+        ${renderReviewMediaHtml(r.hinhAnhVideo)}
+        ${r.phanHoi ? `
           <div class="p-3 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
             <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
-              Phản hồi từ ${escGuideHtml(r.repliedBy || 'Nhân viên bán hàng')}:
+              Phản hồi từ ${escGuideHtml(r.nguoiPhanHoi || 'Nhân viên bán hàng')}:
             </p>
-            <p class="mt-0.5">${escGuideHtml(r.reply)}</p>
+            <p class="mt-0.5">${escGuideHtml(r.phanHoi)}</p>
           </div>
         ` : `<p class="text-[11px] text-slate-400 italic">Cửa hàng chưa phản hồi đánh giá này.</p>`}
       </div>
@@ -854,11 +854,11 @@ function renderCustomerReviewOrders() {
 
   // Ghép cặp 1-1: mỗi đơn hàng đã xác nhận nhận hàng chỉ tương ứng tối đa 1 lượt đánh giá cho mỗi sản phẩm
   const reviewPoolByProduct = {};
-  REVIEWS.filter(r => String(r.customerId) === String(currentUser.maNguoiDung))
+  REVIEWS.filter(r => String(r.maNguoiDung) === String(currentUser.maNguoiDung))
     .slice()
     .reverse() // cũ nhất trước để khớp với đơn cũ hơn
     .forEach(r => {
-      const k = String(r.productId);
+      const k = String(r.maGiongCay);
       if (!reviewPoolByProduct[k]) reviewPoolByProduct[k] = [];
       reviewPoolByProduct[k].push(r);
     });
@@ -958,14 +958,14 @@ function renderCustomerReviewOrders() {
           ${visibleItems.map(({ item, review, reviewed }) => {
             const prodObj = PRODUCTS.find(p => Number(p.maGiongCay) === Number(item.id));
             const thumb = prodObj?.hinhAnh || item.image || '/static/images/hoanong-placeholder.svg';
-            const mediaCount = Array.isArray(review?.media) ? review.media.length : 0;
+            const mediaCount = Array.isArray(review?.hinhAnhVideo) ? review.hinhAnhVideo.length : 0;
 
             let actionHtml = '';
             if (reviewed) {
               actionHtml = `
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                    ${review.rating}.0${mediaCount > 0 ? ` • ${mediaCount}` : ''}
+                    ${review.soSao}.0${mediaCount > 0 ? ` • ${mediaCount}` : ''}
                   </span>
                   <button type="button" onclick="openCustomerReviewViewer(${item.id}, '${escGuideHtml(o.orderId)}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-regular fa-eye"></i> Xem
@@ -994,7 +994,7 @@ function renderCustomerReviewOrders() {
                   <div class="min-w-0">
                     <h5 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escGuideHtml(item.name)}</h5>
                     <p class="text-[11px] text-slate-500">Số lượng: <strong>x${item.qty || item.quantity || 1}</strong> • Đơn giá: ${formatVND(item.price)}</p>
-                    ${reviewed && review?.comment ? `<p class="text-[11px] text-slate-500 italic mt-0.5 line-clamp-1">"${escGuideHtml(review.comment)}"</p>` : ''}
+                    ${reviewed && review?.noiDung ? `<p class="text-[11px] text-slate-500 italic mt-0.5 line-clamp-1">"${escGuideHtml(review.noiDung)}"</p>` : ''}
                   </div>
                 </div>
                 ${actionHtml}
@@ -1087,7 +1087,7 @@ async function handleSubmitCustomerReview() {
       const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.maNguoiDung}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: pid, rating: selectedRating, comment, media: mediaPayload })
+        body: JSON.stringify({ maGiongCay: pid, soSao: selectedRating, noiDung: comment, hinhAnhVideo: mediaPayload })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1102,18 +1102,18 @@ async function handleSubmitCustomerReview() {
   }
 
   const newRev = savedReview || {
-    id: Date.now(),
-    productId: pid,
-    productName: product ? product.tenGiongCay : "Cây giống Hoa Nông Seedlings",
-    customerId: currentUser.maNguoiDung,
-    customerName: currentUser.hoTen || "Khách Hàng",
-    rating: selectedRating,
-    comment,
-    media: mediaPayload,
-    createdAt: new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN'),
-    reply: null,
-    repliedBy: null,
-    repliedAt: null
+    maDanhGia: Date.now(),
+    maGiongCay: pid,
+    tenGiongCay: product ? product.tenGiongCay : "Cây giống Hoa Nông Seedlings",
+    maNguoiDung: currentUser.maNguoiDung,
+    hoTen: currentUser.hoTen || "Khách Hàng",
+    soSao: selectedRating,
+    noiDung: comment,
+    hinhAnhVideo: mediaPayload,
+    ngayDanhGia: new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN'),
+    phanHoi: null,
+    nguoiPhanHoi: null,
+    ngayPhanHoi: null
   };
 
   REVIEWS.unshift(newRev);
@@ -1594,20 +1594,20 @@ function renderSalesReviews() {
   const resetBtn = document.getElementById('salesReviewResetFilterBtn');
   if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
 
-  const unrepliedTotal = REVIEWS.filter(r => !String(r.reply || '').trim()).length;
+  const unrepliedTotal = REVIEWS.filter(r => !String(r.phanHoi || '').trim()).length;
 
   const filtered = REVIEWS.filter(r => {
-    const hasReply = Boolean(String(r.reply || '').trim());
+    const hasReply = Boolean(String(r.phanHoi || '').trim());
     if (replyFilter === 'unreplied' && hasReply) return false;
     if (replyFilter === 'replied' && !hasReply) return false;
 
-    if (ratingFilter !== 'all' && Math.round(Number(r.rating) || 0) !== Number(ratingFilter)) return false;
+    if (ratingFilter !== 'all' && Math.round(Number(r.soSao) || 0) !== Number(ratingFilter)) return false;
 
-    const hasMedia = Array.isArray(r.media) && r.media.length > 0;
+    const hasMedia = Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0;
     if (mediaFilter === 'media' && !hasMedia) return false;
 
     if (query) {
-      const hay = `${r.customerName || ''} ${r.productName || ''} ${r.comment || ''} ${r.reply || ''}`.toLowerCase();
+      const hay = `${r.hoTen || ''} ${r.tenGiongCay || ''} ${r.noiDung || ''} ${r.phanHoi || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -1625,33 +1625,33 @@ function renderSalesReviews() {
   }
 
   listEl.innerHTML = filtered.map(r => {
-    const hasReply = Boolean(String(r.reply || '').trim());
-    const ratingVal = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+    const hasReply = Boolean(String(r.phanHoi || '').trim());
+    const ratingVal = Math.max(1, Math.min(5, Math.round(Number(r.soSao) || 5)));
     return `
       <div class="p-4 rounded-md bg-white border ${hasReply ? 'border-slate-200' : 'border-amber-200 bg-amber-50/15'} shadow-sm space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-xs text-slate-900">${r.customerName} - <span class="text-brand-700">${r.productName}</span></span>
+            <span class="font-bold text-xs text-slate-900">${r.hoTen} - <span class="text-brand-700">${r.tenGiongCay}</span></span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
               ${hasReply ? '✓ Đã phản hồi' : 'Chờ phản hồi'}
             </span>
-            ${r.date ? `<span class="text-[10px] text-slate-400">${r.date}</span>` : ''}
+            ${r.ngayDanhGia ? `<span class="text-[10px] text-slate-400">${r.ngayDanhGia}</span>` : ''}
           </div>
           <span class="text-amber-400 text-xs font-bold">${'★'.repeat(ratingVal)}<span class="text-slate-300">${'★'.repeat(5 - ratingVal)}</span></span>
         </div>
-        <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded italic">"${r.comment}"</p>
-        ${renderReviewMediaHtml(r.media)}
+        <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded italic">"${r.noiDung}"</p>
+        ${renderReviewMediaHtml(r.hinhAnhVideo)}
         
         <!-- Reply Section -->
         ${hasReply ? `
           <div class="p-2.5 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
-            <p><strong>${r.repliedBy || 'Nhân viên bán hàng'}:</strong> ${r.reply}</p>
-            <span class="text-[10px] text-blue-400">${r.repliedAt || ''}</span>
+            <p><strong>${r.nguoiPhanHoi || 'Nhân viên bán hàng'}:</strong> ${r.phanHoi}</p>
+            <span class="text-[10px] text-blue-400">${r.ngayPhanHoi || ''}</span>
           </div>
         ` : `
           <div class="flex gap-2 pt-1">
-            <input type="text" id="salesReplyInput_${r.id}" placeholder="Soạn phản hồi chăm sóc khách hàng..." class="flex-1 px-3 py-1.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-            <button onclick="handleReplyReview(${r.id})" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition">
+            <input type="text" id="salesReplyInput_${r.maDanhGia}" placeholder="Soạn phản hồi chăm sóc khách hàng..." class="flex-1 px-3 py-1.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <button onclick="handleReplyReview(${r.maDanhGia})" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition">
               Gửi phản hồi
             </button>
           </div>
@@ -1664,25 +1664,25 @@ function renderSalesReviews() {
 async function handleReplyReview(reviewId) {
   const input = document.getElementById(`salesReplyInput_${reviewId}`);
   if (!input) return;
-  const reply = input.value.trim();
-  if (!reply) {
+  const phanHoi = input.value.trim();
+  if (!phanHoi) {
     showToast('Vui lòng nhập nội dung phản hồi', 'error');
     return;
   }
 
-  const rev = REVIEWS.find(r => r.id === reviewId);
+  const rev = REVIEWS.find(r => r.maDanhGia === reviewId);
   if (rev) {
     const staffName = currentUser?.hoTen || "Lê Văn Bán Hàng";
-    rev.reply = reply;
-    rev.repliedBy = staffName;
-    rev.repliedAt = new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN');
+    rev.phanHoi = phanHoi;
+    rev.nguoiPhanHoi = staffName;
+    rev.ngayPhanHoi = new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN');
 
     if (isApiConnected) {
       try {
         await fetch(`${API_BASE}/api/sales/reviews/${reviewId}/reply?staff_name=${encodeURIComponent(staffName)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reply })
+          body: JSON.stringify({ phanHoi })
         });
       } catch (e) {}
     }
