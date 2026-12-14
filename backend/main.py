@@ -14,7 +14,7 @@ from backend.services.scheduler import rss_scheduler
 from backend.routers import (
     auth,
     products,
-    cart,
+    orders,
     admin,
     customer,
     sales,
@@ -51,7 +51,7 @@ app.include_router(guest.router)       # E) Khách vãng lai
 
 # Các router nền tảng cho Gian hàng trực tuyến
 app.include_router(products.router)
-app.include_router(cart.router)
+app.include_router(orders.router)
 app.include_router(payment.router)
 
 # Đường dẫn tới thư mục gốc chứa file index.html, static/ và thư mục ảnh uploads/

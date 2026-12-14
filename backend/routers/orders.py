@@ -10,7 +10,7 @@ from backend.database import db
 
 router = APIRouter(
     prefix="/api",
-    tags=["Giỏ Hàng & Đơn Hàng"]
+    tags=["Đơn Hàng & Mã Giảm Giá"]
 )
 
 

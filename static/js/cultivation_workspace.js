@@ -1,3 +1,7 @@
+// ============================================================================
+// CULTIVATION WORKSPACE: Không gian NV Trồng trọt (Giống cây & Cẩm nang + AI, Đợt giống trồng)
+// ============================================================================
+
 // ================= 4. CHỨC NĂNG TÁC NHÂN D) NHÂN VIÊN CANH TÁC =================
 let VARIETIES = [];
 let _plantCandidateState = { varietyId: null, varietyName: '', candidates: [], reason: '' };
@@ -1649,94 +1653,3 @@ async function handleDeleteCultivationBatch(batchId) {
   }
 }
 
-// ================= 5. ĐĂNG KÝ TÀI KHOẢN KHÁCH HÀNG =================
-function openGuestRegisterModal() {
-  closeRoleModal();
-  document.getElementById('guestRegisterForm')?.reset();
-  if (typeof setInlineFormAlert === 'function') setInlineFormAlert('registerErrorBox', '');
-  updateRegisterPasswordStrength();
-  document.getElementById('guestRegisterModalBackdrop')?.classList.remove('hidden');
-  if (typeof renderGoogleSignInButtons === 'function') renderGoogleSignInButtons();
-  setTimeout(() => document.getElementById('regFullName')?.focus(), 60);
-}
-
-function closeGuestRegisterModal() {
-  document.getElementById('guestRegisterModalBackdrop')?.classList.add('hidden');
-}
-
-function updateRegisterPasswordStrength() {
-  const pw = document.getElementById('regPassword')?.value || '';
-  const bar = document.getElementById('regPasswordStrengthBar');
-  const text = document.getElementById('regPasswordStrengthText');
-  if (!bar || !text || typeof evaluatePasswordStrength !== 'function') return;
-  const st = evaluatePasswordStrength(pw);
-  bar.style.width = `${st.percent}%`;
-  bar.className = `h-full rounded transition-all duration-200 ${st.barClass}`;
-  text.textContent = st.label;
-  text.className = `text-[10px] font-semibold whitespace-nowrap ${st.textClass}`;
-}
-
-async function handleGuestRegister(e) {
-  e.preventDefault();
-  if (typeof setInlineFormAlert === 'function') setInlineFormAlert('registerErrorBox', '');
-
-  const fullName = (document.getElementById('regFullName')?.value || '').trim();
-  const email = (document.getElementById('regEmail')?.value || '').trim();
-  const phone = (document.getElementById('regPhone')?.value || '').trim();
-  const password = document.getElementById('regPassword')?.value || '';
-  const confirmPassword = document.getElementById('regPasswordConfirm')?.value || '';
-  const address = (document.getElementById('regAddress')?.value || '').trim();
-  const submitBtn = document.getElementById('registerSubmitBtn');
-
-  if (fullName.length < 2) {
-    setInlineFormAlert('registerErrorBox', 'Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).');
-    return;
-  }
-  if (!email.includes('@')) {
-    setInlineFormAlert('registerErrorBox', 'Địa chỉ email không hợp lệ.');
-    return;
-  }
-  const phoneDigits = phone.replace(/\D/g, '');
-  if (phoneDigits.length < 9 || phoneDigits.length > 11) {
-    setInlineFormAlert('registerErrorBox', 'Số điện thoại phải gồm 9–11 chữ số.');
-    return;
-  }
-  if (password.length < 6) {
-    setInlineFormAlert('registerErrorBox', 'Mật khẩu phải có tối thiểu 6 ký tự.');
-    return;
-  }
-  if (password !== confirmPassword) {
-    setInlineFormAlert('registerErrorBox', 'Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.');
-    return;
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang tạo tài khoản...</span>';
-  }
-
-  try {
-    const res = await fetch(`${API_BASE}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hoTen: fullName, email, soDienThoai: phone, matKhau: password, diaChi: address })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.user) {
-      setInlineFormAlert('registerErrorBox', data.detail || 'Không thể đăng ký tài khoản. Vui lòng kiểm tra lại thông tin.');
-      return;
-    }
-
-    isApiConnected = true;
-    e.target.reset();
-    updateRegisterPasswordStrength();
-    completeUserLogin(data.user, data.accessToken, true, data.expiresAt, data.message || `Chào mừng ${fullName}! Đăng ký tài khoản thành công.`);
-  } catch (err) {
-    setInlineFormAlert('registerErrorBox', 'Không thể kết nối máy chủ để đăng ký. Vui lòng khởi chạy backend (start.bat).');
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = ' <span>Tạo Tài Khoản &amp; Đăng Nhập</span>';
-    }
-  }
-}

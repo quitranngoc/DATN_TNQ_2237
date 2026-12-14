@@ -1,0 +1,6 @@
+from backend.repositories.user_repository import UserRepository
+from backend.repositories.plant_repository import PlantRepository
+from backend.repositories.promotion_repository import PromotionRepository
+from backend.repositories.content_repository import ContentRepository
+from backend.repositories.order_repository import OrderRepository
+from backend.repositories.report_repository import ReportRepository
