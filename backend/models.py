@@ -106,14 +106,6 @@ class OrderResponse(BaseModel):
 
 
 # ================= NGƯỜI DÙNG & TÁC NHÂN (ROLES) =================
-class UserRole:
-    ADMIN = "admin"            # A) Quản trị viên
-    CUSTOMER = "customer"      # B) Khách hàng
-    SALES = "sales"            # C) Nhân viên bán hàng
-    GUIDE = "guide"            # D) Nhân viên hướng dẫn
-    GUEST = "guest"            # E) Khách vãng lai
-
-
 class UserRegister(BaseModel):
     hoTen: str = Field(..., min_length=2, description="Họ và tên (NguoiDung.hoTen)")
     email: str = Field(..., description="Địa chỉ email (NguoiDung.email)")

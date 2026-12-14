@@ -11,29 +11,6 @@ from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 DEFAULT_PLANT_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
 
 # Ảnh minh họa dự phòng (chỉ dùng cho bài viết/tin tức nếu thiếu thumbnail)
-FALLBACK_PRODUCT_IMAGES: Dict[int, str] = {
-    1: "https://images.unsplash.com/photo-1606585333304-a7fa1ca4376c?auto=format&fit=crop&w=600&q=80",  # Cải ngọt
-    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",  # Cà chua bi
-    3: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",  # Hoa hướng dương
-    4: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=80",  # Hoa dạ yến thảo
-    5: "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",  # Dưa lưới
-    6: "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=600&q=80",  # Xà lách mỡ
-    7: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80",  # Dưa leo baby
-    8: "https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=600&q=80",  # Hoa cúc mâm xôi
-    9: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",  # Hoa hồng leo
-    10: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80", # Dâu tây chịu nhiệt
-}
-
-FALLBACK_CATEGORY_IMAGES: Dict[int, str] = {
-    1: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80", # 1. Rau ăn lá
-    2: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80", # 2. Rau ăn quả
-    3: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80", # 3. Cây dây leo & Bầu bí dưa
-    4: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=600&q=80", # 4. Rau ăn củ
-    5: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80", # 5. Cây ăn trái
-    6: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80", # 6. Hoa & Cây cảnh
-    7: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80", # 7. Gia vị & Thảo mộc
-}
-
 FALLBACK_ARTICLE_IMAGES: List[str] = [
     "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80",
     "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=600&q=80",
@@ -41,19 +18,6 @@ FALLBACK_ARTICLE_IMAGES: List[str] = [
     "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",
     "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=600&q=80",
 ]
-
-CATEGORY_ICONS: Dict[int, str] = {
-    1: "fa-seedling",
-    2: "fa-pepper-hot",
-    3: "fa-sun",
-    4: "fa-fan",
-    5: "fa-apple-whole",
-    6: "fa-leaf",
-    7: "fa-carrot",
-    8: "fa-bahai",
-    9: "fa-spa",
-    10: "fa-heart",
-}
 
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
 ALLOWED_BATCH_STATUSES = {"DangGieo", "DangBan", "HetHang", "HetHan", "DangChamSoc", "DaThuHoach", "DaHuy"}
@@ -139,13 +103,6 @@ def _map_db_role_to_app(vai_tro: str, email: str = "") -> str:
     return "customer"
 
 
-def _map_db_status_to_app(trang_thai: str) -> str:
-    t = (trang_thai or "").lower()
-    if t in ("bikhoa", "blocked", "khoa", "inactive"):
-        return "blocked"
-    return "active"
-
-
 def _parse_order_id(order_id: str) -> Optional[int]:
     s = str(order_id).strip().upper()
     for prefix in ("DH-", "HN-", "NQ-", "#"):
@@ -195,27 +152,6 @@ def _is_date_expired(date_str: Optional[str]) -> bool:
         return False
 
 
-def _split_step_chunks(text: str, max_len: int = 200) -> List[str]:
-    """Tách nội dung dài thành các đoạn <= 200 ký tự để phù hợp với ChiTietCamNang.noiDungBuoc VARCHAR(200)."""
-    clean = (text or "").strip()
-    if not clean:
-        return ["Đang cập nhật quy trình chi tiết."]
-    chunks: List[str] = []
-    for raw_line in clean.split("\n"):
-        ln = raw_line.strip()
-        if not ln:
-            continue
-        while len(ln) > max_len:
-            cut = ln.rfind(" ", 0, max_len)
-            if cut < max_len // 2:
-                cut = max_len
-            chunks.append(ln[:cut].strip())
-            ln = ln[cut:].strip()
-        if ln:
-            chunks.append(ln)
-    return chunks or [clean[:max_len]]
-
-
 __all__ = [
     "calendar",
     "json",
@@ -234,10 +170,7 @@ __all__ = [
     "OrderCreate",
     "OrderItem",
     "DEFAULT_PLANT_PLACEHOLDER",
-    "FALLBACK_PRODUCT_IMAGES",
-    "FALLBACK_CATEGORY_IMAGES",
     "FALLBACK_ARTICLE_IMAGES",
-    "CATEGORY_ICONS",
     "SELLABLE_BATCH_STATUSES",
     "ALLOWED_BATCH_STATUSES",
     "BATCH_STATUS_NORMALIZE_MAP",
@@ -249,12 +182,10 @@ __all__ = [
     "_resolve_image",
     "_format_dt",
     "_map_db_role_to_app",
-    "_map_db_status_to_app",
     "_parse_order_id",
     "_format_date_raw",
     "_format_date_vn",
     "_add_one_month",
     "_is_date_expired",
-    "_split_step_chunks",
 ]
 

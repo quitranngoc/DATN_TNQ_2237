@@ -1005,13 +1005,13 @@ async function handleSaveVariety() {
   showToast('Vui lòng kết nối Backend API để lưu cây giống vào MySQL!', 'error');
 }
 
-function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '', mode = 'sync') {
+function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '', mode = 'preview') {
   _plantCandidateState = {
     varietyId: Number(varietyId || 0),
     varietyName: varietyName || `#${varietyId}`,
     candidates: Array.isArray(candidates) ? candidates : [],
     reason: reason || '',
-    mode: mode || 'sync'
+    mode: mode || 'preview'
   };
   const titleEl = document.getElementById('plantCandidateModalTitle');
   const reasonEl = document.getElementById('plantCandidateReasonText');
