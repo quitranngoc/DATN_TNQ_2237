@@ -34,19 +34,19 @@ def get_all_users(role: Optional[str] = Query(None, description="Lọc theo vai 
 @router.put("/users/{user_id}/status", summary="Khóa hoặc mở khóa tài khoản người dùng")
 def update_user_status(user_id: int, payload: UserStatusUpdate):
     try:
-        ok = db.update_user_status(user_id, payload.status)
+        ok = db.update_user_status(user_id, payload.trangThai)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not ok:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng với ID này")
-    label = "Đã khóa" if payload.status in ("blocked", "BiKhoa") else "Đã mở khóa"
+    label = "Đã khóa" if payload.trangThai in ("blocked", "BiKhoa") else "Đã mở khóa"
     return {"success": True, "message": f"{label} tài khoản người dùng #{user_id} thành công!"}
 
 
 @router.put("/users/{user_id}/role", summary="Phân quyền vai trò cho người dùng (customer, sales, guide)")
 def update_user_role(user_id: int, payload: UserRoleUpdate):
     try:
-        updated = db.update_user_role(user_id, payload.role)
+        updated = db.update_user_role(user_id, payload.vaiTro)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
@@ -58,7 +58,7 @@ def update_user_role(user_id: int, payload: UserRoleUpdate):
     }
     return {
         "success": True,
-        "message": f"Đã phân quyền '{updated['fullName']}' sang vai trò {role_names.get(updated['role'], updated['role'])}!",
+        "message": f"Đã phân quyền '{updated['hoTen']}' sang vai trò {role_names.get(updated['vaiTro'], updated['vaiTro'])}!",
         "user": updated,
     }
 
@@ -75,47 +75,36 @@ def delete_user(user_id: int):
 
 
 @router.post("/categories", status_code=status.HTTP_201_CREATED, summary="Thêm mới danh mục vào bảng DanhMucGiongCay")
-def create_category(
-    name: Optional[str] = Query(None),
-    id: Optional[str] = Query(None),
-    icon: str = Query("fa-seedling"),
-    payload: Optional[CategoryCreate] = None,
-):
-    cat_name = payload.name if payload is not None else (name or "")
-    sub_name = payload.subName if payload is not None else None
-    description = payload.description if payload is not None else None
+def create_category(payload: CategoryCreate):
     try:
-        new_cat = db.create_category(name=cat_name, sub_name=sub_name, description=description)
+        new_cat = db.create_category(
+            name=payload.tenDanhMuc,
+            sub_name=payload.tenDanhMucCayGiong,
+            description=payload.moTa,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    if icon:
-        new_cat["icon"] = icon
-    return {"success": True, "category": new_cat, "message": f"Đã thêm danh mục '{new_cat['name']}' thành công!"}
+    return {"success": True, "danhMuc": new_cat, "message": f"Đã thêm danh mục '{new_cat['tenDanhMuc']}' thành công!"}
 
 
 @router.put("/categories/{category_id}", summary="Cập nhật danh mục trong DanhMucGiongCay")
-def update_category(
-    category_id: str,
-    name: Optional[str] = Query(None),
-    icon: Optional[str] = Query(None),
-    payload: Optional[CategoryUpdate] = None,
-):
-    cat_name = payload.name if payload is not None else (name or "")
-    sub_name = payload.subName if payload is not None else None
-    description = payload.description if payload is not None else None
+def update_category(category_id: str, payload: CategoryUpdate):
     try:
-        updated = db.update_category(category_id, name=cat_name, sub_name=sub_name, description=description)
+        updated = db.update_category(
+            category_id,
+            name=payload.tenDanhMuc,
+            sub_name=payload.tenDanhMucCayGiong,
+            description=payload.moTa,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy danh mục để cập nhật")
     return {
         "success": True,
-        "category": updated,
-        "categoryId": category_id,
-        "newName": updated["name"],
-        "icon": icon or updated.get("icon", "fa-leaf"),
-        "message": f"Đã cập nhật danh mục #{category_id} thành '{updated['name']}'!",
+        "danhMuc": updated,
+        "maDanhMuc": updated["maDanhMuc"],
+        "message": f"Đã cập nhật danh mục #{category_id} thành '{updated['tenDanhMuc']}'!",
     }
 
 

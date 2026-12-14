@@ -271,17 +271,15 @@ class MySQLDatabase:
             )
             rows = cur.fetchall()
 
-        result = [{"id": "all", "name": "Tất cả giống cây", "icon": "fa-layer-group", "description": "", "plantCount": 0}]
+        result = [{"maDanhMuc": "all", "tenDanhMuc": "Tất cả giống cây", "tenDanhMucCayGiong": "", "moTa": "", "soLuongGiong": 0}]
         for r in rows:
             cat_id = r["maDanhMuc"]
             result.append({
-                "id": str(cat_id),
                 "maDanhMuc": cat_id,
-                "name": r["tenDanhMuc"],
-                "subName": r.get("tenDanhMucCayGiong") or "",
-                "description": r.get("moTa") or "",
-                "icon": CATEGORY_ICONS.get(cat_id, "fa-seedling"),
-                "plantCount": int(r.get("plantCnt") or 0),
+                "tenDanhMuc": r["tenDanhMuc"],
+                "tenDanhMucCayGiong": r.get("tenDanhMucCayGiong") or "",
+                "moTa": r.get("moTa") or "",
+                "soLuongGiong": int(r.get("plantCnt") or 0),
             })
         return result
 
@@ -299,13 +297,11 @@ class MySQLDatabase:
             )
             new_id = cur.lastrowid
         return {
-            "id": str(new_id),
             "maDanhMuc": new_id,
-            "name": clean_name,
-            "subName": (sub_name or clean_name).strip(),
-            "description": (description or f"Danh mục {clean_name}").strip(),
-            "icon": CATEGORY_ICONS.get(new_id, "fa-seedling"),
-            "plantCount": 0,
+            "tenDanhMuc": clean_name,
+            "tenDanhMucCayGiong": (sub_name or clean_name).strip(),
+            "moTa": (description or f"Danh mục {clean_name}").strip(),
+            "soLuongGiong": 0,
         }
 
     def update_category(
@@ -337,12 +333,10 @@ class MySQLDatabase:
                 (clean_name, new_sub, new_desc, cid),
             )
         return {
-            "id": str(cid),
             "maDanhMuc": cid,
-            "name": clean_name,
-            "subName": new_sub,
-            "description": new_desc,
-            "icon": CATEGORY_ICONS.get(cid, "fa-seedling"),
+            "tenDanhMuc": clean_name,
+            "tenDanhMucCayGiong": new_sub,
+            "moTa": new_desc,
         }
 
     def delete_category(self, category_id: str) -> Optional[str]:
@@ -942,21 +936,21 @@ class MySQLDatabase:
             )
         return self.get_product_by_id(new_id) or product.model_dump()
 
-    # ================= NGƯỜI DÙNG & XÁC THỰC =================
+    # ================= NGƯỜI DÙNG & XÁC THỰC (NguoiDung) =================
     def _row_to_user(self, r: Dict) -> Dict:
         email = r.get("email") or ""
-        username = email.split("@")[0] if "@" in email else f"user{r['maNguoiDung']}"
+        ten_dang_nhap = email.split("@")[0] if "@" in email else f"user{r['maNguoiDung']}"
         return {
-            "id": r["maNguoiDung"],
-            "username": username,
-            "fullName": r["hoTen"],
+            "maNguoiDung": r["maNguoiDung"],
+            "tenDangNhap": ten_dang_nhap,
+            "hoTen": r["hoTen"],
             "email": email,
-            "phone": r.get("soDienThoai") or "",
-            "address": r.get("diaChi") or "",
-            "role": _map_db_role_to_app(r["vaiTro"], email),
-            "dbRole": r["vaiTro"],
-            "status": _map_db_status_to_app(r.get("trangThai", "HoatDong")),
-            "createdAt": _format_dt(r.get("ngaySinh")) or "2026",
+            "soDienThoai": r.get("soDienThoai") or "",
+            "diaChi": r.get("diaChi") or "",
+            "vaiTro": _map_db_role_to_app(r["vaiTro"], email),
+            "vaiTroDb": r["vaiTro"],
+            "trangThai": "BiKhoa" if r.get("trangThai") in ("BiKhoa", "blocked") else "HoatDong",
+            "ngaySinh": _format_dt(r.get("ngaySinh")) or "",
         }
 
     def get_all_users(self, role: Optional[str] = None) -> List[Dict]:
@@ -965,7 +959,7 @@ class MySQLDatabase:
             rows = cur.fetchall()
         users = [self._row_to_user(r) for r in rows]
         if role:
-            users = [u for u in users if u["role"] == role]
+            users = [u for u in users if u["vaiTro"] == role]
         return users
 
     def get_user_by_id(self, user_id: int) -> Optional[Dict]:
@@ -1007,9 +1001,9 @@ class MySQLDatabase:
         from backend.services.auth_security import hash_password
 
         email_clean = (payload.email or "").strip().lower()
-        phone_clean = (payload.phone or "").strip()
-        full_name_clean = (payload.fullName or "").strip()
-        raw_pw = str(payload.password or "")
+        phone_clean = (payload.soDienThoai or "").strip()
+        full_name_clean = (payload.hoTen or "").strip()
+        raw_pw = str(payload.matKhau or "")
 
         if len(full_name_clean) < 2:
             raise ValueError("Họ và tên phải có ít nhất 2 ký tự")
@@ -1048,7 +1042,7 @@ class MySQLDatabase:
                     email_clean,
                     hashed_pw,
                     phone_clean or None,
-                    (payload.address or "").strip(),
+                    (payload.diaChi or "").strip(),
                 ),
             )
             new_id = cur.lastrowid
@@ -1099,7 +1093,7 @@ class MySQLDatabase:
             existing = cur.fetchone()
             if existing:
                 user_dict = self._row_to_user(existing)
-                if user_dict.get("status") == "blocked":
+                if user_dict.get("trangThai") == "BiKhoa":
                     raise ValueError("Tài khoản này đã bị khóa bởi Quản trị viên")
                 return user_dict
 
@@ -1188,18 +1182,18 @@ class MySQLDatabase:
     def update_user_profile(self, user_id: int, payload: Any) -> Optional[Dict]:
         fields = []
         params: List[Any] = []
-        if payload.fullName:
+        if payload.hoTen:
             fields.append("hoTen = %s")
-            params.append(payload.fullName)
+            params.append(payload.hoTen)
         if payload.email:
             fields.append("email = %s")
             params.append(payload.email)
-        if payload.phone:
+        if payload.soDienThoai:
             fields.append("soDienThoai = %s")
-            params.append(payload.phone)
-        if payload.address is not None:
+            params.append(payload.soDienThoai)
+        if payload.diaChi is not None:
             fields.append("diaChi = %s")
-            params.append(payload.address)
+            params.append(payload.diaChi)
 
         if fields:
             params.append(user_id)

@@ -453,7 +453,7 @@ def confirm_payment_manual(
 
     is_cod = (order.get("paymentMethod") or "COD").strip().upper() == "COD"
     actor = db.get_user_by_id(actor_id) if actor_id is not None else None
-    actor_role = (actor.get("role") if actor else "") or ""
+    actor_role = (actor.get("vaiTro") if actor else "") or ""
 
     if not is_cod:
         if actor_role != "admin":

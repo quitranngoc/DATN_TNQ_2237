@@ -45,7 +45,7 @@ def _require_current_user(authorization: Optional[str]) -> dict:
     user = db.get_user_by_id(int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=401, detail="Tài khoản không còn tồn tại trong hệ thống.")
-    if user.get("status") == "blocked":
+    if user.get("trangThai") == "BiKhoa":
         raise HTTPException(status_code=403, detail="Tài khoản của bạn đã bị khóa bởi Quản trị viên.")
     return user
 
@@ -72,18 +72,18 @@ def get_auth_public_config():
 
 @router.post("/login", response_model=LoginResponse, summary="Đăng nhập bằng Email/SĐT & cấp Access Token ký số")
 def auth_login(payload: UserLogin):
-    user = db.authenticate_user(payload.username, payload.password)
+    user = db.authenticate_user(payload.taiKhoan, payload.matKhau)
     if not user:
         raise HTTPException(status_code=401, detail="Email/số điện thoại hoặc mật khẩu không chính xác")
-    if user.get("status") == "blocked":
+    if user.get("trangThai") == "BiKhoa":
         raise HTTPException(status_code=403, detail="Tài khoản này đã bị khóa bởi Quản trị viên")
 
-    token_info = create_access_token(user["id"], user["role"], remember_me=payload.rememberMe)
+    token_info = create_access_token(user["maNguoiDung"], user["vaiTro"], remember_me=payload.ghiNhoDangNhap)
     return LoginResponse(
         success=True,
-        message=f"Đăng nhập thành công! Chào mừng {user['fullName']}.",
+        message=f"Đăng nhập thành công! Chào mừng {user['hoTen']}.",
         user=UserResponse(**user),
-        role=user["role"],
+        vaiTro=user["vaiTro"],
         accessToken=token_info["accessToken"],
         expiresAt=token_info["expiresAt"],
     )
@@ -96,12 +96,12 @@ def auth_register(payload: UserRegister):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    token_info = create_access_token(user["id"], user["role"], remember_me=True)
+    token_info = create_access_token(user["maNguoiDung"], user["vaiTro"], remember_me=True)
     return LoginResponse(
         success=True,
-        message=f"Đăng ký thành công! Chào mừng {user['fullName']} đến với HOA NÔNG SEEDLINGS.",
+        message=f"Đăng ký thành công! Chào mừng {user['hoTen']} đến với HOA NÔNG SEEDLINGS.",
         user=UserResponse(**user),
-        role=user["role"],
+        vaiTro=user["vaiTro"],
         accessToken=token_info["accessToken"],
         expiresAt=token_info["expiresAt"],
     )
@@ -115,12 +115,12 @@ def auth_google_login(payload: GoogleLoginRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    token_info = create_access_token(user["id"], user["role"], remember_me=payload.rememberMe)
+    token_info = create_access_token(user["maNguoiDung"], user["vaiTro"], remember_me=payload.ghiNhoDangNhap)
     return LoginResponse(
         success=True,
-        message=f"Đăng nhập Google thành công! Chào mừng {user['fullName']}.",
+        message=f"Đăng nhập Google thành công! Chào mừng {user['hoTen']}.",
         user=UserResponse(**user),
-        role=user["role"],
+        vaiTro=user["vaiTro"],
         accessToken=token_info["accessToken"],
         expiresAt=token_info["expiresAt"],
     )
@@ -143,9 +143,9 @@ def auth_change_password(
     user = _require_current_user(authorization)
     try:
         db.change_user_password(
-            user_id=int(user["id"]),
-            current_password=payload.currentPassword,
-            new_password=payload.newPassword,
+            user_id=int(user["maNguoiDung"]),
+            current_password=payload.matKhauHienTai,
+            new_password=payload.matKhauMoi,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -158,7 +158,7 @@ def auth_change_password(
 
 @router.post("/forgot-password", summary="Bước 1 Quên mật khẩu: Tạo mã OTP 6 số (hiệu lực 10 phút)")
 def auth_forgot_password(payload: ForgotPasswordRequest):
-    row = db.find_user_row_by_identifier(payload.identifier)
+    row = db.find_user_row_by_identifier(payload.taiKhoan)
     if not row:
         raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản khớp với Email hoặc Số điện thoại này.")
     if row.get("trangThai") == "BiKhoa":
@@ -192,7 +192,7 @@ def auth_reset_password(payload: ResetPasswordRequest):
     if not user_id:
         raise HTTPException(status_code=400, detail="Mã OTP không đúng hoặc đã hết hạn (quá 10 phút). Vui lòng yêu cầu mã mới!")
     try:
-        db.reset_user_password(user_id=user_id, new_password=payload.newPassword)
+        db.reset_user_password(user_id=user_id, new_password=payload.matKhauMoi)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

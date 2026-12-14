@@ -97,16 +97,16 @@ function renderCatalogSidebarFilters(filteredCount = null) {
   });
 
   if (catEl) {
-    const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.id) !== 'all');
+    const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.maDanhMuc) !== 'all');
     const visibleCats = realCats.filter(c =>
-      !catalogCategorySearchTerm || (c.name || '').toLowerCase().includes(catalogCategorySearchTerm)
+      !catalogCategorySearchTerm || (c.tenDanhMuc || '').toLowerCase().includes(catalogCategorySearchTerm)
     );
 
     if (visibleCats.length === 0) {
       catEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">Không tìm thấy danh mục phù hợp.</p>`;
     } else {
       catEl.innerHTML = visibleCats.map(cat => {
-        const idStr = String(cat.id);
+        const idStr = String(cat.maDanhMuc);
         const checked = selectedCategories.includes(idStr);
         const cnt = forCatCounts.filter(p => String(p.category) === idStr).length;
         const rowCls = checked
@@ -116,7 +116,7 @@ function renderCatalogSidebarFilters(filteredCount = null) {
           <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border cursor-pointer text-xs transition ${rowCls}">
             <span class="flex items-center gap-2 min-w-0">
               <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCatalogCategoryFilter('${idStr}')" class="catalog-filter-checkbox w-3.5 h-3.5 rounded cursor-pointer shrink-0">
-              <span class="truncate">${escGuideHtml(cat.name)}</span>
+              <span class="truncate">${escGuideHtml(cat.tenDanhMuc)}</span>
             </span>
             <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${checked ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'} shrink-0">${cnt}</span>
           </label>
@@ -141,8 +141,8 @@ function renderCatalogSidebarFilters(filteredCount = null) {
       chips.push(`<button type="button" onclick="setCatalogStatusFilter('all')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold hover:bg-amber-100 transition">Tạm hết đợt <i class="fa-solid fa-xmark text-[10px]"></i></button>`);
     }
     selectedCategories.forEach(cid => {
-      const catObj = CATEGORIES.find(c => String(c.id) === String(cid));
-      const cname = catObj ? catObj.name : `Danh mục #${cid}`;
+      const catObj = CATEGORIES.find(c => String(c.maDanhMuc) === String(cid));
+      const cname = catObj ? catObj.tenDanhMuc : `Danh mục #${cid}`;
       chips.push(`<button type="button" onclick="toggleCatalogCategoryFilter('${cid}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 text-[11px] font-bold hover:bg-brand-100 transition">${escGuideHtml(cname)} <i class="fa-solid fa-xmark text-[10px]"></i></button>`);
     });
     if (chips.length > 0) {
@@ -1235,7 +1235,7 @@ function loadUserWishlist() {
     return;
   }
   try {
-    const userKey = `hoanong_wishlist_${currentUser.id}`;
+    const userKey = `hoanong_wishlist_${currentUser.maNguoiDung}`;
     const saved = localStorage.getItem(userKey);
     if (saved) {
       wishlist = JSON.parse(saved);
@@ -1255,7 +1255,7 @@ function loadUserWishlist() {
 function saveUserWishlist() {
   if (!currentUser) return;
   try {
-    const userKey = `hoanong_wishlist_${currentUser.id}`;
+    const userKey = `hoanong_wishlist_${currentUser.maNguoiDung}`;
     localStorage.setItem(userKey, JSON.stringify(wishlist));
     localStorage.setItem('hoanong_wishlist', JSON.stringify(wishlist));
   } catch (e) {}
@@ -1500,7 +1500,7 @@ async function handleSubmitQuickViewReview(productId) {
   let savedReview = null;
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.id}`, {
+      const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.maNguoiDung}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId, rating: quickReviewRating, comment, media: mediaPayload })
@@ -1521,8 +1521,8 @@ async function handleSubmitQuickViewReview(productId) {
     id: Date.now(),
     productId,
     productName: product ? product.name : 'Cây giống Hoa Nông Seedlings',
-    customerId: currentUser.id,
-    customerName: currentUser.fullName || 'Khách hàng',
+    customerId: currentUser.maNguoiDung,
+    customerName: currentUser.hoTen || 'Khách hàng',
     rating: quickReviewRating,
     comment,
     media: mediaPayload,
@@ -2234,7 +2234,7 @@ function reorderCancelledOrder(orderId) {
     openLoginModal('customer');
     return;
   }
-  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.id));
+  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
   if (!order) {
     showToast('Không tìm thấy đơn hàng này trong tài khoản của bạn!', 'error');
     return;
@@ -2332,9 +2332,9 @@ function openCheckoutModal(options = null) {
   renderCheckoutItemsPreview();
 
   // Cập nhật thông tin địa chỉ mặc định của tài khoản đang đăng nhập
-  const defName = (currentUser.fullName || '').trim();
-  const defPhone = (currentUser.phone || '').trim();
-  const defAddr = (currentUser.address || '').trim();
+  const defName = (currentUser.hoTen || '').trim();
+  const defPhone = (currentUser.soDienThoai || '').trim();
+  const defAddr = (currentUser.diaChi || '').trim();
 
   const defNameEl = document.getElementById('defaultAddrName');
   const defPhoneEl = document.getElementById('defaultAddrPhone');
@@ -2417,11 +2417,11 @@ function renderSavedOtherAddresses() {
   const list = document.getElementById('savedOtherAddressesList');
   if (!wrap || !list || !currentUser) return;
 
-  const defKey = `${(currentUser.fullName || '').trim()}|${(currentUser.phone || '').trim()}|${(currentUser.address || '').trim()}`.toLowerCase();
+  const defKey = `${(currentUser.hoTen || '').trim()}|${(currentUser.soDienThoai || '').trim()}|${(currentUser.diaChi || '').trim()}`.toLowerCase();
   const seen = new Set([defKey]);
   const saved = [];
   (ORDERS || []).forEach(o => {
-    if (String(o.customerId) !== String(currentUser.id)) return;
+    if (String(o.customerId) !== String(currentUser.maNguoiDung)) return;
     const n = (o.customerName || '').trim();
     const p = (o.customerPhone || '').trim();
     const a = (o.customerAddress || '').trim();
@@ -2480,9 +2480,9 @@ function toggleCheckoutAddressMode(mode, prefill = null) {
   } else {
     defaultBox?.classList.remove('hidden');
     otherBox?.classList.add('hidden');
-    if (nameEl) { nameEl.required = false; nameEl.value = (currentUser?.fullName || '').trim(); }
-    if (phoneEl) { phoneEl.required = false; phoneEl.value = (currentUser?.phone || '').trim(); }
-    if (addrEl) { addrEl.required = false; addrEl.value = (currentUser?.address || '').trim(); }
+    if (nameEl) { nameEl.required = false; nameEl.value = (currentUser?.hoTen || '').trim(); }
+    if (phoneEl) { phoneEl.required = false; phoneEl.value = (currentUser?.soDienThoai || '').trim(); }
+    if (addrEl) { addrEl.required = false; addrEl.value = (currentUser?.diaChi || '').trim(); }
   }
 }
 
@@ -2791,13 +2791,13 @@ async function handlePlaceOrder(e) {
   const addrMode = document.querySelector('input[name="checkoutAddressMode"]:checked')?.value || 'default';
   const name = addrMode === 'other'
     ? document.getElementById('orderName').value.trim()
-    : (currentUser?.fullName || document.getElementById('orderName').value || '').trim();
+    : (currentUser?.hoTen || document.getElementById('orderName').value || '').trim();
   const phone = addrMode === 'other'
     ? document.getElementById('orderPhone').value.trim()
-    : (currentUser?.phone || document.getElementById('orderPhone').value || '').trim();
+    : (currentUser?.soDienThoai || document.getElementById('orderPhone').value || '').trim();
   const address = addrMode === 'other'
     ? document.getElementById('orderAddress').value.trim()
-    : (currentUser?.address || document.getElementById('orderAddress').value || '').trim();
+    : (currentUser?.diaChi || document.getElementById('orderAddress').value || '').trim();
   const note = document.getElementById('orderNote').value.trim();
   const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'COD';
 
@@ -2836,7 +2836,7 @@ async function handlePlaceOrder(e) {
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   const orderPayload = {
-    customerId: currentUser?.id || 3,
+    customerId: currentUser?.maNguoiDung || 3,
     customerName: name,
     customerPhone: phone,
     customerAddress: address,
@@ -2914,7 +2914,7 @@ async function handlePlaceOrder(e) {
 
   const newOrder = serverOrder || {
     orderId: finalOrderId,
-    customerId: currentUser?.id || 3,
+    customerId: currentUser?.maNguoiDung || 3,
     customerName: name,
     customerPhone: phone,
     customerAddress: address,

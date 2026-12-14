@@ -111,89 +111,86 @@ class UserRole:
 
 
 class UserRegister(BaseModel):
-    username: Optional[str] = Field(None, description="Tên đăng nhập (tùy chọn, tự lấy theo email nếu bỏ trống)")
-    password: str = Field(..., min_length=6, description="Mật khẩu tối thiểu 6 ký tự")
-    fullName: str = Field(..., min_length=2, description="Họ và tên")
-    email: str = Field(..., description="Địa chỉ email")
-    phone: Optional[str] = Field("", description="Số điện thoại")
-    address: Optional[str] = ""
+    hoTen: str = Field(..., min_length=2, description="Họ và tên (NguoiDung.hoTen)")
+    email: str = Field(..., description="Địa chỉ email (NguoiDung.email)")
+    matKhau: str = Field(..., min_length=6, description="Mật khẩu tối thiểu 6 ký tự (NguoiDung.matKhau)")
+    soDienThoai: Optional[str] = Field("", description="Số điện thoại (NguoiDung.soDienThoai)")
+    diaChi: Optional[str] = Field("", description="Địa chỉ (NguoiDung.diaChi)")
 
 
 class UserResponse(BaseModel):
-    id: int
-    username: str
-    fullName: str
+    maNguoiDung: int
+    tenDangNhap: str
+    hoTen: str
     email: str
-    phone: str
-    address: str
-    role: str
-    dbRole: Optional[str] = None
-    status: str = "active"
-    createdAt: str
+    soDienThoai: str
+    diaChi: str
+    vaiTro: str
+    vaiTroDb: Optional[str] = None
+    trangThai: str = "HoatDong"
+    ngaySinh: str = ""
 
 
 class UserLogin(BaseModel):
-    username: str = Field(..., description="Email hoặc số điện thoại đăng nhập")
-    password: str = Field(..., description="Mật khẩu")
-    rememberMe: bool = Field(default=False, description="Ghi nhớ phiên đăng nhập 7 ngày")
+    taiKhoan: str = Field(..., description="Email hoặc số điện thoại đăng nhập")
+    matKhau: str = Field(..., description="Mật khẩu")
+    ghiNhoDangNhap: bool = Field(default=False, description="Ghi nhớ phiên đăng nhập 7 ngày")
 
 
 class LoginResponse(BaseModel):
     success: bool
     message: str
     user: Optional[UserResponse] = None
-    role: str = "guest"
+    vaiTro: str = "guest"
     accessToken: Optional[str] = None
     expiresAt: Optional[int] = None
 
 
 class GoogleLoginRequest(BaseModel):
     idToken: str = Field(..., min_length=20, description="Google Identity Services ID Token (credential)")
-    rememberMe: bool = True
+    ghiNhoDangNhap: bool = True
 
 
 class ChangePasswordRequest(BaseModel):
-    currentPassword: str = Field(..., min_length=1, description="Mật khẩu hiện tại")
-    newPassword: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
+    matKhauHienTai: str = Field(..., min_length=1, description="Mật khẩu hiện tại")
+    matKhauMoi: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
 
 
 class ForgotPasswordRequest(BaseModel):
-    identifier: str = Field(..., min_length=3, description="Email hoặc số điện thoại đã đăng ký")
+    taiKhoan: str = Field(..., min_length=3, description="Email hoặc số điện thoại đã đăng ký")
 
 
 class ResetPasswordRequest(BaseModel):
     email: str = Field(..., description="Email tài khoản cần đặt lại mật khẩu")
     otp: str = Field(..., min_length=6, max_length=6, description="Mã OTP 6 chữ số")
-    newPassword: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
+    matKhauMoi: str = Field(..., min_length=6, description="Mật khẩu mới tối thiểu 6 ký tự")
 
 
 class UserProfileUpdate(BaseModel):
-    fullName: Optional[str] = None
+    hoTen: Optional[str] = None
     email: Optional[str] = None
-    phone: Optional[str] = None
-    address: Optional[str] = None
-    avatar: Optional[str] = None
+    soDienThoai: Optional[str] = None
+    diaChi: Optional[str] = None
 
 
 class UserStatusUpdate(BaseModel):
-    status: str = Field(..., description="'active' hoặc 'blocked'")
+    trangThai: str = Field(..., description="'HoatDong' hoặc 'BiKhoa'")
 
 
 class UserRoleUpdate(BaseModel):
-    role: str = Field(..., description="'customer', 'sales', hoặc 'guide'")
+    vaiTro: str = Field(..., description="'customer', 'sales', hoặc 'guide'")
 
 
 class CategoryCreate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=150)
-    subName: Optional[str] = Field(None, max_length=150)
-    description: Optional[str] = ""
+    tenDanhMuc: str = Field(..., min_length=2, max_length=150)
+    tenDanhMucCayGiong: Optional[str] = Field(None, max_length=150)
+    moTa: Optional[str] = ""
 
 
 class CategoryUpdate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=150)
-    subName: Optional[str] = Field(None, max_length=150)
-    description: Optional[str] = None
-    image: Optional[str] = Field(None, max_length=500)
+    tenDanhMuc: str = Field(..., min_length=2, max_length=150)
+    tenDanhMucCayGiong: Optional[str] = Field(None, max_length=150)
+    moTa: Optional[str] = None
 
 
 # ================= BÀI VIẾT & TIN TỨC =================

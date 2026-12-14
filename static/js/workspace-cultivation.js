@@ -12,14 +12,14 @@ function escGuideHtml(val) {
 }
 
 function populateVarietyCategorySelects() {
-  const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.id) !== 'all');
+  const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.maDanhMuc) !== 'all');
   const formSel = document.getElementById('varietyCategory');
   const varFilterSel = document.getElementById('varietyFilterCategory');
 
   if (formSel) {
     const prev = formSel.value;
     formSel.innerHTML = realCats.length > 0
-      ? realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc || c.id)}">${escGuideHtml(c.name)}</option>`).join('')
+      ? realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc)}">${escGuideHtml(c.tenDanhMuc)}</option>`).join('')
       : `<option value="1">Danh mục mặc định</option>`;
     if (prev && Array.from(formSel.options).some(o => o.value === prev)) {
       formSel.value = prev;
@@ -27,7 +27,7 @@ function populateVarietyCategorySelects() {
   }
 
   const filterOptionsHtml = `<option value="all">Tất cả danh mục</option>` +
-    realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc || c.id)}">${escGuideHtml(c.name)}</option>`).join('');
+    realCats.map(c => `<option value="${escGuideHtml(c.maDanhMuc)}">${escGuideHtml(c.tenDanhMuc)}</option>`).join('');
 
   if (varFilterSel) {
     const prev = varFilterSel.value || 'all';
@@ -972,7 +972,7 @@ async function handleSaveVariety() {
     payload.autoSyncPlant = false;
   }
 
-  const staffName = currentUser?.fullName || 'Kỹ sư Trần Thị Bích';
+  const staffName = currentUser?.hoTen || 'Kỹ sư Trần Thị Bích';
   const submitBtn = document.getElementById('varietySubmitBtn');
   const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
 
@@ -1782,7 +1782,7 @@ async function handleGuestRegister(e) {
     const res = await fetch(`${API_BASE}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, phone, password, address })
+      body: JSON.stringify({ hoTen: fullName, email, soDienThoai: phone, matKhau: password, diaChi: address })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {

@@ -19,7 +19,7 @@ let selectedRating = 5;
 // ================= KHO DỮ LIỆU ĐỒNG BỘ TỪ BACKEND MYSQL =================
 let USERS = [];
 let CATEGORIES = [
-  { id: "all", name: "Tất cả giống cây", icon: "fa-layer-group" }
+  { maDanhMuc: "all", tenDanhMuc: "Tất cả giống cây" }
 ];
 let ARTICLES = [];
 let GUIDES = [];
@@ -82,8 +82,26 @@ function initAuth() {
   try {
     const savedUser = localStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_USER_KEY);
     if (savedUser) {
-      currentUser = JSON.parse(savedUser);
-      currentActiveRole = currentUser.role || 'guest';
+      const parsed = JSON.parse(savedUser);
+      // Tương thích phiên cũ trước khi đồng bộ tên trường Tiếng Việt 1-1
+      if (parsed && !parsed.maNguoiDung && parsed.id) {
+        currentUser = {
+          maNguoiDung: parsed.id,
+          tenDangNhap: parsed.username || '',
+          hoTen: parsed.fullName || '',
+          email: parsed.email || '',
+          soDienThoai: parsed.phone || '',
+          diaChi: parsed.address || '',
+          vaiTro: parsed.role || 'guest',
+          vaiTroDb: parsed.dbRole || '',
+          trangThai: parsed.status === 'blocked' ? 'BiKhoa' : 'HoatDong',
+          ngaySinh: parsed.createdAt || ''
+        };
+        persistCurrentUserProfile(currentUser);
+      } else {
+        currentUser = parsed;
+      }
+      currentActiveRole = currentUser?.vaiTro || 'guest';
     } else {
       currentUser = null;
       currentActiveRole = 'guest';
@@ -161,10 +179,10 @@ function updateAuthUI() {
       sales: { label: "Bán Hàng" },
       guide: { label: "Canh Tác & Cẩm Nang" }
     };
-    const currentAction = roleActionLabels[currentUser.role] || { label: "Quản Lý" };
+    const currentAction = roleActionLabels[currentUser.vaiTro] || { label: "Quản Lý" };
 
     // For regular customers (user interface): Hide internal status badge to keep interface clean
-    if (currentUser.role === 'customer') {
+    if (currentUser.vaiTro === 'customer') {
       if (statusContainer) {
         statusContainer.classList.add('hidden');
         statusContainer.classList.remove('flex');
@@ -173,9 +191,9 @@ function updateAuthUI() {
         actionGroup.innerHTML = `
           <span class="text-xs text-slate-300 mr-1 hidden sm:inline-flex items-center gap-1.5">
             <img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">
-            <span>Xin chào, <strong class="text-white">${currentUser.fullName}</strong></span>
+            <span>Xin chào, <strong class="text-white">${currentUser.hoTen}</strong></span>
           </span>
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
           <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
@@ -193,15 +211,15 @@ function updateAuthUI() {
         statusContainer.classList.add('flex');
       }
       if (iconEl) iconEl.innerHTML = `<img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">`;
-      if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.role]}:</span> <strong>${currentUser.fullName}</strong> (@${currentUser.username})`;
+      if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.vaiTro]}:</span> <strong>${currentUser.hoTen}</strong> (@${currentUser.tenDangNhap})`;
       if (pillEl) {
-        pillEl.className = `${rolePills[currentUser.role] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
-        pillEl.innerText = currentUser.role.toUpperCase();
+        pillEl.className = `${rolePills[currentUser.vaiTro] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
+        pillEl.innerText = currentUser.vaiTro.toUpperCase();
       }
 
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <button onclick="openRoleModal('${currentUser.role}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
           <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
@@ -226,7 +244,7 @@ function updateAuthUI() {
     const mobileAuth = document.getElementById('mobileAuthRow');
     if (mobileAuth) {
       mobileAuth.innerHTML = `
-        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.role}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.vaiTro}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
           ${currentAction.label}
         </button>
         <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
@@ -237,7 +255,7 @@ function updateAuthUI() {
         </button>
       `;
     }
-    if (headerRoleText) headerRoleText.innerText = `Phân Hệ: ${currentUser.role.toUpperCase()}`;
+    if (headerRoleText) headerRoleText.innerText = `Phân Hệ: ${currentUser.vaiTro.toUpperCase()}`;
   }
 }
 
@@ -352,12 +370,12 @@ function closeLoginModal() {
 
 function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '', toastMessage = '') {
   currentUser = user;
-  currentActiveRole = user.role;
+  currentActiveRole = user.vaiTro;
   saveAuthSession(user, accessToken, rememberMe, expiresAt);
 
   // Đồng bộ vào danh sách USERS trong bộ nhớ nếu là tài khoản mới
   if (Array.isArray(USERS)) {
-    const existingIdx = USERS.findIndex(u => Number(u.id) === Number(user.id));
+    const existingIdx = USERS.findIndex(u => Number(u.maNguoiDung) === Number(user.maNguoiDung));
     if (existingIdx >= 0) {
       USERS[existingIdx] = { ...USERS[existingIdx], ...user };
     } else {
@@ -373,19 +391,19 @@ function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '',
   closeLoginModal();
   if (typeof closeGuestRegisterModal === 'function') closeGuestRegisterModal();
   if (typeof closeRoleModal === 'function') closeRoleModal();
-  showToast(toastMessage || `Đăng nhập thành công! Chào mừng ${currentUser.fullName}`, 'success');
+  showToast(toastMessage || `Đăng nhập thành công! Chào mừng ${currentUser.hoTen}`, 'success');
 }
 
 async function handleLoginSubmit(e) {
   e.preventDefault();
   setInlineFormAlert('loginErrorBox', '');
 
-  const username = (document.getElementById('loginUsername')?.value || '').trim();
-  const password = document.getElementById('loginPassword')?.value || '';
-  const rememberMe = Boolean(document.getElementById('loginRememberMe')?.checked);
+  const taiKhoan = (document.getElementById('loginUsername')?.value || '').trim();
+  const matKhau = document.getElementById('loginPassword')?.value || '';
+  const ghiNhoDangNhap = Boolean(document.getElementById('loginRememberMe')?.checked);
   const submitBtn = document.getElementById('loginSubmitBtn');
 
-  if (!username || !password) {
+  if (!taiKhoan || !matKhau) {
     setInlineFormAlert('loginErrorBox', 'Vui lòng nhập đầy đủ Email/Số điện thoại và Mật khẩu.');
     return;
   }
@@ -399,7 +417,7 @@ async function handleLoginSubmit(e) {
     const res = await fetch(`${API_BASE}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, rememberMe })
+      body: JSON.stringify({ taiKhoan, matKhau, ghiNhoDangNhap })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {
@@ -408,7 +426,7 @@ async function handleLoginSubmit(e) {
     }
 
     isApiConnected = true;
-    completeUserLogin(data.user, data.accessToken, rememberMe, data.expiresAt, data.message);
+    completeUserLogin(data.user, data.accessToken, ghiNhoDangNhap, data.expiresAt, data.message);
   } catch (err) {
     setInlineFormAlert('loginErrorBox', 'Không thể kết nối tới máy chủ xác thực. Vui lòng khởi chạy backend (start.bat) rồi thử lại.');
   } finally {
@@ -422,9 +440,9 @@ async function handleLoginSubmit(e) {
 async function handleRequestPasswordOtp(e) {
   e.preventDefault();
   setInlineFormAlert('forgotErrorBox', '');
-  const identifier = (document.getElementById('forgotIdentifier')?.value || '').trim();
+  const taiKhoan = (document.getElementById('forgotIdentifier')?.value || '').trim();
   const btn = document.getElementById('forgotSendOtpBtn');
-  if (!identifier) {
+  if (!taiKhoan) {
     setInlineFormAlert('forgotErrorBox', 'Vui lòng nhập Email hoặc Số điện thoại đã đăng ký.');
     return;
   }
@@ -438,7 +456,7 @@ async function handleRequestPasswordOtp(e) {
     const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier })
+      body: JSON.stringify({ taiKhoan })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -499,7 +517,7 @@ async function handleConfirmPasswordReset(e) {
     const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp, newPassword })
+      body: JSON.stringify({ email, otp, matKhauMoi: newPassword })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -631,7 +649,7 @@ async function handleGoogleCredentialResponse(response) {
     const res = await fetch(`${API_BASE}/api/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken, rememberMe })
+      body: JSON.stringify({ idToken, ghiNhoDangNhap: rememberMe })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {
@@ -667,7 +685,7 @@ async function verifyAuthSessionWithServer() {
       const data = await res.json();
       if (data.user) {
         currentUser = data.user;
-        currentActiveRole = currentUser.role;
+        currentActiveRole = currentUser.vaiTro;
         persistCurrentUserProfile(currentUser);
         updateAuthUI();
       }
@@ -767,7 +785,7 @@ function getOrderGuideLockReason(order) {
 function findUserPaidOrderForProduct(productId) {
   if (!currentUser) return null;
   return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
+    String(o.customerId) === String(currentUser.maNguoiDung) &&
     isOrderGuideUnlocked(o) &&
     Array.isArray(o.items) &&
     o.items.some(i => String(i.id) === String(productId))
@@ -779,7 +797,7 @@ function findUserLatestOrderForProduct(productId) {
   const paid = findUserPaidOrderForProduct(productId);
   if (paid) return paid;
   return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
+    String(o.customerId) === String(currentUser.maNguoiDung) &&
     Array.isArray(o.items) &&
     o.items.some(i => String(i.id) === String(productId))
   ) || null;
@@ -797,13 +815,13 @@ function getCurrentUserProductReviewQuota(productId) {
     return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
   }
   const purchasedCount = ORDERS.filter(o =>
-    String(o.customerId) === String(currentUser.id) &&
+    String(o.customerId) === String(currentUser.maNguoiDung) &&
     isOrderConfirmedReceived(o) &&
     Array.isArray(o.items) &&
     o.items.some(it => String(it.id) === String(productId))
   ).length;
   const reviewedCount = REVIEWS.filter(r =>
-    String(r.customerId) === String(currentUser.id) &&
+    String(r.customerId) === String(currentUser.maNguoiDung) &&
     String(r.productId) === String(productId)
   ).length;
   const remainingCount = Math.max(0, purchasedCount - reviewedCount);
@@ -822,7 +840,7 @@ function canCurrentUserReviewProduct(productId) {
 function hasCurrentUserReviewedProduct(productId) {
   if (!currentUser) return false;
   return REVIEWS.some(r =>
-    String(r.customerId) === String(currentUser.id) &&
+    String(r.customerId) === String(currentUser.maNguoiDung) &&
     String(r.productId) === String(productId)
   );
 }
@@ -1047,7 +1065,7 @@ function applyAppRouteFromUrl() {
     if (m) {
       const aid = Number(m[1]);
       const fromAdmin = params.get('admin') === '1';
-      if (fromAdmin && currentUser?.role === 'admin' && typeof openRoleModal === 'function') {
+      if (fromAdmin && currentUser?.vaiTro === 'admin' && typeof openRoleModal === 'function') {
         openRoleModal('admin');
         if (typeof switchSubTab === 'function') switchSubTab('admin', 'articles');
       }
@@ -1117,7 +1135,7 @@ function loadUserCart() {
     return;
   }
   try {
-    const userCartKey = `hoanong_cart_${currentUser.id}`;
+    const userCartKey = `hoanong_cart_${currentUser.maNguoiDung}`;
     const saved = localStorage.getItem(userCartKey);
     cart = saved ? JSON.parse(saved) : [];
     if (!Array.isArray(cart)) cart = [];
@@ -1130,7 +1148,7 @@ function loadUserCart() {
 function persistCart() {
   if (!currentUser) return;
   try {
-    const userCartKey = `hoanong_cart_${currentUser.id}`;
+    const userCartKey = `hoanong_cart_${currentUser.maNguoiDung}`;
     localStorage.setItem(userCartKey, JSON.stringify(cart));
   } catch (e) {}
 }

@@ -318,7 +318,7 @@ function renderCustomerOrders() {
     return;
   }
 
-  const userOrders = ORDERS.filter(o => String(o.customerId) === String(currentUser.id));
+  const userOrders = ORDERS.filter(o => String(o.customerId) === String(currentUser.maNguoiDung));
   const finishedOrders = userOrders.filter(o => _isCustomerOrderFinished(o));
   const activeOrders = userOrders.filter(o => !_isCustomerOrderFinished(o));
 
@@ -426,7 +426,7 @@ function viewOrderPlantGuide(productId, orderId) {
     return;
   }
 
-  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.id));
+  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
   if (!order) {
     showToast('Không tìm thấy thông tin đơn hàng này trong tài khoản của bạn!', 'error');
     return;
@@ -533,7 +533,7 @@ function handleBlockedGuideClick(orderId, plantName, reason = 'cancelled') {
 
 async function handleCustomerCancelOrder(orderId) {
   if (!currentUser) return;
-  const order = ORDERS.find(o => o.orderId === orderId && o.customerId === currentUser.id);
+  const order = ORDERS.find(o => o.orderId === orderId && o.customerId === currentUser.maNguoiDung);
   if (!order) return;
 
   if (order.status === 'Đã hủy') {
@@ -552,7 +552,7 @@ async function handleCustomerCancelOrder(orderId) {
 
   if (isApiConnected) {
     try {
-      await fetch(`${API_BASE}/api/customer/orders/${orderId}/cancel?customer_id=${currentUser?.id || 2}`, {
+      await fetch(`${API_BASE}/api/customer/orders/${orderId}/cancel?customer_id=${currentUser?.maNguoiDung || 2}`, {
         method: 'PUT'
       });
     } catch (e) {
@@ -568,7 +568,7 @@ async function handleCustomerCancelOrder(orderId) {
 
 async function handleConfirmOrderReceived(orderId, reopenProductId = null) {
   if (!currentUser) return;
-  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.id));
+  const order = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
   if (!order) return;
 
   if (order.status !== 'Giao thành công') {
@@ -581,7 +581,7 @@ async function handleConfirmOrderReceived(orderId, reopenProductId = null) {
 
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/customer/orders/${encodeURIComponent(orderId)}/confirm-received?customer_id=${currentUser.id}`, {
+      const res = await fetch(`${API_BASE}/api/customer/orders/${encodeURIComponent(orderId)}/confirm-received?customer_id=${currentUser.maNguoiDung}`, {
         method: 'PUT'
       });
       const data = await res.json();
@@ -778,7 +778,7 @@ function closeCustomerReviewForm() {
 
 function openCustomerReviewViewer(productId, orderId = '') {
   const myReviews = REVIEWS.filter(
-    r => currentUser && String(r.customerId) === String(currentUser.id) && Number(r.productId) === Number(productId)
+    r => currentUser && String(r.customerId) === String(currentUser.maNguoiDung) && Number(r.productId) === Number(productId)
   );
   if (myReviews.length === 0) {
     showToast('Chưa tìm thấy đánh giá của bạn cho sản phẩm này.', 'info');
@@ -848,13 +848,13 @@ function renderCustomerReviewOrders() {
     return;
   }
 
-  const userOrders = ORDERS.filter(o => String(o.customerId) === String(currentUser.id) && o.status !== 'Đã hủy');
+  const userOrders = ORDERS.filter(o => String(o.customerId) === String(currentUser.maNguoiDung) && o.status !== 'Đã hủy');
   let unreviewedItemCount = 0;
   let reviewedItemCount = 0;
 
   // Ghép cặp 1-1: mỗi đơn hàng đã xác nhận nhận hàng chỉ tương ứng tối đa 1 lượt đánh giá cho mỗi sản phẩm
   const reviewPoolByProduct = {};
-  REVIEWS.filter(r => String(r.customerId) === String(currentUser.id))
+  REVIEWS.filter(r => String(r.customerId) === String(currentUser.maNguoiDung))
     .slice()
     .reverse() // cũ nhất trước để khớp với đơn cũ hơn
     .forEach(r => {
@@ -1084,7 +1084,7 @@ async function handleSubmitCustomerReview() {
   let savedReview = null;
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.id}`, {
+      const res = await fetch(`${API_BASE}/api/customer/reviews?customer_id=${currentUser.maNguoiDung}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId: pid, rating: selectedRating, comment, media: mediaPayload })
@@ -1105,8 +1105,8 @@ async function handleSubmitCustomerReview() {
     id: Date.now(),
     productId: pid,
     productName: product ? product.name : "Cây giống Hoa Nông Seedlings",
-    customerId: currentUser.id,
-    customerName: currentUser.fullName || "Khách Hàng",
+    customerId: currentUser.maNguoiDung,
+    customerName: currentUser.hoTen || "Khách Hàng",
     rating: selectedRating,
     comment,
     media: mediaPayload,
@@ -1293,7 +1293,7 @@ async function handleSalesConfirmPayment(orderId, isCod = true) {
 
   if (isApiConnected) {
     try {
-      const actorParam = currentUser?.id ? `?actor_id=${encodeURIComponent(currentUser.id)}` : '';
+      const actorParam = currentUser?.maNguoiDung ? `?actor_id=${encodeURIComponent(currentUser.maNguoiDung)}` : '';
       const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual${actorParam}`, {
         method: 'POST'
       });
@@ -1672,7 +1672,7 @@ async function handleReplyReview(reviewId) {
 
   const rev = REVIEWS.find(r => r.id === reviewId);
   if (rev) {
-    const staffName = currentUser?.fullName || "Lê Văn Bán Hàng";
+    const staffName = currentUser?.hoTen || "Lê Văn Bán Hàng";
     rev.reply = reply;
     rev.repliedBy = staffName;
     rev.repliedAt = new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN');

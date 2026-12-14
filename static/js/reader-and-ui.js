@@ -416,7 +416,7 @@ function openGuideDetailModal(guideId, orderId) {
   if (!modal || !contentEl) return;
 
   const prodId = g.productId || g.id;
-  const isStaffOrAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'guide');
+  const isStaffOrAdmin = currentUser && (currentUser.vaiTro === 'admin' || currentUser.vaiTro === 'guide');
   const parentLabel = orderId ? `Đơn hàng #${orderId}` : '';
 
   // 1. Staff / Admin preview mode
@@ -438,7 +438,7 @@ function openGuideDetailModal(guideId, orderId) {
   // 3. Logged-in buyer: Find order belonging to THIS user
   let customerOrder = null;
   if (orderId) {
-    customerOrder = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.id));
+    customerOrder = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
   } else {
     customerOrder = findUserLatestOrderForProduct(prodId);
   }

@@ -149,11 +149,11 @@ function openRoleModal(requiredRole = null) {
   } else {
     // Mọi tài khoản đã đăng nhập đều được xem Đơn hàng & Hồ sơ cá nhân ('customer')
     const isPersonalPortal = requiredRole === 'customer';
-    if (requiredRole && !isPersonalPortal && requiredRole !== currentUser.role && currentUser.role !== 'admin') {
-      showToast(`Chức năng này dành riêng cho ${ROLE_CONFIG[requiredRole]?.title || requiredRole}! Bạn đang đăng nhập là ${currentUser.fullName}.`, 'warning');
+    if (requiredRole && !isPersonalPortal && requiredRole !== currentUser.vaiTro && currentUser.vaiTro !== 'admin') {
+      showToast(`Chức năng này dành riêng cho ${ROLE_CONFIG[requiredRole]?.title || requiredRole}! Bạn đang đăng nhập là ${currentUser.hoTen}.`, 'warning');
       return;
     }
-    currentActiveRole = isPersonalPortal ? 'customer' : (requiredRole && currentUser.role === 'admin' ? requiredRole : currentUser.role);
+    currentActiveRole = isPersonalPortal ? 'customer' : (requiredRole && currentUser.vaiTro === 'admin' ? requiredRole : currentUser.vaiTro);
   }
 
   closeAllFullPageViews('roleCenterModalBackdrop');
@@ -198,7 +198,7 @@ function switchRoleView(role) {
   }
 
   if (currentUser) {
-    if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
+    if (topUserEl) topUserEl.innerText = `${currentUser.hoTen} (@${currentUser.tenDangNhap})`;
   } else {
     if (topUserEl) topUserEl.innerText = "Khách Vãng Lai";
   }
@@ -288,9 +288,9 @@ function renderAdminUsers() {
   const statusFilter = document.getElementById('adminUserFilterStatus')?.value || 'all';
 
   const filtered = USERS.filter(u => {
-    const okRole = roleFilter === 'all' || u.role === roleFilter;
-    const okStatus = statusFilter === 'all' || u.status === statusFilter;
-    const hay = `${u.id} ${u.username || ''} ${u.fullName || ''} ${u.email || ''} ${u.phone || ''}`.toLowerCase();
+    const okRole = roleFilter === 'all' || u.vaiTro === roleFilter;
+    const okStatus = statusFilter === 'all' || u.trangThai === statusFilter;
+    const hay = `${u.maNguoiDung} ${u.tenDangNhap || ''} ${u.hoTen || ''} ${u.email || ''} ${u.soDienThoai || ''}`.toLowerCase();
     const okSearch = !q || hay.includes(q);
     return okRole && okStatus && okSearch;
   });
@@ -303,29 +303,29 @@ function renderAdminUsers() {
   }
 
   tbody.innerHTML = filtered.map(u => {
-    const isBlocked = u.status === 'blocked';
-    const isAdmin = u.role === 'admin';
+    const isBlocked = u.trangThai === 'BiKhoa';
+    const isAdmin = u.vaiTro === 'admin';
 
     return `
       <tr class="hover:bg-slate-50/80 transition">
-        <td class="p-3 font-mono font-bold text-slate-500">#${u.id}</td>
-        <td class="p-3 font-bold text-slate-900">${escGuideHtml(u.username)}</td>
-        <td class="p-3 font-semibold text-slate-800">${escGuideHtml(u.fullName)}</td>
-        <td class="p-3 text-slate-600">${escGuideHtml(u.email)}<br><span class="text-slate-400">${escGuideHtml(u.phone || '—')}</span></td>
+        <td class="p-3 font-mono font-bold text-slate-500">#${u.maNguoiDung}</td>
+        <td class="p-3 font-bold text-slate-900">${escGuideHtml(u.tenDangNhap)}</td>
+        <td class="p-3 font-semibold text-slate-800">${escGuideHtml(u.hoTen)}</td>
+        <td class="p-3 text-slate-600">${escGuideHtml(u.email)}<br><span class="text-slate-400">${escGuideHtml(u.soDienThoai || '—')}</span></td>
         <td class="p-3">
           ${isAdmin ? `
             <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded font-bold text-[11px]">
               Quản trị viên
             </span>
           ` : `
-            <select onchange="handleAdminChangeUserRole(${u.id}, this.value)" class="px-2.5 py-1.5 rounded border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
-              u.role === 'sales' ? 'border-blue-300 text-blue-800 bg-blue-50/40' :
-              u.role === 'guide' ? 'border-emerald-300 text-emerald-800 bg-emerald-50/40' :
+            <select onchange="handleAdminChangeUserRole(${u.maNguoiDung}, this.value)" class="px-2.5 py-1.5 rounded border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
+              u.vaiTro === 'sales' ? 'border-blue-300 text-blue-800 bg-blue-50/40' :
+              u.vaiTro === 'guide' ? 'border-emerald-300 text-emerald-800 bg-emerald-50/40' :
               'border-slate-200 text-slate-700'
             }">
-              <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Khách hàng</option>
-              <option value="sales" ${u.role === 'sales' ? 'selected' : ''}>Nhân viên bán hàng</option>
-              <option value="guide" ${u.role === 'guide' ? 'selected' : ''}>Nhân viên canh tác</option>
+              <option value="customer" ${u.vaiTro === 'customer' ? 'selected' : ''}>Khách hàng</option>
+              <option value="sales" ${u.vaiTro === 'sales' ? 'selected' : ''}>Nhân viên bán hàng</option>
+              <option value="guide" ${u.vaiTro === 'guide' ? 'selected' : ''}>Nhân viên canh tác</option>
             </select>
           `}
         </td>
@@ -337,10 +337,10 @@ function renderAdminUsers() {
         <td class="p-3 text-right">
           ${!isAdmin ? `
             <div class="inline-flex items-center gap-1.5">
-              <button type="button" onclick="toggleUserStatus(${u.id})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
+              <button type="button" onclick="toggleUserStatus(${u.maNguoiDung})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
                 ${isBlocked ? ' Mở khóa' : ' Khóa'}
               </button>
-              <button type="button" onclick="handleAdminDeleteUser(${u.id})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
+              <button type="button" onclick="handleAdminDeleteUser(${u.maNguoiDung})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
                 <i class="fa-solid fa-trash-can mr-1"></i> Xóa
               </button>
             </div>
@@ -352,9 +352,9 @@ function renderAdminUsers() {
 }
 
 async function handleAdminChangeUserRole(userId, newRole) {
-  const user = USERS.find(u => Number(u.id) === Number(userId));
+  const user = USERS.find(u => Number(u.maNguoiDung) === Number(userId));
   if (!user) return;
-  const oldRole = user.role;
+  const oldRole = user.vaiTro;
   if (oldRole === newRole) return;
 
   if (isApiConnected) {
@@ -362,7 +362,7 @@ async function handleAdminChangeUserRole(userId, newRole) {
       const res = await fetch(`${API_BASE}/api/admin/users/${userId}/role`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: newRole })
+        body: JSON.stringify({ vaiTro: newRole })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -370,10 +370,10 @@ async function handleAdminChangeUserRole(userId, newRole) {
         renderAdminUsers();
         return;
       }
-      user.role = data.user?.role || newRole;
-      user.dbRole = data.user?.dbRole || user.dbRole;
+      user.vaiTro = data.user?.vaiTro || newRole;
+      user.vaiTroDb = data.user?.vaiTroDb || user.vaiTroDb;
       renderAdminUsers();
-      showToast(data.message || `Đã cập nhật vai trò cho ${user.fullName}!`, 'success');
+      showToast(data.message || `Đã cập nhật vai trò cho ${user.hoTen}!`, 'success');
       return;
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi phân quyền!', 'error');
@@ -382,31 +382,31 @@ async function handleAdminChangeUserRole(userId, newRole) {
     }
   }
 
-  user.role = newRole;
+  user.vaiTro = newRole;
   renderAdminUsers();
-  showToast(`Đã đổi vai trò tài khoản ${user.username} thành ${newRole}`, 'success');
+  showToast(`Đã đổi vai trò tài khoản ${user.tenDangNhap} thành ${newRole}`, 'success');
 }
 
 async function toggleUserStatus(userId) {
-  const user = USERS.find(u => Number(u.id) === Number(userId));
+  const user = USERS.find(u => Number(u.maNguoiDung) === Number(userId));
   if (!user) return;
-  const newStatus = user.status === 'blocked' ? 'active' : 'blocked';
+  const newStatus = user.trangThai === 'BiKhoa' ? 'HoatDong' : 'BiKhoa';
 
   if (isApiConnected) {
     try {
       const res = await fetch(`${API_BASE}/api/admin/users/${userId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify({ trangThai: newStatus })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         showToast(data.detail || 'Không thể cập nhật trạng thái tài khoản!', 'error');
         return;
       }
-      user.status = newStatus;
+      user.trangThai = newStatus;
       renderAdminUsers();
-      showToast(data.message || `Đã ${newStatus === 'blocked' ? 'khóa' : 'mở khóa'} tài khoản ${user.username}`, 'success');
+      showToast(data.message || `Đã ${newStatus === 'BiKhoa' ? 'khóa' : 'mở khóa'} tài khoản ${user.tenDangNhap}`, 'success');
       return;
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi khóa/mở khóa tài khoản!', 'error');
@@ -414,19 +414,19 @@ async function toggleUserStatus(userId) {
     }
   }
 
-  user.status = newStatus;
+  user.trangThai = newStatus;
   renderAdminUsers();
-  showToast(`Đã ${newStatus === 'blocked' ? 'khóa' : 'mở khóa'} tài khoản ${user.username}`, 'info');
+  showToast(`Đã ${newStatus === 'BiKhoa' ? 'khóa' : 'mở khóa'} tài khoản ${user.tenDangNhap}`, 'info');
 }
 
 async function handleAdminDeleteUser(userId) {
-  const user = USERS.find(u => Number(u.id) === Number(userId));
+  const user = USERS.find(u => Number(u.maNguoiDung) === Number(userId));
   if (!user) return;
   const roleLabels = { sales: 'Nhân viên bán hàng', guide: 'Nhân viên canh tác', customer: 'Khách hàng', admin: 'Quản trị viên' };
   const confirmed = await showDeleteConfirmModal({
     title: 'Xác nhận xóa tài khoản?',
-    targetLabel: `${user.fullName} (@${user.username})`,
-    targetMeta: `Email: ${user.email} • Vai trò: ${roleLabels[user.role] || user.role}`,
+    targetLabel: `${user.hoTen} (@${user.tenDangNhap})`,
+    targetMeta: `Email: ${user.email} • Vai trò: ${roleLabels[user.vaiTro] || user.vaiTro}`,
     warnings: [
       'Hành động này sẽ xóa vĩnh viễn tài khoản khỏi bảng NguoiDung trong MySQL và không thể khôi phục.',
       'Nếu tài khoản này đã phát sinh đơn hàng, đánh giá hoặc bài viết, hệ thống sẽ tự động chặn xóa để bảo vệ lịch sử dữ liệu (bạn có thể dùng nút Khóa để vô hiệu hóa thay thế).'
@@ -443,9 +443,9 @@ async function handleAdminDeleteUser(userId) {
         showToast(data.detail || 'Không thể xóa tài khoản này!', 'error');
         return;
       }
-      USERS = USERS.filter(u => Number(u.id) !== Number(userId));
+      USERS = USERS.filter(u => Number(u.maNguoiDung) !== Number(userId));
       renderAdminUsers();
-      showToast(data.message || `Đã xóa tài khoản ${user.username}!`, 'success');
+      showToast(data.message || `Đã xóa tài khoản ${user.tenDangNhap}!`, 'success');
       return;
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi xóa tài khoản!', 'error');
@@ -453,9 +453,9 @@ async function handleAdminDeleteUser(userId) {
     }
   }
 
-  USERS = USERS.filter(u => Number(u.id) !== Number(userId));
+  USERS = USERS.filter(u => Number(u.maNguoiDung) !== Number(userId));
   renderAdminUsers();
-  showToast(`Đã xóa tài khoản ${user.username}`, 'info');
+  showToast(`Đã xóa tài khoản ${user.tenDangNhap}`, 'info');
 }
 
 // ================= 1B. QUẢN LÝ DANH MỤC (DanhMucGiongCay: THÊM / SỬA / XÓA) =================
@@ -485,14 +485,14 @@ function openAdminCategoryFormForCreate() {
 }
 
 function loadAdminCategoryIntoForm(catId) {
-  const c = CATEGORIES.find(item => String(item.maDanhMuc || item.id) === String(catId));
+  const c = CATEGORIES.find(item => String(item.maDanhMuc) === String(catId));
   if (!c) return;
-  document.getElementById('adminCatEditId').value = String(c.maDanhMuc || c.id);
-  document.getElementById('adminCatName').value = c.name || '';
-  document.getElementById('adminCatSubName').value = c.subName || '';
-  document.getElementById('adminCatDesc').value = c.description || '';
+  document.getElementById('adminCatEditId').value = String(c.maDanhMuc);
+  document.getElementById('adminCatName').value = c.tenDanhMuc || '';
+  document.getElementById('adminCatSubName').value = c.tenDanhMucCayGiong || '';
+  document.getElementById('adminCatDesc').value = c.moTa || '';
   const titleEl = document.getElementById('adminCatFormTitle');
-  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Danh Mục #DM-${String(c.maDanhMuc || c.id).padStart(2, '0')} (${escGuideHtml(c.name)})`;
+  if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Danh Mục #DM-${String(c.maDanhMuc).padStart(2, '0')} (${escGuideHtml(c.tenDanhMuc)})`;
   const btnEl = document.getElementById('adminCatSubmitBtn');
   if (btnEl) btnEl.innerHTML = ` Cập Nhật Danh Mục`;
   const card = document.getElementById('adminCategoryFormCard');
@@ -506,10 +506,10 @@ function renderAdminCategories() {
   const listEl = document.getElementById('adminCategoriesList');
   if (!listEl) return;
 
-  const realCats = CATEGORIES.filter(c => String(c.id) !== 'all');
+  const realCats = CATEGORIES.filter(c => String(c.maDanhMuc) !== 'all');
   const q = (document.getElementById('adminCatSearch')?.value || '').trim().toLowerCase();
   const filtered = realCats.filter(c => {
-    const hay = `${c.id} ${c.name || ''} ${c.subName || ''} ${c.description || ''}`.toLowerCase();
+    const hay = `${c.maDanhMuc} ${c.tenDanhMuc || ''} ${c.tenDanhMucCayGiong || ''} ${c.moTa || ''}`.toLowerCase();
     return !q || hay.includes(q);
   });
 
@@ -526,18 +526,18 @@ function renderAdminCategories() {
   }
 
   listEl.innerHTML = filtered.map(c => {
-    const cid = c.maDanhMuc || c.id;
-    const pCount = Number(c.plantCount || 0);
+    const cid = c.maDanhMuc;
+    const pCount = Number(c.soLuongGiong || 0);
     return `
       <div class="p-4 rounded-md bg-white border border-slate-200 hover:border-brand-300 shadow-2xs flex flex-col justify-between gap-3 transition">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#DM-${String(cid).padStart(2, '0')}</span>
-              <h5 class="font-heading font-bold text-sm text-slate-900 truncate">${escGuideHtml(c.name)}</h5>
+              <h5 class="font-heading font-bold text-sm text-slate-900 truncate">${escGuideHtml(c.tenDanhMuc)}</h5>
             </div>
-            ${c.subName && c.subName !== c.name ? `<p class="text-[11px] font-semibold text-brand-700 mt-0.5">${escGuideHtml(c.subName)}</p>` : ''}
-            ${c.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escGuideHtml(c.description)}</p>` : ''}
+            ${c.tenDanhMucCayGiong && c.tenDanhMucCayGiong !== c.tenDanhMuc ? `<p class="text-[11px] font-semibold text-brand-700 mt-0.5">${escGuideHtml(c.tenDanhMucCayGiong)}</p>` : ''}
+            ${c.moTa ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escGuideHtml(c.moTa)}</p>` : ''}
           </div>
           <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${pCount > 0 ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-500'}">
             ${pCount} cây giống
@@ -559,11 +559,11 @@ function renderAdminCategories() {
 
 async function handleAdminSaveCategory() {
   const editId = (document.getElementById('adminCatEditId')?.value || '').trim();
-  const name = (document.getElementById('adminCatName')?.value || '').trim();
-  const subName = (document.getElementById('adminCatSubName')?.value || '').trim();
-  const description = (document.getElementById('adminCatDesc')?.value || '').trim();
+  const tenDanhMuc = (document.getElementById('adminCatName')?.value || '').trim();
+  const tenDanhMucCayGiong = (document.getElementById('adminCatSubName')?.value || '').trim();
+  const moTa = (document.getElementById('adminCatDesc')?.value || '').trim();
 
-  if (name.length < 2) {
+  if (tenDanhMuc.length < 2) {
     showToast('Vui lòng nhập tên danh mục (tối thiểu 2 ký tự)!', 'error');
     return;
   }
@@ -577,7 +577,7 @@ async function handleAdminSaveCategory() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, subName: subName || name, description })
+        body: JSON.stringify({ tenDanhMuc, tenDanhMucCayGiong: tenDanhMucCayGiong || tenDanhMuc, moTa })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -587,7 +587,7 @@ async function handleAdminSaveCategory() {
       resetAdminCategoryForm();
       await syncActorsDataFromApi();
       renderAdminCategories();
-      showToast(data.message || (editId ? `Đã cập nhật danh mục '${name}'!` : `Đã thêm danh mục '${name}'!`), 'success');
+      showToast(data.message || (editId ? `Đã cập nhật danh mục '${tenDanhMuc}'!` : `Đã thêm danh mục '${tenDanhMuc}'!`), 'success');
       return;
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi lưu danh mục!', 'error');
@@ -599,9 +599,9 @@ async function handleAdminSaveCategory() {
 }
 
 async function handleAdminDeleteCategory(catId) {
-  const c = CATEGORIES.find(item => String(item.maDanhMuc || item.id) === String(catId));
-  const label = c ? `${c.name} (#DM-${String(catId).padStart(2, '0')})` : `#${catId}`;
-  const pCount = Number(c?.plantCount || 0);
+  const c = CATEGORIES.find(item => String(item.maDanhMuc) === String(catId));
+  const label = c ? `${c.tenDanhMuc} (#DM-${String(catId).padStart(2, '0')})` : `#${catId}`;
+  const pCount = Number(c?.soLuongGiong || 0);
   const warnings = [
     'Hành động này sẽ xóa vĩnh viễn danh mục khỏi bảng DanhMucGiongCay trong MySQL và không thể hoàn tác.'
   ];
@@ -612,7 +612,7 @@ async function handleAdminDeleteCategory(catId) {
   const confirmed = await showDeleteConfirmModal({
     title: 'Xác nhận xóa danh mục?',
     targetLabel: label,
-    targetMeta: c?.description || '',
+    targetMeta: c?.moTa || '',
     warnings,
     confirmText: 'Xóa danh mục'
   });
@@ -1346,7 +1346,7 @@ async function renderAdminRevenue(showFeedback = false) {
       completedOrders: completed.length,
       processingOrders: validOrders.length - completed.length,
       cancelledOrders: cancelled.length,
-      totalCustomers: USERS.filter(u => u.role === 'customer').length,
+      totalCustomers: USERS.filter(u => u.vaiTro === 'customer').length,
       totalUsers: USERS.length,
       totalSoldQuantity: totalSoldQty,
       topSellingProducts: Object.values(soldMap).sort((a, b) => b.sold - a.sold).slice(0, 5),
@@ -1684,7 +1684,7 @@ function renderAdminSepayTransactions() {
 }
 
 async function handleAdminConfirmOrderFromSepay(orderId, txRef = '') {
-  if (!currentUser || currentUser.role !== 'admin') {
+  if (!currentUser || currentUser.vaiTro !== 'admin') {
     showToast('Chỉ Quản trị viên mới có quyền đối soát và xác nhận giao dịch chuyển khoản SePay!', 'error');
     return;
   }
@@ -1692,7 +1692,7 @@ async function handleAdminConfirmOrderFromSepay(orderId, txRef = '') {
   if (!confirm(`Bạn đã đối soát lịch sử giao dịch SePay và xác nhận đã nhận tiền chuyển khoản cho đơn hàng #${orderId}?${refNote}\n\nĐơn sẽ chuyển sang "Đã thanh toán - Chờ xử lý".`)) return;
   try {
     const params = new URLSearchParams();
-    params.set('actor_id', String(currentUser.id));
+    params.set('actor_id', String(currentUser.maNguoiDung));
     if (txRef) params.set('tx_ref', String(txRef));
     const res = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(orderId)}/confirm-manual?${params.toString()}`, {
       method: 'POST'
@@ -1729,12 +1729,12 @@ function openAccountProfileModal() {
   const avatarEl = document.getElementById('accountProfileAvatar');
   const badgeEl = document.getElementById('accountProfileRoleBadge');
   if (avatarEl) avatarEl.innerHTML = '<img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">';
-  if (badgeEl) badgeEl.textContent = `${roleLabels[currentUser.role] || currentUser.role} • @${currentUser.username}`;
+  if (badgeEl) badgeEl.textContent = `${roleLabels[currentUser.vaiTro] || currentUser.vaiTro} • @${currentUser.tenDangNhap}`;
 
-  document.getElementById('accountProfileName').value = currentUser.fullName || '';
-  document.getElementById('accountProfilePhone').value = currentUser.phone || '';
+  document.getElementById('accountProfileName').value = currentUser.hoTen || '';
+  document.getElementById('accountProfilePhone').value = currentUser.soDienThoai || '';
   document.getElementById('accountProfileEmail').value = currentUser.email || '';
-  document.getElementById('accountProfileAddress').value = currentUser.address || '';
+  document.getElementById('accountProfileAddress').value = currentUser.diaChi || '';
 
   // Reset tab mật khẩu về trạng thái sạch
   document.getElementById('accountProfilePasswordPanel')?.reset();
@@ -1827,7 +1827,7 @@ async function handleChangeAccountPassword(e) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ currentPassword, newPassword })
+      body: JSON.stringify({ matKhauHienTai: currentPassword, matKhauMoi: newPassword })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -1867,46 +1867,46 @@ async function handleSaveAccountProfile() {
 
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/customer/profile?customer_id=${currentUser.id}`, {
+      const res = await fetch(`${API_BASE}/api/customer/profile?customer_id=${currentUser.maNguoiDung}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, phone, email, address })
+        body: JSON.stringify({ hoTen: fullName, soDienThoai: phone, email, diaChi: address })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         showToast(data.detail || 'Không thể cập nhật thông tin cá nhân!', 'error');
         return;
       }
-      if (data.fullName) {
-        currentUser.fullName = data.fullName;
-        currentUser.phone = data.phone || '';
+      if (data.hoTen) {
+        currentUser.hoTen = data.hoTen;
+        currentUser.soDienThoai = data.soDienThoai || '';
         currentUser.email = data.email || email;
-        currentUser.address = data.address || '';
+        currentUser.diaChi = data.diaChi || '';
       }
     } catch (e) {
       showToast('Lỗi kết nối máy chủ khi lưu thông tin cá nhân!', 'error');
       return;
     }
   } else {
-    currentUser.fullName = fullName;
-    currentUser.phone = phone;
+    currentUser.hoTen = fullName;
+    currentUser.soDienThoai = phone;
     currentUser.email = email;
-    currentUser.address = address;
+    currentUser.diaChi = address;
   }
 
   // Đồng bộ bộ nhớ & localStorage & UI
-  const userInList = USERS.find(u => Number(u.id) === Number(currentUser.id));
+  const userInList = USERS.find(u => Number(u.maNguoiDung) === Number(currentUser.maNguoiDung));
   if (userInList) {
-    userInList.fullName = currentUser.fullName;
-    userInList.phone = currentUser.phone;
+    userInList.hoTen = currentUser.hoTen;
+    userInList.soDienThoai = currentUser.soDienThoai;
     userInList.email = currentUser.email;
-    userInList.address = currentUser.address;
+    userInList.diaChi = currentUser.diaChi;
   }
   persistCurrentUserProfile(currentUser);
 
   updateAuthUI();
   const topUserEl = document.getElementById('workspaceTopUserName');
-  if (topUserEl) topUserEl.innerText = `${currentUser.fullName} (@${currentUser.username})`;
+  if (topUserEl) topUserEl.innerText = `${currentUser.hoTen} (@${currentUser.tenDangNhap})`;
   if (typeof renderAdminUsers === 'function') renderAdminUsers();
 
   closeAccountProfileModal();
