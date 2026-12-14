@@ -438,7 +438,7 @@ function openGuideDetailModal(guideId, orderId) {
   // 3. Logged-in buyer: Find order belonging to THIS user
   let customerOrder = null;
   if (orderId) {
-    customerOrder = ORDERS.find(o => o.orderId === orderId && String(o.customerId) === String(currentUser.maNguoiDung));
+    customerOrder = ORDERS.find(o => o.maDonHang === orderId && String(o.maNguoiDung) === String(currentUser.maNguoiDung));
   } else {
     customerOrder = findUserLatestOrderForProduct(prodId);
   }

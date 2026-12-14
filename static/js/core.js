@@ -906,10 +906,6 @@ async function checkApiConnection() {
     console.log("Backend FastAPI not detected. Running in client-side demo mode.");
     renderGoogleSignInButtons();
     applyAppRouteFromUrl();
-    const text = document.getElementById('apiStatusText');
-    const dot = document.getElementById('apiStatusDot');
-    if (text) text.innerText = "FastAPI: Chưa chạy (start.bat)";
-    if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
   }
 }
 
