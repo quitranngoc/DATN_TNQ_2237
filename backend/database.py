@@ -492,46 +492,46 @@ class MySQLDatabase:
             parts.append(f"Hạn tiêu thụ: {consume_vn}")
 
         return {
-            "id": pid,
-            "name": r["tenGiongCay"],
-            "category": str(cat_id),
-            "categoryLabel": r.get("tenDanhMuc") or "Giống cây trồng",
-            "price": price,
-            "originalPrice": orig_price,
-            "unit": unit_text,
-            "rating": rating,
-            "reviewsCount": rev_cnt,
-            "soldCount": sold_cnt,
-            "image": _resolve_image(r.get("hinhAnh"), fallback_img),
-            "badge": f"Giảm -{fs_pct}%" if is_flash_active else (f"Thu hoạch {days} ngày" if days else "Chuẩn F1"),
-            "badgeColor": "bg-rose-600" if is_flash_active else BADGE_COLORS[idx % len(BADGE_COLORS)],
-            "isFlashSale": is_flash_active,
-            "flashSaleDiscountPercent": fs_pct,
-            "flashSaleSold": fs_sold,
-            "flashSaleTotal": fs_total,
-            "flashSaleEndAt": fs_end,
-            "origin": r.get("xuatXu") or "Nông trại Hoa Nông",
-            "description": r.get("dacDiem") or r.get("moTa") or "",
-            "nutrition": " • ".join(parts) if parts else "Giống F1 tuyển chọn sạch bệnh",
-            "stock": stock,
+            "maGiongCay": pid,
+            "tenGiongCay": r["tenGiongCay"],
+            "maDanhMuc": str(cat_id),
+            "tenDanhMuc": r.get("tenDanhMuc") or "Giống cây trồng",
+            "donGia": price,
+            "giaGoc": orig_price,
+            "donVi": unit_text,
+            "soSaoTrungBinh": rating,
+            "soLuotDanhGia": rev_cnt,
+            "soLuongDaBan": sold_cnt,
+            "hinhAnh": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "nhanHienThi": f"Giảm -{fs_pct}%" if is_flash_active else (f"Thu hoạch {days} ngày" if days else "Chuẩn F1"),
+            "mauNhan": "bg-rose-600" if is_flash_active else BADGE_COLORS[idx % len(BADGE_COLORS)],
+            "dangUuDai": is_flash_active,
+            "phanTramGiam": fs_pct,
+            "soLuongUuDaiDaBan": fs_sold,
+            "soLuongUuDai": fs_total,
+            "ngayKetThucUuDai": fs_end,
+            "xuatXu": r.get("xuatXu") or "Nông trại Hoa Nông",
+            "moTa": r.get("dacDiem") or r.get("moTa") or "",
+            "dinhDuong": " • ".join(parts) if parts else "Giống F1 tuyển chọn sạch bệnh",
+            "soLuongTon": stock,
             "trangThai": "ConHang" if stock > 0 else "HetHang",
-            "consumeDate": consume_vn,
+            "thoiGianTieuThu": consume_vn,
             "thoiGianSinhTruong": days,
             "muaVuTrong": r.get("muaVuTrong"),
             "loaiDatPhuHop": r.get("loaiDatPhuHop"),
             "nhietDoPhuHop": r.get("nhietDoPhuHop"),
-            "englishName": r.get("tenTiengAnh") or "",
-            "scientificName": r.get("tenKhoaHoc") or "",
-            "plantApiSource": r.get("nguonDuLieu") or "",
-            "plantApiId": r.get("maNguonDuLieu") or "",
-            "plantSyncStatus": r.get("trangThaiDongBo") or "ChuaDongBo",
-            "lifeCycle": r.get("chuKySong") or "",
-            "sunlight": r.get("anhSang") or "",
-            "watering": r.get("nhuCauNuoc") or "",
-            "soilPh": r.get("doPhDat") or "",
-            "toxicityNote": r.get("luuYDocTinh") or "",
-            "specSourceUrl": r.get("duongDanThongSo") or "",
-            "guideSourceUrl": r.get("duongDanCamNang") or "",
+            "tenTiengAnh": r.get("tenTiengAnh") or "",
+            "tenKhoaHoc": r.get("tenKhoaHoc") or "",
+            "nguonDuLieu": r.get("nguonDuLieu") or "",
+            "maNguonDuLieu": r.get("maNguonDuLieu") or "",
+            "trangThaiDongBo": r.get("trangThaiDongBo") or "ChuaDongBo",
+            "chuKySong": r.get("chuKySong") or "",
+            "anhSang": r.get("anhSang") or "",
+            "nhuCauNuoc": r.get("nhuCauNuoc") or "",
+            "doPhDat": r.get("doPhDat") or "",
+            "luuYDocTinh": r.get("luuYDocTinh") or "",
+            "duongDanThongSo": r.get("duongDanThongSo") or "",
+            "duongDanCamNang": r.get("duongDanCamNang") or "",
         }
 
     def ensure_variety_image_schema(self) -> None:
@@ -589,9 +589,9 @@ class MySQLDatabase:
 
         products = [self._row_to_product(r, idx, flash_map=flash_map) for idx, r in enumerate(rows)]
         if sort_by == "price-asc":
-            products.sort(key=lambda p: (p["price"], p["id"]))
+            products.sort(key=lambda p: (p["donGia"], p["maGiongCay"]))
         elif sort_by == "price-desc":
-            products.sort(key=lambda p: (-p["price"], p["id"]))
+            products.sort(key=lambda p: (-p["donGia"], p["maGiongCay"]))
         return products
 
     def get_product_by_id(self, product_id: int) -> Optional[Dict]:
@@ -786,7 +786,7 @@ class MySQLDatabase:
             )
             detail_rows = cur.fetchall()
 
-        all_prods = {p["id"]: p for p in self.get_all_products()}
+        all_prods = {p["maGiongCay"]: p for p in self.get_all_products()}
         items = []
         for d in detail_rows:
             pid = int(d["maGiongCay"])
@@ -796,9 +796,9 @@ class MySQLDatabase:
             pct = int(d["phanTramGiam"])
             quota = int(d["soLuongUuDai"])
             sold = int(d["soLuongDaBan"])
-            base_price = int(prod.get("originalPrice") or prod.get("price") or 0)
+            base_price = int(prod.get("giaGoc") or prod.get("donGia") or 0)
             sale_price = self._calc_discounted_price(base_price, pct)
-            stock = int(prod.get("stock") or 0)
+            stock = int(prod.get("soLuongTon") or 0)
             quota_left = max(0, quota - sold)
             item_active = is_active and stock > 0 and quota_left > 0 and base_price > 0
             if not include_inactive and not is_active:
@@ -806,9 +806,9 @@ class MySQLDatabase:
             items.append({
                 "maChiTiet": int(d["maChiTiet"]),
                 "maGiongCay": pid,
-                "tenGiongCay": prod["name"],
-                "tenDanhMuc": prod.get("categoryLabel") or "",
-                "hinhAnh": prod["image"],
+                "tenGiongCay": prod["tenGiongCay"],
+                "tenDanhMuc": prod.get("tenDanhMuc") or "",
+                "hinhAnh": prod["hinhAnh"],
                 "giaGoc": base_price,
                 "giaUuDai": sale_price,
                 "donGia": sale_price if item_active else base_price,
@@ -889,8 +889,8 @@ class MySQLDatabase:
         return self.get_flash_sale_campaign(include_inactive=True)
 
     def add_product(self, product: Product) -> Dict:
-        cat_id = int(product.category) if str(product.category).isdigit() else 1
-        init_stock = max(0, int(product.stock if product.stock is not None else 50))
+        cat_id = int(product.maDanhMuc) if str(product.maDanhMuc).isdigit() else 1
+        init_stock = max(0, int(product.soLuongTon if product.soLuongTon is not None else 50))
         batch_status = "DangBan" if init_stock > 0 else "DangGieo"
         with db_cursor(commit=True) as cur:
             cur.execute(
@@ -902,14 +902,14 @@ class MySQLDatabase:
                 """,
                 (
                     cat_id,
-                    product.name,
-                    product.origin,
-                    product.description,
+                    product.tenGiongCay,
+                    product.xuatXu,
+                    product.moTa,
                     product.thoiGianSinhTruong or 45,
                     product.muaVuTrong or "Quanh năm",
                     product.loaiDatPhuHop or "Đất tơi xốp, giàu mùn",
                     product.nhietDoPhuHop or "20°C - 30°C",
-                    product.unit,
+                    product.donVi,
                 ),
             )
             new_id = cur.lastrowid
@@ -930,8 +930,8 @@ class MySQLDatabase:
                     _add_one_month(datetime.now().strftime("%Y-%m-%d")) if init_stock > 0 else None,
                     max(init_stock, 1),
                     init_stock,
-                    product.image,
-                    max(0, int(product.price)),
+                    product.hinhAnh,
+                    max(0, int(product.donGia)),
                     batch_status,
                 ),
             )
@@ -1211,19 +1211,19 @@ class MySQLDatabase:
                 all_ids.add(pid)
         if not all_ids:
             return articles
-        prod_map = {p["id"]: p for p in self.get_all_products()}
+        prod_map = {p["maGiongCay"]: p for p in self.get_all_products()}
         for a in articles:
             rel = []
             for pid in a.get("relatedProductIds") or []:
                 p = prod_map.get(pid)
                 if p:
                     rel.append({
-                        "id": p["id"],
-                        "name": p["name"],
-                        "price": p["price"],
-                        "unit": p["unit"],
-                        "image": p["image"],
-                        "stock": p.get("stock", 0),
+                        "maGiongCay": p["maGiongCay"],
+                        "tenGiongCay": p["tenGiongCay"],
+                        "donGia": p["donGia"],
+                        "donVi": p["donVi"],
+                        "hinhAnh": p["hinhAnh"],
+                        "soLuongTon": p.get("soLuongTon", 0),
                     })
             a["relatedProducts"] = rel
         return articles
@@ -2638,19 +2638,19 @@ class MySQLDatabase:
         products = self.get_all_products()
         result = []
         for p in products:
-            stock = int(p.get("stock") or 0)
-            st = "in_stock"
+            stock = int(p.get("soLuongTon") or 0)
+            st = "ConHang"
             if stock <= 0:
-                st = "out_of_stock"
+                st = "HetHang"
             elif stock < 20:
-                st = "low_stock"
+                st = "SapHet"
             result.append({
-                "productId": p["id"],
-                "productName": p["name"],
-                "stock": stock,
-                "safetyStock": 15,
-                "unit": p["unit"],
-                "status": st,
+                "maGiongCay": p["maGiongCay"],
+                "tenGiongCay": p["tenGiongCay"],
+                "soLuongTon": stock,
+                "tonKhoAnToan": 15,
+                "donVi": p["donVi"],
+                "trangThai": st,
             })
         return result
 
@@ -2787,10 +2787,10 @@ class MySQLDatabase:
         flash_used_items: List[tuple] = []
         for item in order_data.items:
             live_prod = self.get_product_by_id(item.id)
-            unit_price = int(live_prod["price"]) if (live_prod and int(live_prod.get("price") or 0) > 0) else int(item.price)
+            unit_price = int(live_prod["donGia"]) if (live_prod and int(live_prod.get("donGia") or 0) > 0) else int(item.price)
             resolved_prices[item.id] = unit_price
             item.price = unit_price
-            if item.id in active_flash_map and live_prod and live_prod.get("isFlashSale"):
+            if item.id in active_flash_map and live_prod and live_prod.get("dangUuDai"):
                 flash_used_items.append((active_flash_map[item.id]["maUuDai"], item.id, int(item.qty)))
 
         subtotal = sum(resolved_prices.get(item.id, item.price) * item.qty for item in order_data.items)

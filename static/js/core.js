@@ -947,7 +947,7 @@ async function syncActorsDataFromApi() {
       const invList = await invRes.json();
       if (Array.isArray(invList)) {
         INVENTORY = {};
-        invList.forEach(item => { INVENTORY[item.productId] = item.stock; });
+        invList.forEach(item => { INVENTORY[item.maGiongCay] = item.soLuongTon; });
       }
     }
     if (cpnRes.ok) {
@@ -1042,7 +1042,7 @@ function applyAppRouteFromUrl() {
     let m = pathPart.match(/^\/san-pham\/(\d+)$/);
     if (m) {
       const pid = Number(m[1]);
-      if (typeof openQuickView === 'function' && PRODUCTS.some(p => Number(p.id) === pid)) {
+      if (typeof openQuickView === 'function' && PRODUCTS.some(p => Number(p.maGiongCay) === pid)) {
         openQuickView(pid);
       } else if (typeof closeAllFullPageViews === 'function') {
         closeAllFullPageViews();

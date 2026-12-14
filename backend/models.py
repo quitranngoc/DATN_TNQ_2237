@@ -3,48 +3,48 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
-# ================= SẢN PHẨM =================
+# ================= SẢN PHẨM (GiongCay — Gian hàng 1-1 Tiếng Việt) =================
 class Product(BaseModel):
-    id: int
-    name: str
-    category: str
-    categoryLabel: str
-    price: int
-    originalPrice: int
-    unit: str
-    rating: float = 5.0
-    reviewsCount: int = 0
-    soldCount: int = 0
-    image: str
-    badge: Optional[str] = None
-    badgeColor: Optional[str] = "bg-brand-600"
-    isFlashSale: bool = False
-    flashSaleDiscountPercent: Optional[int] = 0
-    flashSaleSold: Optional[int] = 0
-    flashSaleTotal: Optional[int] = 0
-    flashSaleEndAt: Optional[str] = None
-    origin: str
-    description: str
-    nutrition: str
-    stock: Optional[int] = 0
+    maGiongCay: int
+    tenGiongCay: str
+    maDanhMuc: str
+    tenDanhMuc: str
+    donGia: int
+    giaGoc: int
+    donVi: str
+    soSaoTrungBinh: float = 0.0
+    soLuotDanhGia: int = 0
+    soLuongDaBan: int = 0
+    hinhAnh: str
+    nhanHienThi: Optional[str] = None
+    mauNhan: Optional[str] = "bg-brand-600"
+    dangUuDai: bool = False
+    phanTramGiam: Optional[int] = 0
+    soLuongUuDaiDaBan: Optional[int] = 0
+    soLuongUuDai: Optional[int] = 0
+    ngayKetThucUuDai: Optional[str] = None
+    xuatXu: str
+    moTa: str
+    dinhDuong: str
+    soLuongTon: Optional[int] = 0
     trangThai: Optional[str] = "ConHang"
-    consumeDate: Optional[str] = None
+    thoiGianTieuThu: Optional[str] = None
     thoiGianSinhTruong: Optional[int] = None
     muaVuTrong: Optional[str] = None
     loaiDatPhuHop: Optional[str] = None
     nhietDoPhuHop: Optional[str] = None
-    englishName: Optional[str] = ""
-    scientificName: Optional[str] = ""
-    plantApiSource: Optional[str] = ""
-    plantApiId: Optional[str] = ""
-    plantSyncStatus: Optional[str] = "ChuaDongBo"
-    lifeCycle: Optional[str] = ""
-    sunlight: Optional[str] = ""
-    watering: Optional[str] = ""
-    soilPh: Optional[str] = ""
-    toxicityNote: Optional[str] = ""
-    specSourceUrl: Optional[str] = ""
-    guideSourceUrl: Optional[str] = ""
+    tenTiengAnh: Optional[str] = ""
+    tenKhoaHoc: Optional[str] = ""
+    nguonDuLieu: Optional[str] = ""
+    maNguonDuLieu: Optional[str] = ""
+    trangThaiDongBo: Optional[str] = "ChuaDongBo"
+    chuKySong: Optional[str] = ""
+    anhSang: Optional[str] = ""
+    nhuCauNuoc: Optional[str] = ""
+    doPhDat: Optional[str] = ""
+    luuYDocTinh: Optional[str] = ""
+    duongDanThongSo: Optional[str] = ""
+    duongDanCamNang: Optional[str] = ""
 
 
 # ================= GIỎ HÀNG & MÃ KHUYẾN MÃI =================
@@ -424,12 +424,12 @@ class ReviewReply(BaseModel):
 
 # ================= TỒN KHO & ĐƠN HÀNG =================
 class InventoryItem(BaseModel):
-    productId: int
-    productName: str
-    stock: int
-    safetyStock: int = 10
-    unit: str
-    status: str = "in_stock"  # in_stock, low_stock, out_of_stock
+    maGiongCay: int
+    tenGiongCay: str
+    soLuongTon: int
+    tonKhoAnToan: int = 15
+    donVi: str
+    trangThai: str = "ConHang"  # ConHang, SapHet, HetHang
 
 
 class OrderStatusUpdate(BaseModel):

@@ -4,7 +4,7 @@ let checkoutReorderOrderId = null;
 
 // ================= SIDEBAR FILTER (TRẠNG THÁI + DANH MỤC ĐA CHỌN) =================
 function _getProductAvailStock(product) {
-  return Number(product.stock ?? INVENTORY[product.id] ?? 0);
+  return Number(product.soLuongTon ?? INVENTORY[product.maGiongCay] ?? 0);
 }
 
 function setCatalogStatusFilter(statusKey = 'all') {
@@ -48,17 +48,17 @@ function renderCatalogSidebarFilters(filteredCount = null) {
 
   // Lọc nền theo wishlist + search (để đếm số lượng chính xác cho từng nhóm lọc)
   const baseBySearchWishlist = PRODUCTS.filter(p => {
-    const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.id));
+    const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.maGiongCay));
     const matchesSearch = currentSearchTerm === '' ||
-      p.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-      (p.description || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-      (p.categoryLabel || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
+      p.tenGiongCay.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      (p.moTa || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      (p.tenDanhMuc || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
     return matchesWishlist && matchesSearch;
   });
 
   // Đếm theo trạng thái (có tính các danh mục đang chọn)
   const forStatusCounts = baseBySearchWishlist.filter(p =>
-    selectedCategories.length === 0 || selectedCategories.includes(String(p.category))
+    selectedCategories.length === 0 || selectedCategories.includes(String(p.maDanhMuc))
   );
   const totalAll = forStatusCounts.length;
   const totalInStock = forStatusCounts.filter(p => _getProductAvailStock(p) > 0).length;
@@ -108,7 +108,7 @@ function renderCatalogSidebarFilters(filteredCount = null) {
       catEl.innerHTML = visibleCats.map(cat => {
         const idStr = String(cat.maDanhMuc);
         const checked = selectedCategories.includes(idStr);
-        const cnt = forCatCounts.filter(p => String(p.category) === idStr).length;
+        const cnt = forCatCounts.filter(p => String(p.maDanhMuc) === idStr).length;
         const rowCls = checked
           ? 'bg-emerald-50/80 border-brand-300 text-brand-900 font-bold'
           : 'bg-white hover:bg-slate-50 border-transparent text-slate-700 font-medium';
@@ -168,25 +168,25 @@ function renderProducts() {
 
   let filtered = PRODUCTS.filter(p => {
     const stock = _getProductAvailStock(p);
-    const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.id));
+    const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.maGiongCay));
     const matchesStatus = currentStatusFilter === 'all'
       || (currentStatusFilter === 'in_stock' && stock > 0)
       || (currentStatusFilter === 'out_of_stock' && stock <= 0);
-    const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(String(p.category));
+    const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(String(p.maDanhMuc));
     const matchesSearch = currentSearchTerm === '' ||
-      p.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-      (p.description || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-      (p.categoryLabel || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
+      p.tenGiongCay.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      (p.moTa || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      (p.tenDanhMuc || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
     return matchesWishlist && matchesStatus && matchesCategory && matchesSearch;
   });
 
   // Sorting
   if (currentSort === 'price-asc') {
-    filtered.sort((a, b) => a.price - b.price);
+    filtered.sort((a, b) => a.donGia - b.donGia);
   } else if (currentSort === 'price-desc') {
-    filtered.sort((a, b) => b.price - a.price);
+    filtered.sort((a, b) => b.donGia - a.donGia);
   } else if (currentSort === 'name') {
-    filtered.sort((a, b) => a.name.localeCompare(b.name));
+    filtered.sort((a, b) => a.tenGiongCay.localeCompare(b.tenGiongCay));
   }
 
   renderCatalogSidebarFilters(filtered.length);
@@ -240,13 +240,13 @@ function renderProducts() {
 
   emptyState.classList.add('hidden');
   container.innerHTML = filtered.map(product => {
-    const isWished = wishlist.some(id => String(id) === String(product.id));
-    const discountPercent = product.originalPrice > product.price
-      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+    const isWished = wishlist.some(id => String(id) === String(product.maGiongCay));
+    const discountPercent = product.giaGoc > product.donGia
+      ? Math.round(((product.giaGoc - product.donGia) / product.giaGoc) * 100)
       : 0;
-    const revStats = getProductReviewStats(product.id);
-    const displayAvg = revStats.count > 0 ? revStats.avg : (Number(product.reviewsCount) > 0 ? Number(product.rating) : 0);
-    const displayCount = revStats.count > 0 ? revStats.count : Number(product.reviewsCount || 0);
+    const revStats = getProductReviewStats(product.maGiongCay);
+    const displayAvg = revStats.count > 0 ? revStats.avg : (Number(product.soLuotDanhGia) > 0 ? Number(product.soSaoTrungBinh) : 0);
+    const displayCount = revStats.count > 0 ? revStats.count : Number(product.soLuotDanhGia || 0);
     const availStock = _getProductAvailStock(product);
     const isOutOfBatch = availStock <= 0;
 
@@ -268,7 +268,7 @@ function renderProducts() {
           <div class="seedling-hover-tools absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
             <button
               type="button"
-              onclick="event.stopPropagation(); toggleWishlist(${product.id});"
+              onclick="event.stopPropagation(); toggleWishlist(${product.maGiongCay});"
               class="seedling-tool-btn ${isWished ? 'is-pinned bg-rose-50 text-rose-500 border-rose-200' : 'bg-white/95 text-slate-600 hover:bg-brand-600 hover:text-white border-slate-200/90 hover:border-brand-600'} w-8 h-8 rounded shadow-sm border flex items-center justify-center"
               title="${isWished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}"
             >
@@ -276,7 +276,7 @@ function renderProducts() {
             </button>
             <button
               type="button"
-              onclick="event.stopPropagation(); openQuickView(${product.id});"
+              onclick="event.stopPropagation(); openQuickView(${product.maGiongCay});"
               class="seedling-tool-btn bg-white/95 text-slate-700 hover:bg-brand-600 hover:text-white border border-slate-200/90 hover:border-brand-600 w-8 h-8 rounded shadow-sm flex items-center justify-center"
               title="Xem nhanh chi tiết cây giống"
             >
@@ -286,9 +286,9 @@ function renderProducts() {
 
           <!-- Clickable Image with Smooth Zoom -->
           <img
-            onclick="openQuickView(${product.id})"
-            src="${product.image}"
-            alt="${escGuideHtml(product.name)}"
+            onclick="openQuickView(${product.maGiongCay})"
+            src="${product.hinhAnh}"
+            alt="${escGuideHtml(product.tenGiongCay)}"
             class="seedling-card-img w-full h-full object-cover cursor-pointer"
             loading="lazy"
             onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';"
@@ -302,18 +302,18 @@ function renderProducts() {
         <div class="p-4 flex-1 flex flex-col justify-between">
           <div>
             <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200/70 text-[10px] font-bold uppercase tracking-wide mb-1.5">
-              ${escGuideHtml(product.categoryLabel)}
+              ${escGuideHtml(product.tenDanhMuc)}
             </span>
 
             <h3
-              onclick="openQuickView(${product.id})"
+              onclick="openQuickView(${product.maGiongCay})"
               class="font-heading font-extrabold text-slate-900 text-[15px] group-hover:text-brand-700 transition cursor-pointer line-clamp-2 leading-snug"
             >
-              ${escGuideHtml(product.name)}
+              ${escGuideHtml(product.tenGiongCay)}
             </h3>
 
             <!-- Rating -->
-            <div onclick="openQuickView(${product.id}, true)" class="flex items-center gap-1 mt-1.5 cursor-pointer group/rate" title="Xem chi tiết đánh giá khách hàng">
+            <div onclick="openQuickView(${product.maGiongCay}, true)" class="flex items-center gap-1 mt-1.5 cursor-pointer group/rate" title="Xem chi tiết đánh giá khách hàng">
               ${displayCount > 0 ? `
                 <div class="flex items-center gap-0.5 text-[10px]">
                   ${renderStarsHtml(displayAvg, 'text-[10px]')}
@@ -341,11 +341,11 @@ function renderProducts() {
             <div class="min-w-0">
               <div class="flex items-baseline gap-1.5 whitespace-nowrap">
                 <span class="font-heading font-extrabold text-brand-700 text-lg leading-none">
-                  ${product.price > 0 ? formatVND(product.price) : 'Liên hệ'}
+                  ${product.donGia > 0 ? formatVND(product.donGia) : 'Liên hệ'}
                 </span>
-                ${product.originalPrice > product.price && product.price > 0 ? `
+                ${product.giaGoc > product.donGia && product.donGia > 0 ? `
                   <span class="text-slate-400 text-[11px] line-through">
-                    ${formatVND(product.originalPrice)}
+                    ${formatVND(product.giaGoc)}
                   </span>
                 ` : ''}
               </div>
@@ -360,7 +360,7 @@ function renderProducts() {
             ${isOutOfBatch ? `
               <button
                 type="button"
-                onclick="openQuickView(${product.id})"
+                onclick="openQuickView(${product.maGiongCay})"
                 class="h-9 px-3 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition"
                 title="Xem thông số & cẩm nang giống cây"
               >
@@ -368,7 +368,7 @@ function renderProducts() {
               </button>
             ` : `
               <button
-                onclick="addToCart(${product.id})"
+                onclick="addToCart(${product.maGiongCay})"
                 class="h-9 px-3 rounded bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-sm hover:scale-[1.03] active:scale-95 transition whitespace-nowrap shrink-0"
                 title="Thêm vào giỏ hàng"
               >
@@ -410,7 +410,7 @@ function renderFlashSale() {
     }
     flashItems = camp.danhSachSanPham;
   } else {
-    flashItems = PRODUCTS.filter(p => p.isFlashSale);
+    flashItems = PRODUCTS.filter(p => p.dangUuDai);
     if (flashItems.length === 0) {
       if (section) section.classList.add('hidden');
       container.innerHTML = '';
@@ -421,17 +421,17 @@ function renderFlashSale() {
   if (section) section.classList.remove('hidden');
 
   container.innerHTML = flashItems.map(item => {
-    const itemId = item.maGiongCay ?? item.id;
-    const itemName = item.tenGiongCay ?? item.name;
-    const itemImg = item.hinhAnh ?? item.image;
-    const liveProd = PRODUCTS.find(p => Number(p.id) === Number(itemId));
-    const itemStock = Number(liveProd?.stock ?? item.soLuongTon ?? INVENTORY[itemId] ?? 0);
-    const quota = Math.max(1, Number(item.soLuongUuDai ?? item.flashSaleTotal ?? 50));
-    const sold = Math.min(quota, Math.max(0, Number(item.soLuongDaBan ?? item.flashSaleSold ?? 0)));
+    const itemId = item.maGiongCay;
+    const itemName = item.tenGiongCay;
+    const itemImg = item.hinhAnh;
+    const liveProd = PRODUCTS.find(p => Number(p.maGiongCay) === Number(itemId));
+    const itemStock = Number(liveProd?.soLuongTon ?? item.soLuongTon ?? INVENTORY[itemId] ?? 0);
+    const quota = Math.max(1, Number(item.soLuongUuDai ?? 50));
+    const sold = Math.min(quota, Math.max(0, Number(item.soLuongDaBan ?? item.soLuongUuDaiDaBan ?? 0)));
     const quotaRemaining = Math.max(0, quota - sold);
-    const discountPct = Number(item.phanTramGiam ?? item.flashSaleDiscountPercent ?? 0);
-    const salePrice = Number(item.giaUuDai ?? item.donGia ?? item.price ?? 0);
-    const basePrice = Number(item.giaGoc ?? item.originalPrice ?? salePrice);
+    const discountPct = Number(item.phanTramGiam ?? 0);
+    const salePrice = Number(item.giaUuDai ?? item.donGia ?? 0);
+    const basePrice = Number(item.giaGoc ?? salePrice);
     const isOutOfBatch = itemStock <= 0;
     const isQuotaSoldOut = !isOutOfBatch && quotaRemaining <= 0;
     const percentSold = Math.min(100, Math.round((sold / quota) * 100));
@@ -572,9 +572,9 @@ function showLiveDropdown(term) {
   }
 
   const matches = PRODUCTS.filter(p => 
-    p.name.toLowerCase().includes(cleanTerm) ||
-    p.description.toLowerCase().includes(cleanTerm) ||
-    p.categoryLabel.toLowerCase().includes(cleanTerm)
+    p.tenGiongCay.toLowerCase().includes(cleanTerm) ||
+    (p.moTa || '').toLowerCase().includes(cleanTerm) ||
+    (p.tenDanhMuc || '').toLowerCase().includes(cleanTerm)
   ).slice(0, 5);
 
   if (matches.length === 0) {
@@ -594,11 +594,11 @@ function showLiveDropdown(term) {
     </div>
     <div class="divide-y divide-slate-100">
       ${matches.map(p => `
-        <div onclick="openQuickView(${p.id}); document.getElementById('searchLiveResults')?.classList.add('hidden');" class="p-2.5 hover:bg-emerald-50/60 cursor-pointer flex items-center gap-3 transition">
-          <img src="${p.image}" alt="${p.name}" class="w-10 h-10 rounded object-cover border border-emerald-100 shrink-0">
+        <div onclick="openQuickView(${p.maGiongCay}); document.getElementById('searchLiveResults')?.classList.add('hidden');" class="p-2.5 hover:bg-emerald-50/60 cursor-pointer flex items-center gap-3 transition">
+          <img src="${p.hinhAnh}" alt="${p.tenGiongCay}" class="w-10 h-10 rounded object-cover border border-emerald-100 shrink-0">
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold text-slate-800 truncate">${p.name}</p>
-            <p class="text-[11px] font-semibold text-brand-700">${formatVND(p.price)}</p>
+            <p class="text-xs font-bold text-slate-800 truncate">${p.tenGiongCay}</p>
+            <p class="text-[11px] font-semibold text-brand-700">${formatVND(p.donGia)}</p>
           </div>
         </div>
       `).join('')}
@@ -765,19 +765,19 @@ function addToCart(productId, quantity = 1) {
     openLoginModal('customer');
     return;
   }
-  const product = PRODUCTS.find(p => p.id === productId);
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
   if (!product) return;
 
-  const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
+  const availStock = Number(product.soLuongTon ?? INVENTORY[product.maGiongCay] ?? 0);
   if (availStock <= 0) {
-    showToast(`Giống '${product.name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới!`, 'error');
+    showToast(`Giống '${product.tenGiongCay}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt thu hoạch mới!`, 'error');
     return;
   }
 
   const existingIndex = cart.findIndex(item => item.id === productId);
   const currentInCart = existingIndex > -1 ? cart[existingIndex].qty : 0;
   if (currentInCart + quantity > availStock) {
-    showToast(`Đợt thu hoạch hiện tại của '${product.name}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
+    showToast(`Đợt thu hoạch hiện tại của '${product.tenGiongCay}' chỉ còn tối đa ${availStock} sản phẩm!`, 'error');
     return;
   }
 
@@ -786,11 +786,11 @@ function addToCart(productId, quantity = 1) {
     cart[existingIndex].selected = true;
   } else {
     cart.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      unit: product.unit,
-      image: product.image,
+      id: product.maGiongCay,
+      name: product.tenGiongCay,
+      price: product.donGia,
+      unit: product.donVi,
+      image: product.hinhAnh,
       qty: quantity,
       selected: true
     });
@@ -798,7 +798,7 @@ function addToCart(productId, quantity = 1) {
 
   persistCart();
   updateCartUI();
-  showToast(`Đã thêm ${product.name} vào giỏ hàng!`, 'success');
+  showToast(`Đã thêm ${product.tenGiongCay} vào giỏ hàng!`, 'success');
 }
 
 function getSelectedCartItems() {
@@ -845,8 +845,8 @@ function updateCartItemQty(productId, delta) {
   if (index === -1) return;
 
   if (delta > 0) {
-    const product = PRODUCTS.find(p => p.id === productId);
-    const availStock = Number(product?.stock ?? INVENTORY[productId] ?? 0);
+    const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
+    const availStock = Number(product?.soLuongTon ?? INVENTORY[productId] ?? 0);
     if (availStock <= 0) {
       showToast(`Giống '${cart[index].name}' đã hết hàng đợt thu hoạch hiện tại, vui lòng chờ đợt mới!`, 'error');
       return;
@@ -1272,13 +1272,13 @@ function toggleWishlist(productId) {
   }
 
   const idx = wishlist.findIndex(id => String(id) === String(productId));
-  const product = PRODUCTS.find(p => String(p.id) === String(productId));
+  const product = PRODUCTS.find(p => String(p.maGiongCay) === String(productId));
   if (idx > -1) {
     wishlist.splice(idx, 1);
-    if (product) showToast(`Đã bỏ ${product.name} khỏi yêu thích`, 'info');
+    if (product) showToast(`Đã bỏ ${product.tenGiongCay} khỏi yêu thích`, 'info');
   } else {
     wishlist.push(productId);
-    if (product) showToast(`Đã thêm ${product.name} vào yêu thích`, 'success');
+    if (product) showToast(`Đã thêm ${product.tenGiongCay} vào yêu thích`, 'success');
   }
 
   saveUserWishlist();
@@ -1332,7 +1332,7 @@ function toggleWishlistModal() {
     pSection.scrollIntoView({ behavior: 'smooth' });
   }
 
-  const count = PRODUCTS.filter(p => wishlist.some(id => String(id) === String(p.id))).length;
+  const count = PRODUCTS.filter(p => wishlist.some(id => String(id) === String(p.maGiongCay))).length;
   showToast(`Đang hiển thị ${count} sản phẩm bạn đã yêu thích`, 'success');
 }
 
@@ -1499,7 +1499,7 @@ async function handleSubmitQuickViewReview(productId) {
   }
 
   const mediaPayload = quickReviewUploadedMedia.map(m => ({ url: m.url, type: m.type }));
-  const product = PRODUCTS.find(p => p.id === productId);
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
   let savedReview = null;
   if (isApiConnected) {
     try {
@@ -1523,7 +1523,7 @@ async function handleSubmitQuickViewReview(productId) {
   const newRev = savedReview || {
     id: Date.now(),
     productId,
-    productName: product ? product.name : 'Cây giống Hoa Nông Seedlings',
+    productName: product ? product.tenGiongCay : 'Cây giống Hoa Nông Seedlings',
     customerId: currentUser.maNguoiDung,
     customerName: currentUser.hoTen || 'Khách hàng',
     rating: quickReviewRating,
@@ -1646,18 +1646,18 @@ function setQuickViewReviewFilter(filterKey = 'all') {
 }
 
 function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
-  const itemStock = Number(item.stock ?? INVENTORY[item.id] ?? 0);
+  const itemStock = Number(item.soLuongTon ?? INVENTORY[item.maGiongCay] ?? 0);
   const outOfBatch = itemStock <= 0;
-  const itemRevStats = getProductReviewStats(item.id);
-  const itemAvg = itemRevStats.count > 0 ? itemRevStats.avg : (Number(item.reviewsCount) > 0 ? Number(item.rating) : 0);
-  const itemCount = itemRevStats.count > 0 ? itemRevStats.count : Number(item.reviewsCount || 0);
-  const itemSold = Number(item.soldCount || 0);
-  const disc = item.originalPrice > item.price ? Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100) : 0;
+  const itemRevStats = getProductReviewStats(item.maGiongCay);
+  const itemAvg = itemRevStats.count > 0 ? itemRevStats.avg : (Number(item.soLuotDanhGia) > 0 ? Number(item.soSaoTrungBinh) : 0);
+  const itemCount = itemRevStats.count > 0 ? itemRevStats.count : Number(item.soLuotDanhGia || 0);
+  const itemSold = Number(item.soLuongDaBan || 0);
+  const disc = item.giaGoc > item.donGia ? Math.round(((item.giaGoc - item.donGia) / item.giaGoc) * 100) : 0;
 
   return `
-    <div onclick="openQuickView(${item.id})" class="bg-white rounded-md border border-emerald-100 overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer group">
+    <div onclick="openQuickView(${item.maGiongCay})" class="bg-white rounded-md border border-emerald-100 overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer group">
       <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-        <img src="${item.image}" alt="${escGuideHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+        <img src="${item.hinhAnh}" alt="${escGuideHtml(item.tenGiongCay)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
           ${badgeHtml}
           ${!outOfBatch && disc > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded shadow-xs">-${disc}%</span>` : ''}
@@ -1669,8 +1669,8 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
 
       <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
         <div>
-          <span class="text-[10px] font-bold text-brand-700 uppercase tracking-wider block">${escGuideHtml(item.categoryLabel || 'Giống cây F1')}</span>
-          <h5 class="font-heading font-bold text-sm text-slate-900 group-hover:text-brand-700 transition line-clamp-2 leading-snug mt-0.5">${escGuideHtml(item.name)}</h5>
+          <span class="text-[10px] font-bold text-brand-700 uppercase tracking-wider block">${escGuideHtml(item.tenDanhMuc || 'Giống cây F1')}</span>
+          <h5 class="font-heading font-bold text-sm text-slate-900 group-hover:text-brand-700 transition line-clamp-2 leading-snug mt-0.5">${escGuideHtml(item.tenGiongCay)}</h5>
           <div class="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-slate-500">
             <span class="flex items-center gap-1">
               ${renderStarsHtml(itemAvg, 'text-[10px]')}
@@ -1682,8 +1682,8 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
 
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
           <div>
-            <span class="font-heading font-extrabold text-brand-700 text-base">${formatVND(item.price)}</span>
-            ${item.originalPrice > item.price ? `<span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(item.originalPrice)}</span>` : ''}
+            <span class="font-heading font-extrabold text-brand-700 text-base">${formatVND(item.donGia)}</span>
+            ${item.giaGoc > item.donGia ? `<span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(item.giaGoc)}</span>` : ''}
           </div>
           <span class="text-[11px] font-bold text-brand-700 group-hover:translate-x-0.5 transition flex items-center gap-1">
             Xem 
@@ -1695,57 +1695,52 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
 }
 
 function openQuickView(productId, scrollToReviews = false) {
-  const product = PRODUCTS.find(p => p.id === productId);
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
   if (!product) return;
 
   closeAllFullPageViews('quickViewBackdrop');
   syncSiteTopShellOffset();
-  currentQuickViewProductId = product.id;
-  if (typeof pushAppRoute === 'function') pushAppRoute(`/san-pham/${product.id}`);
+  currentQuickViewProductId = product.maGiongCay;
+  if (typeof pushAppRoute === 'function') pushAppRoute(`/san-pham/${product.maGiongCay}`);
   currentQuickViewReviewFilter = 'all';
   quickReviewRating = 5;
   quickReviewUploadedMedia = [];
-  const revStats = getProductReviewStats(product.id);
-  const reviewQuota = getCurrentUserProductReviewQuota(product.id);
+  const revStats = getProductReviewStats(product.maGiongCay);
+  const reviewQuota = getCurrentUserProductReviewQuota(product.maGiongCay);
   const canReview = reviewQuota.canReview;
-  const availStock = Number(product.stock ?? INVENTORY[product.id] ?? 0);
+  const availStock = Number(product.soLuongTon ?? INVENTORY[product.maGiongCay] ?? 0);
   const isOutOfBatch = availStock <= 0;
-  const isWished = wishlist.some(id => String(id) === String(product.id));
-  const discountPercent = product.originalPrice > product.price
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+  const isWished = wishlist.some(id => String(id) === String(product.maGiongCay));
+  const discountPercent = product.giaGoc > product.donGia
+    ? Math.round(((product.giaGoc - product.donGia) / product.giaGoc) * 100)
     : 0;
-  const soldTotal = Number(product.soldCount || 0);
+  const soldTotal = Number(product.soLuongDaBan || 0);
 
-  // Update top sticky bar breadcrumb & cart badge
+  // Update top sticky bar breadcrumb
   const bcEl = document.getElementById('quickViewBreadcrumb');
   if (bcEl) {
     bcEl.innerHTML = `
       <span onclick="closeQuickView()" class="hover:text-brand-700 cursor-pointer transition shrink-0">Trang chủ</span>
       <span class="text-slate-300">/</span>
-      <span onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.category)}');" class="hover:text-brand-700 cursor-pointer transition shrink-0">${escGuideHtml(product.categoryLabel)}</span>
+      <span onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.maDanhMuc)}');" class="hover:text-brand-700 cursor-pointer transition shrink-0">${escGuideHtml(product.tenDanhMuc)}</span>
       <span class="text-slate-300">/</span>
-      <span class="font-bold text-slate-800 truncate">${escGuideHtml(product.name)}</span>
+      <span class="font-bold text-slate-800 truncate">${escGuideHtml(product.tenGiongCay)}</span>
     `;
   }
-  const qvCartBadge = document.getElementById('quickViewCartBadge');
-  if (qvCartBadge) {
-    const totalQty = cart.reduce((acc, c) => acc + (Number(c.qty) || 0), 0);
-    qvCartBadge.textContent = String(totalQty);
-  }
 
-  // Compute Related Seedlings (same category, up to 4) & Best-Selling Seedlings (sorted by real soldCount + reviews, up to 4)
-  const otherProducts = PRODUCTS.filter(p => Number(p.id) !== Number(product.id));
-  const sameCategory = otherProducts.filter(p => String(p.category) === String(product.category));
-  const fallbackRelated = otherProducts.filter(p => String(p.category) !== String(product.category));
+  // Compute Related Seedlings (same category, up to 4) & Best-Selling Seedlings (sorted by real soLuongDaBan + reviews, up to 4)
+  const otherProducts = PRODUCTS.filter(p => Number(p.maGiongCay) !== Number(product.maGiongCay));
+  const sameCategory = otherProducts.filter(p => String(p.maDanhMuc) === String(product.maDanhMuc));
+  const fallbackRelated = otherProducts.filter(p => String(p.maDanhMuc) !== String(product.maDanhMuc));
   const relatedProducts = [...sameCategory, ...fallbackRelated].slice(0, 4);
 
   const bestSellingProducts = [...otherProducts]
     .sort((a, b) => {
-      const soldDiff = Number(b.soldCount || 0) - Number(a.soldCount || 0);
+      const soldDiff = Number(b.soLuongDaBan || 0) - Number(a.soLuongDaBan || 0);
       if (soldDiff !== 0) return soldDiff;
-      const revDiff = Number(b.reviewsCount || 0) - Number(a.reviewsCount || 0);
+      const revDiff = Number(b.soLuotDanhGia || 0) - Number(a.soLuotDanhGia || 0);
       if (revDiff !== 0) return revDiff;
-      return Number(b.rating || 0) - Number(a.rating || 0);
+      return Number(b.soSaoTrungBinh || 0) - Number(a.soSaoTrungBinh || 0);
     })
     .slice(0, 4);
 
@@ -1792,7 +1787,7 @@ function openQuickView(productId, scrollToReviews = false) {
               <i class="fa-solid fa-cloud-arrow-up"></i> Thêm ảnh / video
             </button>
           </div>
-          <button type="button" onclick="handleSubmitQuickViewReview(${product.id})" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+          <button type="button" onclick="handleSubmitQuickViewReview(${product.maGiongCay})" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
             Gửi Đánh Giá
           </button>
         </div>
@@ -1825,16 +1820,16 @@ function openQuickView(productId, scrollToReviews = false) {
         <!-- Cột trái: Ảnh cây giống & cam kết ngắn -->
         <div class="lg:col-span-5 space-y-3.5">
           <div class="relative bg-slate-100 rounded-md aspect-[4/3] overflow-hidden border border-emerald-100 shadow-xs">
-            <img src="${product.image}" alt="${escGuideHtml(product.name)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+            <img src="${product.hinhAnh}" alt="${escGuideHtml(product.tenGiongCay)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span class="bg-brand-600 text-white font-bold text-[11px] px-3 py-1 rounded uppercase tracking-wider shadow-sm">
-                ${escGuideHtml(product.categoryLabel)}
+                ${escGuideHtml(product.tenDanhMuc)}
               </span>
               ${!isOutOfBatch && discountPercent > 0 ? `
                 <span class="bg-rose-500 text-white font-bold text-[11px] px-2.5 py-1 rounded shadow-sm">-${discountPercent}%</span>
               ` : ''}
             </div>
-            <button type="button" onclick="toggleWishlist(${product.id}); openQuickView(${product.id});" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center transition" title="Lưu vào yêu thích">
+            <button type="button" onclick="toggleWishlist(${product.maGiongCay}); openQuickView(${product.maGiongCay});" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center transition" title="Lưu vào yêu thích">
               <i class="${isWished ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-500 hover:text-rose-500'}"></i>
             </button>
           </div>
@@ -1873,58 +1868,57 @@ function openQuickView(productId, scrollToReviews = false) {
               <span class="text-slate-300">|</span>
               <span class="text-slate-600 font-semibold">Đã bán: <strong class="text-slate-900">${soldTotal}</strong></span>
               <span class="text-slate-300">|</span>
-              <span class="text-slate-600">${escGuideHtml(product.origin)}</span>
+              <span class="text-slate-600">${escGuideHtml(product.xuatXu)}</span>
             </div>
 
-            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 leading-tight">${escGuideHtml(product.name)}</h1>
+            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 leading-tight">${escGuideHtml(product.tenGiongCay)}</h1>
 
-            ${product.description ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escGuideHtml(product.description)}</p>` : ''}
+            ${product.moTa ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escGuideHtml(product.moTa)}</p>` : ''}
 
             <div class="flex items-baseline gap-2.5 flex-wrap p-3.5 rounded-md bg-gradient-to-r from-emerald-50/80 to-brand-50/50 border border-emerald-100">
-              <span class="font-heading font-extrabold text-2xl sm:text-3xl text-brand-700">${formatVND(product.price)}</span>
-              ${product.originalPrice > product.price ? `<span class="text-sm text-slate-400 line-through">${formatVND(product.originalPrice)}</span>` : ''}
-              <span class="text-xs text-brand-800 font-semibold bg-white px-2.5 py-0.5 rounded border border-brand-200 ml-auto">Đơn vị: ${escGuideHtml(product.unit)}</span>
+              <span class="font-heading font-extrabold text-2xl sm:text-3xl text-brand-700">${formatVND(product.donGia)}</span>
+              ${product.giaGoc > product.donGia ? `<span class="text-sm text-slate-400 line-through">${formatVND(product.giaGoc)}</span>` : ''}
+              <span class="text-xs text-brand-800 font-semibold bg-white px-2.5 py-0.5 rounded border border-brand-200 ml-auto">Đơn vị: ${escGuideHtml(product.donVi)}</span>
             </div>
 
             <!-- Bảng Thông Số Sinh Trưởng Chuẩn Nông Học + Đợt thu hoạch & Bảo quản (gộp gọn 1 khung) -->
             ${(() => {
-              const pSoil = product.loaiDatPhuHop || product.soilType || '';
-              const pTemp = product.nhietDoPhuHop || product.temperature || '';
-              const pSeason = product.muaVuTrong || product.season || '';
-              const pDays = product.thoiGianSinhTruong || product.growingDays || '';
-              const isSynced = product.plantSyncStatus === 'DaDongBo';
+              const pSoil = product.loaiDatPhuHop || '';
+              const pTemp = product.nhietDoPhuHop || '';
+              const pSeason = product.muaVuTrong || '';
+              const pDays = product.thoiGianSinhTruong || '';
               return `
                 <div class="p-3.5 rounded-md bg-white border border-emerald-200/80 shadow-2xs space-y-2.5">
-                  ${product.scientificName ? `
+                  ${product.tenKhoaHoc ? `
                     <div class="text-[11px] text-slate-600 flex items-center gap-1.5 bg-emerald-50/50 px-2.5 py-1.5 rounded border border-emerald-100">
                       <span class="font-bold text-emerald-800">Tên khoa học:</span>
-                      <span class="italic font-serif text-emerald-900 font-semibold">${escGuideHtml(product.scientificName)}</span>
-                      ${product.englishName ? `<span class="text-slate-500">(${escGuideHtml(product.englishName)})</span>` : ''}
+                      <span class="italic font-serif text-emerald-900 font-semibold">${escGuideHtml(product.tenKhoaHoc)}</span>
+                      ${product.tenTiengAnh ? `<span class="text-slate-500">(${escGuideHtml(product.tenTiengAnh)})</span>` : ''}
                     </div>
                   ` : ''}
                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                    ${product.lifeCycle ? `
+                    ${product.chuKySong ? `
                       <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
                         <span class="text-[10px] font-bold text-emerald-700 block">Chu kỳ sống</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.lifeCycle)}</span>
+                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.chuKySong)}</span>
                       </div>
                     ` : ''}
-                    ${product.sunlight ? `
+                    ${product.anhSang ? `
                       <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
                         <span class="text-[10px] font-bold text-emerald-700 block">Ánh sáng</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.sunlight)}</span>
+                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.anhSang)}</span>
                       </div>
                     ` : ''}
-                    ${product.watering ? `
+                    ${product.nhuCauNuoc ? `
                       <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
                         <span class="text-[10px] font-bold text-emerald-700 block">Nhu cầu tưới nước</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.watering)}</span>
+                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.nhuCauNuoc)}</span>
                       </div>
                     ` : ''}
-                    ${(product.soilPh || pSoil) ? `
+                    ${(product.doPhDat || pSoil) ? `
                       <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
                         <span class="text-[10px] font-bold text-emerald-700 block">Đất &amp; Độ pH</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml([pSoil, product.soilPh ? (/^pH/i.test(product.soilPh) ? product.soilPh : `pH ${product.soilPh}`) : ''].filter(Boolean).join(' • '))}</span>
+                        <span class="text-slate-800 font-semibold">${escGuideHtml([pSoil, product.doPhDat ? (/^pH/i.test(product.doPhDat) ? product.doPhDat : `pH ${product.doPhDat}`) : ''].filter(Boolean).join(' • '))}</span>
                       </div>
                     ` : ''}
                     ${pTemp ? `
@@ -1940,9 +1934,9 @@ function openQuickView(productId, scrollToReviews = false) {
                       </div>
                     ` : ''}
                   </div>
-                  ${product.toxicityNote ? `
+                  ${product.luuYDocTinh ? `
                     <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100 text-[11px] text-slate-700">
-                      <strong class="text-emerald-800">An toàn với người &amp; vật nuôi:</strong> ${escGuideHtml(product.toxicityNote)}
+                      <strong class="text-emerald-800">An toàn với người &amp; vật nuôi:</strong> ${escGuideHtml(product.luuYDocTinh)}
                     </div>
                   ` : ''}
                   <!-- Đợt thu hoạch hiện tại & Bảo quản gieo trồng nằm phía dưới khung thông số -->
@@ -1992,7 +1986,7 @@ function openQuickView(productId, scrollToReviews = false) {
 
                 <button
                   type="button"
-                  onclick="addFromModal(${product.id})"
+                  onclick="addFromModal(${product.maGiongCay})"
                   class="flex-1 min-w-[160px] py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-brand-800 border-2 border-brand-200 font-bold text-xs sm:text-sm rounded transition flex items-center justify-center gap-2"
                 >
                   <i class="fa-solid fa-cart-plus"></i> Thêm Vào Giỏ Hàng
@@ -2000,7 +1994,7 @@ function openQuickView(productId, scrollToReviews = false) {
 
                 <button
                   type="button"
-                  onclick="buyNowFromModal(${product.id})"
+                  onclick="buyNowFromModal(${product.maGiongCay})"
                   class="flex-1 min-w-[160px] py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm rounded shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2"
                 >
                   Mua Ngay
@@ -2060,9 +2054,9 @@ function openQuickView(productId, scrollToReviews = false) {
             <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
               Cây Giống Liên Quan
             </h3>
-            <p class="text-xs text-slate-500">Các giống cây cùng nhóm <strong>${escGuideHtml(product.categoryLabel)}</strong> có thể bạn cũng quan tâm</p>
+            <p class="text-xs text-slate-500">Các giống cây cùng nhóm <strong>${escGuideHtml(product.tenDanhMuc)}</strong> có thể bạn cũng quan tâm</p>
           </div>
-          <button type="button" onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.category)}');" class="text-xs font-bold text-brand-700 hover:underline flex items-center gap-1">
+          <button type="button" onclick="closeQuickView(); filterByCategory('${escGuideHtml(product.maDanhMuc)}');" class="text-xs font-bold text-brand-700 hover:underline flex items-center gap-1">
             Xem tất cả danh mục 
           </button>
         </div>
@@ -2253,26 +2247,26 @@ function reorderCancelledOrder(orderId) {
 
   order.items.forEach(it => {
     const liveProd = Array.isArray(PRODUCTS)
-      ? PRODUCTS.find(p => String(p.id) === String(it.id))
+      ? PRODUCTS.find(p => String(p.maGiongCay) === String(it.id))
       : null;
-    const stock = liveProd ? Number(liveProd.stock || 0) : Number(it.qty || 1);
+    const stock = liveProd ? Number(liveProd.soLuongTon || 0) : Number(it.qty || 1);
     if (liveProd && stock <= 0) {
-      skippedOutOfStock.push(it.name || liveProd.name);
+      skippedOutOfStock.push(it.name || liveProd.tenGiongCay);
       return;
     }
     const desiredQty = Math.max(1, Number(it.qty || 1));
     const finalQty = liveProd ? Math.min(desiredQty, stock) : desiredQty;
     if (liveProd && finalQty < desiredQty) {
-      adjustedQtyNames.push(`${liveProd.name} (còn ${stock})`);
+      adjustedQtyNames.push(`${liveProd.tenGiongCay} (còn ${stock})`);
     }
     validItems.push({
-      id: liveProd ? liveProd.id : it.id,
-      name: liveProd ? liveProd.name : it.name,
-      price: liveProd ? Number(liveProd.price) : Number(it.price || 0),
-      unit: liveProd ? (liveProd.unit || it.unit || 'Cây giống F1') : (it.unit || 'Cây giống F1'),
+      id: liveProd ? liveProd.maGiongCay : it.id,
+      name: liveProd ? liveProd.tenGiongCay : it.name,
+      price: liveProd ? Number(liveProd.donGia) : Number(it.price || 0),
+      unit: liveProd ? (liveProd.donVi || it.unit || 'Cây giống F1') : (it.unit || 'Cây giống F1'),
       qty: finalQty,
       maxStock: liveProd ? stock : 999,
-      image: (liveProd && liveProd.image) ? liveProd.image : (it.image || '/static/images/hoanong-placeholder.svg')
+      image: (liveProd && liveProd.hinhAnh) ? liveProd.hinhAnh : (it.image || '/static/images/hoanong-placeholder.svg')
     });
   });
 

@@ -228,13 +228,13 @@ function openArticleModal(articleId, fromAdmin = null) {
         ${relProds.map(p => `
           <div class="p-3.5 rounded-md bg-white border border-emerald-100 hover:border-brand-300 hover:shadow-md flex flex-col justify-between gap-3 transition">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${escGuideHtml(resolveUploadedImageUrl(p.image))}" alt="${escGuideHtml(p.name)}" class="w-14 h-14 rounded object-cover shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+              <img src="${escGuideHtml(resolveUploadedImageUrl(p.hinhAnh))}" alt="${escGuideHtml(p.tenGiongCay)}" class="w-14 h-14 rounded object-cover shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
               <div class="min-w-0">
-                <p class="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">${escGuideHtml(p.name)}</p>
-                <p class="text-xs font-extrabold text-brand-700 mt-1">${formatVND(p.price)}</p>
+                <p class="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">${escGuideHtml(p.tenGiongCay)}</p>
+                <p class="text-xs font-extrabold text-brand-700 mt-1">${formatVND(p.donGia)}</p>
               </div>
             </div>
-            <button type="button" onclick="closeArticleModal(); closeRoleModal(); openQuickView(${p.id});" class="w-full py-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+            <button type="button" onclick="closeArticleModal(); closeRoleModal(); openQuickView(${p.maGiongCay});" class="w-full py-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-bag-shopping text-[11px]"></i> Xem chi tiết &amp; Đặt mua
             </button>
           </div>
@@ -470,17 +470,17 @@ function showAccessDeniedModal(g, reason, order = null) {
   if (!contentEl) return;
 
   const prodId = g.maGiongCay || g.maCamNang;
-  const prod = PRODUCTS.find(p => String(p.id) === String(prodId)) || {
-    id: prodId,
-    name: g.tenGiongCay,
-    price: 95000,
-    originalPrice: 120000,
-    unit: "Bầu cây giống chuẩn F1",
-    image: "/static/images/hoanong-placeholder.svg"
+  const prod = PRODUCTS.find(p => String(p.maGiongCay) === String(prodId)) || {
+    maGiongCay: prodId,
+    tenGiongCay: g.tenGiongCay,
+    donGia: 95000,
+    giaGoc: 120000,
+    donVi: "Bầu cây giống chuẩn F1",
+    hinhAnh: "/static/images/hoanong-placeholder.svg"
   };
 
   const isGuest = reason === 'guest';
-  const prodStock = Number(prod.stock ?? INVENTORY[prod.id] ?? 0);
+  const prodStock = Number(prod.soLuongTon ?? INVENTORY[prod.maGiongCay] ?? 0);
   const isOutOfBatch = prodStock <= 0;
 
   // Không hiển thị mã hay trạng thái đơn hàng cụ thể trên thẻ chi tiết giống cây
@@ -491,7 +491,7 @@ function showAccessDeniedModal(g, reason, order = null) {
         <span>ĐẶC QUYỀN KHI MUA &amp; NHẬN CÂY GIỐNG F1</span>
       </div>
       <p class="text-xs text-slate-700 leading-relaxed">
-        Cẩm nang canh tác chuyên sâu của <strong>${g.plantName}</strong> là tài liệu độc quyền từ Kỹ sư Nông học Hoa Nông. Toàn bộ phác đồ từng bước sẽ <strong>MỞ KHÓA TỰ ĐỘNG</strong> tại mục <strong>Lịch sử đơn hàng</strong> sau khi bạn nhận cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>.
+        Cẩm nang canh tác chuyên sâu của <strong>${g.tenGiongCay}</strong> là tài liệu độc quyền từ Kỹ sư Nông học Hoa Nông. Toàn bộ phác đồ từng bước sẽ <strong>MỞ KHÓA TỰ ĐỘNG</strong> tại mục <strong>Lịch sử đơn hàng</strong> sau khi bạn nhận cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>.
       </p>
       <div class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 pt-0.5">
         
@@ -505,8 +505,8 @@ function showAccessDeniedModal(g, reason, order = null) {
       <!-- Seedling Hero Card Preview -->
       <div class="p-4 rounded-md bg-white border border-slate-200/90 shadow-sm flex flex-col sm:flex-row gap-4 items-center">
         <img 
-          src="${prod.image}" 
-          alt="${prod.name}" 
+          src="${prod.hinhAnh}" 
+          alt="${prod.tenGiongCay}" 
           class="w-24 h-24 sm:w-28 sm:h-28 rounded-md object-cover shadow-sm shrink-0 border-2 border-emerald-100"
           onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';"
         >
@@ -515,13 +515,13 @@ function showAccessDeniedModal(g, reason, order = null) {
             Giống Cây Chuẩn F1
           </span>
           <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 leading-snug">
-            ${g.plantName}
+            ${g.tenGiongCay}
           </h3>
-          <p class="text-xs text-slate-500 font-serif italic">${g.scientificName || ''}</p>
+          <p class="text-xs text-slate-500 font-serif italic">${g.tenKhoaHocHienThi || ''}</p>
           <div class="flex items-baseline justify-center sm:justify-start gap-2 pt-1">
-            <span class="font-heading font-extrabold text-base sm:text-lg text-brand-700">${formatVND(prod.price)}</span>
-            ${prod.originalPrice ? `<span class="text-xs text-slate-400 line-through">${formatVND(prod.originalPrice)}</span>` : ''}
-            <span class="text-[11px] text-slate-500 font-medium">(${prod.unit || 'Bầu giống'})</span>
+            <span class="font-heading font-extrabold text-base sm:text-lg text-brand-700">${formatVND(prod.donGia)}</span>
+            ${prod.giaGoc > prod.donGia ? `<span class="text-xs text-slate-400 line-through">${formatVND(prod.giaGoc)}</span>` : ''}
+            <span class="text-[11px] text-slate-500 font-medium">(${prod.donVi || 'Bầu giống'})</span>
           </div>
         </div>
       </div>
@@ -530,15 +530,15 @@ function showAccessDeniedModal(g, reason, order = null) {
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-left text-xs">
         <div class="p-2.5 bg-slate-50 border border-slate-200/80 rounded">
           <span class="text-[10px] text-slate-400 font-bold block">Chu kỳ sinh trưởng:</span>
-          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.growingPeriod || 'Nhanh cho bói'}</span>
+          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.thoiGianSinhTruongHienThi || 'Nhanh cho bói'}</span>
         </div>
         <div class="p-2.5 bg-slate-50 border border-slate-200/80 rounded">
           <span class="text-[10px] text-slate-400 font-bold block">Loại đất & Giá thể:</span>
-          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.soilType || 'Tơi xốp, thoát nước'}</span>
+          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.loaiDatPhuHop || 'Tơi xốp, thoát nước'}</span>
         </div>
         <div class="p-2.5 bg-slate-50 border border-slate-200/80 rounded col-span-2 sm:col-span-1">
           <span class="text-[10px] text-slate-400 font-bold block">Chế độ tưới nước:</span>
-          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.watering || 'Tưới ẩm 1-2 lần/ngày'}</span>
+          <span class="font-semibold text-slate-800 text-[11px] line-clamp-2">${g.nhuCauNuoc || 'Tưới ẩm 1-2 lần/ngày'}</span>
         </div>
       </div>
 
@@ -555,14 +555,14 @@ function showAccessDeniedModal(g, reason, order = null) {
         </div>
         
         <p class="text-xs text-slate-600 italic bg-white p-2.5 rounded border border-slate-200/70">
-          "${g.guideSummary}"
+          "${g.moTaNgan}"
         </p>
 
         <div class="space-y-1.5 pt-1 text-xs">
-          ${(Array.isArray(g.steps) && g.steps.length > 0)
-            ? g.steps.map(s => `
+          ${(Array.isArray(g.cacBuoc) && g.cacBuoc.length > 0)
+            ? g.cacBuoc.map(s => `
                 <div class="flex items-center justify-between p-2 rounded bg-white border border-slate-100 text-slate-500">
-                  <span class="flex items-center gap-2"><strong>Bước ${s.stepOrder}:</strong> ${s.title}</span>
+                  <span class="flex items-center gap-2"><strong>Bước ${s.thuTuBuoc}:</strong> ${s.tenBuoc}</span>
                   <span class="text-[10px] text-slate-400 italic">Khóa</span>
                 </div>
               `).join('')
@@ -601,15 +601,15 @@ function showAccessDeniedModal(g, reason, order = null) {
       ` : `
         <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
           <button 
-            onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1); openCheckoutModal();" 
+            onclick="closeGuideDetailModal(); addToCart(${prod.maGiongCay}, 1); openCheckoutModal();" 
             class="w-full sm:w-auto flex-1 px-5 py-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
           >
             <i class="fa-solid fa-cart-shopping"></i>
-            <span>Đặt Mua Cây Giống Này Ngay (${formatVND(prod.price)})</span>
+            <span>Đặt Mua Cây Giống Này Ngay (${formatVND(prod.donGia)})</span>
           </button>
 
           <button 
-            onclick="closeGuideDetailModal(); addToCart(${prod.id}, 1);" 
+            onclick="closeGuideDetailModal(); addToCart(${prod.maGiongCay}, 1);" 
             class="w-full sm:w-auto px-4 py-3 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1.5"
           >
             <i class="fa-solid fa-cart-plus"></i>
@@ -650,21 +650,21 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
   }
 
   const targetProdId = g.maGiongCay || g.maCamNang;
-  const linkedProd = PRODUCTS.find(p => Number(p.id) === Number(targetProdId));
+  const linkedProd = PRODUCTS.find(p => Number(p.maGiongCay) === Number(targetProdId));
   const linkedVariety = Array.isArray(VARIETIES) ? VARIETIES.find(v => Number(v.maGiongCay) === Number(targetProdId)) : null;
 
-  const plantImg = linkedProd?.image || linkedVariety?.hinhAnh || '/static/images/hoanong-placeholder.svg';
+  const plantImg = linkedProd?.hinhAnh || linkedVariety?.hinhAnh || '/static/images/hoanong-placeholder.svg';
   const englishName = g.tenTiengAnh || linkedVariety?.tenTiengAnh || '';
   const sciRaw = g.tenKhoaHoc || linkedVariety?.tenKhoaHoc || '';
-  const categoryName = g.tenDanhMuc || linkedVariety?.tenDanhMuc || linkedProd?.categoryLabel || 'Giống cây trồng';
-  const originText = g.xuatXu || linkedVariety?.xuatXu || linkedProd?.origin || 'Nông trại Hoa Nông';
-  const lifeCycle = g.chuKySong || linkedVariety?.chuKySong || linkedProd?.lifeCycle || 'Đang cập nhật';
-  const soilPh = g.doPhDat || linkedVariety?.doPhDat || linkedProd?.soilPh || '6.0 - 6.8';
-  const sunlight = g.anhSang || linkedVariety?.anhSang || linkedProd?.sunlight || 'Ưa sáng tự nhiên';
-  const characteristics = g.dacDiem || linkedVariety?.dacDiem || linkedProd?.description || '';
-  const toxicityNote = g.luuYDocTinh || linkedVariety?.luuYDocTinh || linkedProd?.toxicityNote || '';
-  const rawSpecUrl = (g.duongDanThongSo || linkedVariety?.duongDanThongSo || linkedProd?.specSourceUrl || '').trim();
-  const rawGuideUrl = (g.duongDanCamNang || linkedVariety?.duongDanCamNang || linkedProd?.guideSourceUrl || '').trim();
+  const categoryName = g.tenDanhMuc || linkedVariety?.tenDanhMuc || linkedProd?.tenDanhMuc || 'Giống cây trồng';
+  const originText = g.xuatXu || linkedVariety?.xuatXu || linkedProd?.xuatXu || 'Nông trại Hoa Nông';
+  const lifeCycle = g.chuKySong || linkedVariety?.chuKySong || linkedProd?.chuKySong || 'Đang cập nhật';
+  const soilPh = g.doPhDat || linkedVariety?.doPhDat || linkedProd?.doPhDat || '6.0 - 6.8';
+  const sunlight = g.anhSang || linkedVariety?.anhSang || linkedProd?.anhSang || 'Ưa sáng tự nhiên';
+  const characteristics = g.dacDiem || linkedVariety?.dacDiem || linkedProd?.moTa || '';
+  const toxicityNote = g.luuYDocTinh || linkedVariety?.luuYDocTinh || linkedProd?.luuYDocTinh || '';
+  const rawSpecUrl = (g.duongDanThongSo || linkedVariety?.duongDanThongSo || linkedProd?.duongDanThongSo || '').trim();
+  const rawGuideUrl = (g.duongDanCamNang || linkedVariety?.duongDanCamNang || linkedProd?.duongDanCamNang || '').trim();
   const specSourceUrl = /^https?:\/\/\S+/i.test(rawSpecUrl) ? rawSpecUrl : '';
   const guideSourceUrl = /^https?:\/\/\S+/i.test(rawGuideUrl) ? rawGuideUrl : '';
   const _formatSourceHost = (u) => {

@@ -1375,14 +1375,14 @@ function populateBatchProductSelects() {
   const filterSel = document.getElementById('batchFilterProduct');
   const sourceItems = (Array.isArray(VARIETIES) && VARIETIES.length > 0)
     ? VARIETIES.map(v => {
-        const p = Array.isArray(PRODUCTS) ? PRODUCTS.find(item => Number(item.maGiongCay || item.id) === Number(v.maGiongCay)) : null;
+        const p = Array.isArray(PRODUCTS) ? PRODUCTS.find(item => Number(item.maGiongCay) === Number(v.maGiongCay)) : null;
         return {
           maGiongCay: v.maGiongCay,
           tenGiongCay: v.tenGiongCay,
-          soLuongTon: p?.soLuongTon ?? p?.stock ?? INVENTORY[v.maGiongCay] ?? 0
+          soLuongTon: p?.soLuongTon ?? INVENTORY[v.maGiongCay] ?? 0
         };
       })
-    : (Array.isArray(PRODUCTS) ? PRODUCTS.map(p => ({ maGiongCay: p.maGiongCay || p.id, tenGiongCay: p.tenGiongCay || p.name, soLuongTon: p.soLuongTon ?? p.stock ?? 0 })) : []);
+    : (Array.isArray(PRODUCTS) ? PRODUCTS.map(p => ({ maGiongCay: p.maGiongCay, tenGiongCay: p.tenGiongCay, soLuongTon: p.soLuongTon ?? 0 })) : []);
 
   if (formSel) {
     const currentVal = formSel.value;
@@ -1411,10 +1411,10 @@ function handleBatchProductSelectChange() {
   const editId = document.getElementById('batchEditId')?.value?.trim();
   if (editId) return; // Không ghi đè giá khi đang sửa lô
   const prodId = parseInt(document.getElementById('batchProductSelect')?.value);
-  const prod = Array.isArray(PRODUCTS) ? PRODUCTS.find(p => p.id === prodId) : null;
+  const prod = Array.isArray(PRODUCTS) ? PRODUCTS.find(p => Number(p.maGiongCay) === Number(prodId)) : null;
   const priceInput = document.getElementById('batchPrice');
-  if (prod && priceInput && prod.price > 0) {
-    priceInput.value = prod.price;
+  if (prod && priceInput && prod.donGia > 0) {
+    priceInput.value = prod.donGia;
   }
 }
 

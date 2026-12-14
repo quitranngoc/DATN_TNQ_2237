@@ -10,10 +10,10 @@ function _resolveOrderItemThumb(item) {
     return rawImg;
   }
   const prod = Array.isArray(PRODUCTS)
-    ? PRODUCTS.find(p => String(p.id) === String(item?.id))
+    ? PRODUCTS.find(p => String(p.maGiongCay) === String(item?.id))
     : null;
-  if (prod && prod.image && String(prod.image).trim()) {
-    return prod.image;
+  if (prod && prod.hinhAnh && String(prod.hinhAnh).trim()) {
+    return prod.hinhAnh;
   }
   return rawImg || placeholder;
 }
@@ -439,9 +439,9 @@ function viewOrderPlantGuide(productId, orderId) {
 
   let guide = GUIDES.find(g => Number(g.maGiongCay) === Number(productId) || Number(g.maCamNang) === Number(productId));
   if (!guide) {
-    const prod = PRODUCTS.find(p => Number(p.id) === Number(productId));
+    const prod = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
     if (prod) {
-      guide = GUIDES.find(g => (g.tenGiongCay || '').toLowerCase().includes((prod.name || '').toLowerCase()) || (prod.name || '').toLowerCase().includes((g.tenGiongCay || '').toLowerCase()));
+      guide = GUIDES.find(g => (g.tenGiongCay || '').toLowerCase().includes((prod.tenGiongCay || '').toLowerCase()) || (prod.tenGiongCay || '').toLowerCase().includes((g.tenGiongCay || '').toLowerCase()));
     }
   }
 
@@ -738,7 +738,7 @@ function openCustomerReviewForm(productId, orderId = '') {
   }
   closeCustomerReviewViewer();
 
-  const product = PRODUCTS.find(p => Number(p.id) === Number(productId));
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
   document.getElementById('custReviewProduct').value = String(productId);
   document.getElementById('custReviewOrderId').value = orderId || '';
   document.getElementById('custReviewComment').value = '';
@@ -749,13 +749,13 @@ function openCustomerReviewForm(productId, orderId = '') {
   const titleEl = document.getElementById('custReviewFormTitle');
   const orderBadge = document.getElementById('custReviewFormOrderBadge');
   const thumbEl = document.getElementById('custReviewFormThumb');
-  if (titleEl) titleEl.textContent = product ? product.name : `Sản phẩm #${productId}`;
+  if (titleEl) titleEl.textContent = product ? product.tenGiongCay : `Sản phẩm #${productId}`;
   if (orderBadge) {
     orderBadge.textContent = orderId ? `Đơn hàng #${orderId}` : 'Sản phẩm đã nhận hàng';
   }
   if (thumbEl) {
-    if (product?.image) {
-      thumbEl.src = product.image;
+    if (product?.hinhAnh) {
+      thumbEl.src = product.hinhAnh;
       thumbEl.classList.remove('hidden');
     } else {
       thumbEl.classList.add('hidden');
@@ -786,11 +786,11 @@ function openCustomerReviewViewer(productId, orderId = '') {
   }
   closeCustomerReviewForm();
 
-  const product = PRODUCTS.find(p => Number(p.id) === Number(productId));
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === Number(productId));
   const titleEl = document.getElementById('custReviewViewTitle');
   const bodyEl = document.getElementById('custReviewViewBody');
   if (titleEl) {
-    titleEl.innerHTML = `<i class="fa-solid fa-eye text-brand-600"></i> Đánh Giá Của Bạn: <span class="text-brand-700">${escGuideHtml(product?.name || myReviews[0].productName)}</span>${orderId ? ` <span class="text-[11px] font-mono text-slate-400">(#${escGuideHtml(orderId)})</span>` : ''}`;
+    titleEl.innerHTML = `<i class="fa-solid fa-eye text-brand-600"></i> Đánh Giá Của Bạn: <span class="text-brand-700">${escGuideHtml(product?.tenGiongCay || myReviews[0].productName)}</span>${orderId ? ` <span class="text-[11px] font-mono text-slate-400">(#${escGuideHtml(orderId)})</span>` : ''}`;
   }
   if (bodyEl) {
     bodyEl.innerHTML = myReviews.map(r => `
@@ -956,8 +956,8 @@ function renderCustomerReviewOrders() {
 
         <div class="divide-y divide-slate-100">
           ${visibleItems.map(({ item, review, reviewed }) => {
-            const prodObj = PRODUCTS.find(p => Number(p.id) === Number(item.id));
-            const thumb = prodObj?.image || item.image || '/static/images/hoanong-placeholder.svg';
+            const prodObj = PRODUCTS.find(p => Number(p.maGiongCay) === Number(item.id));
+            const thumb = prodObj?.hinhAnh || item.image || '/static/images/hoanong-placeholder.svg';
             const mediaCount = Array.isArray(review?.media) ? review.media.length : 0;
 
             let actionHtml = '';
@@ -1063,7 +1063,7 @@ async function handleSubmitCustomerReview() {
 
   const pid = parseInt(document.getElementById('custReviewProduct').value, 10);
   const comment = (document.getElementById('custReviewComment')?.value || '').trim();
-  const product = PRODUCTS.find(p => Number(p.id) === pid);
+  const product = PRODUCTS.find(p => Number(p.maGiongCay) === pid);
 
   const quota = getCurrentUserProductReviewQuota(pid);
   if (!pid || quota.purchasedCount <= 0) {
@@ -1104,7 +1104,7 @@ async function handleSubmitCustomerReview() {
   const newRev = savedReview || {
     id: Date.now(),
     productId: pid,
-    productName: product ? product.name : "Cây giống Hoa Nông Seedlings",
+    productName: product ? product.tenGiongCay : "Cây giống Hoa Nông Seedlings",
     customerId: currentUser.maNguoiDung,
     customerName: currentUser.hoTen || "Khách Hàng",
     rating: selectedRating,
@@ -1726,18 +1726,18 @@ function populateSalesFlashSaleProductSelect() {
   if (!sel) return;
   const prev = sel.value;
   const sortedProds = [...(PRODUCTS || [])].sort((a, b) => {
-    const sa = Number(a.stock || 0) > 0 ? 0 : 1;
-    const sb = Number(b.stock || 0) > 0 ? 0 : 1;
+    const sa = Number(a.soLuongTon || 0) > 0 ? 0 : 1;
+    const sb = Number(b.soLuongTon || 0) > 0 ? 0 : 1;
     if (sa !== sb) return sa - sb;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    return String(a.tenGiongCay || '').localeCompare(String(b.tenGiongCay || ''), 'vi');
   });
   sel.innerHTML = `<option value="">-- Chọn giống cây --</option>` + sortedProds.map(p => {
-    const baseP = Number(p.originalPrice || p.price || 0);
-    const st = Number(p.stock || 0);
-    const label = `${p.name} • Giá gốc ${formatVND(baseP)} (${st > 0 ? `Còn ${st} bầu` : 'Tạm hết đợt'})`;
-    return `<option value="${p.id}" data-base-price="${baseP}" data-stock="${st}">${escGuideHtml(label)}</option>`;
+    const baseP = Number(p.giaGoc || p.donGia || 0);
+    const st = Number(p.soLuongTon || 0);
+    const label = `${p.tenGiongCay} • Giá gốc ${formatVND(baseP)} (${st > 0 ? `Còn ${st} bầu` : 'Tạm hết đợt'})`;
+    return `<option value="${p.maGiongCay}" data-base-price="${baseP}" data-stock="${st}">${escGuideHtml(label)}</option>`;
   }).join('');
-  if (prev && sortedProds.some(p => String(p.id) === String(prev))) {
+  if (prev && sortedProds.some(p => String(p.maGiongCay) === String(prev))) {
     sel.value = prev;
   }
   updateSalesFlashSalePricePreview();
