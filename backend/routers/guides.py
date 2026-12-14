@@ -8,7 +8,6 @@ from backend.models import (
     PlantGuideCreate,
     PlantVarietyCreate,
     PlantVarietyUpdate,
-    PlantAutoSyncRequest,
     PlantPreviewRequest,
     GuideFullUpdate,
     CultivationBatchCreate,
@@ -108,13 +107,6 @@ def suggest_vn_plant_species(
     }
 
 
-@router.get("/plant-api/presets", summary="Endpoint tương thích cũ (trả danh sách gợi ý nếu cần)")
-def list_plant_presets(q: Optional[str] = Query(None, description="Từ khóa tìm kiếm tên Việt / Anh / Khoa học")):
-    if q and len(q.strip()) >= 2:
-        return plant_api_service.suggest_species(query=q, limit=8)
-    return plant_api_service.get_presets(q=q)
-
-
 @router.get("/plant-api/search", summary="Tra cứu ứng viên loài trực tiếp trên Perenual / Trefle / GBIF")
 def search_plant_api_species(
     q: str = Query(..., min_length=2, description="Tên tiếng Anh hoặc tên khoa học loài cây"),
@@ -150,30 +142,6 @@ async def identify_seedling_image_ai(file: UploadFile = File(...)):
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Ảnh vượt quá dung lượng tối đa 10MB.")
     return plant_api_service.identify_and_preview_image(image_bytes=data, mime_type=mime)
-
-
-@router.post("/varieties/batch-sync", summary="Quét hàng loạt các giống cây chưa đồng bộ Plant API")
-def batch_sync_missing_varieties(maxItems: int = Query(3, ge=1, le=10)):
-    return plant_api_service.batch_sync_missing(max_items=maxItems)
-
-
-@router.post("/varieties/{variety_id}/auto-sync", summary="Đồng bộ thông số sinh trưởng & cẩm nang 4 phần cho 1 cây giống (Luồng 2)")
-def auto_sync_plant_variety(variety_id: int, payload: Optional[PlantAutoSyncRequest] = None):
-    try:
-        req_obj = payload or PlantAutoSyncRequest()
-        res = plant_api_service.sync_variety(
-            variety_id=variety_id,
-            query=req_obj.query,
-            selected_api_id=req_obj.selectedApiId,
-            selected_source=req_obj.selectedSource,
-            selected_scientific_name=req_obj.selectedScientificName,
-            selected_english_name=req_obj.selectedEnglishName,
-            force=req_obj.force,
-        )
-        res["variety"] = db.get_variety_by_id(variety_id)
-        return res
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @router.put("/varieties/{variety_id}", summary="Cập nhật thông tin cây giống trong bảng GiongCay")

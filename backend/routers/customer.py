@@ -33,19 +33,6 @@ def update_customer_profile(payload: UserProfileUpdate, customer_id: int = Query
     return user
 
 
-@router.get("/products", summary="Xem danh sách giống cây trồng từ GiongCayTrong")
-def browse_products(category: Optional[str] = None, search: Optional[str] = None):
-    return db.get_all_products(category=category, search=search)
-
-
-@router.get("/products/{product_id}", summary="Xem chi tiết một giống cây trồng")
-def get_product_detail(product_id: int):
-    prod = db.get_product_by_id(product_id)
-    if not prod:
-        raise HTTPException(status_code=404, detail="Sản phẩm không tồn tại")
-    return prod
-
-
 @router.post("/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED, summary="Đặt hàng mới vào MySQL")
 def place_order(order_data: OrderCreate, customer_id: int = Query(3, description="ID khách hàng đặt đơn")):
     try:

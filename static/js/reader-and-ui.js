@@ -368,38 +368,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-function openProductGuideModal(productId) {
-  const prod = PRODUCTS.find(p => String(p.id) === String(productId));
-  if (!prod) return;
-
-  let guide = GUIDES.find(g => (g.productId && String(g.productId) === String(productId)) || String(g.id) === String(productId));
-  if (!guide) {
-    guide = GUIDES.find(g => g.plantName && prod.name && (g.plantName.toLowerCase().includes(prod.name.toLowerCase()) || prod.name.toLowerCase().includes(g.plantName.toLowerCase())));
-  }
-
-  if (!guide) {
-    guide = {
-      id: 9000 + Number(productId),
-      productId: prod.id,
-      plantName: prod.name,
-      scientificName: `${prod.name} (Chuẩn F1 Đầu Dòng)`,
-      category: prod.category,
-      growingPeriod: "Sinh trưởng nhanh, năng suất cao, tỷ lệ nảy mầm >98%",
-      soilType: "Đất thịt nhẹ, tơi xốp, giàu mùn hữu cơ, thoát nước tốt (pH 5.5 - 6.8)",
-      climate: "Thích hợp khí hậu nhiệt đới gió mùa tại Việt Nam",
-      watering: "Tưới giữ ẩm 1-2 lần/ngày khi mới xuống bầu giống",
-      guideSummary: `${prod.description} Bầu cây giống chuẩn rễ cám khỏe mạnh, khả năng thích nghi cao, bảo hành chuẩn giống F1.`,
-      guideDetail: "1. Chuẩn bị giá thể tơi xốp, bón lót phân chuồng hoai mục và lân nung chảy. 2. Nhẹ nhàng rạch bỏ túi bầu ươm tránh tổn thương rễ non. 3. Đặt cây giống thẳng đứng, lấp đất ngang cổ rễ và nén nhẹ xung quanh. 4. Cắm cọc chéo cố định thân chống gió lay và che lưới 50% trong 5-7 ngày đầu.",
-      pestManagement: "Sử dụng chế phẩm sinh học Trichoderma định kỳ tưới gốc; bẫy dính vàng phòng ngừa bọ trĩ và ruồi đục lá.",
-      updatedBy: "Kỹ sư Giống Cây Hoa Nông",
-      updatedAt: "Tháng 03/2026"
-    };
-    GUIDES.push(guide);
-  }
-
-  openGuideDetailModal(guide.id);
-}
-
 function showGuideDetailPanel(heading = 'Chi Tiết Cây Giống & Cẩm Nang', parentLabel = '') {
   const modal = document.getElementById('guideDetailModalBackdrop');
   if (!modal) return;
@@ -695,6 +663,13 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
   const sunlight = g.sunlight || linkedVariety?.sunlight || linkedProd?.anhSang || 'Ưa sáng tự nhiên';
   const characteristics = g.characteristics || linkedVariety?.characteristics || linkedProd?.description || '';
   const toxicityNote = g.toxicityNote || linkedVariety?.toxicityNote || linkedProd?.luuYDocTinh || '';
+  const rawSpecUrl = (g.specSourceUrl || linkedVariety?.specSourceUrl || linkedProd?.specSourceUrl || '').trim();
+  const rawGuideUrl = (g.guideSourceUrl || linkedVariety?.guideSourceUrl || linkedProd?.guideSourceUrl || '').trim();
+  const specSourceUrl = /^https?:\/\/\S+/i.test(rawSpecUrl) ? rawSpecUrl : '';
+  const guideSourceUrl = /^https?:\/\/\S+/i.test(rawGuideUrl) ? rawGuideUrl : '';
+  const _formatSourceHost = (u) => {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; }
+  };
 
   contentEl.innerHTML = `
     <div class="bg-white rounded-md border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4">
@@ -745,6 +720,12 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
               <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.watering || 'Đang cập nhật')}</div>
               ${toxicityNote ? `<div class="p-2 rounded bg-amber-50/80 border border-amber-200/70 text-amber-950"><strong class="text-amber-800 block text-[11px] mb-0.5">Lưu ý an toàn</strong>${escGuideHtml(toxicityNote)}</div>` : ''}
             </div>
+            ${specSourceUrl ? `
+              <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="mt-1 flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-white hover:bg-emerald-100/60 border border-emerald-200 text-[11px] font-semibold text-emerald-800 transition">
+                <span class="truncate">Nguồn thông số: <strong>${escGuideHtml(_formatSourceHost(specSourceUrl))}</strong></span>
+                <span class="shrink-0 font-bold text-emerald-700"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem gốc</span>
+              </a>
+            ` : ''}
           </div>
 
           ${characteristics ? `
@@ -753,30 +734,10 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
               <p class="whitespace-pre-line">${escGuideHtml(characteristics)}</p>
             </div>
           ` : ''}
-
-          ${linkedProd ? `
-            <div class="p-3.5 rounded-md bg-gradient-to-br from-emerald-50 to-brand-50 border border-emerald-200 space-y-2.5">
-              <div>
-                <p class="text-[11px] font-bold text-emerald-800">Giống cây tương ứng tại Hoa Nông</p>
-                <p class="font-heading font-extrabold text-[13px] text-slate-900 mt-0.5">${escGuideHtml(linkedProd.name)}</p>
-                <p class="text-[13px] font-extrabold text-brand-700 mt-0.5">${linkedProd.price > 0 ? formatVND(linkedProd.price) : 'Đang chờ đợt mới'} <span class="text-[11px] font-normal text-slate-500">(${escGuideHtml(linkedProd.unit || 'Bầu cây chuẩn F1')})</span></p>
-              </div>
-              <button type="button" onclick="closeGuideDetailModal(); if (typeof closeRoleModal === 'function') closeRoleModal(); openQuickView(${linkedProd.id});" class="w-full px-3.5 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-cart-shopping"></i> Xem chi tiết &amp; Đặt mua giống
-              </button>
-            </div>
-          ` : ''}
         </div>
 
-        <!-- CỘT PHẢI (8/12): Tóm tắt + Quy trình 4 bước chi tiết đầy đủ số liệu + Sâu bệnh -->
+        <!-- CỘT PHẢI (8/12): Quy trình 4 bước chi tiết đầy đủ số liệu + Sâu bệnh -->
         <div class="lg:col-span-8 space-y-3.5 text-xs leading-relaxed text-slate-700">
-          <div>
-            <h4 class="font-bold text-slate-900 text-[13px] mb-1.5 flex items-center gap-1.5">
-              Tóm Tắt Quy Trình Canh Tác
-            </h4>
-            <p class="p-3 rounded-md bg-slate-50 border border-slate-200/80 whitespace-pre-line">${escGuideHtml(g.guideSummary || '')}</p>
-          </div>
-
           <div>
             <h4 class="font-bold text-slate-900 text-[13px] mb-1.5 flex items-center gap-1.5">
               Chi Tiết Kỹ Thuật Canh Tác Từng Bước
@@ -824,6 +785,26 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
             </h4>
             <p class="p-3.5 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs leading-relaxed whitespace-pre-line">${escGuideHtml(g.pestManagement || '')}</p>
           </div>
+
+          ${(specSourceUrl || guideSourceUrl) ? `
+            <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="font-bold text-slate-700">Tài liệu tham khảo gốc:</span>
+              <div class="flex flex-wrap items-center gap-2">
+                ${specSourceUrl ? `
+                  <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition">
+                    <span>Thông số sinh học (${escGuideHtml(_formatSourceHost(specSourceUrl))})</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  </a>
+                ` : ''}
+                ${guideSourceUrl ? `
+                  <a href="${escGuideHtml(guideSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition">
+                    <span>Cẩm nang canh tác (${escGuideHtml(_formatSourceHost(guideSourceUrl))})</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  </a>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
 
           <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between md:hidden">
             <span>Biên soạn: <strong>${escGuideHtml(g.updatedBy || 'Kỹ sư Hoa Nông')}</strong></span>

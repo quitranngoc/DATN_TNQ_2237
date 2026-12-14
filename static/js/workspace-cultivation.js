@@ -15,7 +15,6 @@ function populateVarietyCategorySelects() {
   const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.id) !== 'all');
   const formSel = document.getElementById('varietyCategory');
   const varFilterSel = document.getElementById('varietyFilterCategory');
-  const hbFilterSel = document.getElementById('handbookFilterCategory');
 
   if (formSel) {
     const prev = formSel.value;
@@ -34,12 +33,6 @@ function populateVarietyCategorySelects() {
     const prev = varFilterSel.value || 'all';
     varFilterSel.innerHTML = filterOptionsHtml;
     if (Array.from(varFilterSel.options).some(o => o.value === prev)) varFilterSel.value = prev;
-  }
-
-  if (hbFilterSel) {
-    const prev = hbFilterSel.value || 'all';
-    hbFilterSel.innerHTML = filterOptionsHtml;
-    if (Array.from(hbFilterSel.options).some(o => o.value === prev)) hbFilterSel.value = prev;
   }
 }
 
@@ -94,7 +87,10 @@ function resetVarietyForm(hideCard = true) {
   setVal('varietyGuideTitle', '');
   setVal('varietyGuideDetail', '');
   setVal('varietyGuidePest', '');
+  setVal('varietySpecSourceUrl', '');
+  setVal('varietyGuideSourceUrl', '');
   setVal('varietyImageUrl', '');
+  syncVarietySourceLinkButtons();
   const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
   if (autoAiCb) autoAiCb.checked = true;
   finishVarietyAiProgress(false);
@@ -255,6 +251,27 @@ function _formatGuideStepsToEditableText(guideObj) {
   return guideObj.guideDetail || '';
 }
 
+function syncVarietySourceLinkButtons() {
+  const pairs = [
+    ['varietySpecSourceUrl', 'varietySpecSourceLinkBtn'],
+    ['varietyGuideSourceUrl', 'varietyGuideSourceLinkBtn']
+  ];
+  for (const [inputId, btnId] of pairs) {
+    const inp = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (!btn) continue;
+    const raw = (inp?.value || '').trim();
+    const isValid = /^https?:\/\/\S+/i.test(raw);
+    if (isValid) {
+      btn.href = raw;
+      btn.classList.remove('hidden');
+    } else {
+      btn.href = '#';
+      btn.classList.add('hidden');
+    }
+  }
+}
+
 function _applyAiPreviewToVarietyForm(data) {
   const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
   const specs = data.specs || {};
@@ -264,6 +281,12 @@ function _applyAiPreviewToVarietyForm(data) {
   if (data.scientificName) setVal('varietyScientificName', data.scientificName);
   if (data.plantApiSource || data.source) setVal('varietyPlantApiSource', data.plantApiSource || data.source);
   if (data.plantApiId || data.apiId) setVal('varietyPlantApiId', data.plantApiId || data.apiId);
+  const rawUrls = Array.isArray(data.sourceUrls) ? data.sourceUrls.filter(Boolean) : [];
+  const specSrcUrl = data.specSourceUrl || rawUrls.find(u => u.toLowerCase().includes('-ctd')) || rawUrls[0] || '';
+  const guideSrcUrl = data.guideSourceUrl || rawUrls.find(u => u.toLowerCase().includes('khuyennongvn.gov.vn') || u.toLowerCase().includes('-nd')) || rawUrls[rawUrls.length - 1] || specSrcUrl;
+  setVal('varietySpecSourceUrl', specSrcUrl);
+  setVal('varietyGuideSourceUrl', guideSrcUrl);
+  syncVarietySourceLinkButtons();
 
   let assignedCatName = '';
   if (data.suggestedCategoryId) {
@@ -724,6 +747,9 @@ function loadVarietyIntoForm(varietyId) {
   setVal('varietySunlight', v.sunlight || '');
   setVal('varietyWatering', v.watering || '');
   setVal('varietyToxicityNote', v.toxicityNote || '');
+  setVal('varietySpecSourceUrl', v.specSourceUrl || '');
+  setVal('varietyGuideSourceUrl', v.guideSourceUrl || '');
+  syncVarietySourceLinkButtons();
   clearSeedlingVisionBox();
   setVarietySeedlingPreview(v.varietyImage || '');
   const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
@@ -858,9 +884,6 @@ function renderGuidePlants() {
           ` : ''}
         </div>
 
-        ${v.characteristics ? `<p class="text-xs text-slate-700"><strong class="text-slate-800">Đặc điểm:</strong> ${escGuideHtml(v.characteristics)}</p>` : ''}
-        ${linkedGuide ? `<p class="text-[11px] text-slate-700 bg-emerald-50/40 border border-emerald-100 px-3 py-1.5 rounded flex items-center gap-1.5"><strong class="text-emerald-800">Cẩm nang:</strong> <span class="truncate">${escGuideHtml(linkedGuide.title || '')}</span></p>` : ''}
-
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
           ${targetGuideId ? `
             <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-xs font-bold transition">
@@ -887,6 +910,8 @@ async function handleSaveVariety() {
   const scientificName = getVal('varietyScientificName') || null;
   const plantApiSource = getVal('varietyPlantApiSource') || null;
   const plantApiId = getVal('varietyPlantApiId') || null;
+  const specSourceUrl = getVal('varietySpecSourceUrl');
+  const guideSourceUrl = getVal('varietyGuideSourceUrl');
   const categoryId = parseInt(getVal('varietyCategory') || '0', 10);
   const origin = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
   const growingDaysRaw = parseInt(getVal('varietyGrowingDays') || '45', 10);
@@ -936,6 +961,8 @@ async function handleSaveVariety() {
     toxicityNote,
     plantApiSource,
     plantApiId,
+    specSourceUrl,
+    guideSourceUrl,
     guideTitle,
     guideSummary,
     guideDetail,
@@ -985,94 +1012,6 @@ async function handleSaveVariety() {
   }
 
   showToast('Vui lòng kết nối Backend API để lưu cây giống vào MySQL!', 'error');
-}
-
-async function handleAutoSyncVariety(varietyId, force = false) {
-  if (!isApiConnected) {
-    showToast('Vui lòng kết nối Backend API để đồng bộ Plant API!', 'error');
-    return;
-  }
-  const v = VARIETIES.find(item => Number(item.id) === Number(varietyId));
-  const btn = document.getElementById(`autoSyncBtn_${varietyId}`);
-  const prevHtml = btn ? btn.innerHTML : '';
-  try {
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tra cứu &amp; biên dịch AI...`;
-    }
-    const res = await fetch(`${API_BASE}/api/guides/varieties/${varietyId}/auto-sync`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        force: Boolean(force),
-        selectedEnglishName: v?.englishName || null,
-        selectedScientificName: v?.scientificName || null
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      showToast(data.detail || 'Lỗi khi đồng bộ Plant API!', 'error');
-      return;
-    }
-    await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
-
-    if (data.status === 'ambiguous' || data.status === 'needs_manual') {
-      openPlantCandidateModal(
-        varietyId,
-        v?.name || `#${varietyId}`,
-        data.candidates || [],
-        data.message || ''
-      );
-      return;
-    }
-    if (data.status === 'cached') {
-      showToast(data.message || 'Giống cây đã được đồng bộ trước đó (dùng bộ nhớ đệm).', 'info');
-      return;
-    }
-    showToast(data.message || 'Đã đồng bộ thông số sinh trưởng & cẩm nang 4 phần thành công!', 'success');
-  } catch (e) {
-    showToast('Lỗi kết nối máy chủ khi đồng bộ Plant API!', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml;
-    }
-  }
-}
-
-async function handleBatchSyncPlantVarieties() {
-  if (!isApiConnected) {
-    showToast('Vui lòng kết nối Backend API để quét đồng bộ!', 'error');
-    return;
-  }
-  const btn = document.getElementById('batchSyncPlantBtn');
-  const prevHtml = btn ? btn.innerHTML : '';
-  try {
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét &amp; đồng bộ...`;
-    }
-    const res = await fetch(`${API_BASE}/api/guides/varieties/batch-sync?maxItems=5`, {
-      method: 'POST'
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      showToast(data.detail || 'Lỗi khi quét đồng bộ hàng loạt!', 'error');
-      return;
-    }
-    await Promise.all([syncActorsDataFromApi(), loadProductsFromApi()]);
-    showToast(
-      `Quét hoàn tất: ${data.synced || 0} đã đồng bộ, ${data.needsManual || 0} cần chọn loài thủ công (tổng xử lý ${data.processed || 0}).`,
-      (data.synced || 0) > 0 ? 'success' : 'info'
-    );
-  } catch (e) {
-    showToast('Lỗi kết nối máy chủ khi quét đồng bộ hàng loạt!', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml;
-    }
-  }
 }
 
 function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '', mode = 'sync') {

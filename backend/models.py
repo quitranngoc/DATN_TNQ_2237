@@ -43,6 +43,8 @@ class Product(BaseModel):
     watering: Optional[str] = ""
     soilPh: Optional[str] = ""
     toxicityNote: Optional[str] = ""
+    specSourceUrl: Optional[str] = ""
+    guideSourceUrl: Optional[str] = ""
 
 
 # ================= GIỎ HÀNG & MÃ KHUYẾN MÃI =================
@@ -53,23 +55,6 @@ class OrderItem(BaseModel):
     unit: str
     qty: int = Field(gt=0, description="Số lượng phải lớn hơn 0")
     image: Optional[str] = None
-
-
-class CartCalculateRequest(BaseModel):
-    items: List[OrderItem] = Field(..., description="Danh sách món hàng trong giỏ")
-    couponCode: Optional[str] = None
-
-
-class CartCalculateResponse(BaseModel):
-    totalItems: int
-    subtotal: int
-    discount: int
-    shippingFee: int
-    finalTotal: int
-    isFreeShipping: bool
-    freeShippingThreshold: int = 300000
-    remainingForFreeShipping: int
-    freeShippingPercent: int
 
 
 class CouponRequest(BaseModel):
@@ -114,18 +99,6 @@ class OrderResponse(BaseModel):
     customerConfirmedReceived: bool = False
     createdAt: str
     items: List[OrderItem]
-
-
-# ================= LIÊN HỆ & BẢN TIN =================
-class ContactRequest(BaseModel):
-    name: str
-    phone: str
-    needType: str
-    message: Optional[str] = None
-
-
-class NewsletterRequest(BaseModel):
-    email: str
 
 
 # ================= NGƯỜI DÙNG & TÁC NHÂN (ROLES) =================
@@ -359,6 +332,8 @@ class PlantVarietyCreate(BaseModel):
     plantApiSource: Optional[str] = Field(None, max_length=30)
     plantApiId: Optional[str] = Field(None, max_length=64)
     plantSyncStatus: Optional[str] = Field(None, max_length=30)
+    specSourceUrl: Optional[str] = Field(None, max_length=500, description="Đường link gốc chứa thông số sinh học")
+    guideSourceUrl: Optional[str] = Field(None, max_length=500, description="Đường link gốc chứa cẩm nang canh tác")
     guideTitle: Optional[str] = Field(None, max_length=255)
     guideSummary: Optional[str] = None
     guideDetail: Optional[str] = None
@@ -387,6 +362,8 @@ class PlantVarietyUpdate(BaseModel):
     plantApiSource: Optional[str] = Field(None, max_length=30)
     plantApiId: Optional[str] = Field(None, max_length=64)
     plantSyncStatus: Optional[str] = Field(None, max_length=30)
+    specSourceUrl: Optional[str] = Field(None, max_length=500)
+    guideSourceUrl: Optional[str] = Field(None, max_length=500)
     guideTitle: Optional[str] = Field(None, max_length=255)
     guideSummary: Optional[str] = None
     guideDetail: Optional[str] = None
@@ -400,15 +377,6 @@ class PlantPreviewRequest(BaseModel):
     query: Optional[str] = None
     selectedApiId: Optional[str] = None
     selectedSource: Optional[str] = None
-
-
-class PlantAutoSyncRequest(BaseModel):
-    query: Optional[str] = None
-    selectedApiId: Optional[str] = None
-    selectedSource: Optional[str] = None
-    selectedScientificName: Optional[str] = None
-    selectedEnglishName: Optional[str] = None
-    force: bool = False
 
 
 class GuideFullUpdate(BaseModel):
@@ -492,10 +460,6 @@ class InventoryItem(BaseModel):
     status: str = "in_stock"  # in_stock, low_stock, out_of_stock
 
 
-class InventoryUpdate(BaseModel):
-    stock: int
-
-
 class OrderStatusUpdate(BaseModel):
     status: str = Field(..., description="Chờ xử lý, Đã xác nhận, Đang thu hoạch tươi & chuẩn bị giao, Đang vận chuyển, Giao thành công, Đã hủy")
 
@@ -541,6 +505,3 @@ class RevenueReport(BaseModel):
     statusBreakdown: List[dict] = []
     paymentBreakdown: List[dict] = []
     recentOrders: List[dict]
-
-class NewsletterRequest(BaseModel):
-    email: str

@@ -61,7 +61,7 @@ def _matches_order_transfer_content(tx_content: str, order_id: str) -> bool:
     digits = re.sub(r"\D", "", str(order_id))
     content_up = (tx_content or "").upper()
     if digits:
-        pattern = rf"(?<![A-Z0-9])HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
+        pattern = rf"(?<![A-Z])HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
         return re.search(pattern, content_up) is not None
     expected_norm = _normalize_code(_build_transfer_content(order_id))
     return expected_norm in _normalize_code(content_up)

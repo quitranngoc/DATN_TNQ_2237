@@ -71,8 +71,8 @@ const WORKSPACE_MENUS = {
     accentIconBg: "bg-emerald-600 text-white",
     activeItemCls: "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
     items: [
-      { tab: "plants", label: "Cây giống & Cẩm nang", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
-      { tab: "batches", label: "Cập nhật cây trồng", icon: "fa-tractor", onSelect: () => renderCultivationBatches() }
+      { tab: "plants", label: "Giống cây & Cẩm nang", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
+      { tab: "batches", label: "Giống trồng", icon: "fa-tractor", onSelect: () => renderCultivationBatches() }
     ]
   },
   guest: {

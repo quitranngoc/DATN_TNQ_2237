@@ -374,14 +374,16 @@ class PlantApiService:
             cols = [
                 ("tenTiengAnh", "VARCHAR(200) NULL"),
                 ("tenKhoaHoc", "VARCHAR(200) NULL"),
-                ("plantApiSource", "VARCHAR(30) NULL"),
-                ("plantApiId", "VARCHAR(64) NULL"),
-                ("plantSyncStatus", "VARCHAR(30) NOT NULL DEFAULT 'ChuaDongBo'"),
+                ("nguonDuLieu", "VARCHAR(30) NULL"),
+                ("maNguonDuLieu", "VARCHAR(64) NULL"),
+                ("trangThaiDongBo", "VARCHAR(30) NOT NULL DEFAULT 'ChuaDongBo'"),
                 ("chuKySong", "VARCHAR(120) NULL"),
                 ("anhSang", "VARCHAR(255) NULL"),
                 ("nhuCauNuoc", "VARCHAR(255) NULL"),
                 ("doPhDat", "VARCHAR(100) NULL"),
                 ("luuYDocTinh", "TEXT NULL"),
+                ("duongDanThongSo", "VARCHAR(500) NULL"),
+                ("duongDanCamNang", "VARCHAR(500) NULL"),
             ]
             for col_name, col_def in cols:
                 cur.execute(
@@ -511,6 +513,8 @@ class PlantApiService:
             guide_path = next((p for p in ranked if "-nd" in p.lower()), None)
 
         chosen_urls: List[str] = []
+        spec_url = ""
+        guide_url = ""
         text_parts: List[str] = []
         sci_found = ""
         en_found = ""
@@ -521,6 +525,7 @@ class PlantApiService:
             prof_html = _http_get_html(u_prof, timeout=12)
             if prof_html:
                 chosen_urls.append(u_prof)
+                spec_url = u_prof
                 m_id = re.search(r"-(ctd\d+)\.html", profile_path, flags=re.I)
                 if m_id:
                     api_id = m_id.group(1)
@@ -542,6 +547,7 @@ class PlantApiService:
             guide_html = _http_get_html(u_guide, timeout=12)
             if guide_html:
                 chosen_urls.append(u_guide)
+                guide_url = u_guide
                 if not api_id:
                     m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
                     if m_id:
@@ -559,6 +565,8 @@ class PlantApiService:
             "scientificName": sci_found,
             "englishName": en_found,
             "urls": chosen_urls,
+            "specUrl": spec_url or guide_url,
+            "guideUrl": guide_url or spec_url,
             "text": "\n\n".join(text_parts),
         }
 
@@ -609,7 +617,63 @@ class PlantApiService:
         ]
         phrase = " ".join(norm_tokens)
 
+        non_guide_url_parts = (
+            "/guong-san-xuat-gioi/",
+            "/hoat-dong-khuyen-nong/",
+            "/su-kien-khuyen-nong/",
+            "/diem-tin-",
+            "/thong-tin-huan-luyen/",
+            "/30-nam-hoat-dong-",
+            "/tin-tuc-",
+            "/thong-tin-thi-truong/",
+            "/chinh-sach-",
+        )
+        tech_url_parts = (
+            "/ky-thuat-trong-trot/",
+            "/thu-vien-sach-kn/",
+            "/tu-van-khuyen-nong/",
+            "/khcn-trong-nuoc/",
+        )
+        tech_title_keywords = (
+            "ky thuat trong",
+            "ky thuat cham soc",
+            "ky thuat canh tac",
+            "ky thuat gieo",
+            "ky thuat uom",
+            "quy trinh trong",
+            "quy trinh san xuat",
+            "quy trinh ky thuat",
+            "huong dan trong",
+            "huong dan ky thuat",
+            "cach trong",
+            "bien phap ky thuat",
+            "cham soc cay",
+        )
+        news_title_keywords = (
+            "hoi thao",
+            "toa dam",
+            "tham quan",
+            "tap huan",
+            "khuyen khich nong dan",
+            "hieu qua kinh te cao",
+            "diem tin",
+            "hoc tap kinh nghiem",
+        )
+
         def _hit_matches_crop(h: Dict[str, Any]) -> bool:
+            u_clean = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
+            if any(bad in u_clean for bad in non_guide_url_parts):
+                return False
+
+            t_norm = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
+            if any(bad_t in t_norm for bad_t in news_title_keywords):
+                return False
+
+            # Bắt buộc phải là bài hướng dẫn kỹ thuật thật (chuyên mục kỹ thuật hoặc tiêu đề kỹ thuật)
+            is_tech_guide = any(tp in u_clean for tp in tech_url_parts) or any(kw in t_norm for kw in tech_title_keywords)
+            if not is_tech_guide:
+                return False
+
             hay = re.sub(
                 r"[^a-z0-9]+",
                 " ",
@@ -622,14 +686,16 @@ class PlantApiService:
 
         def _score_hit(h: Dict[str, Any]) -> int:
             t_low = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
-            u_low = str(h.get("url") or "").lower()
+            u_low = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
             sc = 0
             if phrase and f" {phrase} " in f" {t_low} ":
                 sc += 60
             sc += sum(12 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
-            if any(k in t_low for k in ("ky thuat trong", "quy trinh", "huong dan trong", "cham soc")):
-                sc += 30
-            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low or "khcn-trong-nuoc" in u_low:
+            if any(k in t_low for k in tech_title_keywords):
+                sc += 35
+            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low:
+                sc += 25
+            elif "khcn-trong-nuoc" in u_low or "tu-van-khuyen-nong" in u_low:
                 sc += 12
             return sc
 
@@ -639,20 +705,21 @@ class PlantApiService:
         if not top or not top.get("url"):
             return None
 
-        art_url = str(top["url"]).strip()
+        art_url = re.sub(r"\s+", "", str(top["url"] or ""))
         if art_url.startswith("/"):
             art_url = f"https://khuyennongvn.gov.vn{art_url}"
         art_html = _http_get_html(art_url, timeout=14)
         art_text = _extract_vn_paragraphs(art_html, max_chars=7500) if art_html else ""
         summary = str(top.get("summary") or "").strip()
         combined = f"Tiêu đề: {top.get('title', '')}\n{summary}\n{art_text}".strip()
-        if len(combined) < 80:
+        if len(combined) < 250:
             return None
 
         return {
             "source": "khuyennongvn",
             "apiId": f"kn{top.get('id', '')}",
             "urls": [art_url],
+            "guideUrl": art_url,
             "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:7800]}",
         }
 
@@ -697,14 +764,54 @@ class PlantApiService:
             en_name = cn_data.get("englishName") or ""
 
         source_tag = "+".join(sources)[:30]
+        spec_url = (
+            (cn_data.get("specUrl") if cn_data else "")
+            or (kn_data.get("guideUrl") if kn_data else "")
+            or (urls[0] if urls else "")
+        )
+        guide_url = (
+            (kn_data.get("guideUrl") if kn_data else "")
+            or (cn_data.get("guideUrl") if cn_data else "")
+            or spec_url
+        )
         return {
             "source": source_tag,
             "apiId": api_id or "vn",
             "scientificName": sci_name,
             "englishName": en_name,
             "urls": urls,
+            "specSourceUrl": spec_url,
+            "guideSourceUrl": guide_url,
             "vnReferenceText": "\n\n".join(parts)[:12000],
         }
+
+    def _resolve_source_urls(self, source: str, api_id: str, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
+        """Tách rõ 2 đường link gốc: (specSourceUrl, guideSourceUrl) từ nguồn VN hoặc nguồn quốc tế."""
+        det = matched_detail or {}
+        spec_url = str(det.get("specSourceUrl") or "").strip()
+        guide_url = str(det.get("guideSourceUrl") or "").strip()
+        raw_urls = [str(u).strip() for u in (det.get("urls") or []) if str(u).strip()]
+
+        if not spec_url and raw_urls:
+            spec_url = next((u for u in raw_urls if "-ctd" in u.lower()), raw_urls[0])
+        if not guide_url and raw_urls:
+            guide_url = next(
+                (u for u in raw_urls if "khuyennongvn.gov.vn" in u.lower() or "-nd" in u.lower()),
+                raw_urls[-1],
+            )
+
+        src_low = str(source or "").lower()
+        clean_id = str(api_id or "").strip()
+        if not spec_url and clean_id:
+            if src_low == "perenual" and clean_id.isdigit():
+                spec_url = f"https://perenual.com/plant-species-database-search-finder/species/{clean_id}"
+            elif src_low == "gbif" and clean_id.isdigit():
+                spec_url = f"https://www.gbif.org/species/{clean_id}"
+            elif src_low == "trefle":
+                spec_url = f"https://trefle.io/plants/{urllib.parse.quote(clean_id)}"
+        if not guide_url and spec_url:
+            guide_url = spec_url
+        return spec_url[:500], guide_url[:500]
 
     def _search_perenual(self, query: str, api_key: str) -> List[Dict[str, Any]]:
         if not api_key or not query:
@@ -934,8 +1041,8 @@ class PlantApiService:
         vn_name = var_row["tenGiongCay"]
         cur_en = (selected_english_name or var_row.get("tenTiengAnh") or "").strip()
         cur_sci = (selected_scientific_name or var_row.get("tenKhoaHoc") or "").strip()
-        existing_api_id = (var_row.get("plantApiId") or "").strip()
-        existing_source = (var_row.get("plantApiSource") or "").strip()
+        existing_api_id = (var_row.get("maNguonDuLieu") or "").strip()
+        existing_source = (var_row.get("nguonDuLieu") or "").strip()
 
         # 1. Cache hit: đã lưu plantApiId và không ép chạy lại -> tiết kiệm quota 100%
         if existing_api_id and not force and not selected_api_id:
@@ -959,7 +1066,7 @@ class PlantApiService:
             elif len(preset_matches) > 1:
                 # Nhiều preset khớp tên tiếng Việt -> đánh dấu Cần nhập tay & trả thẻ chọn 1-click (Cách 3)
                 with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
+                    cur.execute("UPDATE GiongCay SET trangThaiDongBo = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
                 return {
                     "success": False,
                     "status": "ambiguous",
@@ -996,6 +1103,8 @@ class PlantApiService:
                     "commonName": cur_en or vn_primary.get("englishName") or vn_name,
                     "scientificName": cur_sci or vn_primary.get("scientificName") or "",
                     "urls": vn_urls,
+                    "specSourceUrl": vn_primary.get("specSourceUrl") or "",
+                    "guideSourceUrl": vn_primary.get("guideSourceUrl") or "",
                 }
 
         # 4. Nếu nhân viên chọn đích danh ứng viên quốc tế hoặc 2 trang VN không có -> fallback Perenual / Trefle / GBIF
@@ -1029,7 +1138,7 @@ class PlantApiService:
         elif matched_detail is None:
             if not search_q:
                 with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
+                    cur.execute("UPDATE GiongCay SET trangThaiDongBo = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
                 return {
                     "success": False,
                     "status": "needs_manual",
@@ -1044,7 +1153,7 @@ class PlantApiService:
 
             if not chosen:
                 with db_cursor(commit=True) as cur:
-                    cur.execute("UPDATE GiongCay SET plantSyncStatus = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
+                    cur.execute("UPDATE GiongCay SET trangThaiDongBo = 'CanNhapTay' WHERE maGiongCay = %s", (variety_id,))
                 if candidates:
                     return {
                         "success": False,
@@ -1072,6 +1181,7 @@ class PlantApiService:
         final_en = cur_en or matched_detail.get("commonName") or search_q
         final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
+        spec_source_url, guide_source_url = self._resolve_source_urls(final_source, final_api_id, matched_detail)
 
         localized = ai_client.localize_plant_guide(
             vietnamese_name=vn_name,
@@ -1105,9 +1215,9 @@ class PlantApiService:
                 UPDATE GiongCay
                 SET tenTiengAnh = %s,
                     tenKhoaHoc = %s,
-                    plantApiSource = %s,
-                    plantApiId = %s,
-                    plantSyncStatus = 'DaDongBo',
+                    nguonDuLieu = %s,
+                    maNguonDuLieu = %s,
+                    trangThaiDongBo = 'DaDongBo',
                     chuKySong = %s,
                     anhSang = %s,
                     nhuCauNuoc = %s,
@@ -1117,7 +1227,9 @@ class PlantApiService:
                     muaVuTrong = %s,
                     thoiGianSinhTruong = %s,
                     dacDiem = %s,
-                    luuYDocTinh = %s
+                    luuYDocTinh = %s,
+                    duongDanThongSo = COALESCE(NULLIF(%s, ''), duongDanThongSo),
+                    duongDanCamNang = COALESCE(NULLIF(%s, ''), duongDanCamNang)
                 WHERE maGiongCay = %s
                 """,
                 (
@@ -1135,6 +1247,8 @@ class PlantApiService:
                     growing_days_int,
                     str(specs.get("dacDiem") or var_row.get("dacDiem") or ""),
                     str(specs.get("luuYDocTinh") or ""),
+                    spec_source_url,
+                    guide_source_url,
                     variety_id,
                 ),
             )
@@ -1185,12 +1299,12 @@ class PlantApiService:
                 )
                 step_order += 1
 
-            # Ghi nhật ký vào AutomationLog
+            # Ghi nhật ký vào NhatKyTuDong
             cur.execute(
                 """
-                INSERT INTO AutomationLog
+                INSERT INTO NhatKyTuDong
                     (luong, kichHoat, cheDoXuatBan, trangThai, soLuongQuet, soLuongTaoMoi, soLuongTrung, soLuongLocBo, chiTiet)
-                VALUES ('PLANT_GUIDE', 'manual', 'DualOutput', 'ThanhCong', 1, 1, 0, 0, %s)
+                VALUES ('CamNangGiong', 'ThuCong', 'DongBoDayDu', 'ThanhCong', 1, 1, 0, 0, %s)
                 """,
                 (f"Đồng bộ giống #{variety_id} ({vn_name}) -> {final_sci} [{final_source} #{final_api_id}]",),
             )
@@ -1247,6 +1361,8 @@ class PlantApiService:
                     "commonName": cur_en or vn_primary.get("englishName") or "",
                     "scientificName": cur_sci or vn_primary.get("scientificName") or "",
                     "urls": source_urls,
+                    "specSourceUrl": vn_primary.get("specSourceUrl") or "",
+                    "guideSourceUrl": vn_primary.get("guideSourceUrl") or "",
                 }
 
         # 2. Nếu nhân viên chọn đích danh nguồn quốc tế hoặc 2 trang VN chưa có bài -> thử Perenual/GBIF hoặc Gemini AI nông học VN
@@ -1291,6 +1407,9 @@ class PlantApiService:
         final_en = (cur_en or matched_detail.get("commonName") or "").strip()
         final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
+        spec_source_url, guide_source_url = self._resolve_source_urls(final_source, final_api_id, matched_detail)
+        if not source_urls:
+            source_urls = [u for u in dict.fromkeys([spec_source_url, guide_source_url]) if u]
 
         localized = ai_client.localize_plant_guide(
             vietnamese_name=vn_clean or final_en,
@@ -1348,6 +1467,8 @@ class PlantApiService:
             "source": final_source,
             "sourceLabel": readable_source,
             "sourceUrls": source_urls,
+            "specSourceUrl": spec_source_url,
+            "guideSourceUrl": guide_source_url,
             "apiId": final_api_id,
             "plantApiSource": final_source,
             "plantApiId": final_api_id,
@@ -1503,7 +1624,7 @@ class PlantApiService:
                 """
                 SELECT maGiongCay, tenGiongCay
                 FROM GiongCay
-                WHERE plantSyncStatus = 'ChuaDongBo' OR plantApiId IS NULL OR plantApiId = ''
+                WHERE trangThaiDongBo = 'ChuaDongBo' OR maNguonDuLieu IS NULL OR maNguonDuLieu = ''
                 ORDER BY maGiongCay ASC
                 LIMIT %s
                 """,

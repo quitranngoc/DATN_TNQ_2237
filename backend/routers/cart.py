@@ -1,8 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
 from backend.models import (
-    CartCalculateRequest,
-    CartCalculateResponse,
     CouponRequest,
     CouponResponse,
     OrderCreate,
@@ -14,38 +12,6 @@ router = APIRouter(
     prefix="/api",
     tags=["Giỏ Hàng & Đơn Hàng"]
 )
-
-
-@router.post("/cart/calculate", response_model=CartCalculateResponse, summary="Tính toán chi phí giỏ hàng từ TheGiamGia")
-def calculate_cart(payload: CartCalculateRequest):
-    items = payload.items
-    coupon = payload.couponCode.strip().upper() if payload.couponCode else None
-
-    total_items = sum(item.qty for item in items)
-    subtotal = sum(item.price * item.qty for item in items)
-
-    coupon_info = db.calculate_coupon_discount(coupon, subtotal)
-    discount = coupon_info["discount"] if coupon_info["valid"] else 0
-
-    threshold = 300000
-    is_freeship = subtotal >= threshold or (coupon is not None and "FREESHIP" in coupon) or subtotal == 0
-    shipping_fee = 0 if is_freeship else 30000
-
-    final_total = max(0, subtotal - discount + shipping_fee)
-    remaining_for_freeship = max(0, threshold - subtotal)
-    freeship_percent = 100 if subtotal >= threshold else min(100, int((subtotal / threshold) * 100))
-
-    return CartCalculateResponse(
-        totalItems=total_items,
-        subtotal=subtotal,
-        discount=discount,
-        shippingFee=shipping_fee,
-        finalTotal=final_total,
-        isFreeShipping=is_freeship,
-        freeShippingThreshold=threshold,
-        remainingForFreeShipping=remaining_for_freeship,
-        freeShippingPercent=freeship_percent
-    )
 
 
 @router.post("/coupons/apply", response_model=CouponResponse, summary="Kiểm tra và áp dụng mã khuyến mãi từ bảng TheGiamGia")

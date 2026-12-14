@@ -18,20 +18,7 @@ router = APIRouter(
 )
 
 
-@router.get("/products/{product_id}", summary="Xem chi tiết sản phẩm & tồn kho từ GiongCayTrong")
-def get_product_details_for_sales(product_id: int):
-    product = db.get_product_by_id(product_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
-    stock = int(product.get("stock") or 0)
-    return {
-        "product": product,
-        "currentStock": stock,
-        "isAvailable": stock > 0
-    }
-
-
-@router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongCayTrong")
+@router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongTrong")
 def get_inventory_status():
     return db.get_inventory()
 

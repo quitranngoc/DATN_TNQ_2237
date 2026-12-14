@@ -792,17 +792,6 @@ function isOrderConfirmedReceived(order) {
   return Boolean(order.customerConfirmedReceived) || String(order.deliveryNote || '').includes('[Khách đã xác nhận nhận hàng]');
 }
 
-function getReviewableProductsForCurrentUser() {
-  if (!currentUser) return [];
-  const prodIds = new Set();
-  ORDERS.forEach(o => {
-    if (String(o.customerId) === String(currentUser.id) && isOrderConfirmedReceived(o)) {
-      (o.items || []).forEach(it => prodIds.add(String(it.id)));
-    }
-  });
-  return PRODUCTS.filter(p => prodIds.has(String(p.id)));
-}
-
 function getCurrentUserProductReviewQuota(productId) {
   if (!currentUser) {
     return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
@@ -828,17 +817,6 @@ function getCurrentUserProductReviewQuota(productId) {
 
 function canCurrentUserReviewProduct(productId) {
   return getCurrentUserProductReviewQuota(productId).canReview;
-}
-
-function findUnconfirmedDeliveredOrderForProduct(productId) {
-  if (!currentUser) return null;
-  return ORDERS.find(o =>
-    String(o.customerId) === String(currentUser.id) &&
-    o.status === 'Giao thành công' &&
-    !isOrderConfirmedReceived(o) &&
-    Array.isArray(o.items) &&
-    o.items.some(it => String(it.id) === String(productId))
-  ) || null;
 }
 
 function hasCurrentUserReviewedProduct(productId) {
@@ -899,18 +877,6 @@ async function checkApiConnection() {
     if (res.ok) {
       isApiConnected = true;
       const health = await res.json();
-      const badge = document.getElementById('apiStatusBadge');
-      const dot = document.getElementById('apiStatusDot');
-      const text = document.getElementById('apiStatusText');
-      if (badge) {
-        badge.href = `${API_BASE}/docs`;
-        if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400 badge-pulse";
-        if (text) {
-          text.innerText = health.database?.connected
-            ? `MySQL: ${health.database.database} (${health.database.productsCount} giống)`
-            : "FastAPI: 5 Tác Nhân (/docs)";
-        }
-      }
       console.log("Connected to HOANONG FastAPI + MySQL Backend at", API_BASE, health.database);
       await Promise.all([
         loadAuthPublicConfig(),

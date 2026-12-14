@@ -3,10 +3,6 @@ function loadCustomerProfile() {
   // Giữ hàm tương thích ngược; thông tin cá nhân đã được mở qua openAccountProfileModal() cho tất cả tài khoản.
 }
 
-async function handleSaveCustomerProfile() {
-  await handleSaveAccountProfile();
-}
-
 function _resolveOrderItemThumb(item) {
   const placeholder = '/static/images/hoanong-placeholder.svg';
   const rawImg = String(item?.image || '').trim();
@@ -729,13 +725,6 @@ function setCustomerReviewFilter(filter) {
     }
   });
   renderCustomerReviewOrders();
-}
-
-function getCurrentUserReviewForProduct(productId) {
-  if (!currentUser) return null;
-  return REVIEWS.find(
-    r => String(r.customerId) === String(currentUser.id) && Number(r.productId) === Number(productId)
-  ) || null;
 }
 
 function openCustomerReviewForm(productId, orderId = '') {

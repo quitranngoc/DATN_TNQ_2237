@@ -244,7 +244,7 @@ def run_rss_now(payload: Optional[RssRunRequest] = None):
     )
 
 
-@router.get("/automation/logs", summary="Xem lịch sử chạy tự động hóa (AutomationLog)")
+@router.get("/automation/logs", summary="Xem lịch sử chạy tự động hóa (NhatKyTuDong)")
 def list_automation_logs(limit: int = Query(20, ge=1, le=100)):
     return rss_news_service.get_logs(limit=limit)
 

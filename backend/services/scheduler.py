@@ -45,7 +45,7 @@ class RssAutoScheduler:
                         if len(self._executed_slots) > 30:
                             self._executed_slots = {slot}
                         print(f"[RSS Scheduler] Kích hoạt quét RSS tự động lúc {now.strftime('%d/%m/%Y %H:%M')}...")
-                        rss_news_service.run_rss_pipeline(trigger="scheduled")
+                        rss_news_service.run_rss_pipeline(trigger="TuDong")
             except Exception as exc:
                 print(f"[RSS Scheduler] Lỗi kiểm tra chu kỳ: {exc}")
 

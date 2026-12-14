@@ -309,15 +309,15 @@ class RssNewsService:
     """Dịch vụ Luồng 1: Tự động quét RSS -> Lọc 3 lớp -> AI SEO -> Smart Cross-linking -> Xuất bản/Kiểm duyệt."""
 
     def ensure_schema(self) -> None:
-        """Đảm bảo các cột mở rộng của BaiViet và bảng RssSource, AutomationConfig, AutomationLog tồn tại."""
+        """Đảm bảo các cột mở rộng của BaiViet và bảng NguonTinRss, CauHinhTuDong, NhatKyTuDong tồn tại."""
         with db_cursor(commit=True) as cur:
             cols = [
                 ("trangThai", "VARCHAR(25) NOT NULL DEFAULT 'HienThi'"),
-                ("sourceGuid", "VARCHAR(64) NULL"),
-                ("sourceUrl", "VARCHAR(1000) NULL"),
-                ("sourceName", "VARCHAR(150) NULL"),
-                ("metaDescription", "VARCHAR(500) NULL"),
-                ("relatedProductIds", "VARCHAR(255) NULL"),
+                ("maDinhDanhNguon", "VARCHAR(64) NULL"),
+                ("duongDanNguon", "VARCHAR(1000) NULL"),
+                ("tenNguonTin", "VARCHAR(150) NULL"),
+                ("moTaTomTat", "VARCHAR(500) NULL"),
+                ("danhSachMaGiong", "VARCHAR(255) NULL"),
             ]
             for col_name, col_def in cols:
                 cur.execute(
@@ -337,14 +337,14 @@ class RssNewsService:
                 """
             )
             if int(cur.fetchone()["cnt"] or 0) == 0:
-                cur.execute("ALTER TABLE BaiViet ADD UNIQUE INDEX uq_baiviet_source_guid (sourceGuid)")
+                cur.execute("ALTER TABLE BaiViet ADD UNIQUE INDEX uq_baiviet_source_guid (maDinhDanhNguon)")
 
             cur.execute(
                 """
-                CREATE TABLE IF NOT EXISTS RssSource (
+                CREATE TABLE IF NOT EXISTS NguonTinRss (
                     maNguon INT AUTO_INCREMENT PRIMARY KEY,
                     tenNguon VARCHAR(150) NOT NULL,
-                    rssUrl VARCHAR(500) NOT NULL UNIQUE,
+                    duongDanRss VARCHAR(500) NOT NULL UNIQUE,
                     chuyenMuc VARCHAR(100) NOT NULL DEFAULT 'Tin tức trang trại',
                     dangBat TINYINT(1) NOT NULL DEFAULT 1,
                     lanQuetCuoi DATETIME NULL,
@@ -354,19 +354,19 @@ class RssNewsService:
             )
             cur.execute(
                 """
-                CREATE TABLE IF NOT EXISTS AutomationConfig (
-                    configKey VARCHAR(80) PRIMARY KEY,
-                    configValue VARCHAR(500) NOT NULL,
-                    updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                CREATE TABLE IF NOT EXISTS CauHinhTuDong (
+                    khoaCauHinh VARCHAR(80) PRIMARY KEY,
+                    giaTriCauHinh VARCHAR(500) NOT NULL,
+                    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
                 """
             )
             cur.execute(
                 """
-                CREATE TABLE IF NOT EXISTS AutomationLog (
-                    maLog INT AUTO_INCREMENT PRIMARY KEY,
+                CREATE TABLE IF NOT EXISTS NhatKyTuDong (
+                    maNhatKy INT AUTO_INCREMENT PRIMARY KEY,
                     luong VARCHAR(40) NOT NULL,
-                    kichHoat VARCHAR(30) NOT NULL DEFAULT 'manual',
+                    kichHoat VARCHAR(30) NOT NULL DEFAULT 'ThuCong',
                     cheDoXuatBan VARCHAR(30) NOT NULL DEFAULT 'ChoDuyet',
                     trangThai VARCHAR(30) NOT NULL DEFAULT 'ThanhCong',
                     soLuongQuet INT NOT NULL DEFAULT 0,
@@ -387,29 +387,29 @@ class RssNewsService:
             ]
             for name, url, cat in default_sources:
                 cur.execute(
-                    "INSERT IGNORE INTO RssSource (tenNguon, rssUrl, chuyenMuc, dangBat) VALUES (%s, %s, %s, 1)",
+                    "INSERT IGNORE INTO NguonTinRss (tenNguon, duongDanRss, chuyenMuc, dangBat) VALUES (%s, %s, %s, 1)",
                     (name, url, cat),
                 )
 
             default_cfgs = [
-                ("rss_auto_enabled", os.getenv("RSS_AUTO_ENABLED", "true")),
-                ("rss_schedule_hours", os.getenv("RSS_SCHEDULE_HOURS", "7,12,17")),
-                ("rss_publish_mode", os.getenv("RSS_DEFAULT_PUBLISH_STATE", "ChoDuyet")),
-                ("rss_max_per_run", "3"),
+                ("tuDongQuetTin", os.getenv("RSS_AUTO_ENABLED", "true")),
+                ("gioQuetTuDong", os.getenv("RSS_SCHEDULE_HOURS", "7,12,17")),
+                ("cheDoXuatBanTin", os.getenv("RSS_DEFAULT_PUBLISH_STATE", "ChoDuyet")),
+                ("soBaiToiDaMoiLuot", "3"),
             ]
             for k, v in default_cfgs:
                 cur.execute(
-                    "INSERT IGNORE INTO AutomationConfig (configKey, configValue) VALUES (%s, %s)",
+                    "INSERT IGNORE INTO CauHinhTuDong (khoaCauHinh, giaTriCauHinh) VALUES (%s, %s)",
                     (k, v),
                 )
 
     # ================= QUẢN LÝ CẤU HÌNH & NGUỒN RSS =================
     def get_config(self) -> Dict[str, Any]:
         with db_cursor() as cur:
-            cur.execute("SELECT configKey, configValue FROM AutomationConfig")
-            rows = {r["configKey"]: r["configValue"] for r in cur.fetchall()}
+            cur.execute("SELECT khoaCauHinh, giaTriCauHinh FROM CauHinhTuDong")
+            rows = {r["khoaCauHinh"]: r["giaTriCauHinh"] for r in cur.fetchall()}
 
-        hours_raw = rows.get("rss_schedule_hours", "7,12,17")
+        hours_raw = rows.get("gioQuetTuDong", "7,12,17")
         hours = []
         for p in hours_raw.split(","):
             p = p.strip()
@@ -419,10 +419,10 @@ class RssNewsService:
             hours = [7, 12, 17]
 
         return {
-            "autoEnabled": str(rows.get("rss_auto_enabled", "true")).lower() in ("1", "true", "yes"),
+            "autoEnabled": str(rows.get("tuDongQuetTin", "true")).lower() in ("1", "true", "yes"),
             "scheduleHours": sorted(set(hours)),
-            "publishMode": rows.get("rss_publish_mode", "ChoDuyet") if rows.get("rss_publish_mode") in ("ChoDuyet", "HienThi") else "ChoDuyet",
-            "maxPerRun": max(1, min(15, int(rows.get("rss_max_per_run", "3") or 3))),
+            "publishMode": rows.get("cheDoXuatBanTin", "ChoDuyet") if rows.get("cheDoXuatBanTin") in ("ChoDuyet", "HienThi") else "ChoDuyet",
+            "maxPerRun": max(1, min(15, int(rows.get("soBaiToiDaMoiLuot", "3") or 3))),
             "aiConfigured": ai_client.is_configured,
             "aiModel": ai_client.model,
         }
@@ -436,27 +436,27 @@ class RssNewsService:
     ) -> Dict[str, Any]:
         updates: List[Tuple[str, str]] = []
         if auto_enabled is not None:
-            updates.append(("rss_auto_enabled", "true" if auto_enabled else "false"))
+            updates.append(("tuDongQuetTin", "true" if auto_enabled else "false"))
         if schedule_hours is not None:
             valid = sorted({int(h) for h in schedule_hours if 0 <= int(h) <= 23})
             if not valid:
                 raise ValueError("Khung giờ chạy phải nằm trong khoảng 0 đến 23!")
-            updates.append(("rss_schedule_hours", ",".join(str(h) for h in valid)))
+            updates.append(("gioQuetTuDong", ",".join(str(h) for h in valid)))
         if publish_mode is not None:
             if publish_mode not in ("ChoDuyet", "HienThi"):
                 raise ValueError("Chế độ xuất bản chỉ chấp nhận 'ChoDuyet' hoặc 'HienThi'!")
-            updates.append(("rss_publish_mode", publish_mode))
+            updates.append(("cheDoXuatBanTin", publish_mode))
         if max_per_run is not None:
-            updates.append(("rss_max_per_run", str(max(1, min(15, int(max_per_run))))))
+            updates.append(("soBaiToiDaMoiLuot", str(max(1, min(15, int(max_per_run))))))
 
         if updates:
             with db_cursor(commit=True) as cur:
                 for k, v in updates:
                     cur.execute(
                         """
-                        INSERT INTO AutomationConfig (configKey, configValue)
+                        INSERT INTO CauHinhTuDong (khoaCauHinh, giaTriCauHinh)
                         VALUES (%s, %s)
-                        ON DUPLICATE KEY UPDATE configValue = VALUES(configValue)
+                        ON DUPLICATE KEY UPDATE giaTriCauHinh = VALUES(giaTriCauHinh)
                         """,
                         (k, v),
                     )
@@ -464,13 +464,13 @@ class RssNewsService:
 
     def get_sources(self) -> List[Dict[str, Any]]:
         with db_cursor() as cur:
-            cur.execute("SELECT * FROM RssSource ORDER BY maNguon ASC")
+            cur.execute("SELECT * FROM NguonTinRss ORDER BY maNguon ASC")
             rows = cur.fetchall()
         return [
             {
                 "id": r["maNguon"],
                 "name": r["tenNguon"],
-                "url": r["rssUrl"],
+                "url": r["duongDanRss"],
                 "category": r["chuyenMuc"],
                 "enabled": bool(r["dangBat"]),
                 "lastFetchedAt": r["lanQuetCuoi"].strftime("%d/%m/%Y %H:%M:%S") if r.get("lanQuetCuoi") else None,
@@ -486,11 +486,11 @@ class RssNewsService:
         if not (clean_url.startswith("http://") or clean_url.startswith("https://")):
             raise ValueError("Đường dẫn RSS phải bắt đầu bằng http:// hoặc https://")
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maNguon FROM RssSource WHERE rssUrl = %s", (clean_url,))
+            cur.execute("SELECT maNguon FROM NguonTinRss WHERE duongDanRss = %s", (clean_url,))
             if cur.fetchone():
                 raise ValueError("Đường dẫn RSS này đã tồn tại trong hệ thống!")
             cur.execute(
-                "INSERT INTO RssSource (tenNguon, rssUrl, chuyenMuc, dangBat) VALUES (%s, %s, %s, %s)",
+                "INSERT INTO NguonTinRss (tenNguon, duongDanRss, chuyenMuc, dangBat) VALUES (%s, %s, %s, %s)",
                 (clean_name, clean_url, (category or "Kỹ thuật canh tác").strip(), 1 if enabled else 0),
             )
             new_id = cur.lastrowid
@@ -498,23 +498,23 @@ class RssNewsService:
 
     def toggle_source(self, source_id: int, enabled: bool) -> Optional[Dict[str, Any]]:
         with db_cursor(commit=True) as cur:
-            cur.execute("UPDATE RssSource SET dangBat = %s WHERE maNguon = %s", (1 if enabled else 0, source_id))
+            cur.execute("UPDATE NguonTinRss SET dangBat = %s WHERE maNguon = %s", (1 if enabled else 0, source_id))
             if cur.rowcount == 0:
                 return None
         return next((s for s in self.get_sources() if s["id"] == source_id), None)
 
     def delete_source(self, source_id: int) -> bool:
         with db_cursor(commit=True) as cur:
-            cur.execute("DELETE FROM RssSource WHERE maNguon = %s", (source_id,))
+            cur.execute("DELETE FROM NguonTinRss WHERE maNguon = %s", (source_id,))
             return cur.rowcount > 0
 
     def get_logs(self, limit: int = 20) -> List[Dict[str, Any]]:
         with db_cursor() as cur:
-            cur.execute("SELECT * FROM AutomationLog ORDER BY maLog DESC LIMIT %s", (max(1, min(100, limit)),))
+            cur.execute("SELECT * FROM NhatKyTuDong ORDER BY maNhatKy DESC LIMIT %s", (max(1, min(100, limit)),))
             rows = cur.fetchall()
         return [
             {
-                "id": r["maLog"],
+                "id": r["maNhatKy"],
                 "flow": r["luong"],
                 "trigger": r["kichHoat"],
                 "publishMode": r["cheDoXuatBan"],
@@ -599,7 +599,7 @@ class RssNewsService:
     # ================= BƯỚC 2: BỘ LỌC 3 LỚP =================
     def _exists_guid(self, guid: str) -> bool:
         with db_cursor() as cur:
-            cur.execute("SELECT maBaiViet FROM BaiViet WHERE sourceGuid = %s LIMIT 1", (guid,))
+            cur.execute("SELECT maBaiViet FROM BaiViet WHERE maDinhDanhNguon = %s LIMIT 1", (guid,))
             return cur.fetchone() is not None
 
     def check_topic_quality(self, title: str, summary: str) -> Tuple[bool, str]:
@@ -656,7 +656,7 @@ class RssNewsService:
     # ================= CHẠY TOÀN BỘ PIPELINE LUỒNG 1 =================
     def run_rss_pipeline(
         self,
-        trigger: str = "manual",
+        trigger: str = "ThuCong",
         publish_mode_override: Optional[str] = None,
         max_articles_override: Optional[int] = None,
         source_id_filter: Optional[int] = None,
@@ -689,7 +689,7 @@ class RssNewsService:
                     items = self.fetch_rss_items(src["url"], max_items=10)
                     source_batches.append({**src, "items": items})
                     with db_cursor(commit=True) as cur:
-                        cur.execute("UPDATE RssSource SET lanQuetCuoi = NOW() WHERE maNguon = %s", (src["id"],))
+                        cur.execute("UPDATE NguonTinRss SET lanQuetCuoi = NOW() WHERE maNguon = %s", (src["id"],))
                 except Exception as exc:
                     notes.append(f"Lỗi đọc {src['name']}: {str(exc)[:100]}")
 
@@ -763,7 +763,7 @@ class RssNewsService:
                             """
                             INSERT INTO BaiViet
                                 (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang,
-                                 trangThai, sourceGuid, sourceUrl, sourceName, metaDescription, relatedProductIds)
+                                 trangThai, maDinhDanhNguon, duongDanNguon, tenNguonTin, moTaTomTat, danhSachMaGiong)
                             VALUES (1, %s, %s, %s, %s, NOW(), %s, %s, %s, %s, %s, %s)
                             """,
                             (
@@ -808,11 +808,11 @@ class RssNewsService:
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
-                INSERT INTO AutomationLog
+                INSERT INTO NhatKyTuDong
                     (luong, kichHoat, cheDoXuatBan, trangThai, soLuongQuet, soLuongTaoMoi, soLuongTrung, soLuongLocBo, chiTiet)
-                VALUES ('RSS_NEWS', %s, %s, 'ThanhCong', %s, %s, %s, %s, %s)
+                VALUES ('TinTucRss', %s, %s, 'ThanhCong', %s, %s, %s, %s, %s)
                 """,
-                (trigger, publish_mode, scanned, created, duplicates, filtered_out, detail_msg[:2000]),
+                ("TuDong" if trigger in ("scheduled", "TuDong") else "ThuCong", publish_mode, scanned, created, duplicates, filtered_out, detail_msg[:2000]),
             )
 
         return {
