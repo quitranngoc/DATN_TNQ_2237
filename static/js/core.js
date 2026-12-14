@@ -954,7 +954,7 @@ async function syncActorsDataFromApi() {
       const cpnList = await cpnRes.json();
       if (Array.isArray(cpnList)) {
         COUPONS = {};
-        cpnList.forEach(c => { COUPONS[c.code] = c; });
+        cpnList.forEach(c => { COUPONS[c.maGiamGia] = c; });
       }
     }
     if (batRes.ok) {

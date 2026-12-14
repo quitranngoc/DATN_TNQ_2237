@@ -58,15 +58,15 @@ class OrderItem(BaseModel):
 
 
 class CouponRequest(BaseModel):
-    code: str
-    subtotal: int
+    maGiamGia: str
+    tamTinh: int
 
 
 class CouponResponse(BaseModel):
-    valid: bool
-    code: str
-    discount: int
-    message: str
+    hopLe: bool
+    maGiamGia: str
+    soTienGiam: int
+    thongBao: str
 
 
 # ================= ĐƠN HÀNG =================
@@ -437,27 +437,27 @@ class OrderStatusUpdate(BaseModel):
 
 
 class CouponManage(BaseModel):
-    code: str
-    discountPercent: int = Field(default=10, ge=0, le=100)
-    maxDiscount: int = Field(default=10000, ge=0)
-    minOrderValue: int = Field(default=0, ge=0)
-    quantity: int = Field(default=50, ge=0)
-    isActive: bool = True
-    description: str
+    maGiamGia: str
+    phanTramGiam: int = Field(default=10, ge=0, le=100)
+    giamToiDa: int = Field(default=10000, ge=0)
+    donToiThieu: int = Field(default=0, ge=0)
+    soLuong: int = Field(default=50, ge=0)
+    dangHoatDong: bool = True
+    moTa: str
 
 
 class FlashSaleCampaignUpdate(BaseModel):
-    title: str = Field(..., min_length=2, max_length=150)
-    description: Optional[str] = Field(default="", max_length=300)
-    startAt: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
-    endAt: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
-    status: str = Field(default="DangDienRa", description="DangDienRa hoặc TamDung")
+    tenChuongTrinh: str = Field(..., min_length=2, max_length=150)
+    moTa: Optional[str] = Field(default="", max_length=300)
+    ngayBatDau: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
+    ngayKetThuc: str = Field(..., description="YYYY-MM-DD HH:MM:SS hoặc YYYY-MM-DDTHH:MM")
+    trangThai: str = Field(default="DangDienRa", description="DangDienRa hoặc TamDung")
 
 
 class FlashSaleItemUpsert(BaseModel):
-    productId: int = Field(..., ge=1)
-    discountPercent: int = Field(..., ge=5, le=80)
-    quota: int = Field(default=50, ge=1, le=10000)
+    maGiongCay: int = Field(..., ge=1)
+    phanTramGiam: int = Field(..., ge=5, le=80)
+    soLuongUuDai: int = Field(default=50, ge=1, le=10000)
 
 
 # ================= BÁO CÁO DOANH THU =================

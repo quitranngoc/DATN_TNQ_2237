@@ -56,7 +56,7 @@ def save_coupon(payload: CouponManage):
     return {
         "success": True,
         "coupon": saved,
-        "message": f"Đã lưu thành công thẻ giảm giá: {saved['code']}"
+        "message": f"Đã lưu thành công thẻ giảm giá: {saved['maGiamGia']}"
     }
 
 
@@ -65,13 +65,13 @@ def toggle_coupon(code: str):
     res = db.toggle_coupon(code)
     if not res:
         raise HTTPException(status_code=404, detail="Mã giảm giá không tồn tại")
-    state_str = "Kích hoạt" if res["isActive"] else "Tạm tắt"
+    state_str = "Kích hoạt" if res["dangHoatDong"] else "Tạm tắt"
     return {
         "success": True,
-        "code": res["code"],
-        "isActive": res["isActive"],
-        "quantity": res["quantity"],
-        "message": f"Đã {state_str} mã giảm giá {res['code']}"
+        "maGiamGia": res["maGiamGia"],
+        "dangHoatDong": res["dangHoatDong"],
+        "soLuong": res["soLuong"],
+        "message": f"Đã {state_str} mã giảm giá {res['maGiamGia']}"
     }
 
 

@@ -456,12 +456,12 @@ class MySQLDatabase:
         fs_info = (flash_map or {}).get(pid)
         is_flash_active = bool(fs_info and base_price > 0 and stock > 0)
         if is_flash_active:
-            fs_pct = int(fs_info["discountPercent"])
+            fs_pct = int(fs_info["phanTramGiam"])
             price = self._calc_discounted_price(base_price, fs_pct)
             orig_price = base_price
-            fs_sold = int(fs_info.get("sold") or 0)
-            fs_total = int(fs_info.get("quota") or 0)
-            fs_end = fs_info.get("endAt")
+            fs_sold = int(fs_info.get("soLuongDaBan") or 0)
+            fs_total = int(fs_info.get("soLuongUuDai") or 0)
+            fs_end = fs_info.get("ngayKetThuc")
         else:
             fs_pct = 0
             price = base_price
@@ -740,11 +740,11 @@ class MySQLDatabase:
         fmap: Dict[int, Dict] = {}
         for r in rows:
             fmap[int(r["maGiongCay"])] = {
-                "campaignId": int(camp["maUuDai"]),
-                "discountPercent": int(r["phanTramGiam"]),
-                "quota": int(r["soLuongUuDai"]),
-                "sold": int(r["soLuongDaBan"]),
-                "endAt": end_iso,
+                "maUuDai": int(camp["maUuDai"]),
+                "phanTramGiam": int(r["phanTramGiam"]),
+                "soLuongUuDai": int(r["soLuongUuDai"]),
+                "soLuongDaBan": int(r["soLuongDaBan"]),
+                "ngayKetThuc": end_iso,
             }
         return camp, fmap
 
@@ -752,15 +752,19 @@ class MySQLDatabase:
         camp = self._get_primary_campaign_row()
         if not camp:
             return {
-                "id": None,
-                "title": "GIỜ VÀNG CÂY GIỐNG CHUẨN F1",
-                "description": "",
-                "startAt": "",
-                "endAt": "",
-                "status": "TamDung",
-                "isActive": False,
-                "remainingSeconds": 0,
-                "items": [],
+                "maUuDai": None,
+                "tenChuongTrinh": "GIỜ VÀNG CÂY GIỐNG CHUẨN F1",
+                "moTa": "",
+                "ngayBatDau": "",
+                "ngayKetThuc": "",
+                "ngayBatDauIso": "",
+                "ngayKetThucIso": "",
+                "trangThai": "TamDung",
+                "dangHoatDong": False,
+                "daHetHan": False,
+                "sapDienRa": False,
+                "soGiayConLai": 0,
+                "danhSachSanPham": [],
             }
         now_dt = datetime.now()
         start_dt = camp["ngayBatDau"]
@@ -800,48 +804,45 @@ class MySQLDatabase:
             if not include_inactive and not is_active:
                 continue
             items.append({
-                "detailId": int(d["maChiTiet"]),
-                "id": pid,
-                "name": prod["name"],
-                "categoryLabel": prod.get("categoryLabel") or "",
-                "image": prod["image"],
-                "basePrice": base_price,
-                "originalPrice": base_price,
-                "price": sale_price if item_active else base_price,
-                "salePrice": sale_price,
-                "discountPercent": pct,
-                "quota": quota,
-                "sold": sold,
-                "quotaRemaining": quota_left,
-                "stock": stock,
-                "isItemActive": item_active,
-                "flashSaleSold": sold,
-                "flashSaleTotal": quota,
+                "maChiTiet": int(d["maChiTiet"]),
+                "maGiongCay": pid,
+                "tenGiongCay": prod["name"],
+                "tenDanhMuc": prod.get("categoryLabel") or "",
+                "hinhAnh": prod["image"],
+                "giaGoc": base_price,
+                "giaUuDai": sale_price,
+                "donGia": sale_price if item_active else base_price,
+                "phanTramGiam": pct,
+                "soLuongUuDai": quota,
+                "soLuongDaBan": sold,
+                "soLuongConLai": quota_left,
+                "soLuongTon": stock,
+                "dangApDung": item_active,
             })
 
         return {
-            "id": int(camp["maUuDai"]),
-            "title": camp["tenChuongTrinh"],
-            "description": camp.get("moTa") or "",
-            "startAt": start_dt.strftime("%Y-%m-%dT%H:%M") if start_dt else "",
-            "endAt": end_dt.strftime("%Y-%m-%dT%H:%M") if end_dt else "",
-            "startAtIso": start_dt.strftime("%Y-%m-%dT%H:%M:%S") if start_dt else "",
-            "endAtIso": end_dt.strftime("%Y-%m-%dT%H:%M:%S") if end_dt else "",
-            "status": camp.get("trangThai") or "TamDung",
-            "isActive": is_active,
-            "isExpired": bool(end_dt and now_dt > end_dt),
-            "isUpcoming": bool(start_dt and now_dt < start_dt),
-            "remainingSeconds": remaining_sec,
-            "items": items,
+            "maUuDai": int(camp["maUuDai"]),
+            "tenChuongTrinh": camp["tenChuongTrinh"],
+            "moTa": camp.get("moTa") or "",
+            "ngayBatDau": start_dt.strftime("%Y-%m-%dT%H:%M") if start_dt else "",
+            "ngayKetThuc": end_dt.strftime("%Y-%m-%dT%H:%M") if end_dt else "",
+            "ngayBatDauIso": start_dt.strftime("%Y-%m-%dT%H:%M:%S") if start_dt else "",
+            "ngayKetThucIso": end_dt.strftime("%Y-%m-%dT%H:%M:%S") if end_dt else "",
+            "trangThai": camp.get("trangThai") or "TamDung",
+            "dangHoatDong": is_active,
+            "daHetHan": bool(end_dt and now_dt > end_dt),
+            "sapDienRa": bool(start_dt and now_dt < start_dt),
+            "soGiayConLai": remaining_sec,
+            "danhSachSanPham": items,
         }
 
     def update_flash_sale_campaign(self, payload) -> Dict:
         camp = self._get_primary_campaign_row()
-        start_dt = self._parse_dt_input(payload.startAt)
-        end_dt = self._parse_dt_input(payload.endAt)
+        start_dt = self._parse_dt_input(payload.ngayBatDau)
+        end_dt = self._parse_dt_input(payload.ngayKetThuc)
         if end_dt <= start_dt:
             raise ValueError("Thời gian kết thúc phải lớn hơn thời gian bắt đầu!")
-        status_val = "DangDienRa" if payload.status == "DangDienRa" else "TamDung"
+        status_val = "DangDienRa" if payload.trangThai == "DangDienRa" else "TamDung"
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
@@ -850,8 +851,8 @@ class MySQLDatabase:
                 WHERE maUuDai = %s
                 """,
                 (
-                    payload.title.strip(),
-                    (payload.description or "").strip(),
+                    payload.tenChuongTrinh.strip(),
+                    (payload.moTa or "").strip(),
                     start_dt.strftime("%Y-%m-%d %H:%M:%S"),
                     end_dt.strftime("%Y-%m-%d %H:%M:%S"),
                     status_val,
@@ -862,7 +863,7 @@ class MySQLDatabase:
 
     def upsert_flash_sale_item(self, payload) -> Dict:
         camp = self._get_primary_campaign_row()
-        prod = self.get_product_by_id(int(payload.productId))
+        prod = self.get_product_by_id(int(payload.maGiongCay))
         if not prod:
             raise ValueError("Không tìm thấy giống cây này trong hệ thống!")
         with db_cursor(commit=True) as cur:
@@ -874,7 +875,7 @@ class MySQLDatabase:
                     phanTramGiam = VALUES(phanTramGiam),
                     soLuongUuDai = VALUES(soLuongUuDai)
                 """,
-                (camp["maUuDai"], int(payload.productId), int(payload.discountPercent), int(payload.quota)),
+                (camp["maUuDai"], int(payload.maGiongCay), int(payload.phanTramGiam), int(payload.soLuongUuDai)),
             )
         return self.get_flash_sale_campaign(include_inactive=True)
 
@@ -2450,88 +2451,88 @@ class MySQLDatabase:
             min_order = max(0, int(r.get("donToiThieu") or 0))
             is_percent = km <= 100
             result.append({
-                "id": r["maTheGiamGia"],
-                "code": r["maGiamGia"],
-                "discountPercent": km if is_percent else 0,
-                "maxDiscount": 100000 if is_percent else km,
-                "discountAmount": km,
-                "minOrderValue": min_order,
-                "quantity": qty,
-                "isActive": qty > 0,
-                "description": r.get("moTa") or (f"Giảm {km}%" if is_percent else f"Giảm {km:,}đ"),
+                "maTheGiamGia": r["maTheGiamGia"],
+                "maGiamGia": r["maGiamGia"],
+                "khuyenMai": km,
+                "phanTramGiam": km if is_percent else 0,
+                "giamToiDa": 100000 if is_percent else km,
+                "donToiThieu": min_order,
+                "soLuong": qty,
+                "dangHoatDong": qty > 0,
+                "moTa": r.get("moTa") or (f"Giảm {km}%" if is_percent else f"Giảm {km:,}đ"),
             })
         return result
 
     def calculate_coupon_discount(self, code: Optional[str], subtotal: int) -> Dict:
         self.ensure_coupon_schema()
         if not code:
-            return {"valid": False, "code": "", "discount": 0, "couponId": None, "message": ""}
+            return {"hopLe": False, "maGiamGia": "", "soTienGiam": 0, "maTheGiamGia": None, "thongBao": ""}
         code_upper = code.strip().upper()
         with db_cursor() as cur:
             cur.execute("SELECT * FROM TheGiamGia WHERE UPPER(maGiamGia) = %s LIMIT 1", (code_upper,))
             row = cur.fetchone()
         if not row:
             return {
-                "valid": False,
-                "code": code_upper,
-                "discount": 0,
-                "couponId": None,
-                "message": "Mã giảm giá không tồn tại. Thử: HOANONG10, VUONXANH20, FREESHIP15",
+                "hopLe": False,
+                "maGiamGia": code_upper,
+                "soTienGiam": 0,
+                "maTheGiamGia": None,
+                "thongBao": "Mã giảm giá không tồn tại. Thử: HOANONG10, VUONXANH20, FREESHIP15",
             }
         if int(row["soLuong"]) <= 0:
             return {
-                "valid": False,
-                "code": code_upper,
-                "discount": 0,
-                "couponId": None,
-                "message": f"Mã giảm giá {code_upper} đã hết lượt sử dụng",
+                "hopLe": False,
+                "maGiamGia": code_upper,
+                "soTienGiam": 0,
+                "maTheGiamGia": None,
+                "thongBao": f"Mã giảm giá {code_upper} đã hết lượt sử dụng",
             }
         min_order = max(0, int(row.get("donToiThieu") or 0))
         if min_order > 0 and subtotal < min_order:
             missing = min_order - subtotal
             return {
-                "valid": False,
-                "code": row["maGiamGia"],
-                "discount": 0,
-                "couponId": None,
-                "message": f"Đơn hàng từ {min_order:,}đ trở lên mới dùng được mã {row['maGiamGia']} (cần mua thêm {missing:,}đ)".replace(",", "."),
+                "hopLe": False,
+                "maGiamGia": row["maGiamGia"],
+                "soTienGiam": 0,
+                "maTheGiamGia": None,
+                "thongBao": f"Đơn hàng từ {min_order:,}đ trở lên mới dùng được mã {row['maGiamGia']} (cần mua thêm {missing:,}đ)".replace(",", "."),
             }
         km = int(row["khuyenMai"])
         discount = int(subtotal * km / 100) if km <= 100 else min(km, subtotal)
         return {
-            "valid": True,
-            "code": row["maGiamGia"],
-            "discount": discount,
-            "couponId": row["maTheGiamGia"],
-            "message": f"Áp dụng {row['maGiamGia']} thành công! {row.get('moTa') or f'Giảm {discount:,}đ'}",
+            "hopLe": True,
+            "maGiamGia": row["maGiamGia"],
+            "soTienGiam": discount,
+            "maTheGiamGia": row["maTheGiamGia"],
+            "thongBao": f"Áp dụng {row['maGiamGia']} thành công! {row.get('moTa') or f'Giảm {discount:,}đ'}",
         }
 
     def save_coupon(self, payload: Any) -> Dict:
         self.ensure_coupon_schema()
-        code_upper = payload.code.strip().upper()
-        if payload.discountPercent > 0 and payload.maxDiscount <= 100:
-            km = min(payload.discountPercent, 100)
-        elif payload.maxDiscount > 100:
-            km = payload.maxDiscount
+        code_upper = payload.maGiamGia.strip().upper()
+        if payload.phanTramGiam > 0 and payload.giamToiDa <= 100:
+            km = min(payload.phanTramGiam, 100)
+        elif payload.giamToiDa > 100:
+            km = payload.giamToiDa
         else:
-            km = max(payload.discountPercent, 1)
-        qty = payload.quantity if payload.isActive else 0
-        min_order = max(0, int(getattr(payload, "minOrderValue", 0) or 0))
+            km = max(payload.phanTramGiam, 1)
+        qty = payload.soLuong if payload.dangHoatDong else 0
+        min_order = max(0, int(getattr(payload, "donToiThieu", 0) or 0))
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maTheGiamGia FROM TheGiamGia WHERE UPPER(maGiamGia) = %s", (code_upper,))
             existing = cur.fetchone()
             if existing:
                 cur.execute(
                     "UPDATE TheGiamGia SET soLuong = %s, khuyenMai = %s, donToiThieu = %s, moTa = %s WHERE maTheGiamGia = %s",
-                    (qty, km, min_order, payload.description, existing["maTheGiamGia"]),
+                    (qty, km, min_order, payload.moTa, existing["maTheGiamGia"]),
                 )
             else:
                 cur.execute(
                     "INSERT INTO TheGiamGia (maGiamGia, soLuong, khuyenMai, donToiThieu, moTa) VALUES (%s, %s, %s, %s, %s)",
-                    (code_upper, qty, km, min_order, payload.description),
+                    (code_upper, qty, km, min_order, payload.moTa),
                 )
         for c in self.get_coupons():
-            if c["code"].upper() == code_upper:
+            if c["maGiamGia"].upper() == code_upper:
                 return c
         return payload.model_dump()
 
@@ -2544,7 +2545,7 @@ class MySQLDatabase:
                 return None
             new_qty = 0 if int(row["soLuong"]) > 0 else 50
             cur.execute("UPDATE TheGiamGia SET soLuong = %s WHERE maTheGiamGia = %s", (new_qty, row["maTheGiamGia"]))
-        return {"code": code_upper, "isActive": new_qty > 0, "quantity": new_qty}
+        return {"maGiamGia": code_upper, "dangHoatDong": new_qty > 0, "soLuong": new_qty}
 
     # ================= TỒN KHO THEO ĐỢT THU HOẠCH (GiongTrong.soLuongThuHoach) =================
     def _deduct_product_stock(self, cur: Any, product_id: int, qty: int, strict: bool = True) -> List[tuple]:
@@ -2790,12 +2791,12 @@ class MySQLDatabase:
             resolved_prices[item.id] = unit_price
             item.price = unit_price
             if item.id in active_flash_map and live_prod and live_prod.get("isFlashSale"):
-                flash_used_items.append((active_flash_map[item.id]["campaignId"], item.id, int(item.qty)))
+                flash_used_items.append((active_flash_map[item.id]["maUuDai"], item.id, int(item.qty)))
 
         subtotal = sum(resolved_prices.get(item.id, item.price) * item.qty for item in order_data.items)
         coupon_info = self.calculate_coupon_discount(order_data.couponCode, subtotal)
-        discount = coupon_info["discount"] if coupon_info["valid"] else 0
-        coupon_id = coupon_info["couponId"] if coupon_info["valid"] else None
+        discount = coupon_info["soTienGiam"] if coupon_info["hopLe"] else 0
+        coupon_id = coupon_info["maTheGiamGia"] if coupon_info["hopLe"] else None
 
         is_freeship = subtotal >= 300000 or (order_data.couponCode and "FREESHIP" in order_data.couponCode.upper())
         shipping_fee = 0 if is_freeship else 30000

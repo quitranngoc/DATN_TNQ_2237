@@ -1390,20 +1390,20 @@ function handleSalesCouponTypeChange() {
 function editSalesCoupon(code) {
   const c = COUPONS[code];
   if (!c) return;
-  const isPercent = Number(c.discountPercent || 0) > 0;
+  const isPercent = Number(c.phanTramGiam || 0) > 0;
   const codeEl = document.getElementById('salesCouponCode');
   const typeEl = document.getElementById('salesCouponType');
   const valEl = document.getElementById('salesCouponValue');
   const qtyEl = document.getElementById('salesCouponQty');
   const minEl = document.getElementById('salesCouponMinOrder');
   const descEl = document.getElementById('salesCouponDesc');
-  if (codeEl) codeEl.value = c.code || '';
+  if (codeEl) codeEl.value = c.maGiamGia || '';
   if (typeEl) typeEl.value = isPercent ? 'percent' : 'fixed';
   handleSalesCouponTypeChange();
-  if (valEl) valEl.value = isPercent ? c.discountPercent : (c.discountAmount || c.maxDiscount || 10000);
-  if (qtyEl) qtyEl.value = Math.max(1, Number(c.quantity || 50));
-  if (minEl) minEl.value = Math.max(0, Number(c.minOrderValue || 0));
-  if (descEl) descEl.value = c.description || '';
+  if (valEl) valEl.value = isPercent ? c.phanTramGiam : (c.khuyenMai || c.giamToiDa || 10000);
+  if (qtyEl) qtyEl.value = Math.max(1, Number(c.soLuong || 50));
+  if (minEl) minEl.value = Math.max(0, Number(c.donToiThieu || 0));
+  if (descEl) descEl.value = c.moTa || '';
   codeEl?.focus();
 }
 
@@ -1431,10 +1431,10 @@ function renderSalesCoupons() {
   if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
 
   const filtered = allCoupons.filter(c => {
-    const qtyVal = typeof c.quantity === 'number' ? c.quantity : (c.isActive ? 50 : 0);
-    const activeNow = Boolean(c.isActive) && qtyVal > 0;
-    const isPercent = Number(c.discountPercent || 0) > 0;
-    const minVal = Math.max(0, Number(c.minOrderValue || 0));
+    const qtyVal = typeof c.soLuong === 'number' ? c.soLuong : (c.dangHoatDong ? 50 : 0);
+    const activeNow = Boolean(c.dangHoatDong) && qtyVal > 0;
+    const isPercent = Number(c.phanTramGiam || 0) > 0;
+    const minVal = Math.max(0, Number(c.donToiThieu || 0));
 
     if (statusFilter === 'active' && !activeNow) return false;
     if (statusFilter === 'inactive' && activeNow) return false;
@@ -1444,7 +1444,7 @@ function renderSalesCoupons() {
     if (typeFilter === 'min_order' && minVal <= 0) return false;
 
     if (query) {
-      const hay = `${c.code || ''} ${c.description || ''}`.toLowerCase();
+      const hay = `${c.maGiamGia || ''} ${c.moTa || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -1463,33 +1463,33 @@ function renderSalesCoupons() {
   }
 
   listEl.innerHTML = filtered.map(c => {
-    const discountText = c.discountPercent > 0
-      ? `Giảm ${c.discountPercent}%`
-      : `Giảm ${formatVND(c.discountAmount || c.maxDiscount || 0)}`;
-    const qtyVal = typeof c.quantity === 'number' ? c.quantity : (c.isActive ? 50 : 0);
-    const minVal = Math.max(0, Number(c.minOrderValue || 0));
+    const discountText = c.phanTramGiam > 0
+      ? `Giảm ${c.phanTramGiam}%`
+      : `Giảm ${formatVND(c.khuyenMai || c.giamToiDa || 0)}`;
+    const qtyVal = typeof c.soLuong === 'number' ? c.soLuong : (c.dangHoatDong ? 50 : 0);
+    const minVal = Math.max(0, Number(c.donToiThieu || 0));
     const minLabel = minVal > 0 ? `Đơn từ ${formatVND(minVal)}` : 'Mọi đơn hàng';
 
     return `
       <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-mono font-extrabold text-sm text-brand-700">${c.code}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${c.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-              ${c.isActive ? `Đang bật (${qtyVal} lượt)` : 'Tạm tắt (0 lượt)'}
+            <span class="font-mono font-extrabold text-sm text-brand-700">${c.maGiamGia}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${c.dangHoatDong ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${c.dangHoatDong ? `Đang bật (${qtyVal} lượt)` : 'Tạm tắt (0 lượt)'}
             </span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded ${minVal > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/80 text-slate-600'}">
               ${minLabel}
             </span>
           </div>
-          <p class="text-xs text-slate-500 mt-1">${c.description || discountText} • <strong class="text-slate-700">${discountText}</strong></p>
+          <p class="text-xs text-slate-500 mt-1">${c.moTa || discountText} • <strong class="text-slate-700">${discountText}</strong></p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="editSalesCoupon('${c.code}')" class="px-2.5 py-1 rounded text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
+          <button onclick="editSalesCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
             Sửa
           </button>
-          <button onclick="handleToggleCoupon('${c.code}')" class="px-3 py-1 rounded text-xs font-bold ${c.isActive ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
-            ${c.isActive ? 'Tắt mã' : 'Bật mã'}
+          <button onclick="handleToggleCoupon('${c.maGiamGia}')" class="px-3 py-1 rounded text-xs font-bold ${c.dangHoatDong ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
+            ${c.dangHoatDong ? 'Tắt mã' : 'Bật mã'}
           </button>
         </div>
       </div>
@@ -1499,16 +1499,16 @@ function renderSalesCoupons() {
 
 async function handleToggleCoupon(code) {
   if (COUPONS[code]) {
-    COUPONS[code].isActive = !COUPONS[code].isActive;
-    COUPONS[code].quantity = COUPONS[code].isActive ? 50 : 0;
+    COUPONS[code].dangHoatDong = !COUPONS[code].dangHoatDong;
+    COUPONS[code].soLuong = COUPONS[code].dangHoatDong ? 50 : 0;
 
     if (isApiConnected) {
       try {
         const res = await fetch(`${API_BASE}/api/sales/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PUT' });
         if (res.ok) {
           const data = await res.json();
-          COUPONS[code].isActive = data.isActive;
-          if (typeof data.quantity === 'number') COUPONS[code].quantity = data.quantity;
+          COUPONS[code].dangHoatDong = data.dangHoatDong;
+          if (typeof data.soLuong === 'number') COUPONS[code].soLuong = data.soLuong;
         }
       } catch (e) {}
     }
@@ -1523,12 +1523,12 @@ async function handleSalesSaveCoupon() {
   const type = document.getElementById('salesCouponType')?.value || 'fixed';
   const rawVal = parseInt(document.getElementById('salesCouponValue')?.value) || 0;
   const qty = Math.max(1, parseInt(document.getElementById('salesCouponQty')?.value) || 50);
-  const minOrderValue = Math.max(0, parseInt(document.getElementById('salesCouponMinOrder')?.value) || 0);
+  const donToiThieu = Math.max(0, parseInt(document.getElementById('salesCouponMinOrder')?.value) || 0);
   const isPercent = type === 'percent';
-  const percent = isPercent ? Math.min(100, Math.max(1, rawVal)) : 0;
-  const maxDiscount = isPercent ? 0 : Math.max(1000, rawVal);
-  const defaultDesc = (isPercent ? `Giảm ${percent}%` : `Giảm ${formatVND(maxDiscount)}`) + (minOrderValue > 0 ? ` cho đơn từ ${formatVND(minOrderValue)}` : '');
-  const desc = document.getElementById('salesCouponDesc').value.trim() || defaultDesc;
+  const phanTramGiam = isPercent ? Math.min(100, Math.max(1, rawVal)) : 0;
+  const giamToiDa = isPercent ? 0 : Math.max(1000, rawVal);
+  const defaultDesc = (isPercent ? `Giảm ${phanTramGiam}%` : `Giảm ${formatVND(giamToiDa)}`) + (donToiThieu > 0 ? ` cho đơn từ ${formatVND(donToiThieu)}` : '');
+  const moTa = document.getElementById('salesCouponDesc').value.trim() || defaultDesc;
 
   if (!code) {
     showToast('Vui lòng nhập mã voucher', 'error');
@@ -1536,14 +1536,14 @@ async function handleSalesSaveCoupon() {
   }
 
   const payload = {
-    code,
-    discountPercent: percent,
-    maxDiscount,
-    discountAmount: isPercent ? percent : maxDiscount,
-    minOrderValue,
-    quantity: qty,
-    isActive: true,
-    description: desc
+    maGiamGia: code,
+    phanTramGiam,
+    giamToiDa,
+    khuyenMai: isPercent ? phanTramGiam : giamToiDa,
+    donToiThieu,
+    soLuong: qty,
+    dangHoatDong: true,
+    moTa
   };
 
   COUPONS[code] = payload;
@@ -1778,16 +1778,16 @@ function renderSalesFlashSale() {
   const pillEl = document.getElementById('salesFlashSaleStatusPill');
   const toggleBtn = document.getElementById('salesFlashSaleQuickToggleBtn');
   if (pillEl) {
-    if (data.isActive) {
+    if (data.dangHoatDong) {
       pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200';
       pillEl.innerText = 'Đang diễn ra';
-    } else if (data.status === 'TamDung') {
+    } else if (data.trangThai === 'TamDung') {
       pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200';
       pillEl.innerText = 'Đang tạm dừng';
-    } else if (data.isExpired) {
+    } else if (data.daHetHan) {
       pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 border border-slate-300';
       pillEl.innerText = 'Đã hết thời gian khuyến mãi';
-    } else if (data.isUpcoming) {
+    } else if (data.sapDienRa) {
       pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200';
       pillEl.innerText = 'Sắp diễn ra theo lịch';
     } else {
@@ -1796,7 +1796,7 @@ function renderSalesFlashSale() {
     }
   }
   if (toggleBtn) {
-    const isRunning = data.status === 'DangDienRa';
+    const isRunning = data.trangThai === 'DangDienRa';
     toggleBtn.innerText = isRunning ? 'Tạm dừng ưu đãi' : 'Kích hoạt ưu đãi';
     toggleBtn.className = isRunning
       ? 'px-3.5 py-2 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition'
@@ -1808,11 +1808,11 @@ function renderSalesFlashSale() {
   const startEl = document.getElementById('salesFsStartAt');
   const endEl = document.getElementById('salesFsEndAt');
   const statusEl = document.getElementById('salesFsStatus');
-  if (titleEl) titleEl.value = data.title || '';
-  if (descEl) descEl.value = data.description || '';
-  if (startEl) startEl.value = data.startAt || '';
-  if (endEl) endEl.value = data.endAt || '';
-  if (statusEl) statusEl.value = data.status || 'DangDienRa';
+  if (titleEl) titleEl.value = data.tenChuongTrinh || '';
+  if (descEl) descEl.value = data.moTa || '';
+  if (startEl) startEl.value = data.ngayBatDau || '';
+  if (endEl) endEl.value = data.ngayKetThuc || '';
+  if (statusEl) statusEl.value = data.trangThai || 'DangDienRa';
 
   populateSalesFlashSaleProductSelect();
   renderSalesFlashSaleItems();
@@ -1823,10 +1823,10 @@ function renderSalesFlashSaleItems() {
   const badgeEl = document.getElementById('salesFsItemsCountBadge');
   if (!listEl || !SALES_FLASH_SALE_DATA) return;
 
-  const allItems = SALES_FLASH_SALE_DATA.items || [];
+  const allItems = SALES_FLASH_SALE_DATA.danhSachSanPham || [];
   const q = (document.getElementById('salesFsSearchInput')?.value || '').trim().toLowerCase();
   const filtered = q
-    ? allItems.filter(it => `${it.name || ''} ${it.categoryLabel || ''}`.toLowerCase().includes(q))
+    ? allItems.filter(it => `${it.tenGiongCay || ''} ${it.tenDanhMuc || ''}`.toLowerCase().includes(q))
     : allItems;
 
   if (badgeEl) {
@@ -1839,34 +1839,34 @@ function renderSalesFlashSaleItems() {
   }
 
   listEl.innerHTML = filtered.map(it => {
-    const quota = Math.max(1, Number(it.quota || 50));
-    const sold = Math.min(quota, Math.max(0, Number(it.sold || 0)));
+    const quota = Math.max(1, Number(it.soLuongUuDai || 50));
+    const sold = Math.min(quota, Math.max(0, Number(it.soLuongDaBan || 0)));
     const pctSold = Math.min(100, Math.round((sold / quota) * 100));
-    const stock = Number(it.stock || 0);
+    const stock = Number(it.soLuongTon || 0);
     return `
       <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
-          <img src="${it.image}" alt="${escGuideHtml(it.name)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-white shrink-0">
+          <img src="${it.hinhAnh}" alt="${escGuideHtml(it.tenGiongCay)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-white shrink-0">
           <div class="min-w-0 flex-1 space-y-0.5">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-xs text-slate-900 truncate">${escGuideHtml(it.name)}</span>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">-${it.discountPercent}%</span>
+              <span class="font-bold text-xs text-slate-900 truncate">${escGuideHtml(it.tenGiongCay)}</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">-${it.phanTramGiam}%</span>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                 ${stock > 0 ? `Kho: ${stock} bầu` : 'Tạm hết đợt'}
               </span>
             </div>
             <p class="text-xs">
-              <strong class="text-rose-600">${formatVND(it.salePrice)}</strong>
-              <span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(it.basePrice)}</span>
+              <strong class="text-rose-600">${formatVND(it.giaUuDai)}</strong>
+              <span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(it.giaGoc)}</span>
               <span class="text-[11px] text-slate-500 ml-2">• Đã bán ưu đãi: <strong>${sold}/${quota}</strong> suất (${pctSold}%)</span>
             </p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="editSalesFlashSaleItem(${it.id}, ${it.discountPercent}, ${it.quota})" class="px-2.5 py-1.5 rounded bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
+          <button type="button" onclick="editSalesFlashSaleItem(${it.maGiongCay}, ${it.phanTramGiam}, ${it.soLuongUuDai})" class="px-2.5 py-1.5 rounded bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
             <i class="fa-solid fa-pen text-[10px]"></i> Sửa
           </button>
-          <button type="button" onclick="handleDeleteSalesFlashSaleItem(${it.id}, '${escGuideHtml(it.name).replace(/'/g, '')}')" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1">
+          <button type="button" onclick="handleDeleteSalesFlashSaleItem(${it.maGiongCay}, '${escGuideHtml(it.tenGiongCay).replace(/'/g, '')}')" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1">
             <i class="fa-solid fa-trash-can text-[10px]"></i> Gỡ
           </button>
         </div>
@@ -1889,13 +1889,13 @@ function editSalesFlashSaleItem(productId, discountPercent, quota) {
 async function handleSaveSalesFlashSaleCampaign(e) {
   if (e) e.preventDefault();
   const payload = {
-    title: (document.getElementById('salesFsTitle')?.value || '').trim(),
-    description: (document.getElementById('salesFsDesc')?.value || '').trim(),
-    startAt: document.getElementById('salesFsStartAt')?.value || '',
-    endAt: document.getElementById('salesFsEndAt')?.value || '',
-    status: document.getElementById('salesFsStatus')?.value || 'DangDienRa'
+    tenChuongTrinh: (document.getElementById('salesFsTitle')?.value || '').trim(),
+    moTa: (document.getElementById('salesFsDesc')?.value || '').trim(),
+    ngayBatDau: document.getElementById('salesFsStartAt')?.value || '',
+    ngayKetThuc: document.getElementById('salesFsEndAt')?.value || '',
+    trangThai: document.getElementById('salesFsStatus')?.value || 'DangDienRa'
   };
-  if (!payload.title || !payload.startAt || !payload.endAt) {
+  if (!payload.tenChuongTrinh || !payload.ngayBatDau || !payload.ngayKetThuc) {
     showToast('Vui lòng nhập đầy đủ tên chương trình và khung thời gian!', 'error');
     return;
   }
@@ -1922,7 +1922,7 @@ async function handleSaveSalesFlashSaleCampaign(e) {
 async function handleToggleSalesFlashSaleStatus() {
   if (!SALES_FLASH_SALE_DATA) await loadSalesFlashSale(false);
   if (!SALES_FLASH_SALE_DATA) return;
-  const nextStatus = SALES_FLASH_SALE_DATA.status === 'DangDienRa' ? 'TamDung' : 'DangDienRa';
+  const nextStatus = SALES_FLASH_SALE_DATA.trangThai === 'DangDienRa' ? 'TamDung' : 'DangDienRa';
   const statusSel = document.getElementById('salesFsStatus');
   if (statusSel) statusSel.value = nextStatus;
   await handleSaveSalesFlashSaleCampaign(null);
@@ -1930,14 +1930,14 @@ async function handleToggleSalesFlashSaleStatus() {
 
 async function handleSaveSalesFlashSaleItem(e) {
   if (e) e.preventDefault();
-  const productId = parseInt(document.getElementById('salesFsProductSelect')?.value || '0', 10);
-  const discountPercent = parseInt(document.getElementById('salesFsDiscountPct')?.value || '0', 10);
-  const quota = parseInt(document.getElementById('salesFsQuota')?.value || '50', 10);
-  if (!productId) {
+  const maGiongCay = parseInt(document.getElementById('salesFsProductSelect')?.value || '0', 10);
+  const phanTramGiam = parseInt(document.getElementById('salesFsDiscountPct')?.value || '0', 10);
+  const soLuongUuDai = parseInt(document.getElementById('salesFsQuota')?.value || '50', 10);
+  if (!maGiongCay) {
     showToast('Vui lòng chọn giống cây cần thêm vào Ưu đãi mùa giống!', 'error');
     return;
   }
-  if (discountPercent < 5 || discountPercent > 80) {
+  if (phanTramGiam < 5 || phanTramGiam > 80) {
     showToast('Mức giảm giá phải nằm trong khoảng từ 5% đến 80%!', 'error');
     return;
   }
@@ -1945,7 +1945,7 @@ async function handleSaveSalesFlashSaleItem(e) {
     const res = await fetch(`${API_BASE}/api/sales/flash-sale/items`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId, discountPercent, quota: Math.max(1, quota) })
+      body: JSON.stringify({ maGiongCay, phanTramGiam, soLuongUuDai: Math.max(1, soLuongUuDai) })
     });
     const data = await res.json();
     if (!res.ok) {

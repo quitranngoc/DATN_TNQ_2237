@@ -396,19 +396,19 @@ function renderFlashSale() {
   const titleEl = document.getElementById('flashSaleTitle');
   const descEl = document.getElementById('flashSaleDesc');
 
-  if (camp && camp.title && titleEl) titleEl.innerText = camp.title;
+  if (camp && camp.tenChuongTrinh && titleEl) titleEl.innerText = camp.tenChuongTrinh;
   if (camp && descEl) {
-    descEl.innerText = camp.description || 'Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn';
+    descEl.innerText = camp.moTa || 'Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn';
   }
 
   let flashItems = [];
   if (camp) {
-    if (!camp.isActive || !Array.isArray(camp.items) || camp.items.length === 0) {
+    if (!camp.dangHoatDong || !Array.isArray(camp.danhSachSanPham) || camp.danhSachSanPham.length === 0) {
       if (section) section.classList.add('hidden');
       container.innerHTML = '';
       return;
     }
-    flashItems = camp.items;
+    flashItems = camp.danhSachSanPham;
   } else {
     flashItems = PRODUCTS.filter(p => p.isFlashSale);
     if (flashItems.length === 0) {
@@ -421,14 +421,17 @@ function renderFlashSale() {
   if (section) section.classList.remove('hidden');
 
   container.innerHTML = flashItems.map(item => {
-    const liveProd = PRODUCTS.find(p => Number(p.id) === Number(item.id));
-    const itemStock = Number(liveProd?.stock ?? item.stock ?? INVENTORY[item.id] ?? 0);
-    const quota = Math.max(1, Number(item.quota ?? item.flashSaleTotal ?? 50));
-    const sold = Math.min(quota, Math.max(0, Number(item.sold ?? item.flashSaleSold ?? 0)));
+    const itemId = item.maGiongCay ?? item.id;
+    const itemName = item.tenGiongCay ?? item.name;
+    const itemImg = item.hinhAnh ?? item.image;
+    const liveProd = PRODUCTS.find(p => Number(p.id) === Number(itemId));
+    const itemStock = Number(liveProd?.stock ?? item.soLuongTon ?? INVENTORY[itemId] ?? 0);
+    const quota = Math.max(1, Number(item.soLuongUuDai ?? item.flashSaleTotal ?? 50));
+    const sold = Math.min(quota, Math.max(0, Number(item.soLuongDaBan ?? item.flashSaleSold ?? 0)));
     const quotaRemaining = Math.max(0, quota - sold);
-    const discountPct = Number(item.discountPercent ?? item.flashSaleDiscountPercent ?? 0);
-    const salePrice = Number(item.salePrice ?? item.price ?? 0);
-    const basePrice = Number(item.basePrice ?? item.originalPrice ?? salePrice);
+    const discountPct = Number(item.phanTramGiam ?? item.flashSaleDiscountPercent ?? 0);
+    const salePrice = Number(item.giaUuDai ?? item.donGia ?? item.price ?? 0);
+    const basePrice = Number(item.giaGoc ?? item.originalPrice ?? salePrice);
     const isOutOfBatch = itemStock <= 0;
     const isQuotaSoldOut = !isOutOfBatch && quotaRemaining <= 0;
     const percentSold = Math.min(100, Math.round((sold / quota) * 100));
@@ -436,15 +439,15 @@ function renderFlashSale() {
     return `
       <div class="bg-white rounded-md p-3 text-slate-800 shadow-lg relative overflow-hidden group flex flex-col justify-between">
         <div>
-          <div onclick="openQuickView(${item.id})" class="relative rounded overflow-hidden aspect-[4/3] mb-2.5 cursor-pointer bg-slate-100">
-            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
+          <div onclick="openQuickView(${itemId})" class="relative rounded overflow-hidden aspect-[4/3] mb-2.5 cursor-pointer bg-slate-100">
+            <img src="${itemImg}" alt="${itemName}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
             <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : (isQuotaSoldOut ? 'bg-slate-700 text-white' : 'bg-rose-600 text-white')} text-[10px] font-extrabold px-2 py-0.5 rounded uppercase shadow-xs">
               ${isOutOfBatch ? 'Chờ đợt mới' : (isQuotaSoldOut ? 'Hết suất ưu đãi' : (discountPct > 0 ? `Giảm -${discountPct}%` : 'Ưu đãi mùa giống'))}
             </span>
           </div>
 
-          <h4 onclick="openQuickView(${item.id})" class="font-heading font-bold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition cursor-pointer">
-            ${item.name}
+          <h4 onclick="openQuickView(${itemId})" class="font-heading font-bold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition cursor-pointer">
+            ${itemName}
           </h4>
 
           <div class="flex items-baseline gap-1.5 mt-0.5">
@@ -465,17 +468,17 @@ function renderFlashSale() {
         </div>
 
         ${isOutOfBatch ? `
-          <button type="button" onclick="openQuickView(${item.id})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="openQuickView(${itemId})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="fa-regular fa-eye text-[11px]"></i> Xem chi tiết giống
           </button>
         ` : isQuotaSoldOut ? `
-          <button type="button" onclick="addToCart(${item.id})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="addToCart(${itemId})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-cart-plus text-[11px]"></i> Mua giá gốc (${formatVND(basePrice)})
           </button>
         ` : `
           <button
             type="button"
-            onclick="addToCart(${item.id})"
+            onclick="addToCart(${itemId})"
             class="w-full mt-2.5 py-1.5 rounded text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow flash-cta-blink"
           >
             <i class="fa-solid fa-cart-plus text-[11px]"></i> Chớp Lấy Giá Sốc
@@ -488,7 +491,7 @@ function renderFlashSale() {
   startCountdownTimer();
 }
 
-// ================= FLASH SALE TIMER (ĐỒNG HỒ THỰC THEO MYSQL endAtIso) =================
+// ================= FLASH SALE TIMER (ĐỒNG HỒ THỰC THEO MYSQL ngayKetThucIso) =================
 function startCountdownTimer() {
   if (_flashSaleCountdownInterval) {
     clearInterval(_flashSaleCountdownInterval);
@@ -504,15 +507,15 @@ function startCountdownTimer() {
   const secEl = document.getElementById('secondsTimer');
 
   const computeRemaining = () => {
-    const endIso = FLASH_SALE_CAMPAIGN?.endAtIso;
+    const endIso = FLASH_SALE_CAMPAIGN?.ngayKetThucIso;
     if (endIso) {
       const targetMs = new Date(endIso).getTime();
       if (!Number.isNaN(targetMs)) {
         return Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
       }
     }
-    if (typeof FLASH_SALE_CAMPAIGN?.remainingSeconds === 'number') {
-      return Math.max(0, FLASH_SALE_CAMPAIGN.remainingSeconds);
+    if (typeof FLASH_SALE_CAMPAIGN?.soGiayConLai === 'number') {
+      return Math.max(0, FLASH_SALE_CAMPAIGN.soGiayConLai);
     }
     return 0;
   };
@@ -533,7 +536,7 @@ function startCountdownTimer() {
     if (minEl) minEl.innerText = String(m).padStart(2, '0');
     if (secEl) secEl.innerText = String(s).padStart(2, '0');
 
-    if (totalSeconds <= 0 && FLASH_SALE_CAMPAIGN?.isActive && !_flashSaleExpiredReloaded) {
+    if (totalSeconds <= 0 && FLASH_SALE_CAMPAIGN?.dangHoatDong && !_flashSaleExpiredReloaded) {
       _flashSaleExpiredReloaded = true;
       clearInterval(_flashSaleCountdownInterval);
       _flashSaleCountdownInterval = null;
@@ -909,17 +912,17 @@ function updateCartUI() {
   const computeDiscountFor = (subVal) => {
     if (subVal <= 0 || !appliedCoupon || !COUPONS[appliedCoupon]) return 0;
     const c = COUPONS[appliedCoupon];
-    const minReq = Math.max(0, Number(c.minOrderValue || 0));
-    if (!c.isActive || (minReq > 0 && subVal < minReq)) return 0;
-    return c.discountPercent > 0
-      ? Math.min(Math.round(subVal * c.discountPercent / 100), c.maxDiscount || subVal)
-      : Math.min(c.discountAmount || c.maxDiscount || 0, subVal);
+    const minReq = Math.max(0, Number(c.donToiThieu || 0));
+    if (!c.dangHoatDong || (minReq > 0 && subVal < minReq)) return 0;
+    return c.phanTramGiam > 0
+      ? Math.min(Math.round(subVal * c.phanTramGiam / 100), c.giamToiDa || subVal)
+      : Math.min(c.khuyenMai || c.giamToiDa || 0, subVal);
   };
 
   if (couponBaseSubtotal > 0 && appliedCoupon && COUPONS[appliedCoupon]) {
     const c = COUPONS[appliedCoupon];
-    const minReq = Math.max(0, Number(c.minOrderValue || 0));
-    if (!c.isActive || (minReq > 0 && couponBaseSubtotal < minReq)) {
+    const minReq = Math.max(0, Number(c.donToiThieu || 0));
+    if (!c.dangHoatDong || (minReq > 0 && couponBaseSubtotal < minReq)) {
       appliedCoupon = null;
       const cMsg = document.getElementById('couponMessage');
       const ckMsg = document.getElementById('checkoutCouponMessage');
@@ -1096,17 +1099,17 @@ async function applyCouponByCode(rawCode, source = 'cart') {
       const res = await fetch(`${API_BASE}/api/coupons/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, subtotal })
+        body: JSON.stringify({ maGiamGia: code, tamTinh: subtotal })
       });
       const result = await res.json();
-      if (result.valid) {
-        appliedCoupon = result.code;
-        setFeedback(true, result.message);
-        showToast(result.message, 'success');
+      if (result.hopLe) {
+        appliedCoupon = result.maGiamGia;
+        setFeedback(true, result.thongBao);
+        showToast(result.thongBao, 'success');
       } else {
         appliedCoupon = null;
-        setFeedback(false, result.message);
-        showToast(result.message, 'error');
+        setFeedback(false, result.thongBao);
+        showToast(result.thongBao, 'error');
       }
       updateCartUI();
       return;
@@ -1117,16 +1120,16 @@ async function applyCouponByCode(rawCode, source = 'cart') {
 
   // Local fallback có kiểm tra điều kiện đơn tối thiểu
   const localC = COUPONS[code];
-  if (localC && localC.isActive) {
-    const minReq = Math.max(0, Number(localC.minOrderValue || 0));
+  if (localC && localC.dangHoatDong) {
+    const minReq = Math.max(0, Number(localC.donToiThieu || 0));
     if (minReq > 0 && subtotal < minReq) {
       appliedCoupon = null;
       const errText = `Đơn hàng từ ${formatVND(minReq)} trở lên mới dùng được mã ${code} (cần mua thêm ${formatVND(minReq - subtotal)})`;
       setFeedback(false, errText);
       showToast(errText, 'error');
     } else {
-      appliedCoupon = localC.code;
-      const okText = `Áp dụng ${localC.code} thành công!`;
+      appliedCoupon = localC.maGiamGia;
+      const okText = `Áp dụng ${localC.maGiamGia} thành công!`;
       setFeedback(true, okText);
       showToast(okText, 'success');
     }
@@ -1169,7 +1172,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
     ? subtotalVal
     : getActiveCheckoutItems().reduce((sum, item) => sum + item.price * item.qty, 0);
 
-  const activeList = Object.values(COUPONS || {}).filter(c => c && c.isActive && (typeof c.quantity !== 'number' || c.quantity > 0));
+  const activeList = Object.values(COUPONS || {}).filter(c => c && c.dangHoatDong && (typeof c.soLuong !== 'number' || c.soLuong > 0));
   if (activeList.length === 0) {
     box.innerHTML = `<p class="text-[11px] text-slate-400 italic">Hiện chưa có mã ưu đãi nào đang mở.</p>`;
     return;
@@ -1177,19 +1180,19 @@ function renderCheckoutCoupons(subtotalVal = null) {
 
   // Sắp xếp mã đủ điều kiện lên trước
   activeList.sort((a, b) => {
-    const aOk = subtotal >= Math.max(0, Number(a.minOrderValue || 0)) ? 0 : 1;
-    const bOk = subtotal >= Math.max(0, Number(b.minOrderValue || 0)) ? 0 : 1;
+    const aOk = subtotal >= Math.max(0, Number(a.donToiThieu || 0)) ? 0 : 1;
+    const bOk = subtotal >= Math.max(0, Number(b.donToiThieu || 0)) ? 0 : 1;
     if (aOk !== bOk) return aOk - bOk;
-    return Number(a.minOrderValue || 0) - Number(b.minOrderValue || 0);
+    return Number(a.donToiThieu || 0) - Number(b.donToiThieu || 0);
   });
 
   box.innerHTML = activeList.map(c => {
-    const minReq = Math.max(0, Number(c.minOrderValue || 0));
+    const minReq = Math.max(0, Number(c.donToiThieu || 0));
     const eligible = subtotal > 0 && subtotal >= minReq;
-    const isApplied = appliedCoupon && appliedCoupon.toUpperCase() === String(c.code || '').toUpperCase();
-    const discountText = Number(c.discountPercent || 0) > 0
-      ? `Giảm ${c.discountPercent}%`
-      : `Giảm ${formatVND(c.discountAmount || c.maxDiscount || 0)}`;
+    const isApplied = appliedCoupon && appliedCoupon.toUpperCase() === String(c.maGiamGia || '').toUpperCase();
+    const discountText = Number(c.phanTramGiam || 0) > 0
+      ? `Giảm ${c.phanTramGiam}%`
+      : `Giảm ${formatVND(c.khuyenMai || c.giamToiDa || 0)}`;
     const missing = Math.max(0, minReq - subtotal);
 
     return `
@@ -1200,13 +1203,13 @@ function renderCheckoutCoupons(subtotalVal = null) {
       }">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-mono font-extrabold text-xs text-brand-700">${c.code}</span>
+            <span class="font-mono font-extrabold text-xs text-brand-700">${c.maGiamGia}</span>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${discountText}</span>
             <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${minReq > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : 'bg-slate-100 text-slate-600'}">
               ${minReq > 0 ? `Đơn từ ${formatVND(minReq)}` : 'Mọi đơn'}
             </span>
           </div>
-          <p class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">${c.description || discountText}</p>
+          <p class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">${c.moTa || discountText}</p>
           ${!eligible && minReq > 0 ? `<p class="text-[10px] font-bold text-amber-700 mt-0.5">Mua thêm ${formatVND(missing)} để áp dụng</p>` : ''}
         </div>
         ${isApplied ? `
@@ -1214,7 +1217,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
             Đang dùng
           </span>
         ` : (eligible ? `
-          <button type="button" onclick="applyCheckoutCoupon('${c.code}')" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600 text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
+          <button type="button" onclick="applyCheckoutCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600 text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
             Chọn mã
           </button>
         ` : `

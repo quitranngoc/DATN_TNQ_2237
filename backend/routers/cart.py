@@ -16,12 +16,12 @@ router = APIRouter(
 
 @router.post("/coupons/apply", response_model=CouponResponse, summary="Kiểm tra và áp dụng mã khuyến mãi từ bảng TheGiamGia")
 def apply_coupon(payload: CouponRequest):
-    res = db.calculate_coupon_discount(payload.code, payload.subtotal)
+    res = db.calculate_coupon_discount(payload.maGiamGia, payload.tamTinh)
     return CouponResponse(
-        valid=res["valid"],
-        code=res["code"],
-        discount=res["discount"],
-        message=res["message"],
+        hopLe=res["hopLe"],
+        maGiamGia=res["maGiamGia"],
+        soTienGiam=res["soTienGiam"],
+        thongBao=res["thongBao"],
     )
 
 
