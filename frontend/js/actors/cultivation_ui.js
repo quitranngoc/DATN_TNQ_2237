@@ -543,7 +543,7 @@ async function handleSeedlingImageFile(file) {
     // 2. Gọi AI Vision nhận diện & điền thông tin + cẩm nang
     startVarietyAiProgress('vision');
     if (hintEl) {
-      hintEl.textContent = 'Đã gắn làm ảnh cây giống • Đang phân tích hình thái cây bằng AI và tra cứu tài liệu Việt Nam...';
+      hintEl.textContent = 'Đang phân tích';
     }
 
     const fd = new FormData();
@@ -626,8 +626,8 @@ async function handleSeedlingImageFile(file) {
       } else if (candBox) {
         candBox.classList.add('hidden');
       }
-      if (hintEl) hintEl.textContent = 'Đã tự động nhận diện, xếp danh mục & điền đầy đủ thông tin giống cây + cẩm nang. Hãy kiểm tra lại rồi bấm Lưu!';
-      showToast(data.message || 'AI đã nhận diện ảnh & điền đầy đủ dữ liệu xem trước!', 'success');
+      if (hintEl) hintEl.textContent = 'Lưu!';
+      showToast(data.message || 'Đã xong', 'success');
     } else {
       // Cây con còn nhỏ / cần nhân viên bấm chọn 1 trong các loài gợi ý
       if (candBox && _seedlingVisionCandidates.length > 0) {

@@ -1755,7 +1755,6 @@
                     <span>Lịch Sử Mua Hàng (Đơn Đã Hoàn Thành &amp; Đã Hủy)</span>
                     <span id="custHistoryCountBadge" class="text-xs font-semibold text-brand-700"></span>
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Lưu trữ các đơn bạn đã xác nhận nhận hàng (mở khóa Cẩm nang &amp; Đánh giá) và các đơn đã hủy (có thể Đặt lại ngay).</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" id="custHistoryResetBtn" onclick="resetCustomerHistoryFilters()" class="hidden px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
@@ -1806,7 +1805,6 @@
                     <span>Trạng Thái Đơn Hàng (Đơn Chưa Hoàn Thành)</span>
                     <span id="custActiveCountBadge" class="text-xs font-semibold text-brand-700"></span>
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Theo dõi các đơn đang chờ thanh toán QR, đang xử lý, đang vận chuyển hoặc chờ bạn xác nhận đã nhận hàng.</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" id="custActiveResetBtn" onclick="resetCustomerActiveFilters()" class="hidden px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
@@ -1861,7 +1859,6 @@
                   <span>Đánh Giá &amp; Phản Hồi Đơn Hàng</span>
                   <span id="custReviewStatsBadge" class="text-xs font-semibold text-brand-700"></span>
                 </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Xem danh sách đơn hàng đã đánh giá &amp; chưa đánh giá. Bấm <strong>Đánh giá</strong> để nhận xét kèm ảnh/video hoặc bấm <strong>Xem</strong> để xem lại đánh giá của bạn.</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" id="custRevFilterBtn_all" onclick="setCustomerReviewFilter('all')" class="px-3.5 py-2 rounded text-xs font-bold bg-brand-600 text-white shadow-xs transition">
@@ -2302,7 +2299,7 @@
                   <h4 id="varietyFormTitle" class="font-heading font-extrabold text-slate-900 text-sm flex items-center gap-2 truncate">
                     Thêm Cây Giống Mới (GiongCay)
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Bố cục 2 cột đồng bộ: Cột trái chọn ảnh / định danh giống • Cột phải chỉnh sửa thông số sinh trưởng &amp; cẩm nang canh tác.</p>
+                  
                 </div>
                 <button type="button" onclick="resetVarietyForm()" id="varietyCancelEditBtn" class="px-3 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
                   <i class="fa-solid fa-xmark"></i> Đóng
@@ -2349,9 +2346,8 @@
 
                     <label class="flex items-start gap-1.5 text-[11px] font-semibold text-emerald-950 cursor-pointer select-none pt-0.5">
                       <input type="checkbox" id="seedlingVisionAutoAiCheckbox" checked class="w-3.5 h-3.5 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 shrink-0">
-                      <span class="leading-snug">Tự động dùng AI nhận diện &amp; điền thông số + cẩm nang</span>
+                      <span class="leading-snug">AI nhận diện</span>
                     </label>
-                    <p id="seedlingVisionHint" class="text-[10.5px] text-slate-500 leading-snug">Ảnh này sẽ tự lưu làm <strong>ảnh đại diện cây giống</strong> (hiển thị khi chưa có ảnh đợt trồng).</p>
 
                     <!-- Thanh tiến trình đơn giản khi AI đang điền thông tin & cẩm nang -->
                     <div id="varietyAiProgressBox" class="hidden p-2 rounded bg-white border border-emerald-200 space-y-1.5">

@@ -9,7 +9,6 @@ from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
 # Ảnh logo đại diện tạm của HOA NÔNG SEEDLINGS khi bản ghi chưa có ảnh thật
 DEFAULT_PLANT_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
-
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
 ALLOWED_BATCH_STATUSES = {"DangGieo", "DangBan", "HetHang", "HetHan", "DangChamSoc", "DaThuHoach", "DaHuy"}
 BATCH_STATUS_NORMALIZE_MAP: Dict[str, str] = {
