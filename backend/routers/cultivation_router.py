@@ -84,8 +84,8 @@ def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("K
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-# ================= LUỒNG 2: TỰ ĐỘNG TẠO THÔNG SỐ & CẨM NANG TỪ NGUỒN VN + GEMINI AI =================
-@router.get("/plant-api/suggest", summary="Gợi ý mở rộng các loài/giống cây trồng VN khi gõ tên (không giới hạn 50 loài, kèm danh mục có sẵn)")
+# ================= LUỒNG 2: CÀO CAMNANGCAYTRONG.COM + GEMINI AI =================
+@router.get("/plant-api/suggest", summary="Gợi ý mở rộng các loài/giống cây trồng VN khi gõ tên (kèm danh mục có sẵn)")
 def suggest_vn_plant_species(
     q: str = Query(..., min_length=2, description="Từ khóa tên giống cây đang gõ"),
     limit: int = Query(6, ge=1, le=10),
@@ -96,26 +96,12 @@ def suggest_vn_plant_species(
     }
 
 
-@router.get("/plant-api/search", summary="Tra cứu ứng viên loài trực tiếp trên Perenual / Trefle / GBIF")
-def search_plant_api_species(
-    q: str = Query(..., min_length=2, description="Tên tiếng Anh hoặc tên khoa học loài cây"),
-    scientificHint: str = Query("", description="Gợi ý tên khoa học (nếu có)"),
-):
-    return {
-        "query": q,
-        "candidates": plant_api_service.search_candidates(q, scientific_hint=scientificHint),
-    }
-
-
-@router.post("/plant-api/preview", summary="AI điền sẵn thông số sinh trưởng & cẩm nang 4 phần để xem trước (CHƯA lưu DB)")
+@router.post("/plant-api/preview", summary="Cào camnangcaytrong.com & AI điền sẵn thông số sinh trưởng + cẩm nang 4 bước để xem trước (CHƯA lưu DB)")
 def preview_plant_variety_ai(payload: PlantPreviewRequest):
     return plant_api_service.preview_variety_data(
         vn_name=payload.name,
         english_name=payload.englishName,
         scientific_name=payload.scientificName,
-        query=payload.query,
-        selected_api_id=payload.selectedApiId,
-        selected_source=payload.selectedSource,
     )
 
 

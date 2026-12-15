@@ -1,19 +1,11 @@
 import html as html_lib
-import json
-import os
 import re
-import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
-from dotenv import load_dotenv
-
 from backend.db_mysql import db_cursor
 from backend.services.gemini_ai_service import ai_client
-
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
 
 def _http_get_html(url: str, timeout: int = 12) -> str:
     req = urllib.request.Request(
@@ -118,41 +110,14 @@ def _clean_base_vn_crop_name(vn_name: str) -> str:
     return s or vn_name.strip()
 
 
-def _http_get_json(url: str, timeout: int = 12) -> Optional[Dict[str, Any]]:
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Mozilla/5.0 (HoaNongSeedlingsPlantAPI/1.0)", "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            if resp.status >= 400:
-                return None
-            return json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:
-        print(f"[PlantAPI] GET failed ({url.split('?')[0]}): {exc}")
-        return None
-
-
-def _is_upgrade_placeholder(val: Any) -> bool:
-    if isinstance(val, str):
-        return "upgrade plans" in val.lower()
-    if isinstance(val, list):
-        return any("upgrade plans" in str(x).lower() for x in val)
-    return False
-
-
 class PlantApiService:
     """
     Dịch vụ Luồng 2 — Tra cứu thực vật & Chuẩn hóa nông học Việt Nam:
     - Gợi ý mở rộng toàn bộ cây trồng VN (Gemini AI + camnangcaytrong.com) theo danh mục động MySQL.
     - Nhận diện ảnh cây con bằng Gemini Vision.
-    - Ưu tiên nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn), dự phòng Perenual API / GBIF.
+    - Cào dữ liệu trực tiếp từ camnangcaytrong.com (hồ sơ loài -ctd*.html + bài kỹ thuật -nd*.html).
     - Trả bản nháp xem trước (preview) để nhân viên duyệt trước khi lưu vào GiongCay + CamNang.
     """
-
-    def _get_perenual_key(self) -> str:
-        load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
-        return os.getenv("PERENUAL_API_KEY", "").strip()
 
     def _get_db_categories(self) -> List[Dict[str, Any]]:
         """Đọc danh sách danh mục đang hiển thị từ bảng DanhMucGiongCay (tự động thích ứng khi thêm/sửa danh mục)."""
@@ -343,8 +308,7 @@ class PlantApiService:
             if col_info and str(col_info.get("DATA_TYPE") or "").lower() == "varchar":
                 cur.execute("ALTER TABLE ChiTietCamNang MODIFY COLUMN noiDungBuoc TEXT NOT NULL")
 
-    # ================= TRA CỨU PERENUAL / GBIF (DỰ PHÒNG) =================
-    # ================= NGUỒN CHÍNH VIỆT NAM: CAMNANGCAYTRONG.COM + KHUYENNONGVN.GOV.VN =================
+    # ================= NGUỒN DỮ LIỆU VIỆT NAM: CAMNANGCAYTRONG.COM =================
     def _fetch_camnangcaytrong(self, vn_query: str) -> Optional[Dict[str, Any]]:
         """Tra cứu trực tiếp bằng tiếng Việt trên camnangcaytrong.com (hồ sơ từ điển -ctd*.html + bài kỹ thuật -nd*.html)."""
         q = (vn_query or "").strip()
@@ -443,7 +407,7 @@ class PlantApiService:
                 m_en = re.search(r"Cẩm nang cây[^:(]{1,50}\(([A-Za-z][A-Za-z\s\-]{2,40})\)", plain_prof)
                 if m_en:
                     en_found = m_en.group(1).strip()
-                prof_text = _extract_vn_paragraphs(prof_html, max_chars=3200)
+                prof_text = _extract_vn_paragraphs(prof_html, max_chars=4500)
                 if prof_text:
                     text_parts.append(f"[Hồ sơ camnangcaytrong.com]\n{prof_text}")
 
@@ -457,7 +421,7 @@ class PlantApiService:
                     m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
                     if m_id:
                         api_id = m_id.group(1)
-                guide_text = _extract_vn_paragraphs(guide_html, max_chars=4500)
+                guide_text = _extract_vn_paragraphs(guide_html, max_chars=7000)
                 if guide_text:
                     text_parts.append(f"[Kỹ thuật canh tác camnangcaytrong.com]\n{guide_text}")
 
@@ -475,223 +439,37 @@ class PlantApiService:
             "text": "\n\n".join(text_parts),
         }
 
-    def _fetch_khuyennongvn(self, vn_query: str) -> Optional[Dict[str, Any]]:
-        """Tra cứu quy trình kỹ thuật chính thống từ Trung tâm Khuyến nông Quốc gia (khuyennongvn.gov.vn)."""
-        q = (vn_query or "").strip()
-        if len(q) < 2:
-            return None
-
-        # Tìm trực tiếp theo tên cây trước (bắt được cả "Kỹ thuật trồng rau mồng tơi an toàn"),
-        # sau đó bổ sung truy vấn "kỹ thuật trồng {q}" nếu cần để không sót bài kỹ thuật.
-        all_hits: List[Dict[str, Any]] = []
-        seen_urls = set()
-        for search_term in (q, f"kỹ thuật trồng {q}"):
-            params = urllib.parse.urlencode({
-                "action": "search",
-                "q": search_term,
-                "type": "new",
-                "mode": "4",
-                "cat": "0",
-                "range": "all",
-                "page": "1",
-            })
-            data = _http_get_json(f"https://khuyennongvn.gov.vn/Services/home/timkiem.ashx?{params}", timeout=12)
-            hits = (data or {}).get("hits") if isinstance(data, dict) else None
-            if hits and isinstance(hits, list):
-                for h in hits[:12]:
-                    u = str(h.get("url") or "").strip()
-                    if u and u not in seen_urls:
-                        seen_urls.add(u)
-                        all_hits.append(h)
-            if all_hits and search_term == q:
-                # Nếu đã có bài có tiêu đề chứa tên cây + "kỹ thuật"/"quy trình" -> không cần gọi truy vấn thứ 2
-                q_norm = self._strip_vn_accents(q)
-                if any(
-                    q_norm in self._strip_vn_accents(str(h.get("title") or ""))
-                    and any(k in self._strip_vn_accents(str(h.get("title") or "")) for k in ("ky thuat", "quy trinh", "cham soc", "huong dan"))
-                    for h in all_hits
-                ):
-                    break
-
-        if not all_hits:
-            return None
-
-        norm_tokens = [
-            t for t in re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(q)).split()
-            if t and t not in ("cay", "giong")
-        ]
-        phrase = " ".join(norm_tokens)
-
-        non_guide_url_parts = (
-            "/guong-san-xuat-gioi/",
-            "/hoat-dong-khuyen-nong/",
-            "/su-kien-khuyen-nong/",
-            "/diem-tin-",
-            "/thong-tin-huan-luyen/",
-            "/30-nam-hoat-dong-",
-            "/tin-tuc-",
-            "/thong-tin-thi-truong/",
-            "/chinh-sach-",
-        )
-        tech_url_parts = (
-            "/ky-thuat-trong-trot/",
-            "/thu-vien-sach-kn/",
-            "/tu-van-khuyen-nong/",
-            "/khcn-trong-nuoc/",
-        )
-        tech_title_keywords = (
-            "ky thuat trong",
-            "ky thuat cham soc",
-            "ky thuat canh tac",
-            "ky thuat gieo",
-            "ky thuat uom",
-            "quy trinh trong",
-            "quy trinh san xuat",
-            "quy trinh ky thuat",
-            "huong dan trong",
-            "huong dan ky thuat",
-            "cach trong",
-            "bien phap ky thuat",
-            "cham soc cay",
-        )
-        news_title_keywords = (
-            "hoi thao",
-            "toa dam",
-            "tham quan",
-            "tap huan",
-            "khuyen khich nong dan",
-            "hieu qua kinh te cao",
-            "diem tin",
-            "hoc tap kinh nghiem",
-        )
-
-        def _hit_matches_crop(h: Dict[str, Any]) -> bool:
-            u_clean = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
-            if any(bad in u_clean for bad in non_guide_url_parts):
-                return False
-
-            t_norm = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
-            if any(bad_t in t_norm for bad_t in news_title_keywords):
-                return False
-
-            # Bắt buộc phải là bài hướng dẫn kỹ thuật thật (chuyên mục kỹ thuật hoặc tiêu đề kỹ thuật)
-            is_tech_guide = any(tp in u_clean for tp in tech_url_parts) or any(kw in t_norm for kw in tech_title_keywords)
-            if not is_tech_guide:
-                return False
-
-            hay = re.sub(
-                r"[^a-z0-9]+",
-                " ",
-                self._strip_vn_accents(f"{h.get('title') or ''} {h.get('summary') or ''}"),
-            )
-            padded = f" {hay} "
-            if phrase and f" {phrase} " in padded:
-                return True
-            return bool(norm_tokens) and all(f" {tk} " in padded for tk in norm_tokens)
-
-        def _score_hit(h: Dict[str, Any]) -> int:
-            t_low = re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(str(h.get("title") or "")))
-            u_low = re.sub(r"\s+", "", str(h.get("url") or "")).lower()
-            sc = 0
-            if phrase and f" {phrase} " in f" {t_low} ":
-                sc += 60
-            sc += sum(12 for tk in norm_tokens if f" {tk} " in f" {t_low} ")
-            if any(k in t_low for k in tech_title_keywords):
-                sc += 35
-            if "ky-thuat-trong-trot" in u_low or "thu-vien-sach-kn" in u_low:
-                sc += 25
-            elif "khcn-trong-nuoc" in u_low or "tu-van-khuyen-nong" in u_low:
-                sc += 12
-            return sc
-
-        relevant_hits = [h for h in all_hits if _hit_matches_crop(h)]
-        ranked_hits = sorted(relevant_hits, key=_score_hit, reverse=True)
-        top = ranked_hits[0] if ranked_hits else None
-        if not top or not top.get("url"):
-            return None
-
-        art_url = re.sub(r"\s+", "", str(top["url"] or ""))
-        if art_url.startswith("/"):
-            art_url = f"https://khuyennongvn.gov.vn{art_url}"
-        art_html = _http_get_html(art_url, timeout=14)
-        art_text = _extract_vn_paragraphs(art_html, max_chars=7500) if art_html else ""
-        summary = str(top.get("summary") or "").strip()
-        combined = f"Tiêu đề: {top.get('title', '')}\n{summary}\n{art_text}".strip()
-        if len(combined) < 250:
-            return None
-
-        return {
-            "source": "khuyennongvn",
-            "apiId": f"kn{top.get('id', '')}",
-            "urls": [art_url],
-            "guideUrl": art_url,
-            "text": f"[Khuyến nông Quốc gia - khuyennongvn.gov.vn]\n{combined[:7800]}",
-        }
-
     def _strip_vn_accents(self, s: str) -> str:
         import unicodedata
         nfd = unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d"))
         return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
 
     def fetch_vn_primary_data(self, vn_name: str) -> Optional[Dict[str, Any]]:
-        """Kết hợp nguồn #1 (camnangcaytrong.com) và nguồn #2 (khuyennongvn.gov.vn) theo tên tiếng Việt."""
+        """Cào dữ liệu thực tế từ camnangcaytrong.com theo tên tiếng Việt."""
         base_q = _clean_base_vn_crop_name(vn_name)
         if len(base_q) < 2:
             return None
 
         cn_data = self._fetch_camnangcaytrong(base_q)
-        kn_data = self._fetch_khuyennongvn(base_q)
-
-        if not cn_data and not kn_data:
+        if not cn_data:
             return None
 
-        parts: List[str] = []
-        urls: List[str] = []
-        sources: List[str] = []
-        api_id = ""
-        sci_name = ""
-        en_name = ""
-
-        # Ưu tiên đặt bài Khuyến nông Quốc gia lên trước vì chứa số liệu định lượng kỹ thuật chi tiết nhất
-        if kn_data:
-            parts.append(kn_data["text"])
-            urls.extend(kn_data["urls"])
-            sources.append("khuyennongvn")
-            api_id = kn_data.get("apiId") or ""
-
-        if cn_data:
-            parts.append(cn_data["text"])
-            urls.extend(cn_data["urls"])
-            sources.append("camnangcaytrong")
-            if not api_id:
-                api_id = cn_data.get("apiId") or ""
-            sci_name = cn_data.get("scientificName") or ""
-            en_name = cn_data.get("englishName") or ""
-
-        source_tag = "+".join(sources)[:30]
-        spec_url = (
-            (cn_data.get("specUrl") if cn_data else "")
-            or (kn_data.get("guideUrl") if kn_data else "")
-            or (urls[0] if urls else "")
-        )
-        guide_url = (
-            (kn_data.get("guideUrl") if kn_data else "")
-            or (cn_data.get("guideUrl") if cn_data else "")
-            or spec_url
-        )
+        urls = list(cn_data.get("urls") or [])
+        spec_url = cn_data.get("specUrl") or (urls[0] if urls else "")
+        guide_url = cn_data.get("guideUrl") or spec_url
         return {
-            "source": source_tag,
-            "apiId": api_id or "vn",
-            "scientificName": sci_name,
-            "englishName": en_name,
+            "source": "camnangcaytrong",
+            "apiId": cn_data.get("apiId") or "vn",
+            "scientificName": cn_data.get("scientificName") or "",
+            "englishName": cn_data.get("englishName") or "",
             "urls": urls,
             "specSourceUrl": spec_url,
             "guideSourceUrl": guide_url,
-            "vnReferenceText": "\n\n".join(parts)[:12000],
+            "vnReferenceText": str(cn_data.get("text") or "")[:12000],
         }
 
-    def _resolve_source_urls(self, source: str, api_id: str, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
-        """Tách rõ 2 đường link gốc: (specSourceUrl, guideSourceUrl) từ nguồn VN hoặc nguồn quốc tế."""
+    def _resolve_source_urls(self, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
+        """Tách rõ 2 đường link gốc trên camnangcaytrong.com: (specSourceUrl, guideSourceUrl)."""
         det = matched_detail or {}
         spec_url = str(det.get("specSourceUrl") or "").strip()
         guide_url = str(det.get("guideSourceUrl") or "").strip()
@@ -700,234 +478,45 @@ class PlantApiService:
         if not spec_url and raw_urls:
             spec_url = next((u for u in raw_urls if "-ctd" in u.lower()), raw_urls[0])
         if not guide_url and raw_urls:
-            guide_url = next(
-                (u for u in raw_urls if "khuyennongvn.gov.vn" in u.lower() or "-nd" in u.lower()),
-                raw_urls[-1],
-            )
-
-        src_low = str(source or "").lower()
-        clean_id = str(api_id or "").strip()
-        if not spec_url and clean_id:
-            if src_low == "perenual" and clean_id.isdigit():
-                spec_url = f"https://perenual.com/plant-species-database-search-finder/species/{clean_id}"
-            elif src_low == "gbif" and clean_id.isdigit():
-                spec_url = f"https://www.gbif.org/species/{clean_id}"
-            elif src_low == "trefle":
-                spec_url = f"https://trefle.io/plants/{urllib.parse.quote(clean_id)}"
+            guide_url = next((u for u in raw_urls if "-nd" in u.lower()), raw_urls[-1])
         if not guide_url and spec_url:
             guide_url = spec_url
         return spec_url[:500], guide_url[:500]
-
-    def _search_perenual(self, query: str, api_key: str) -> List[Dict[str, Any]]:
-        if not api_key or not query:
-            return []
-        q_enc = urllib.parse.quote(query.strip())
-        data = _http_get_json(f"https://perenual.com/api/v2/species-list?key={urllib.parse.quote(api_key)}&q={q_enc}")
-        if not data or not isinstance(data.get("data"), list):
-            return []
-        candidates: List[Dict[str, Any]] = []
-        for it in data["data"][:8]:
-            pid = it.get("id")
-            if not pid:
-                continue
-            # Trên gói free Perenual, ID > 3000 thường bị khóa paywall ở chi tiết
-            is_free_tier = int(pid) <= 3000 and not _is_upgrade_placeholder(it.get("watering"))
-            sci_list = it.get("scientific_name") or []
-            sci_name = sci_list[0] if isinstance(sci_list, list) and sci_list else str(sci_list or "")
-            img_obj = it.get("default_image") or {}
-            thumb = img_obj.get("thumbnail") or img_obj.get("small_url") or img_obj.get("regular_url") or ""
-            if "upgrade_access" in str(thumb):
-                thumb = ""
-            candidates.append({
-                "apiId": str(pid),
-                "source": "perenual",
-                "commonName": it.get("common_name") or query,
-                "scientificName": sci_name,
-                "family": it.get("family") or "",
-                "cycle": None if _is_upgrade_placeholder(it.get("cycle")) else it.get("cycle"),
-                "watering": None if _is_upgrade_placeholder(it.get("watering")) else it.get("watering"),
-                "sunlight": [] if _is_upgrade_placeholder(it.get("sunlight")) else (it.get("sunlight") or []),
-                "thumbnail": thumb,
-                "isFreeDetail": is_free_tier,
-            })
-        # Ưu tiên đưa các loài gói free lên đầu
-        candidates.sort(key=lambda c: (0 if c["isFreeDetail"] else 1))
-        return candidates
-
-    def _fetch_perenual_detail(self, species_id: str, api_key: str) -> Optional[Dict[str, Any]]:
-        if not api_key or not species_id:
-            return None
-        det = _http_get_json(f"https://perenual.com/api/v2/species/details/{urllib.parse.quote(str(species_id))}?key={urllib.parse.quote(api_key)}")
-        if not det or det.get("error"):
-            return None
-        # Nếu trả về chuỗi Upgrade Plans thì coi như paywall
-        if _is_upgrade_placeholder(det.get("watering")) and _is_upgrade_placeholder(det.get("cycle")):
-            return None
-        sci_list = det.get("scientific_name") or []
-        sci_name = sci_list[0] if isinstance(sci_list, list) and sci_list else str(sci_list or "")
-        return {
-            "apiId": str(species_id),
-            "source": "perenual",
-            "commonName": det.get("common_name") or "",
-            "scientificName": sci_name,
-            "family": det.get("family") or "",
-            "cycle": None if _is_upgrade_placeholder(det.get("cycle")) else det.get("cycle"),
-            "watering": None if _is_upgrade_placeholder(det.get("watering")) else det.get("watering"),
-            "sunlight": [] if _is_upgrade_placeholder(det.get("sunlight")) else (det.get("sunlight") or []),
-            "soil": [] if _is_upgrade_placeholder(det.get("soil")) else (det.get("soil") or []),
-            "edible_fruit": det.get("edible_fruit"),
-            "edible_leaf": det.get("edible_leaf"),
-            "poisonous_to_humans": det.get("poisonous_to_humans"),
-            "pest_susceptibility": det.get("pest_susceptibility") or [],
-            "harvest_season": det.get("harvest_season"),
-            "hardiness": det.get("hardiness"),
-        }
-
-    def _match_gbif(self, query: str) -> List[Dict[str, Any]]:
-        """Tra cứu định danh thực vật học chuẩn quốc tế từ GBIF (miễn phí, không cần key, dùng làm bổ trợ khi Perenual free không có loài rau/hoa)."""
-        if not query or len(query.strip()) < 3:
-            return []
-        q_enc = urllib.parse.quote(query.strip())
-        data = _http_get_json(f"https://api.gbif.org/v1/species/match?name={q_enc}&kingdom=Plantae")
-        if not data:
-            return []
-        match_type = (data.get("matchType") or "NONE").upper()
-        confidence = int(data.get("confidence") or 0)
-        if match_type in ("EXACT", "FUZZY") and confidence >= 80 and data.get("usageKey") and (data.get("kingdom") == "Plantae"):
-            return [{
-                "apiId": str(data["usageKey"]),
-                "source": "gbif",
-                "commonName": data.get("canonicalName") or data.get("scientificName") or query,
-                "scientificName": data.get("canonicalName") or data.get("scientificName") or "",
-                "family": data.get("family") or "",
-                "genus": data.get("genus") or "",
-                "confidence": confidence,
-                "thumbnail": "",
-                "isFreeDetail": True,
-            }]
-        return []
-
-    def search_candidates(self, query: str, scientific_hint: str = "") -> List[Dict[str, Any]]:
-        """Tìm ứng viên loài (ưu tiên Perenual -> GBIF)."""
-        perenual_key = self._get_perenual_key()
-        candidates: List[Dict[str, Any]] = []
-        seen_sci = set()
-
-        def add_cand(c: Dict[str, Any]) -> None:
-            key = (c.get("source"), (c.get("scientificName") or c.get("apiId") or "").lower())
-            if key not in seen_sci:
-                seen_sci.add(key)
-                candidates.append(c)
-
-        # 1. Thử Perenual với tên khoa học trước (chính xác nhất), sau đó tên tiếng Anh
-        if perenual_key:
-            if scientific_hint:
-                for c in self._search_perenual(scientific_hint, perenual_key):
-                    add_cand(c)
-            if query and query.lower() != scientific_hint.lower():
-                for c in self._search_perenual(query, perenual_key):
-                    add_cand(c)
-
-        # 2. Bổ sung GBIF nếu chưa có ứng viên free hoặc khớp tên khoa học chính xác
-        free_perenual = [c for c in candidates if c["source"] == "perenual" and c.get("isFreeDetail")]
-        if not free_perenual:
-            for c in self._match_gbif(scientific_hint or query):
-                add_cand(c)
-
-        return candidates[:6]
-
-    def _pick_exact_single_match(
-        self,
-        candidates: List[Dict[str, Any]],
-        expected_sci: str = "",
-        expected_en: str = "",
-    ) -> Optional[Dict[str, Any]]:
-        """Chỉ trả về 1 loài duy nhất khi độ khớp rõ ràng; nếu mơ hồ nhiều chi khác nhau -> trả None (Cách 3)."""
-        if not candidates:
-            return None
-
-        exp_sci_low = (expected_sci or "").strip().lower()
-        exp_en_low = (expected_en or "").strip().lower()
-        exp_genus = exp_sci_low.split()[0] if exp_sci_low else ""
-
-        # Ưu tiên khớp chính xác tên khoa học trên Perenual/GBIF free trước
-        if exp_sci_low:
-            for c in candidates:
-                c_sci = (c.get("scientificName") or "").strip().lower()
-                if c.get("isFreeDetail") and (exp_sci_low == c_sci or exp_sci_low in c_sci or c_sci in exp_sci_low):
-                    return c
-            # Nếu ứng viên khớp CHÍNH XÁC tên khoa học hai phần (dù ID Perenual > 3000) -> vẫn chọn chuẩn 100%
-            for c in candidates:
-                c_sci = (c.get("scientificName") or "").strip().lower()
-                if c_sci == exp_sci_low:
-                    return c
-            # Khớp cùng chi (genus) trên Perenual free
-            if exp_genus and len(exp_genus) >= 4:
-                same_genus = [
-                    c for c in candidates
-                    if c.get("isFreeDetail") and (c.get("scientificName") or "").lower().startswith(exp_genus)
-                ]
-                if len(same_genus) == 1:
-                    return same_genus[0]
-
-        # Nếu chỉ có đúng 1 ứng viên duy nhất (và là free)
-        free_cands = [c for c in candidates if c.get("isFreeDetail")]
-        if len(free_cands) == 1:
-            return free_cands[0]
-
-        # Khớp chính xác tên phổ thông trên Perenual free
-        if exp_en_low:
-            exact_common = [
-                c for c in free_cands
-                if (c.get("commonName") or "").strip().lower() == exp_en_low
-            ]
-            if len(exact_common) == 1:
-                return exact_common[0]
-
-        # Nếu tất cả ứng viên free đều thuộc cùng 1 chi (genus) -> lấy ứng viên đầu tiên
-        genera = {
-            (c.get("scientificName") or "").strip().lower().split()[0]
-            for c in free_cands
-            if (c.get("scientificName") or "").strip()
-        }
-        if len(genera) == 1 and free_cands:
-            return free_cands[0]
-
-        # Mơ hồ nhiều loài khác chi -> trả None để hiện Thẻ xác nhận 1-click (Cách 3)!
-        return None
 
     def preview_variety_data(
         self,
         vn_name: str,
         english_name: Optional[str] = None,
         scientific_name: Optional[str] = None,
-        query: Optional[str] = None,
-        selected_api_id: Optional[str] = None,
-        selected_source: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Tra cứu nguồn Việt Nam (camnangcaytrong.com + khuyennongvn.gov.vn) & Gemini AI trả bản nháp xem trước (CHƯA ghi MySQL)."""
-        perenual_key = self._get_perenual_key()
+        """Cào dữ liệu từ camnangcaytrong.com & chuẩn hóa qua Gemini AI trả bản nháp xem trước (CHƯA ghi MySQL)."""
         vn_clean = (vn_name or "").strip()
         cur_en = (english_name or "").strip()
         cur_sci = (scientific_name or "").strip()
+        if not vn_clean and not cur_en and not cur_sci:
+            return {
+                "success": False,
+                "status": "needs_manual",
+                "message": "Vui lòng nhập tên cây giống tiếng Việt hoặc tải ảnh cây con để AI tra cứu!",
+            }
+
         categories = self._get_db_categories()
         cat_name_map = {c["id"]: c["name"] for c in categories}
         suggested_cat_id: Optional[int] = None
 
-        search_q = (query or cur_en or cur_sci or "").strip()
         matched_detail: Optional[Dict[str, Any]] = None
         vn_ref_text = ""
         source_urls: List[str] = []
 
-        # 1. Ưu tiên tra cứu trực tiếp bằng tiếng Việt trên camnangcaytrong.com + khuyennongvn.gov.vn
-        if not (selected_api_id and selected_source in ("perenual", "trefle", "gbif")) and vn_clean:
+        # 1. Cào trực tiếp bằng tiếng Việt từ camnangcaytrong.com
+        if vn_clean:
             vn_primary = self.fetch_vn_primary_data(vn_clean)
             if vn_primary:
                 vn_ref_text = vn_primary["vnReferenceText"]
                 source_urls = vn_primary["urls"]
                 matched_detail = {
                     "apiId": vn_primary["apiId"],
-                    "source": vn_primary["source"],
+                    "source": "camnangcaytrong",
                     "commonName": cur_en or vn_primary.get("englishName") or "",
                     "scientificName": cur_sci or vn_primary.get("scientificName") or "",
                     "urls": source_urls,
@@ -935,37 +524,8 @@ class PlantApiService:
                     "guideSourceUrl": vn_primary.get("guideSourceUrl") or "",
                 }
 
-        # 2. Nếu nhân viên chọn đích danh nguồn quốc tế hoặc 2 trang VN chưa có bài -> thử Perenual/GBIF hoặc Gemini AI nông học VN
-        if matched_detail is None and selected_api_id and selected_source:
-            if selected_source == "perenual" and perenual_key:
-                matched_detail = self._fetch_perenual_detail(selected_api_id, perenual_key)
-            if not matched_detail:
-                matched_detail = {
-                    "apiId": selected_api_id,
-                    "source": selected_source,
-                    "commonName": cur_en or vn_clean,
-                    "scientificName": cur_sci or search_q,
-                    "family": "",
-                }
-        elif matched_detail is None and search_q:
-            hint_for_search = cur_sci if not query else (scientific_name or "").strip()
-            candidates = self.search_candidates(search_q, scientific_hint=hint_for_search)
-            chosen = self._pick_exact_single_match(candidates, expected_sci=hint_for_search, expected_en=query or cur_en or search_q)
-            if chosen:
-                if chosen["source"] == "perenual" and perenual_key:
-                    matched_detail = self._fetch_perenual_detail(chosen["apiId"], perenual_key) or chosen
-                else:
-                    matched_detail = chosen
-
-        # 3. Nếu giống cây đặc thù VN chưa có bài riêng trên 2 trang VN/Plant API -> vẫn cho Gemini AI chuẩn hóa (không báo lỗi bó hẹp 50 loài)
+        # 2. Nếu giống cây đặc thù chưa có bài trên camnangcaytrong.com -> Gemini AI tổng hợp kiến thức nông học VN
         if matched_detail is None:
-            if not vn_clean and not search_q:
-                return {
-                    "success": False,
-                    "status": "needs_manual",
-                    "message": "Vui lòng nhập tên cây giống tiếng Việt hoặc tải ảnh cây con để AI tra cứu!",
-                    "candidates": [],
-                }
             matched_detail = {
                 "apiId": "vn_ai",
                 "source": "vn_ai",
@@ -977,7 +537,7 @@ class PlantApiService:
         final_en = (cur_en or matched_detail.get("commonName") or "").strip()
         final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
-        spec_source_url, guide_source_url = self._resolve_source_urls(final_source, final_api_id, matched_detail)
+        spec_source_url, guide_source_url = self._resolve_source_urls(matched_detail)
         if not source_urls:
             source_urls = [u for u in dict.fromkeys([spec_source_url, guide_source_url]) if u]
 
@@ -1032,13 +592,8 @@ class PlantApiService:
             growing_days_int = 45
 
         source_label_map = {
-            "khuyennongvn+camnangcaytrong": "Khuyến nông Quốc gia + Cẩm nang Cây trồng VN",
-            "camnangcaytrong+khuyennongvn": "Cẩm nang Cây trồng + Khuyến nông Quốc gia",
-            "camnangcaytrong": "Cẩm nang Cây trồng VN",
-            "khuyennongvn": "Khuyến nông Quốc gia",
-            "vn_ai": "Nông học AI Việt Nam",
-            "perenual": "Perenual Plant API",
-            "gbif": "GBIF Botanical API",
+            "camnangcaytrong": "Cẩm nang Cây trồng (camnangcaytrong.com)",
+            "vn_ai": "Gemini AI Nông học VN",
         }
         readable_source = source_label_map.get(final_source, final_source.upper())
         suggested_cat_name = cat_name_map.get(suggested_cat_id, "") if suggested_cat_id else ""

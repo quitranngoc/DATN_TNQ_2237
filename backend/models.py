@@ -353,9 +353,6 @@ class PlantPreviewRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     englishName: Optional[str] = None
     scientificName: Optional[str] = None
-    query: Optional[str] = None
-    selectedApiId: Optional[str] = None
-    selectedSource: Optional[str] = None
 
 
 # ================= ĐỢT GIỐNG TRỒNG (GiongTrong) =================

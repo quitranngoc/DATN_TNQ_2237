@@ -66,7 +66,7 @@ flowchart TD
 1. **Quản lý Cây giống & Cẩm nang (gộp chung 1 quy trình):**
    - **Nhận diện ảnh cây con bằng AI (`Gemini Vision`):** Chọn ảnh, kéo-thả hoặc dán trực tiếp (`Ctrl+V`) để AI nhận diện loài cây con, tự xếp danh mục và tự điền bản nháp toàn bộ thông số + cẩm nang 4 bước.
    - **Gợi ý mở rộng toàn bộ cây trồng Việt Nam:** Gõ tên tiếng Việt bất kỳ (không giới hạn danh sách cố định), hệ thống gợi ý các giống phổ biến tại VN kèm tên khoa học và danh mục khớp MySQL.
-   - **Tra cứu nguồn nông học Việt Nam xem trước (không tự ghi DB):** Ưu tiên `camnangcaytrong.com` + `khuyennongvn.gov.vn` (dự phòng Perenual/GBIF/VN AI) để tổng hợp 11 thông số sinh trưởng và cẩm nang 4 bước (*Chuẩn bị đất & Gieo ươm → Chăm sóc ánh sáng & Tưới nước → Bón phân & Tạo tán → Thu hoạch & Bảo quản*), cho phép kỹ sư rà soát/chỉnh sửa trước khi lưu.
+   - **Tra cứu nguồn nông học Việt Nam xem trước (không tự ghi DB):** Cào trực tiếp dữ liệu từ `camnangcaytrong.com` (hồ sơ loài `-ctd*.html` + bài kỹ thuật `-nd*.html`) kết hợp Gemini AI để tổng hợp 11 thông số sinh trưởng và cẩm nang 4 bước (*Chuẩn bị đất & Gieo ươm → Chăm sóc ánh sáng & Tưới nước → Bón phân & Tạo tán → Thu hoạch & Bảo quản*), cho phép kỹ sư rà soát/chỉnh sửa trước khi lưu.
 2. **Cập nhật đợt Cây trồng (`GiongTrong`):** Quản lý số lượng thu hoạch/bán theo từng đợt, trạng thái canh tác (*Đang gieo, Đang chăm sóc, Đã thu hoạch, Đang bán, Hết hàng, Hết hạn, Đã hủy*) và cơ chế theo dõi hạn tiêu thụ 1 tháng nội bộ.
 
 ### E) Khách vãng lai (Guest)
@@ -105,7 +105,7 @@ flowchart TD
 ### Luồng 2 — Nhận diện Ảnh Cây Con & Tự động hóa Hồ sơ Cây giống (`plant_api_service.py` + `ai_client.py`)
 - **Đầu vào linh hoạt:** Thả/dán ảnh cây con (`Gemini Vision`) hoặc gõ trực tiếp tên tiếng Việt bất kỳ kèm gợi ý mở rộng toàn bộ cây trồng VN.
 - **Tự xếp danh mục động:** Đọc trực tiếp bảng `DanhMucGiongCay` từ MySQL để phân loại tự động mọi loài cây (kể cả giống ngoài danh sách phổ thông).
-- **Nguồn dữ liệu ưu tiên Việt Nam:** Bóc tách nội dung thực tế từ `camnangcaytrong.com` (hồ sơ loài + kỹ thuật canh tác) và API tìm kiếm chính thức của `khuyennongvn.gov.vn` (Trung tâm Khuyến nông Quốc gia); chỉ dự phòng sang Perenual/GBIF/VN AI khi cần.
+- **Nguồn dữ liệu Việt Nam (`camnangcaytrong.com`):** Bóc tách trực tiếp nội dung thực tế từ `camnangcaytrong.com` (hồ sơ từ điển loài `-ctd*.html` + bài viết kỹ thuật canh tác `-nd*.html`) và chuẩn hóa qua Gemini AI.
 - **Chế độ Xem trước & Dual-Output:** Trả bản nháp lên form cho nhân viên rà soát trước (không tự ghi DB); khi bấm Lưu mới ghi đồng bộ vào `GiongCay`, `CamNang` và `ChiTietCamNang`.
 
 ### Thanh toán VietQR + SePay & COD 2 bước (`payment.py`)
@@ -149,7 +149,7 @@ DATN_TNQ_2237/
 │   └── services/                     # Tầng dịch vụ ngoài (<chức_năng>_service.py)
 │       ├── auth_service.py           # PBKDF2-SHA256, Token HMAC, Google ID Token, OTP Gmail SMTP
 │       ├── gemini_ai_service.py      # Gemini REST Client (Vision, gợi ý cây VN, chuẩn hóa cẩm nang, viết SEO)
-│       ├── cultivation_ai_service.py # Crawler nguồn VN (camnangcaytrong + khuyennongvn) + dự phòng Perenual/GBIF
+│       ├── cultivation_ai_service.py # Crawler camnangcaytrong.com + Gemini Vision/AI cho Giống cây & Cẩm nang
 │       ├── article_rss_service.py    # Quét RSS nông nghiệp VN, lọc trùng & lưu bài chờ duyệt
 │       └── article_scheduler_service.py # Bộ lập lịch nền chạy tự động luồng RSS
 ├── database/
@@ -231,9 +231,6 @@ DB_NAME=hoanong_erd_2
 # Google Gemini AI (Biên tập RSS, chuẩn hóa nông học & nhận diện ảnh cây con)
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
-
-# Dự phòng quốc tế (tùy chọn)
-PERENUAL_API_KEY=
 
 # Thanh toán SePay / VietQR (tùy chọn)
 SEPAY_API_TOKEN=

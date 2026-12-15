@@ -378,9 +378,8 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
     ) -> Dict[str, Any]:
         """
         Luồng 2 — Tổng hợp & chuẩn hóa nông học Việt Nam bằng Gemini AI:
-        - Ưu tiên dữ liệu thực tế tiếng Việt từ camnangcaytrong.com & khuyennongvn.gov.vn.
-        - Dự phòng bản địa hóa từ Perenual/GBIF hoặc kiến thức nông học VN khi cần.
-        - Tự động phân loại vào đúng danh mục có sẵn trong DanhMucGiongCay.
+        - Dữ liệu gốc cào trực tiếp từ camnangcaytrong.com (hồ sơ loài & bài kỹ thuật canh tác).
+        - Tự động phân loại vào danh mục có sẵn trong DanhMucGiongCay (hoặc đề xuất danh mục mới).
         """
         cats_block, valid_ids = self._format_categories_block(categories)
         raw_json_str = json.dumps(raw_attributes, ensure_ascii=False)[:1800]
