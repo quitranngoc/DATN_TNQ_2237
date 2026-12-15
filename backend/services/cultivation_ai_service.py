@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import html as html_lib
 import re
 import urllib.parse
@@ -37,6 +38,13 @@ def _extract_vn_paragraphs(raw_html: str, max_chars: int = 7500) -> str:
         r"<(script|style|noscript|header|footer|nav|aside|iframe)[^>]*>.*?</\1>",
         " ",
         raw_html,
+        flags=re.S | re.I,
+    )
+    # Loại bỏ khối "Bài viết liên quan" cuối trang để tránh nhiễu nội dung từ cây khác
+    cleaned = re.sub(
+        r'<section[^>]+id=["\']bai-viet["\'][^>]*>.*?</section>',
+        " ",
+        cleaned,
         flags=re.S | re.I,
     )
 
@@ -285,6 +293,7 @@ class PlantApiService:
                 ("luuYDocTinh", "TEXT NULL"),
                 ("duongDanThongSo", "VARCHAR(500) NULL"),
                 ("duongDanCamNang", "VARCHAR(500) NULL"),
+                ("duongDanSauBenh", "VARCHAR(500) NULL"),
             ]
             for col_name, col_def in cols:
                 cur.execute(
@@ -384,6 +393,8 @@ class PlantApiService:
         chosen_urls: List[str] = []
         spec_url = ""
         guide_url = ""
+        pest_url = ""
+        prof_html = ""
         text_parts: List[str] = []
         sci_found = ""
         en_found = ""
@@ -407,7 +418,7 @@ class PlantApiService:
                 m_en = re.search(r"Cẩm nang cây[^:(]{1,50}\(([A-Za-z][A-Za-z\s\-]{2,40})\)", plain_prof)
                 if m_en:
                     en_found = m_en.group(1).strip()
-                prof_text = _extract_vn_paragraphs(prof_html, max_chars=4500)
+                prof_text = _extract_vn_paragraphs(prof_html, max_chars=3400)
                 if prof_text:
                     text_parts.append(f"[Hồ sơ camnangcaytrong.com]\n{prof_text}")
 
@@ -421,9 +432,24 @@ class PlantApiService:
                     m_id = re.search(r"-(nd\d+)\.html", guide_path, flags=re.I)
                     if m_id:
                         api_id = m_id.group(1)
-                guide_text = _extract_vn_paragraphs(guide_html, max_chars=7000)
+                guide_text = _extract_vn_paragraphs(guide_html, max_chars=5600)
                 if guide_text:
                     text_parts.append(f"[Kỹ thuật canh tác camnangcaytrong.com]\n{guide_text}")
+
+        # 3. Khai thác sâu bệnh & biện pháp phòng trừ từ camnangcaytrong.com (-sd*.html, -bd*.html hoặc bài sâu bệnh -nd*.html)
+        pest_info = self._extract_pest_and_disease_data(
+            prof_html=prof_html,
+            profile_url=spec_url,
+            crop_query=q,
+            used_phrase=used_phrase,
+        )
+        if pest_info:
+            if pest_info.get("pestUrl"):
+                pest_url = pest_info["pestUrl"]
+                if pest_url not in chosen_urls:
+                    chosen_urls.append(pest_url)
+            if pest_info.get("text"):
+                text_parts.append(pest_info["text"])
 
         if not text_parts:
             return None
@@ -436,8 +462,125 @@ class PlantApiService:
             "urls": chosen_urls,
             "specUrl": spec_url or guide_url,
             "guideUrl": guide_url or spec_url,
+            "pestUrl": pest_url or (f"{spec_url}#sau-benh" if spec_url and "-ctd" in spec_url.lower() else ""),
             "text": "\n\n".join(text_parts),
         }
+
+    def _extract_pest_and_disease_data(
+        self,
+        prof_html: str,
+        profile_url: str,
+        crop_query: str,
+        used_phrase: str = "",
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Khai thác trực tiếp danh sách Sâu hại (-sd*.html) và Bệnh hại (-bd*.html) từ trang hồ sơ loài
+        trên camnangcaytrong.com, cào song song chi tiết triệu chứng & biện pháp phòng trừ của tối đa
+        3 sâu hại + 3 bệnh hại tiêu biểu, và gắn đường link gốc (#sau-benh hoặc bài sâu bệnh -nd*.html).
+        """
+        def _clean_anchor(raw: str) -> str:
+            return re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", raw))).strip()
+
+        def _extract_unique_items(html_src: str, pattern: str) -> List[Tuple[str, str]]:
+            items: List[Tuple[str, str]] = []
+            seen = set()
+            for href, label_raw in re.findall(pattern, html_src, flags=re.S | re.I):
+                if href in seen:
+                    continue
+                label = _clean_anchor(label_raw)
+                if len(label) < 2:
+                    continue
+                seen.add(href)
+                items.append((href, label))
+            return items
+
+        def _extract_control_focused(detail_html: str, max_chars: int = 1050) -> str:
+            full = _extract_vn_paragraphs(detail_html, max_chars=5000)
+            if not full:
+                return ""
+            low = full.lower()
+            # Ưu tiên giữ phần triệu chứng ngắn ở đầu + phần biện pháp phòng trừ / quản lý cụ thể
+            ctrl_pos = -1
+            for kw in ("biện pháp phòng trừ", "biện pháp quản lý", "phòng trừ", "phòng trị", "cách trị", "biện pháp"):
+                idx = low.find(kw)
+                if idx >= 0:
+                    ctrl_pos = idx
+                    break
+            if ctrl_pos > 360:
+                symptom_part = full[:340].rstrip()
+                control_part = full[max(0, ctrl_pos - 20): ctrl_pos + (max_chars - 360)].strip()
+                return f"{symptom_part}...\n{control_part}"
+            return full[:max_chars]
+
+        diseases: List[Tuple[str, str]] = []
+        pests: List[Tuple[str, str]] = []
+        if prof_html:
+            diseases = _extract_unique_items(prof_html, r'<a[^>]+href="(/[a-z0-9\-]+-bd\d+\.html)"[^>]*>(.*?)</a>')
+            pests = _extract_unique_items(prof_html, r'<a[^>]+href="(/[a-z0-9\-]+-sd\d+\.html)"[^>]*>(.*?)</a>')
+
+        if diseases or pests:
+            pest_url = f"{profile_url}#sau-benh" if (profile_url and 'id="sau-benh"' in prof_html.lower()) else (
+                f"https://camnangcaytrong.com{(diseases or pests)[0][0]}"
+            )
+            lines: List[str] = ["[Sâu hại & Bệnh hại + Biện pháp phòng trừ từ camnangcaytrong.com]"]
+            if pests:
+                lines.append("Danh sách sâu hại chính: " + "; ".join(lbl for _, lbl in pests[:12]))
+            if diseases:
+                lines.append("Danh sách bệnh hại chính: " + "; ".join(lbl for _, lbl in diseases[:12]))
+
+            targets: List[Tuple[str, str, str]] = []
+            for href, lbl in pests[:3]:
+                targets.append(("Sâu hại", lbl, f"https://camnangcaytrong.com{href}"))
+            for href, lbl in diseases[:3]:
+                targets.append(("Bệnh hại", lbl, f"https://camnangcaytrong.com{href}"))
+
+            def _fetch_one(item: Tuple[str, str, str]) -> Optional[str]:
+                kind, lbl, full_url = item
+                h = _http_get_html(full_url, timeout=10)
+                if not h:
+                    return None
+                snippet = _extract_control_focused(h, max_chars=950)
+                if not snippet:
+                    return None
+                return f"--- {kind}: {lbl} ({full_url}) ---\n{snippet}"
+
+            with ThreadPoolExecutor(max_workers=min(6, max(1, len(targets)))) as ex:
+                for block in ex.map(_fetch_one, targets):
+                    if block:
+                        lines.append(block)
+
+            return {
+                "pestUrl": pest_url,
+                "text": "\n".join(lines)[:6200],
+            }
+
+        # Trường hợp loài chưa có trang hồ sơ -ctd*.html -> tìm bài viết sâu bệnh riêng (-nd*.html) trên camnangcaytrong.com
+        if crop_query:
+            q_pest = f"sâu bệnh {crop_query}"
+            h_search = _http_get_html(f"https://camnangcaytrong.com/tim-kiem?q={urllib.parse.quote(q_pest)}", timeout=10)
+            if h_search:
+                cand_links = list(dict.fromkeys(re.findall(r'href="(/[a-z0-9\-]+-nd\d+\.html)"', h_search, flags=re.I)))
+                core_tokens = [
+                    t for t in re.sub(r"[^a-z0-9]+", " ", self._strip_vn_accents(crop_query)).split()
+                    if t and t not in ("cay", "giong", "hat", "rau")
+                ]
+                pest_kw = ("sau-benh", "phong-tru", "benh-hai", "sau-hai", "sau-an", "benh-tren")
+                for path in cand_links:
+                    slug = re.sub(r"-nd\d+\.html$", "", path.lstrip("/").lower())
+                    slug_words = set(slug.split("-"))
+                    has_crop = (used_phrase and f"-{used_phrase}-" in f"-{slug}-") or (
+                        bool(core_tokens) and all(tk in slug_words for tk in core_tokens)
+                    )
+                    if has_crop and any(pk in slug for pk in pest_kw):
+                        art_url = f"https://camnangcaytrong.com{path}"
+                        art_html = _http_get_html(art_url, timeout=10)
+                        art_txt = _extract_vn_paragraphs(art_html, max_chars=4000) if art_html else ""
+                        if art_txt:
+                            return {
+                                "pestUrl": art_url,
+                                "text": f"[Sâu hại & Bệnh hại + Biện pháp phòng trừ từ camnangcaytrong.com ({art_url})]\n{art_txt}",
+                            }
+        return None
 
     def _strip_vn_accents(self, s: str) -> str:
         import unicodedata
@@ -457,6 +600,7 @@ class PlantApiService:
         urls = list(cn_data.get("urls") or [])
         spec_url = cn_data.get("specUrl") or (urls[0] if urls else "")
         guide_url = cn_data.get("guideUrl") or spec_url
+        pest_url = cn_data.get("pestUrl") or ""
         return {
             "source": "camnangcaytrong",
             "apiId": cn_data.get("apiId") or "vn",
@@ -465,14 +609,16 @@ class PlantApiService:
             "urls": urls,
             "specSourceUrl": spec_url,
             "guideSourceUrl": guide_url,
-            "vnReferenceText": str(cn_data.get("text") or "")[:12000],
+            "pestSourceUrl": pest_url,
+            "vnReferenceText": str(cn_data.get("text") or "")[:15500],
         }
 
-    def _resolve_source_urls(self, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
-        """Tách rõ 2 đường link gốc trên camnangcaytrong.com: (specSourceUrl, guideSourceUrl)."""
+    def _resolve_source_urls(self, matched_detail: Optional[Dict[str, Any]] = None) -> Tuple[str, str, str]:
+        """Tách rõ 3 đường link gốc trên camnangcaytrong.com: (specSourceUrl, guideSourceUrl, pestSourceUrl)."""
         det = matched_detail or {}
         spec_url = str(det.get("specSourceUrl") or "").strip()
         guide_url = str(det.get("guideSourceUrl") or "").strip()
+        pest_url = str(det.get("pestSourceUrl") or "").strip()
         raw_urls = [str(u).strip() for u in (det.get("urls") or []) if str(u).strip()]
 
         if not spec_url and raw_urls:
@@ -481,7 +627,9 @@ class PlantApiService:
             guide_url = next((u for u in raw_urls if "-nd" in u.lower()), raw_urls[-1])
         if not guide_url and spec_url:
             guide_url = spec_url
-        return spec_url[:500], guide_url[:500]
+        if not pest_url and raw_urls:
+            pest_url = next((u for u in raw_urls if "#sau-benh" in u.lower() or "-bd" in u.lower() or "-sd" in u.lower()), "")
+        return spec_url[:500], guide_url[:500], pest_url[:500]
 
     def preview_variety_data(
         self,
@@ -522,6 +670,7 @@ class PlantApiService:
                     "urls": source_urls,
                     "specSourceUrl": vn_primary.get("specSourceUrl") or "",
                     "guideSourceUrl": vn_primary.get("guideSourceUrl") or "",
+                    "pestSourceUrl": vn_primary.get("pestSourceUrl") or "",
                 }
 
         # 2. Nếu giống cây đặc thù chưa có bài trên camnangcaytrong.com -> Gemini AI tổng hợp kiến thức nông học VN
@@ -537,9 +686,9 @@ class PlantApiService:
         final_en = (cur_en or matched_detail.get("commonName") or "").strip()
         final_source = matched_detail.get("source") or "camnangcaytrong"
         final_api_id = str(matched_detail.get("apiId") or "")
-        spec_source_url, guide_source_url = self._resolve_source_urls(matched_detail)
+        spec_source_url, guide_source_url, pest_source_url = self._resolve_source_urls(matched_detail)
         if not source_urls:
-            source_urls = [u for u in dict.fromkeys([spec_source_url, guide_source_url]) if u]
+            source_urls = [u for u in dict.fromkeys([spec_source_url, guide_source_url, pest_source_url]) if u]
 
         localized = ai_client.localize_plant_guide(
             vietnamese_name=vn_clean or final_en,
@@ -606,6 +755,7 @@ class PlantApiService:
             "sourceUrls": source_urls,
             "specSourceUrl": spec_source_url,
             "guideSourceUrl": guide_source_url,
+            "pestSourceUrl": pest_source_url,
             "apiId": final_api_id,
             "plantApiSource": final_source,
             "plantApiId": final_api_id,

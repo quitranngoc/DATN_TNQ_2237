@@ -220,6 +220,7 @@ CREATE TABLE `giongcay` (
   `luuYDocTinh` text COLLATE utf8mb4_unicode_ci,
   `duongDanThongSo` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `duongDanCamNang` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `duongDanSauBenh` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`maGiongCay`),
   KEY `fk_giongcay_danhmuc` (`maDanhMuc`),
   CONSTRAINT `fk_giongcay_danhmuc` FOREIGN KEY (`maDanhMuc`) REFERENCES `danhmucgiongcay` (`maDanhMuc`),

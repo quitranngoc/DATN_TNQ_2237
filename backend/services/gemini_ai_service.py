@@ -383,7 +383,7 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
         """
         cats_block, valid_ids = self._format_categories_block(categories)
         raw_json_str = json.dumps(raw_attributes, ensure_ascii=False)[:1800]
-        vn_ref = (vn_reference_text or "").strip()[:12000]
+        vn_ref = (vn_reference_text or "").strip()[:15500]
         ref_block = (
             f"\nTÀI LIỆU KỸ THUẬT TIẾNG VIỆT THAM KHẢO (BẮT BUỘC GIỮ NGUYÊN SỐ LIỆU, BẢNG PHÂN BÓN, KHOẢNG CÁCH, TÊN THUỐC & THỜI GIAN CÁCH LY TỪ ĐÂY):\n{vn_ref}\n"
             if vn_ref
@@ -417,9 +417,9 @@ QUY TẮC BẮT BUỘC (BẢO TOÀN SỐ LIỆU CHI TIẾT — TUYỆT ĐỐI KH
    * Bước 2: "Tưới nước, ánh sáng & Chăm sóc sinh trưởng" -> Nêu rõ nguồn nước tưới, độ ẩm đất (%), ánh sáng, kỹ thuật xới xáo, vun gốc, làm cỏ, làm giàn hoặc bấm ngọn tạo tán (nếu có).
    * Bước 3: "Lượng phân bón & Lịch bón lót - bón thúc" -> Liệt kê ĐẦY ĐỦ từng loại phân bón (phân chuồng hoai mục / hữu cơ sinh học, Đạm urê, Lân supe, Kali sulfat/clorua...) kèm tổng lượng (kg/ha, kg/sào hoặc g/gốc), tỷ lệ bón lót (%) và lịch bón thúc từng lần (Lần 1 sau trồng mấy ngày, Lần 2, Lần 3...), kèm lưu ý an toàn (tuyệt đối không dùng phân tươi, thời gian cách ly phân bón trước thu hoạch).
    * Bước 4: "Thu hoạch & Bảo quản" -> Thời điểm thu hoạch (sau trồng bao nhiêu ngày), cách cắt/hái đúng lứa để cây tiếp tục ra nhánh/quả, thời gian cách ly tối thiểu phân đạm & thuốc BVTV, cách bảo quản sau thu hoạch.
-5. PHÁC ĐỒ PHÒNG TRỪ SÂU BỆNH ("pestManagement") — trình bày 2 gạch đầu dòng rõ ràng (dùng "- " và "\\n", khoảng 300 - 900 ký tự):
-   - Sâu hại: nêu tên sâu + tên khoa học (nếu có trong nguồn), biện pháp thủ công/sinh học trước, tên thuốc/chế phẩm đặc trị khi mật độ cao.
-   - Bệnh hại: nêu tên bệnh + tên khoa học (nếu có trong nguồn), biện pháp canh tác phòng ngừa, tên thuốc đặc trị khi bệnh nặng và thời gian cách ly tối thiểu (ngày).
+5. PHÁC ĐỒ PHÒNG TRỪ SÂU BỆNH ("pestManagement") — khai thác ĐẦY ĐỦ từ phần `[Sâu hại & Bệnh hại + Biện pháp phòng trừ từ camnangcaytrong.com]` (nếu có trong tài liệu), trình bày rõ ràng bằng gạch đầu dòng (dùng "- " và "\\n", khoảng 450 - 1200 ký tự):
+   - Sâu hại chính & Biện pháp phòng trừ: nêu rõ tên sâu + tên khoa học, triệu chứng/tác hại đặc trưng, biện pháp canh tác/thủ công/sinh học (bao trái, bẫy dẫn dụ, vệ sinh vườn...) và tên thuốc/hoạt chất đặc trị khi mật độ cao.
+   - Bệnh hại chính & Biện pháp phòng trừ: nêu rõ tên bệnh + tác nhân/tên khoa học, triệu chứng nhận biết trên lá/thân/trái, biện pháp canh tác phòng ngừa và tên thuốc/hoạt chất đặc trị (như gốc đồng, Metalaxyl...) cùng thời gian cách ly an toàn tối thiểu (ngày).
 
 Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
 {{

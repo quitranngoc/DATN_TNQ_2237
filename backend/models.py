@@ -45,6 +45,7 @@ class Product(BaseModel):
     luuYDocTinh: Optional[str] = ""
     duongDanThongSo: Optional[str] = ""
     duongDanCamNang: Optional[str] = ""
+    duongDanSauBenh: Optional[str] = ""
 
 
 # ================= GIỎ HÀNG & MÃ KHUYẾN MÃI (ChiTietDonHang & TheGiamGia — 1-1 Tiếng Việt) =================
@@ -283,6 +284,7 @@ class PlantGuide(BaseModel):
     luuYDocTinh: Optional[str] = None
     duongDanThongSo: Optional[str] = None
     duongDanCamNang: Optional[str] = None
+    duongDanSauBenh: Optional[str] = None
     moTaNgan: str
     noiDungChiTiet: str
     noiDung: str
@@ -314,6 +316,7 @@ class PlantVarietyCreate(BaseModel):
     trangThaiDongBo: Optional[str] = Field(None, max_length=30)
     duongDanThongSo: Optional[str] = Field(None, max_length=500)
     duongDanCamNang: Optional[str] = Field(None, max_length=500)
+    duongDanSauBenh: Optional[str] = Field(None, max_length=500)
     tieuDeCamNang: Optional[str] = Field(None, max_length=255)
     moTaNganCamNang: Optional[str] = None
     noiDungChiTietCamNang: Optional[str] = None
@@ -343,6 +346,7 @@ class PlantVarietyUpdate(BaseModel):
     trangThaiDongBo: Optional[str] = Field(None, max_length=30)
     duongDanThongSo: Optional[str] = Field(None, max_length=500)
     duongDanCamNang: Optional[str] = Field(None, max_length=500)
+    duongDanSauBenh: Optional[str] = Field(None, max_length=500)
     tieuDeCamNang: Optional[str] = Field(None, max_length=255)
     moTaNganCamNang: Optional[str] = None
     noiDungChiTietCamNang: Optional[str] = None

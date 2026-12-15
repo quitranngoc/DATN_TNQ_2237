@@ -92,6 +92,7 @@ function resetVarietyForm(hideCard = true) {
   setVal('varietyGuidePest', '');
   setVal('varietySpecSourceUrl', '');
   setVal('varietyGuideSourceUrl', '');
+  setVal('varietyPestSourceUrl', '');
   setVal('varietyImageUrl', '');
   syncVarietySourceLinkButtons();
   const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
@@ -257,7 +258,8 @@ function _formatGuideStepsToEditableText(guideObj) {
 function syncVarietySourceLinkButtons() {
   const pairs = [
     ['varietySpecSourceUrl', 'varietySpecSourceLinkBtn'],
-    ['varietyGuideSourceUrl', 'varietyGuideSourceLinkBtn']
+    ['varietyGuideSourceUrl', 'varietyGuideSourceLinkBtn'],
+    ['varietyPestSourceUrl', 'varietyPestSourceLinkBtn']
   ];
   for (const [inputId, btnId] of pairs) {
     const inp = document.getElementById(inputId);
@@ -314,8 +316,10 @@ function _applyAiPreviewToVarietyForm(data) {
   const rawUrls = Array.isArray(data.sourceUrls) ? data.sourceUrls.filter(Boolean) : [];
   const specSrcUrl = data.specSourceUrl || rawUrls.find(u => u.toLowerCase().includes('-ctd')) || rawUrls[0] || '';
   const guideSrcUrl = data.guideSourceUrl || rawUrls.find(u => u.toLowerCase().includes('-nd')) || rawUrls[rawUrls.length - 1] || specSrcUrl;
+  const pestSrcUrl = data.pestSourceUrl || rawUrls.find(u => u.toLowerCase().includes('#sau-benh') || u.toLowerCase().includes('-bd') || u.toLowerCase().includes('-sd')) || '';
   setVal('varietySpecSourceUrl', specSrcUrl);
   setVal('varietyGuideSourceUrl', guideSrcUrl);
+  setVal('varietyPestSourceUrl', pestSrcUrl);
   syncVarietySourceLinkButtons();
 
   let assignedCatName = '';
@@ -760,6 +764,7 @@ function loadVarietyIntoForm(varietyId) {
   setVal('varietyToxicityNote', v.luuYDocTinh || '');
   setVal('varietySpecSourceUrl', v.duongDanThongSo || '');
   setVal('varietyGuideSourceUrl', v.duongDanCamNang || '');
+  setVal('varietyPestSourceUrl', v.duongDanSauBenh || '');
   syncVarietySourceLinkButtons();
   clearSeedlingVisionBox();
   setVarietySeedlingPreview(v.hinhAnhGiong || '');
@@ -923,6 +928,7 @@ async function handleSaveVariety() {
   const maNguonDuLieu = getVal('varietyPlantApiId') || null;
   const duongDanThongSo = getVal('varietySpecSourceUrl');
   const duongDanCamNang = getVal('varietyGuideSourceUrl');
+  const duongDanSauBenh = getVal('varietyPestSourceUrl');
   const maDanhMuc = parseInt(getVal('varietyCategory') || '0', 10);
   const xuatXu = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
   const growingDaysRaw = parseInt(getVal('varietyGrowingDays') || '45', 10);
@@ -974,6 +980,7 @@ async function handleSaveVariety() {
     maNguonDuLieu,
     duongDanThongSo,
     duongDanCamNang,
+    duongDanSauBenh,
     tieuDeCamNang,
     moTaNganCamNang,
     noiDungChiTietCamNang,
