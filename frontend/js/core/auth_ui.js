@@ -352,7 +352,7 @@ function openLoginModal(requiredRole = null) {
   const form = document.getElementById('loginAuthForm');
   if (form) form.reset();
   const rememberEl = document.getElementById('loginRememberMe');
-  if (rememberEl) rememberEl.checked = true;
+  if (rememberEl) rememberEl.checked = false;
 
   const subEl = document.getElementById('loginModalSubtitle');
   if (subEl) {
@@ -649,7 +649,7 @@ async function handleGoogleCredentialResponse(response) {
     setInlineFormAlert('loginErrorBox', 'Không nhận được mã xác thực từ Google. Vui lòng thử lại.');
     return;
   }
-  const rememberMe = document.getElementById('loginRememberMe')?.checked !== false;
+  const rememberMe = Boolean(document.getElementById('loginRememberMe')?.checked);
   try {
     const res = await fetch(`${API_BASE}/api/auth/google`, {
       method: 'POST',
