@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from dotenv import load_dotenv
 
 from backend.db_mysql import db_cursor
-from backend.services.ai_client import ai_client
+from backend.services.gemini_ai_service import ai_client
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)

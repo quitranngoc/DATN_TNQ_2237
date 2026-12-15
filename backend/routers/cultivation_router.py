@@ -12,7 +12,7 @@ from backend.models import (
     CultivationBatchUpdate,
 )
 from backend.database import db
-from backend.services.plant_api_service import plant_api_service
+from backend.services.cultivation_ai_service import plant_api_service
 
 router = APIRouter(
     prefix="/api/guides",

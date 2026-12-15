@@ -3,7 +3,7 @@ import time
 from datetime import datetime
 from typing import Optional, Set, Tuple
 
-from backend.services.rss_news_service import rss_news_service
+from backend.services.article_rss_service import rss_news_service
 
 
 class RssAutoScheduler:

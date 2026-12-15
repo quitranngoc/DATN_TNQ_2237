@@ -12,7 +12,7 @@ from backend.models import (
     UserRegister,
     UserResponse,
 )
-from backend.services.auth_security import (
+from backend.services.auth_service import (
     create_access_token,
     create_password_reset_otp,
     get_google_client_id,

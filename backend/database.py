@@ -11,7 +11,7 @@ Toàn bộ câu SQL đã được tách gọn theo từng nhóm bảng trong th�
 
 from typing import Dict
 
-from backend.repositories.common import *  # noqa: F401, F403
+from backend.repositories.base_repository import *  # noqa: F401, F403
 from backend.repositories import (
     UserRepository,
     PlantRepository,

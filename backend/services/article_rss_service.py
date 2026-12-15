@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.db_mysql import db_cursor
-from backend.services.ai_client import ai_client
+from backend.services.gemini_ai_service import ai_client
 
 # Thư viện ảnh dự phòng nội bộ theo chuyên mục (Lớp 3 - Image Quality Gate)
 CATEGORY_FALLBACK_IMAGES: Dict[str, str] = {

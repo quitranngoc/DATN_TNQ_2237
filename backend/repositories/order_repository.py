@@ -1,4 +1,4 @@
-from backend.repositories.common import *  # noqa: F401, F403
+from backend.repositories.base_repository import *  # noqa: F401, F403
 
 
 class OrderRepository:

@@ -1,4 +1,4 @@
-from backend.repositories.common import *  # noqa: F401, F403
+from backend.repositories.base_repository import *  # noqa: F401, F403
 
 
 class UserRepository:
@@ -89,7 +89,7 @@ class UserRepository:
             return cur.fetchone()
 
     def authenticate_user(self, identifier: str, password: str) -> Optional[Dict]:
-        from backend.services.auth_security import verify_password
+        from backend.services.auth_service import verify_password
 
         row = self.find_user_row_by_identifier(identifier)
         if not row:
@@ -100,7 +100,7 @@ class UserRepository:
         return self._row_to_user(row) if valid else None
 
     def register_user(self, payload: Any) -> Dict:
-        from backend.services.auth_security import hash_password
+        from backend.services.auth_service import hash_password
 
         email_clean = (payload.email or "").strip().lower()
         phone_clean = (payload.soDienThoai or "").strip()
@@ -151,7 +151,7 @@ class UserRepository:
         return self.get_user_by_id(new_id)  # type: ignore
 
     def change_user_password(self, user_id: int, current_password: str, new_password: str) -> bool:
-        from backend.services.auth_security import hash_password, verify_password
+        from backend.services.auth_service import hash_password, verify_password
 
         if len(new_password or "") < 6:
             raise ValueError("Mật khẩu mới phải có tối thiểu 6 ký tự")
@@ -174,7 +174,7 @@ class UserRepository:
         return True
 
     def reset_user_password(self, user_id: int, new_password: str) -> bool:
-        from backend.services.auth_security import hash_password
+        from backend.services.auth_service import hash_password
 
         if len(new_password or "") < 6:
             raise ValueError("Mật khẩu mới phải có tối thiểu 6 ký tự")
@@ -186,7 +186,7 @@ class UserRepository:
 
     def find_or_create_google_user(self, email: str, full_name: str) -> Dict:
         import secrets
-        from backend.services.auth_security import hash_password
+        from backend.services.auth_service import hash_password
 
         email_clean = (email or "").strip().lower()
         name_clean = (full_name or email_clean.split("@")[0]).strip()

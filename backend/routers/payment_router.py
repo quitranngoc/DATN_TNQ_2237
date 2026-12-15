@@ -61,14 +61,14 @@ def _matches_order_transfer_content(tx_content: str, order_id: str) -> bool:
     digits = re.sub(r"\D", "", str(order_id))
     content_up = (tx_content or "").upper()
     if digits:
-        pattern = rf"(?<![A-Z])HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
+        pattern = rf"HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
         return re.search(pattern, content_up) is not None
     expected_norm = _normalize_code(_build_transfer_content(order_id))
     return expected_norm in _normalize_code(content_up)
 
 
-def _is_tx_after_order(tx_date_str: Optional[str], order_created_raw: Optional[str], tolerance_minutes: int = 2) -> bool:
-    """Chỉ chấp nhận giao dịch ngân hàng diễn ra sau thời điểm tạo đơn hàng (cho phép lệch đồng hồ tối đa 2 phút)."""
+def _is_tx_after_order(tx_date_str: Optional[str], order_created_raw: Optional[str], tolerance_minutes: int = 5) -> bool:
+    """Chỉ chấp nhận giao dịch ngân hàng diễn ra sau thời điểm tạo đơn hàng (cho phép lệch đồng hồ tối đa 5 phút)."""
     order_dt = _parse_datetime_safe(order_created_raw)
     tx_dt = _parse_datetime_safe(tx_date_str)
     if order_dt is None:
@@ -346,7 +346,7 @@ def check_payment_status(order_id: str):
     order_db_id = order.get("maDonHangSo")
 
     try:
-        transactions = _fetch_sepay_transactions(cfg, limit=25)
+        transactions = _fetch_sepay_transactions(cfg, limit=50)
     except urllib.error.HTTPError as http_err:
         return {
             "paid": False,
@@ -425,6 +425,9 @@ async def sepay_webhook(request: Request):
     order = db.get_order(order_id)
     if not order:
         return {"success": True, "matched": False, "message": f"Không tìm thấy đơn {order_id}"}
+
+    if order.get("trangThai") == "Đã hủy":
+        return {"success": True, "matched": False, "message": f"Đơn {order_id} đã bị hủy"}
 
     if tx_date and not _is_tx_after_order(tx_date, order.get("ngayDatGoc") or order.get("ngayDat")):
         return {"success": True, "matched": False, "message": "Giao dịch diễn ra trước thời điểm tạo đơn hàng"}
