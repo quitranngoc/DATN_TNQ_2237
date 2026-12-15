@@ -2314,42 +2314,47 @@
               <input type="hidden" id="varietyPlantApiId" value="">
               <input type="hidden" id="varietyImageUrl" value="">
 
-              <!-- Body 2 Cột (Trái 4 cột • Phải 8 cột) -->
-              <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- CỘT TRÁI (4 cột): Ảnh cây giống + AI nhận diện + Định danh giống -->
-                <div class="lg:col-span-4 space-y-3.5">
-                  <!-- Khung Ảnh Cây Giống lớn (aspect 4/3) kiêm Nhận diện AI -->
+              <!-- Body 2 Cột (Trái gọn 295px • Phải rộng tối đa cho dữ liệu) -->
+              <div class="p-3.5 grid grid-cols-1 lg:grid-cols-[295px_minmax(0,1fr)] gap-3.5 items-start">
+                <!-- CỘT TRÁI (295px): Ảnh cây giống gọn + AI nhận diện + Định danh giống -->
+                <div class="space-y-3">
+                  <!-- Khung Ảnh Cây Giống gọn (80x80) kiêm Nhận diện AI -->
                   <div
                     id="seedlingVisionDropzone"
                     ondragover="event.preventDefault(); this.classList.add('border-emerald-500', 'bg-emerald-50/70');"
                     ondragleave="this.classList.remove('border-emerald-500', 'bg-emerald-50/70');"
                     ondrop="handleSeedlingDrop(event)"
-                    class="p-3 rounded-md border border-emerald-200 bg-emerald-50/30 transition space-y-2.5"
+                    class="p-2.5 rounded-md border border-emerald-200 bg-emerald-50/30 transition space-y-2"
                   >
-                    <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-full aspect-[4/3] rounded bg-white border-2 border-dashed border-emerald-200 hover:border-emerald-400 text-emerald-600 flex flex-col items-center justify-center gap-1.5 cursor-pointer overflow-hidden shadow-2xs transition">
-                      <i class="fa-solid fa-camera text-xl text-emerald-500"></i>
-                      <span class="text-[11px] font-bold text-emerald-900">Bấm chọn, kéo-thả hoặc Ctrl+V ảnh</span>
-                      <span class="text-[11px] text-slate-400">JPG, PNG, WEBP (tối đa 10MB)</span>
+                    <div class="flex items-center gap-2.5">
+                      <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-20 h-20 shrink-0 rounded bg-white border-2 border-dashed border-emerald-200 hover:border-emerald-400 text-emerald-600 flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden shadow-2xs transition" title="Bấm chọn, kéo-thả hoặc Ctrl+V ảnh cây giống">
+                        <i class="fa-solid fa-camera text-lg text-emerald-500"></i>
+                        <span class="text-[10px] font-bold text-emerald-800 leading-tight text-center px-1">Chọn ảnh</span>
+                      </div>
+
+                      <div class="flex-1 min-w-0 space-y-1.5">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 truncate">Ảnh Cây Giống</p>
+                        <div class="flex items-center gap-1.5">
+                          <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
+                          <button type="button" id="seedlingVisionPickBtn" onclick="document.getElementById('seedlingVisionFileInput').click()" class="flex-1 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh
+                          </button>
+                          <button type="button" id="seedlingVisionClearBtn" onclick="clearSeedlingVisionBox()" class="hidden px-2 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition shrink-0" title="Xóa ảnh cây giống">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-tight">Kéo-thả, Ctrl+V • JPG/PNG/WEBP ≤10MB</p>
+                      </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                      <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
-                      <button type="button" id="seedlingVisionPickBtn" onclick="document.getElementById('seedlingVisionFileInput').click()" class="flex-1 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây giống
-                      </button>
-                      <button type="button" id="seedlingVisionClearBtn" onclick="clearSeedlingVisionBox()" class="hidden px-2.5 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-bold transition shrink-0" title="Xóa ảnh cây giống">
-                        <i class="fa-solid fa-xmark"></i>
-                      </button>
-                    </div>
-
-                    <label class="flex items-start gap-2 text-[11px] font-semibold text-emerald-950 cursor-pointer select-none">
+                    <label class="flex items-start gap-1.5 text-[11px] font-semibold text-emerald-950 cursor-pointer select-none pt-0.5">
                       <input type="checkbox" id="seedlingVisionAutoAiCheckbox" checked class="w-3.5 h-3.5 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 shrink-0">
-                      <span>Tự động dùng AI nhận diện &amp; điền thông số + cẩm nang</span>
+                      <span class="leading-snug">Tự động dùng AI nhận diện &amp; điền thông số + cẩm nang</span>
                     </label>
-                    <p id="seedlingVisionHint" class="text-[11px] text-slate-500 leading-relaxed">Ảnh này sẽ tự lưu làm <strong>ảnh đại diện cây giống</strong> (hiển thị khi chưa có ảnh đợt cây trồng).</p>
+                    <p id="seedlingVisionHint" class="text-[10.5px] text-slate-500 leading-snug">Ảnh này sẽ tự lưu làm <strong>ảnh đại diện cây giống</strong> (hiển thị khi chưa có ảnh đợt trồng).</p>
 
                     <!-- Thanh tiến trình đơn giản khi AI đang điền thông tin & cẩm nang -->
-                    <div id="varietyAiProgressBox" class="hidden p-2.5 rounded bg-white border border-emerald-200 space-y-1.5">
+                    <div id="varietyAiProgressBox" class="hidden p-2 rounded bg-white border border-emerald-200 space-y-1.5">
                       <div class="flex items-center justify-between gap-2 text-[11px]">
                         <span id="varietyAiProgressLabel" class="font-bold text-emerald-900 truncate">AI đang tra cứu &amp; điền dữ liệu...</span>
                         <span id="varietyAiProgressPercent" class="font-mono font-extrabold text-emerald-700 shrink-0">0%</span>
@@ -2360,14 +2365,14 @@
                     </div>
 
                     <!-- Kết quả nhận diện / Top 3 loài khả nghi để chọn 1-click -->
-                    <div id="seedlingVisionResultBox" class="hidden p-2.5 rounded bg-white border border-emerald-200 space-y-1.5 text-[11px]">
+                    <div id="seedlingVisionResultBox" class="hidden p-2 rounded bg-white border border-emerald-200 space-y-1.5 text-[11px]">
                       <p id="seedlingVisionResultText" class="text-slate-700 leading-relaxed"></p>
                       <div id="seedlingVisionCandidates" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
                     </div>
                   </div>
 
                   <!-- Khối Định danh giống cây -->
-                  <div class="p-3.5 rounded-md bg-emerald-50/40 border border-emerald-200/80 space-y-2.5">
+                  <div class="p-3 rounded-md bg-emerald-50/40 border border-emerald-200/80 space-y-2">
                     <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 border-b border-emerald-200/70 pb-1.5">
                       Định Danh Cây Giống
                     </p>
@@ -2410,10 +2415,10 @@
                   </div>
                 </div>
 
-                <!-- CỘT PHẢI (8 cột): Thông số sinh trưởng & Cẩm nang canh tác -->
-                <div class="lg:col-span-8 space-y-3.5">
+                <!-- CỘT PHẢI: Thông số sinh trưởng & Cẩm nang canh tác -->
+                <div class="min-w-0 space-y-3">
                   <!-- Khối 1: Thông số sinh trưởng & đặc tính -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
                       <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">1. Thông Số Sinh Trưởng &amp; Đặc Tính Giống</h5>
                     </div>
@@ -2579,44 +2584,46 @@
 
               <input type="hidden" id="batchEditId" value="">
 
-              <!-- Body 2 Cột (Trái 4 cột • Phải 8 cột) -->
-              <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- CỘT TRÁI (4 cột): Ảnh đợt cây trồng lớn + Quy tắc hạn dùng -->
-                <div class="lg:col-span-4 space-y-3.5">
-                  <div class="p-3 rounded-md border border-emerald-200 bg-emerald-50/30 space-y-2.5">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">Ảnh Thực Tế Đợt Cây Trồng</p>
-                    <div id="batchImagePreview" data-always-visible="true" class="space-y-1.5">
-                      <div onclick="document.getElementById('batchImageFile').click()" class="w-full aspect-[4/3] rounded bg-white border border-emerald-200 overflow-hidden cursor-pointer shadow-2xs relative group">
-                        <img src="/static/images/hoanong-placeholder.svg" alt="Ảnh đợt cây trồng" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
+              <!-- Body 2 Cột (Trái gọn 270px • Phải rộng tối đa cho dữ liệu đợt trồng) -->
+              <div class="p-3.5 grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-3.5 items-start">
+                <!-- CỘT TRÁI (270px): Ảnh đợt cây trồng gọn + Quy tắc hạn dùng -->
+                <div class="space-y-3">
+                  <div class="p-2.5 rounded-md border border-emerald-200 bg-emerald-50/30 space-y-2">
+                    <div class="flex items-center gap-2.5">
+                      <div id="batchImagePreview" data-always-visible="true" class="shrink-0">
+                        <div onclick="document.getElementById('batchImageFile').click()" class="w-20 h-20 rounded bg-white border border-emerald-200 hover:border-emerald-400 overflow-hidden cursor-pointer shadow-2xs relative group transition" title="Bấm để chọn ảnh đợt cây trồng">
+                          <img src="/static/images/hoanong-placeholder.svg" alt="Ảnh đợt cây trồng" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300">
+                        </div>
                       </div>
-                      <span class="hidden text-[11px] text-slate-500 truncate block font-mono"></span>
+
+                      <div class="flex-1 min-w-0 space-y-1.5">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 truncate">Ảnh Đợt Trồng</p>
+                        <div class="flex items-center gap-1.5">
+                          <input type="file" id="batchImageFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'batchImage', 'batchImagePreview', 'batchImageUploadBtn')">
+                          <button type="button" id="batchImageUploadBtn" onclick="document.getElementById('batchImageFile').click()" class="flex-1 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh
+                          </button>
+                          <button type="button" id="batchImageClearBtn" onclick="clearImageField('batchImage', 'batchImagePreview')" class="hidden px-2 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition shrink-0" title="Xóa ảnh đợt trồng">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-tight">Để trống sẽ dùng ảnh cây giống.</p>
+                      </div>
                     </div>
 
-                    <div class="space-y-2">
-                      <input type="text" id="batchImage" oninput="updateImageFieldPreview('batchImage', 'batchImagePreview')" placeholder="Dán link ảnh hoặc bấm Chọn ảnh bên dưới..." class="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                      <div class="flex items-center gap-2">
-                        <input type="file" id="batchImageFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'batchImage', 'batchImagePreview', 'batchImageUploadBtn')">
-                        <button type="button" id="batchImageUploadBtn" onclick="document.getElementById('batchImageFile').click()" class="flex-1 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                          <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh từ máy
-                        </button>
-                        <button type="button" id="batchImageClearBtn" onclick="clearImageField('batchImage', 'batchImagePreview')" class="hidden px-2.5 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-bold transition shrink-0" title="Xóa ảnh đợt trồng">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
-                      </div>
-                    </div>
+                    <input type="text" id="batchImage" oninput="updateImageFieldPreview('batchImage', 'batchImagePreview')" placeholder="Hoặc dán link ảnh https://..." class="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                   </div>
 
-                  <div class="p-3 rounded-md bg-emerald-50/60 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-1 leading-relaxed">
+                  <div class="p-2.5 rounded-md bg-emerald-50/60 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-1 leading-snug">
                     <p class="font-bold text-emerald-900">Quy tắc hạn tiêu thụ 1 tháng</p>
-                    <p><code class="font-mono text-[11px] bg-white px-1 py-0.5 rounded border border-emerald-200">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn hệ thống tự chuyển <em>Hết hạn / Ngưng bán</em>.</p>
-                    <p class="text-slate-600 pt-0.5">Nếu để trống ảnh đợt trồng, gian hàng sẽ tự hiển thị ảnh đại diện của cây giống.</p>
+                    <p><code class="font-mono text-[10.5px] bg-white px-1 py-0.5 rounded border border-emerald-200">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn hệ thống tự chuyển <em>Hết hạn / Ngưng bán</em>.</p>
                   </div>
                 </div>
 
-                <!-- CỘT PHẢI (8 cột): Thông tin đợt gieo, Lịch thu hoạch & Sản lượng / Giá bán -->
-                <div class="lg:col-span-8 space-y-3.5">
+                <!-- CỘT PHẢI: Thông tin đợt gieo, Lịch thu hoạch & Sản lượng / Giá bán -->
+                <div class="min-w-0 space-y-3">
                   <!-- Nhóm 1: Thông tin giống & vị trí -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">1. Thông Tin Đợt Gieo Trồng</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
@@ -2633,7 +2640,7 @@
                   </div>
 
                   <!-- Nhóm 2: Mốc thời gian -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">2. Lịch Gieo, Thu Hoạch &amp; Hạn Tiêu Thụ</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
@@ -2652,7 +2659,7 @@
                   </div>
 
                   <!-- Nhóm 3: Sản lượng, giá bán & trạng thái -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">3. Sản Lượng, Giá Mở Bán &amp; Trạng Thái</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>

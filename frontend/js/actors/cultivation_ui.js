@@ -357,9 +357,8 @@ function _applyAiPreviewToVarietyForm(data) {
 let _seedlingVisionCandidates = [];
 
 const _SEEDLING_EMPTY_THUMB_HTML = `
-  <i class="fa-solid fa-camera text-2xl text-emerald-500"></i>
-  <span class="text-xs font-bold text-emerald-900">Bấm chọn, kéo-thả hoặc Ctrl+V ảnh</span>
-  <span class="text-xs text-slate-400">JPG, PNG, WEBP (tối đa 10MB)</span>
+  <i class="fa-solid fa-camera text-lg text-emerald-500"></i>
+  <span class="text-[10px] font-bold text-emerald-800 leading-tight text-center px-1">Chọn ảnh</span>
 `;
 
 function clearSeedlingVisionBox() {
@@ -510,8 +509,8 @@ async function handleSeedlingImageFile(file) {
     if (pickBtn) {
       pickBtn.disabled = true;
       pickBtn.innerHTML = shouldRunAi
-        ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu ảnh &amp; AI nhận diện...`
-        : `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh cây giống...`;
+        ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét AI...`
+        : `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh...`;
     }
 
     // 1. Lưu ảnh vào uploads/varieties/ để làm ảnh đại diện cho cây giống (GiongCay.hinhAnh)
