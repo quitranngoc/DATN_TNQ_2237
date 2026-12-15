@@ -276,6 +276,33 @@ function syncVarietySourceLinkButtons() {
   }
 }
 
+async function _syncNewCategoryIfCreated(catId, catName = '', wasCreated = false) {
+  if (!catId) return '';
+  const existsInSelect = Boolean(
+    document.querySelector(`#varietyCategory option[value="${catId}"]`)
+  );
+  if ((wasCreated || !existsInSelect) && isApiConnected) {
+    try {
+      const res = await fetch(`${API_BASE}/api/categories`);
+      if (res.ok) {
+        const cats = await res.json();
+        if (Array.isArray(cats) && cats.length > 0) {
+          CATEGORIES = cats;
+          if (typeof renderCategoryTabs === 'function') renderCategoryTabs();
+          if (typeof renderCatalogSidebarFilters === 'function') renderCatalogSidebarFilters();
+          if (typeof renderAdminCategories === 'function') renderAdminCategories();
+          populateVarietyCategorySelects();
+        }
+      }
+    } catch (e) {}
+  }
+  const selectedName = _selectVarietyCategoryById(catId) || catName || '';
+  if (wasCreated && selectedName) {
+    showToast(`Đã tự động thêm danh mục mới "${selectedName}" vào bảng Danh mục!`, 'success');
+  }
+  return selectedName;
+}
+
 function _applyAiPreviewToVarietyForm(data) {
   const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
   const specs = data.specs || {};
@@ -295,6 +322,9 @@ function _applyAiPreviewToVarietyForm(data) {
   let assignedCatName = '';
   if (data.suggestedCategoryId) {
     assignedCatName = _selectVarietyCategoryById(data.suggestedCategoryId) || data.suggestedCategoryName || '';
+    if (data.categoryAutoCreated || !document.querySelector(`#varietyCategory option[value="${data.suggestedCategoryId}"]`)) {
+      _syncNewCategoryIfCreated(data.suggestedCategoryId, data.suggestedCategoryName || '', Boolean(data.categoryAutoCreated));
+    }
   }
 
   if (specs.growingDays) setVal('varietyGrowingDays', specs.growingDays);
@@ -551,8 +581,12 @@ async function handleSeedlingImageFile(file) {
     if (ident.vietnameseName && nameEl) nameEl.value = ident.vietnameseName;
     if (ident.englishName && enEl) enEl.value = ident.englishName;
     if (ident.scientificName && sciEl) sciEl.value = ident.scientificName;
-    if (ident.suggestedCategoryId && catEl && Array.from(catEl.options).some(o => o.value === String(ident.suggestedCategoryId))) {
-      catEl.value = String(ident.suggestedCategoryId);
+    if (ident.suggestedCategoryId) {
+      await _syncNewCategoryIfCreated(
+        ident.suggestedCategoryId,
+        ident.suggestedCategoryName || '',
+        Boolean(ident.categoryAutoCreated)
+      );
     }
 
     const confLabel = ident.confidence === 'cao'

@@ -182,6 +182,53 @@ class PlantApiService:
             print(f"[PlantAPI] Không đọc được DanhMucGiongCay: {exc}")
         return []
 
+    def _ensure_or_create_category(
+        self,
+        suggested_id: Optional[int],
+        new_name: Optional[str],
+        new_desc: Optional[str],
+        categories: List[Dict[str, Any]],
+    ) -> Tuple[Optional[int], str, bool]:
+        """
+        Nếu loài cây đã khớp 1 danh mục có sẵn -> trả (maDanhMuc, tenDanhMuc, False).
+        Nếu không thuộc danh mục nào và AI đề xuất new_name -> chống trùng tên, tự INSERT vào DanhMucGiongCay
+        và trả (maDanhMucMoi, tenDanhMucMoi, True).
+        """
+        cat_map = {int(c["id"]): str(c["name"]) for c in categories if c.get("id") is not None}
+        if suggested_id is not None:
+            try:
+                sid = int(suggested_id)
+                if sid in cat_map:
+                    return sid, cat_map[sid], False
+            except Exception:
+                pass
+
+        clean_name = re.sub(r"\s+", " ", str(new_name or "")).strip()[:100]
+        if not clean_name:
+            return None, "", False
+
+        # Chống trùng tên danh mục hiện có (không phân biệt hoa/thường & dấu)
+        norm_new = self._strip_vn_accents(clean_name).lower()
+        for c in categories:
+            existing_name = str(c.get("name") or "").strip()
+            if existing_name and self._strip_vn_accents(existing_name).lower() == norm_new:
+                return int(c["id"]), existing_name, False
+
+        clean_desc = str(new_desc or "").strip()[:255] or f"Danh mục giống {clean_name} (tự động phân loại bởi AI)"
+        try:
+            from backend.database import db
+            created = db.create_category(
+                name=clean_name,
+                sub_name=f"Giống {clean_name}",
+                description=clean_desc,
+            )
+            new_id = int(created["maDanhMuc"])
+            categories.append({"id": new_id, "name": clean_name, "description": clean_desc})
+            return new_id, clean_name, True
+        except Exception as exc:
+            print(f"[PlantAPI] Không thể tự động thêm danh mục '{clean_name}': {exc}")
+            return None, "", False
+
     def _search_camnangcaytrong_titles(self, vn_query: str, limit: int = 6) -> List[Dict[str, Any]]:
         """Fallback nhẹ: lấy nhanh tên loài thực tế từ camnangcaytrong.com (-ctd*.html) khi AI gợi ý không phản hồi."""
         q = (vn_query or "").strip()
@@ -949,9 +996,15 @@ class PlantApiService:
                 "status": "ai_error",
                 "message": localized.get("error") or "Không thể tổng hợp dữ liệu từ Gemini AI. Vui lòng thử lại.",
             }
-        # Tự động gán danh mục có sẵn + tên khoa học/tiếng Anh chuẩn từ Gemini cho MỌI loài
-        if localized.get("suggestedCategoryId") in cat_name_map:
-            suggested_cat_id = localized.get("suggestedCategoryId")
+        # Tự động gán danh mục có sẵn hoặc TỰ ĐỘNG THÊM DANH MỤC MỚI vào DanhMucGiongCay nếu chưa thuộc nhóm nào
+        suggested_cat_id, suggested_cat_name, category_auto_created = self._ensure_or_create_category(
+            suggested_id=localized.get("suggestedCategoryId"),
+            new_name=localized.get("newCategoryName"),
+            new_desc=localized.get("newCategoryDescription"),
+            categories=categories,
+        )
+        if suggested_cat_id and suggested_cat_name:
+            cat_name_map[suggested_cat_id] = suggested_cat_name
         if not final_sci and localized.get("scientificName"):
             final_sci = str(localized.get("scientificName")).strip()
         if not final_en and localized.get("englishName"):
@@ -1005,6 +1058,7 @@ class PlantApiService:
             "englishName": final_en,
             "suggestedCategoryId": suggested_cat_id,
             "suggestedCategoryName": suggested_cat_name,
+            "categoryAutoCreated": category_auto_created,
             "usedAI": bool(localized.get("usedAI")),
             "specs": {
                 "growingDays": growing_days_int,
@@ -1059,11 +1113,14 @@ class PlantApiService:
         sci_name = str(vision.get("scientificName") or "").strip()
         confidence = str(vision.get("confidence") or "trung_binh").strip().lower()
         reasoning = str(vision.get("reasoning") or "").strip()
-        cat_id = vision.get("suggestedCategoryId")
-        try:
-            cat_id = int(cat_id) if cat_id is not None and int(cat_id) in cat_name_map else None
-        except Exception:
-            cat_id = None
+        cat_id, cat_name, vision_cat_created = self._ensure_or_create_category(
+            suggested_id=vision.get("suggestedCategoryId"),
+            new_name=vision.get("newCategoryName"),
+            new_desc=vision.get("newCategoryDescription"),
+            categories=categories,
+        )
+        if cat_id and cat_name:
+            cat_name_map[cat_id] = cat_name
 
         raw_cands = vision.get("candidates") if isinstance(vision.get("candidates"), list) else []
         norm_cands = []
@@ -1107,6 +1164,7 @@ class PlantApiService:
             "scientificName": sci_name,
             "suggestedCategoryId": cat_id,
             "suggestedCategoryName": cat_name_map.get(cat_id, "") if cat_id else "",
+            "categoryAutoCreated": vision_cat_created,
             "confidence": confidence,
             "reasoning": reasoning,
             "candidates": norm_cands[:4],
@@ -1123,6 +1181,13 @@ class PlantApiService:
                 if not preview_res.get("suggestedCategoryId") and cat_id:
                     preview_res["suggestedCategoryId"] = cat_id
                     preview_res["suggestedCategoryName"] = cat_name_map.get(cat_id, "")
+                if vision_cat_created:
+                    preview_res["categoryAutoCreated"] = True
+                auto_cat_note = (
+                    f" • Đã tự thêm danh mục mới: {preview_res.get('suggestedCategoryName')}"
+                    if preview_res.get("categoryAutoCreated") and preview_res.get("suggestedCategoryName")
+                    else (f" • Danh mục: {preview_res.get('suggestedCategoryName')}" if preview_res.get("suggestedCategoryName") else "")
+                )
                 return {
                     "success": True,
                     "status": "identified_and_filled",
@@ -1130,7 +1195,7 @@ class PlantApiService:
                     "preview": preview_res,
                     "message": (
                         f"AI nhận diện: {vn_name} ({sci_name}) và đã tự điền toàn bộ thông số + cẩm nang từ {preview_res.get('sourceLabel', 'nguồn VN')}"
-                        + (f" • Danh mục: {preview_res.get('suggestedCategoryName')}" if preview_res.get("suggestedCategoryName") else "")
+                        + auto_cat_note
                         + ". Hãy kiểm tra lại rồi bấm Lưu!"
                     ),
                 }

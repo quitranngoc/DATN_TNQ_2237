@@ -213,8 +213,12 @@ Trả về DUY NHẤT 1 JSON object:
 Hãy quan sát kỹ hình ảnh (lá mầm, lá thật, mép lá, gân lá, thân, hoa, quả, bầu ươm) để nhận diện chính xác loài cây trồng.
 Phạm vi nhận diện MỞ RỘNG cho MỌI loài cây trồng phổ biến tại Việt Nam và thế giới (rau ăn lá, rau ăn quả, dây leo, củ, cây ăn trái, hoa cảnh, gia vị, thảo mộc, dược liệu như chùm ngây, măng tây, bông thiên lý, rau ngót, lá lốt, đinh lăng, khế, mãng cầu, chanh, tắc...).
 
-DANH MỤC HIỆN CÓ CỦA HỆ THỐNG (bắt buộc xếp mỗi loài vào đúng 1 mã số phù hợp nhất):
+DANH MỤC HIỆN CÓ CỦA HỆ THỐNG:
 {cats_block}
+
+QUY TẮC PHÂN LOẠI DANH MỤC:
+- Nếu loài cây phù hợp rõ ràng với 1 danh mục ở trên -> điền mã số vào "suggestedCategoryId", để "newCategoryName": null và "newCategoryDescription": null.
+- Nếu loài cây KHÔNG phù hợp với bất kỳ danh mục nào ở trên (VD: cây công nghiệp như cà phê/cao su/hồ tiêu/điều, cây lâm nghiệp/gỗ quý, cây lương thực như lúa/ngô/sắn, cây dược liệu chuyên biệt, cây thủy sinh, nấm ăn...) -> đặt "suggestedCategoryId": null, điền tên danh mục mới ngắn gọn chuẩn nông nghiệp VN vào "newCategoryName" (VD: "Cây công nghiệp", "Cây lâm nghiệp", "Cây lương thực", "Cây dược liệu") và mô tả ngắn vào "newCategoryDescription".
 
 QUY TẮC ĐÁNH GIÁ ĐỘ TIN CẬY:
 - "cao": Nhìn rõ đặc điểm đặc trưng của loài (lá thật rõ ràng, hoa/quả rõ, hoặc hình thái rất dễ nhận biết).
@@ -230,6 +234,8 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
   "englishName": "Tên tiếng Anh phổ thông",
   "scientificName": "Tên khoa học Latinh 2 phần",
   "suggestedCategoryId": 2,
+  "newCategoryName": null,
+  "newCategoryDescription": null,
   "confidence": "cao",
   "reasoning": "1 câu ngắn mô tả đặc điểm lá/thân/hoa/quả nhìn thấy trong ảnh giúp nhận diện",
   "candidates": [
@@ -273,6 +279,10 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
             res["suggestedCategoryId"] = int(scid) if scid is not None and int(scid) in valid_ids else None
         except Exception:
             res["suggestedCategoryId"] = None
+        new_cat_name = str(res.get("newCategoryName") or "").strip()
+        res["newCategoryName"] = new_cat_name[:100] if (not res["suggestedCategoryId"] and new_cat_name) else None
+        new_cat_desc = str(res.get("newCategoryDescription") or "").strip()
+        res["newCategoryDescription"] = new_cat_desc[:255] if res["newCategoryName"] else None
         return res
 
     def rewrite_rss_article(
@@ -389,8 +399,12 @@ THÔNG TIN LOÀI CÂY:
 - Tên khoa học: {scientific_name or 'Hãy điền tên khoa học Latinh 2 phần chính xác'}
 - Nguồn dữ liệu: {api_source}
 {ref_block}
-DANH MỤC HIỆN CÓ CỦA HỆ THỐNG (bắt buộc chọn đúng 1 mã số phù hợp nhất vào "suggestedCategoryId"):
+DANH MỤC HIỆN CÓ CỦA HỆ THỐNG:
 {cats_block}
+
+QUY TẮC PHÂN LOẠI DANH MỤC:
+- Nếu loài cây phù hợp rõ ràng với 1 danh mục ở trên -> chọn mã số vào "suggestedCategoryId", để "newCategoryName": null và "newCategoryDescription": null.
+- Nếu loài cây KHÔNG phù hợp với bất kỳ danh mục nào hiện có (VD: cây công nghiệp, cây lâm nghiệp/gỗ, cây lương thực, cây dược liệu chuyên biệt, cây thủy sinh, nấm ăn...) -> đặt "suggestedCategoryId": null, điền tên danh mục mới chuẩn nông nghiệp VN vào "newCategoryName" và mô tả ngắn vào "newCategoryDescription".
 
 QUY TẮC BẮT BUỘC (BẢO TOÀN SỐ LIỆU CHI TIẾT — TUYỆT ĐỐI KHÔNG VIẾT CHUNG CHUNG):
 1. DỊCH SANG NGÔN NGỮ NHÀ NÔNG: Trực diện, chuyên sâu, giữ nguyên MỌI con số kỹ thuật có trong tài liệu tham khảo (kích thước luống rộng/rãnh/cao, khoảng cách hàng × cây, mật độ vạn cây/ha, lượng hạt/bầu, từng loại phân bón + kg/ha + kg/sào + % bón lót + lịch bón thúc từng lần sau bao nhiêu ngày, độ ẩm đất %, tên khoa học sâu/bệnh, tên thuốc/chế phẩm đặc trị và thời gian cách ly tối thiểu).
@@ -411,6 +425,8 @@ QUY TẮC BẮT BUỘC (BẢO TOÀN SỐ LIỆU CHI TIẾT — TUYỆT ĐỐI KH
 Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
 {{
   "suggestedCategoryId": 1,
+  "newCategoryName": null,
+  "newCategoryDescription": null,
   "scientificName": "Tên khoa học Latinh 2 phần chính xác",
   "englishName": "Tên tiếng Anh phổ thông",
   "specs": {{
@@ -445,6 +461,10 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
                 ai_res["suggestedCategoryId"] = int(scid) if scid is not None and int(scid) in valid_ids else None
             except Exception:
                 ai_res["suggestedCategoryId"] = None
+            new_cat_name = str(ai_res.get("newCategoryName") or "").strip()
+            ai_res["newCategoryName"] = new_cat_name[:100] if (not ai_res["suggestedCategoryId"] and new_cat_name) else None
+            new_cat_desc = str(ai_res.get("newCategoryDescription") or "").strip()
+            ai_res["newCategoryDescription"] = new_cat_desc[:255] if ai_res["newCategoryName"] else None
             return {**ai_res, "usedAI": True, "model": self.model}
 
         return {
