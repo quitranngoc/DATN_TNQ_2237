@@ -56,8 +56,8 @@ const WORKSPACE_MENUS = {
     accentIconBg: "bg-brand-600 text-white",
     activeItemCls: "bg-brand-600 text-white shadow-lg shadow-brand-600/25",
     items: [
-      { tab: "orders", label: "Lịch sử mua hàng", icon: "fa-receipt", onSelect: () => renderCustomerOrders() },
       { tab: "tracking", label: "Trạng thái đơn hàng", icon: "fa-truck-fast", onSelect: () => renderCustomerOrders() },
+      { tab: "orders", label: "Lịch sử mua hàng", icon: "fa-receipt", onSelect: () => renderCustomerOrders() },
       { tab: "review", label: "Đánh giá & Phản hồi", icon: "fa-star", onSelect: () => renderCustomerReviewOrders() }
     ]
   },
@@ -90,7 +90,7 @@ const WORKSPACE_MENUS = {
 
 const WORKSPACE_ACTIVE_TABS = {
   admin: "users",
-  customer: "orders",
+  customer: "tracking",
   sales: "orders",
   guide: "plants",
   guest: "overview"
@@ -162,7 +162,13 @@ function openRoleModal(requiredRole = null) {
 
   closeAllFullPageViews('roleCenterModalBackdrop');
   syncSiteTopShellOffset();
+  if (currentActiveRole === 'customer') {
+    WORKSPACE_ACTIVE_TABS.customer = 'tracking';
+  }
   switchRoleView(currentActiveRole);
+  if (currentActiveRole === 'customer') {
+    switchSubTab('customer', 'tracking');
+  }
   document.getElementById('roleCenterModalBackdrop').classList.remove('hidden');
   syncBodyScrollLock();
   if (typeof pushAppRoute === 'function') {

@@ -228,7 +228,7 @@ function updateAuthUI() {
           <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
-          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
+          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
             <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Đơn của tôi
           </button>
           <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">

@@ -1741,13 +1741,13 @@
         <!-- ================= 2. VIEW B: KHÁCH HÀNG ================= -->
         <div id="view_customer" class="role-view hidden">
           <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
-            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Lịch sử mua hàng</button>
-            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Trạng thái đơn hàng</button>
+            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Trạng thái đơn hàng</button>
+            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Lịch sử mua hàng</button>
             <button onclick="switchSubTab('customer', 'review'); renderCustomerReviewOrders();" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Đánh giá &amp; phản hồi</button>
           </div>
 
           <!-- Customer Sub-tab 1: Order History (Đơn đã hoàn thành & Đơn đã hủy) -->
-          <div id="subTab_customer_orders" class="subtab-content">
+          <div id="subTab_customer_orders" class="subtab-content hidden">
             <div class="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -1797,8 +1797,8 @@
             </div>
           </div>
 
-          <!-- Customer Sub-tab 2: Active Orders Status (Đơn chưa hoàn thành) -->
-          <div id="subTab_customer_tracking" class="subtab-content hidden">
+          <!-- Customer Sub-tab 2: Active Orders Status (Đơn chưa hoàn thành - mở mặc định đầu tiên) -->
+          <div id="subTab_customer_tracking" class="subtab-content">
             <div class="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
