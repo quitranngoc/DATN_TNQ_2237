@@ -1,10 +1,7 @@
-from backend.repositories.common import *  # noqa: F401, F403
-
+from backend.repositories.base_repository import *  # noqa: F401, F403
 
 class OrderRepository:
     """Truy vấn DonHang, ChiTietDonHang, DiaChiGiaoHang và trừ/hoàn kho GiongTrong."""
-
-    # ================= TỒN KHO THEO ĐỢT THU HOẠCH (GiongTrong.soLuongThuHoach) =================
     def _deduct_product_stock(self, cur: Any, product_id: int, qty: int, strict: bool = True) -> List[tuple]:
         """
         Trừ số lượng bán trực tiếp từ các đợt thu hoạch đang mở bán (ưu tiên hạn tiêu thụ gần nhất).
@@ -91,8 +88,6 @@ class OrderRepository:
             (add_qty, ma_giong_trong),
         )
 
-
-    # ================= ĐƠN HÀNG, CHI TIẾT ĐƠN HÀNG & ĐỊA CHỈ GIAO HÀNG =================
     def _fetch_orders(self, where_sql: str = "", params: tuple = ()) -> List[Dict]:
         self.ensure_variety_image_schema()
         query = f"""
@@ -217,10 +212,9 @@ class OrderRepository:
         return rows[0] if rows else None
 
     def create_order(self, order_data: OrderCreate, customer_id: Optional[int] = None) -> OrderResponse:
-        uid = customer_id or order_data.maNguoiDung or 3  # Mặc định khách hàng đầu tiên trong hoanong_farm
+        uid = customer_id or order_data.maNguoiDung or 3  
         active_camp, active_flash_map = self._get_active_flash_sale_map()
 
-        # Tính lại đơn giá thực từ DB (áp dụng giá Ưu đãi mùa giống nếu còn hiệu lực & còn suất)
         resolved_prices: Dict[int, int] = {}
         flash_used_items: List[tuple] = []
         for item in order_data.chiTietDonHang:
@@ -246,7 +240,6 @@ class OrderRepository:
             pm = "ChuyenKhoan"
 
         with db_cursor(commit=True) as cur:
-            # Đảm bảo maNguoiDung tồn tại
             cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE maNguoiDung = %s", (uid,))
             if not cur.fetchone():
                 cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE vaiTro = 'KhachHang' ORDER BY maNguoiDung ASC LIMIT 1")

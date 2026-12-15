@@ -66,7 +66,7 @@ flowchart TD
 1. **Quản lý Cây giống & Cẩm nang (gộp chung 1 quy trình):**
    - **Nhận diện ảnh cây con bằng AI (`Gemini Vision`):** Chọn ảnh, kéo-thả hoặc dán trực tiếp (`Ctrl+V`) để AI nhận diện loài cây con, tự xếp danh mục và tự điền bản nháp toàn bộ thông số + cẩm nang 4 bước.
    - **Gợi ý mở rộng toàn bộ cây trồng Việt Nam:** Gõ tên tiếng Việt bất kỳ (không giới hạn danh sách cố định), hệ thống gợi ý các giống phổ biến tại VN kèm tên khoa học và danh mục khớp MySQL.
-   - **Tra cứu nguồn nông học Việt Nam xem trước (không tự ghi DB):** Ưu tiên `camnangcaytrong.com` + `khuyennongvn.gov.vn` (dự phòng Perenual/GBIF/VN AI) để tổng hợp 11 thông số sinh trưởng và cẩm nang 4 bước (*Chuẩn bị đất & Gieo ươm → Chăm sóc ánh sáng & Tưới nước → Bón phân & Tạo tán → Thu hoạch & Bảo quản*), cho phép kỹ sư rà soát/chỉnh sửa trước khi lưu.
+   - **Tra cứu nguồn nông học Việt Nam xem trước (không tự ghi DB):** Cào trực tiếp dữ liệu từ `camnangcaytrong.com` (hồ sơ loài `-ctd*.html` + bài kỹ thuật `-nd*.html`) kết hợp Gemini AI để tổng hợp 11 thông số sinh trưởng và cẩm nang 4 bước (*Chuẩn bị đất & Gieo ươm → Chăm sóc ánh sáng & Tưới nước → Bón phân & Tạo tán → Thu hoạch & Bảo quản*), cho phép kỹ sư rà soát/chỉnh sửa trước khi lưu.
 2. **Cập nhật đợt Cây trồng (`GiongTrong`):** Quản lý số lượng thu hoạch/bán theo từng đợt, trạng thái canh tác (*Đang gieo, Đang chăm sóc, Đã thu hoạch, Đang bán, Hết hàng, Hết hạn, Đã hủy*) và cơ chế theo dõi hạn tiêu thụ 1 tháng nội bộ.
 
 ### E) Khách vãng lai (Guest)
@@ -105,7 +105,7 @@ flowchart TD
 ### Luồng 2 — Nhận diện Ảnh Cây Con & Tự động hóa Hồ sơ Cây giống (`plant_api_service.py` + `ai_client.py`)
 - **Đầu vào linh hoạt:** Thả/dán ảnh cây con (`Gemini Vision`) hoặc gõ trực tiếp tên tiếng Việt bất kỳ kèm gợi ý mở rộng toàn bộ cây trồng VN.
 - **Tự xếp danh mục động:** Đọc trực tiếp bảng `DanhMucGiongCay` từ MySQL để phân loại tự động mọi loài cây (kể cả giống ngoài danh sách phổ thông).
-- **Nguồn dữ liệu ưu tiên Việt Nam:** Bóc tách nội dung thực tế từ `camnangcaytrong.com` (hồ sơ loài + kỹ thuật canh tác) và API tìm kiếm chính thức của `khuyennongvn.gov.vn` (Trung tâm Khuyến nông Quốc gia); chỉ dự phòng sang Perenual/GBIF/VN AI khi cần.
+- **Nguồn dữ liệu Việt Nam (`camnangcaytrong.com`):** Bóc tách trực tiếp nội dung thực tế từ `camnangcaytrong.com` (hồ sơ từ điển loài `-ctd*.html` + bài viết kỹ thuật canh tác `-nd*.html`) và chuẩn hóa qua Gemini AI.
 - **Chế độ Xem trước & Dual-Output:** Trả bản nháp lên form cho nhân viên rà soát trước (không tự ghi DB); khi bấm Lưu mới ghi đồng bộ vào `GiongCay`, `CamNang` và `ChiTietCamNang`.
 
 ### Thanh toán VietQR + SePay & COD 2 bước (`payment.py`)
@@ -124,53 +124,57 @@ DATN_TNQ_2237/
 │       └── pr-check.yml            # GitHub Actions CI: chặn .env, py_compile, node --check, kiểm tra <div>
 ├── backend/
 │   ├── __init__.py
-│   ├── main.py                     # Khởi tạo FastAPI, CORS, upload ảnh/video, startup scheduler
-│   ├── db_mysql.py                 # Kết nối MySQL (PyMySQL + DictCursor) đọc từ .env
-│   ├── database.py                 # Facade tổng hợp 6 Repository truy vấn MySQL (hoanong_erd_2)
-│   ├── models.py                   # Pydantic Schemas 1-1 Tiếng Việt cho toàn bộ 5 tác nhân & Luồng AI
-│   ├── repositories/               # Tách gọn câu SQL theo từng nhóm bảng ERD
-│   │   ├── common.py               # Hằng số & hàm chuẩn hóa ngày/ảnh/trạng thái dùng chung
-│   │   ├── user_repository.py      # Bảng NguoiDung (đăng nhập, đăng ký, Google OAuth, phân quyền)
-│   │   ├── plant_repository.py     # DanhMucGiongCay, GiongCay, GiongTrong, CamNang, ChiTietCamNang
-│   │   ├── promotion_repository.py # UuDaiMuaGiong, ChiTietUuDaiMuaGiong, TheGiamGia
-│   │   ├── content_repository.py   # BaiViet, DanhGia
-│   │   ├── order_repository.py     # DonHang, ChiTietDonHang, DiaChiGiaoHang & trừ/hoàn kho
-│   │   └── report_repository.py    # Thống kê tồn kho & báo cáo doanh thu
-│   ├── routers/
-│   │   ├── auth.py                 # API Xác thực: Đăng nhập, Đăng ký, Google OAuth, OTP Gmail SMTP
-│   │   ├── admin.py                # API Tác nhân A: Users, Danh mục, Tin tức, RSS AI, Doanh thu
-│   │   ├── customer.py             # API Tác nhân B: Hồ sơ, Đơn cá nhân, Hủy/Nhận hàng, Cẩm nang, Đánh giá
-│   │   ├── sales.py                # API Tác nhân C: Đơn hàng, Voucher, Ưu đãi mùa giống, Phản hồi đánh giá
-│   │   ├── guides.py               # API Tác nhân D: GiongCay, GiongTrong, CamNang, AI Suggest/Preview/Vision
-│   │   ├── guest.py                # API Tác nhân E: Tin tức & Đánh giá công khai
-│   │   ├── products.py             # API Gian hàng giống cây, Danh mục & Ưu đãi mùa giống
-│   │   ├── orders.py               # API Áp mã giảm giá, Tạo & Tra cứu Đơn hàng
-│   │   └── payment.py              # API VietQR, đối soát SePay & xác nhận thủ công (chỉ Admin)
-│   └── services/
-│       ├── auth_security.py        # PBKDF2-SHA256, Token HMAC, Google ID Token, OTP Gmail SMTP
-│       ├── ai_client.py            # Gemini REST Client (Vision, gợi ý cây VN, chuẩn hóa nông học, viết lại SEO)
-│       ├── plant_api_service.py    # Crawler nguồn VN (camnangcaytrong + khuyennongvn) + fallback & Dual-Output
-│       ├── rss_news_service.py     # Quét RSS nông nghiệp VN, lọc trùng & lưu bài chờ duyệt
-│       └── scheduler.py            # Bộ lập lịch nền chạy tự động luồng RSS
+│   ├── main.py                       # Khởi tạo FastAPI, CORS, upload ảnh/video, mount frontend/ & scheduler
+│   ├── db_mysql.py                   # Kết nối MySQL (PyMySQL + DictCursor) đọc từ .env
+│   ├── database.py                   # Facade tổng hợp 6 Repository truy vấn MySQL (hoanong_erd_2)
+│   ├── models.py                     # Pydantic Schemas 1-1 Tiếng Việt cho toàn bộ 5 tác nhân & Luồng AI
+│   ├── repositories/                 # Tầng truy vấn SQL MySQL (<chức_năng>_repository.py)
+│   │   ├── base_repository.py        # Hằng số & hàm chuẩn hóa ngày/ảnh/trạng thái dùng chung
+│   │   ├── user_repository.py        # Bảng NguoiDung (đăng nhập, đăng ký, Google OAuth, phân quyền)
+│   │   ├── plant_repository.py       # DanhMucGiongCay, GiongCay, GiongTrong, CamNang, ChiTietCamNang
+│   │   ├── promotion_repository.py   # UuDaiMuaGiong, ChiTietUuDaiMuaGiong, TheGiamGia
+│   │   ├── article_review_repository.py # BaiViet, DanhGia
+│   │   ├── order_repository.py       # DonHang, ChiTietDonHang, DiaChiGiaoHang & trừ/hoàn kho
+│   │   └── report_repository.py      # Thống kê tồn kho & báo cáo doanh thu
+│   ├── routers/                      # Tầng tiếp nhận API (<chức_năng>_router.py)
+│   │   ├── auth_router.py            # Xác thực: Đăng nhập, Đăng ký, Google OAuth, OTP Gmail SMTP
+│   │   ├── plant_router.py           # Gian hàng giống cây, Danh mục & Ưu đãi mùa giống
+│   │   ├── order_router.py           # Áp mã giảm giá, Tạo & Tra cứu Đơn hàng
+│   │   ├── payment_router.py         # VietQR, đối soát SePay & xác nhận thủ công (chỉ Admin)
+│   │   ├── guest_router.py           # Tin tức & Đánh giá công khai
+│   │   ├── customer_router.py        # Actor Khách hàng: Hồ sơ, Đơn cá nhân, Hủy/Nhận, Cẩm nang, Đánh giá
+│   │   ├── sales_router.py           # Actor NV Bán hàng: Đơn hàng, Voucher, Ưu đãi mùa giống, Phản hồi
+│   │   ├── cultivation_router.py     # Actor NV Trồng trọt: GiongCay, GiongTrong, CamNang, AI Vision/Preview
+│   │   └── admin_router.py           # Actor Admin: Users, Danh mục, Tin tức, RSS AI, Doanh thu
+│   └── services/                     # Tầng dịch vụ ngoài (<chức_năng>_service.py)
+│       ├── auth_service.py           # PBKDF2-SHA256, Token HMAC, Google ID Token, OTP Gmail SMTP
+│       ├── gemini_ai_service.py      # Gemini REST Client (Vision, gợi ý cây VN, chuẩn hóa cẩm nang, viết SEO)
+│       ├── cultivation_ai_service.py # Crawler camnangcaytrong.com + Gemini Vision/AI cho Giống cây & Cẩm nang
+│       ├── article_rss_service.py    # Quét RSS nông nghiệp VN, lọc trùng & lưu bài chờ duyệt
+│       └── article_scheduler_service.py # Bộ lập lịch nền chạy tự động luồng RSS
 ├── database/
-│   └── schema.sql                  # Lược đồ MySQL (17 bảng 100% Tiếng Việt chuẩn utf8mb4 của hoanong_erd_2)
-├── static/
+│   └── schema.sql                    # Lược đồ MySQL (17 bảng 100% Tiếng Việt chuẩn utf8mb4 của hoanong_erd_2)
+├── frontend/                         # Toàn bộ giao diện người dùng (<chức_năng>_ui.js)
+│   ├── index.html                    # Giao diện chính SPA nạp CSS & 10 module JS từ /static/
 │   ├── css/
-│   │   └── styles.css              # CSS tùy chỉnh giao diện (hiệu ứng slideshow, nhấp nháy ưu đãi, layout)
-│   └── js/                         # 10 module JS rõ nghĩa theo chức năng & Actor
-│       ├── app_core.js             # Biến trạng thái chung, kết nối API, điều hướng URL, Toast & tiện ích
-│       ├── auth_account.js         # Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ cá nhân
-│       ├── product_store.js        # Gian hàng, Bộ lọc, Tìm kiếm, Ưu đãi mùa giống, Yêu thích & Chi tiết cây
-│       ├── shopping_cart.js        # Giỏ hàng (lưu localStorage theo tài khoản & thao tác ngăn kéo giỏ)
-│       ├── order_checkout.js       # Mã giảm giá, Thanh toán, Đặt hàng, Đặt lại đơn hủy & VietQR SePay
-│       ├── article_guide_viewer.js # Trình đọc Tin tức toàn màn hình & Cẩm nang canh tác (khóa/mở theo đơn)
-│       ├── customer_workspace.js   # Tác nhân B (Khách hàng): Trạng thái đơn, Lịch sử mua & Đánh giá
-│       ├── sales_workspace.js      # Tác nhân C (NV Bán hàng): Xử lý đơn, Voucher, Ưu đãi & Phản hồi
-│       ├── cultivation_workspace.js# Tác nhân D (NV Trồng trọt): Giống cây & Cẩm nang + AI, Đợt giống trồng
-│       └── admin_workspace.js      # Tác nhân A (Admin): Users, Danh mục, Tin RSS, Doanh thu & Đối soát SePay
+│   │   └── styles.css                # CSS tùy chỉnh giao diện (hiệu ứng slideshow, nhấp nháy ưu đãi, layout)
+│   ├── images/                       # Ảnh dùng chung (logo placeholder, avatar)
+│   └── js/                           # 10 module JS chia 3 nhóm đồng bộ tên với Backend
+│       ├── core/
+│       │   ├── app_core.js           # Biến trạng thái chung, kết nối API, điều hướng URL, Toast & tiện ích
+│       │   └── auth_ui.js            # Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ cá nhân
+│       ├── store/
+│       │   ├── plant_store_ui.js     # Gian hàng, Bộ lọc, Tìm kiếm, Ưu đãi mùa giống, Yêu thích & Chi tiết cây
+│       │   ├── cart_ui.js            # Giỏ hàng (lưu localStorage theo tài khoản & ngăn kéo giỏ)
+│       │   ├── order_payment_ui.js   # Mã giảm giá, Thanh toán, Đặt hàng, Đặt lại đơn hủy & VietQR SePay
+│       │   └── article_guide_ui.js   # Trình đọc Tin tức toàn màn hình & Cẩm nang canh tác (khóa/mở theo đơn)
+│       └── actors/
+│           ├── customer_ui.js        # Actor Khách hàng: Trạng thái đơn, Lịch sử mua & Đánh giá
+│           ├── sales_ui.js           # Actor NV Bán hàng: Xử lý đơn, Voucher, Ưu đãi & Phản hồi
+│           ├── cultivation_ui.js     # Actor NV Trồng trọt: Giống cây & Cẩm nang + AI, Đợt giống trồng
+│           └── admin_ui.js           # Actor Admin: Users, Danh mục, Tin RSS, Doanh thu & Đối soát SePay
 ├── uploads/                        # Lưu trữ ảnh/video tải lên (vườn ươm, giống cây, đánh giá)
 ├── .env.example                    # Mẫu cấu hình biến môi trường (sao chép thành .env, không chứa key thật)
-├── index.html                      # Giao diện HTML SPA nạp CSS & 10 module JS từ /static/
 ├── requirements.txt                # Thư viện Python cần thiết
 ├── run_server.py                   # Script khởi động Uvicorn
 ├── start.bat                       # Chạy nhanh 1-click trên Windows
@@ -227,9 +231,6 @@ DB_NAME=hoanong_erd_2
 # Google Gemini AI (Biên tập RSS, chuẩn hóa nông học & nhận diện ảnh cây con)
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
-
-# Dự phòng quốc tế (tùy chọn)
-PERENUAL_API_KEY=
 
 # Thanh toán SePay / VietQR (tùy chọn)
 SEPAY_API_TOKEN=

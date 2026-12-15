@@ -4,7 +4,6 @@
 
 // ================= 4. CHỨC NĂNG TÁC NHÂN D) NHÂN VIÊN CANH TÁC =================
 let VARIETIES = [];
-let _plantCandidateState = { varietyId: null, varietyName: '', candidates: [], reason: '' };
 
 function escGuideHtml(val) {
   return String(val ?? '')
@@ -93,6 +92,7 @@ function resetVarietyForm(hideCard = true) {
   setVal('varietyGuidePest', '');
   setVal('varietySpecSourceUrl', '');
   setVal('varietyGuideSourceUrl', '');
+  setVal('varietyPestSourceUrl', '');
   setVal('varietyImageUrl', '');
   syncVarietySourceLinkButtons();
   const autoAiCb = document.getElementById('seedlingVisionAutoAiCheckbox');
@@ -258,7 +258,8 @@ function _formatGuideStepsToEditableText(guideObj) {
 function syncVarietySourceLinkButtons() {
   const pairs = [
     ['varietySpecSourceUrl', 'varietySpecSourceLinkBtn'],
-    ['varietyGuideSourceUrl', 'varietyGuideSourceLinkBtn']
+    ['varietyGuideSourceUrl', 'varietyGuideSourceLinkBtn'],
+    ['varietyPestSourceUrl', 'varietyPestSourceLinkBtn']
   ];
   for (const [inputId, btnId] of pairs) {
     const inp = document.getElementById(inputId);
@@ -276,6 +277,33 @@ function syncVarietySourceLinkButtons() {
   }
 }
 
+async function _syncNewCategoryIfCreated(catId, catName = '', wasCreated = false) {
+  if (!catId) return '';
+  const existsInSelect = Boolean(
+    document.querySelector(`#varietyCategory option[value="${catId}"]`)
+  );
+  if ((wasCreated || !existsInSelect) && isApiConnected) {
+    try {
+      const res = await fetch(`${API_BASE}/api/categories`);
+      if (res.ok) {
+        const cats = await res.json();
+        if (Array.isArray(cats) && cats.length > 0) {
+          CATEGORIES = cats;
+          if (typeof renderCategoryTabs === 'function') renderCategoryTabs();
+          if (typeof renderCatalogSidebarFilters === 'function') renderCatalogSidebarFilters();
+          if (typeof renderAdminCategories === 'function') renderAdminCategories();
+          populateVarietyCategorySelects();
+        }
+      }
+    } catch (e) {}
+  }
+  const selectedName = _selectVarietyCategoryById(catId) || catName || '';
+  if (wasCreated && selectedName) {
+    showToast(`Đã tự động thêm danh mục mới "${selectedName}" vào bảng Danh mục!`, 'success');
+  }
+  return selectedName;
+}
+
 function _applyAiPreviewToVarietyForm(data) {
   const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
   const specs = data.specs || {};
@@ -287,14 +315,19 @@ function _applyAiPreviewToVarietyForm(data) {
   if (data.plantApiId || data.apiId) setVal('varietyPlantApiId', data.plantApiId || data.apiId);
   const rawUrls = Array.isArray(data.sourceUrls) ? data.sourceUrls.filter(Boolean) : [];
   const specSrcUrl = data.specSourceUrl || rawUrls.find(u => u.toLowerCase().includes('-ctd')) || rawUrls[0] || '';
-  const guideSrcUrl = data.guideSourceUrl || rawUrls.find(u => u.toLowerCase().includes('khuyennongvn.gov.vn') || u.toLowerCase().includes('-nd')) || rawUrls[rawUrls.length - 1] || specSrcUrl;
+  const guideSrcUrl = data.guideSourceUrl || rawUrls.find(u => u.toLowerCase().includes('-nd')) || rawUrls[rawUrls.length - 1] || specSrcUrl;
+  const pestSrcUrl = data.pestSourceUrl || rawUrls.find(u => u.toLowerCase().includes('#sau-benh') || u.toLowerCase().includes('-bd') || u.toLowerCase().includes('-sd')) || '';
   setVal('varietySpecSourceUrl', specSrcUrl);
   setVal('varietyGuideSourceUrl', guideSrcUrl);
+  setVal('varietyPestSourceUrl', pestSrcUrl);
   syncVarietySourceLinkButtons();
 
   let assignedCatName = '';
   if (data.suggestedCategoryId) {
     assignedCatName = _selectVarietyCategoryById(data.suggestedCategoryId) || data.suggestedCategoryName || '';
+    if (data.categoryAutoCreated || !document.querySelector(`#varietyCategory option[value="${data.suggestedCategoryId}"]`)) {
+      _syncNewCategoryIfCreated(data.suggestedCategoryId, data.suggestedCategoryName || '', Boolean(data.categoryAutoCreated));
+    }
   }
 
   if (specs.growingDays) setVal('varietyGrowingDays', specs.growingDays);
@@ -327,9 +360,8 @@ function _applyAiPreviewToVarietyForm(data) {
 let _seedlingVisionCandidates = [];
 
 const _SEEDLING_EMPTY_THUMB_HTML = `
-  <i class="fa-solid fa-camera text-2xl text-emerald-500"></i>
-  <span class="text-xs font-bold text-emerald-900">Bấm chọn, kéo-thả hoặc Ctrl+V ảnh</span>
-  <span class="text-xs text-slate-400">JPG, PNG, WEBP (tối đa 10MB)</span>
+  <i class="fa-solid fa-camera text-lg text-emerald-500"></i>
+  <span class="text-[10px] font-bold text-emerald-800 leading-tight text-center px-1">Chọn ảnh</span>
 `;
 
 function clearSeedlingVisionBox() {
@@ -381,11 +413,11 @@ function startVarietyAiProgress(mode = 'text') {
   const stages = mode === 'vision'
     ? [
         { at: 10, text: 'AI đang phân tích hình ảnh cây con...' },
-        { at: 40, text: 'Đang tra cứu tài liệu nông học Việt Nam...' },
+        { at: 40, text: 'Đang cào dữ liệu từ camnangcaytrong.com...' },
         { at: 72, text: 'Đang điền thông số sinh trưởng & cẩm nang chi tiết...' }
       ]
     : [
-        { at: 10, text: 'AI đang tra cứu tài liệu khuyến nông Việt Nam...' },
+        { at: 10, text: 'Đang cào dữ liệu từ camnangcaytrong.com...' },
         { at: 45, text: 'Đang tổng hợp thông số sinh trưởng cây giống...' },
         { at: 75, text: 'Đang biên soạn cẩm nang canh tác chi tiết...' }
       ];
@@ -480,8 +512,8 @@ async function handleSeedlingImageFile(file) {
     if (pickBtn) {
       pickBtn.disabled = true;
       pickBtn.innerHTML = shouldRunAi
-        ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu ảnh &amp; AI nhận diện...`
-        : `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh cây giống...`;
+        ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét AI...`
+        : `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh...`;
     }
 
     // 1. Lưu ảnh vào uploads/varieties/ để làm ảnh đại diện cho cây giống (GiongCay.hinhAnh)
@@ -511,7 +543,7 @@ async function handleSeedlingImageFile(file) {
     // 2. Gọi AI Vision nhận diện & điền thông tin + cẩm nang
     startVarietyAiProgress('vision');
     if (hintEl) {
-      hintEl.textContent = 'Đã gắn làm ảnh cây giống • Đang phân tích hình thái cây bằng AI và tra cứu tài liệu Việt Nam...';
+      hintEl.textContent = 'Đang phân tích';
     }
 
     const fd = new FormData();
@@ -551,8 +583,12 @@ async function handleSeedlingImageFile(file) {
     if (ident.vietnameseName && nameEl) nameEl.value = ident.vietnameseName;
     if (ident.englishName && enEl) enEl.value = ident.englishName;
     if (ident.scientificName && sciEl) sciEl.value = ident.scientificName;
-    if (ident.suggestedCategoryId && catEl && Array.from(catEl.options).some(o => o.value === String(ident.suggestedCategoryId))) {
-      catEl.value = String(ident.suggestedCategoryId);
+    if (ident.suggestedCategoryId) {
+      await _syncNewCategoryIfCreated(
+        ident.suggestedCategoryId,
+        ident.suggestedCategoryName || '',
+        Boolean(ident.categoryAutoCreated)
+      );
     }
 
     const confLabel = ident.confidence === 'cao'
@@ -590,8 +626,8 @@ async function handleSeedlingImageFile(file) {
       } else if (candBox) {
         candBox.classList.add('hidden');
       }
-      if (hintEl) hintEl.textContent = 'Đã tự động nhận diện, xếp danh mục & điền đầy đủ thông tin giống cây + cẩm nang. Hãy kiểm tra lại rồi bấm Lưu!';
-      showToast(data.message || 'AI đã nhận diện ảnh & điền đầy đủ dữ liệu xem trước!', 'success');
+      if (hintEl) hintEl.textContent = 'Lưu!';
+      showToast(data.message || 'Đã xong', 'success');
     } else {
       // Cây con còn nhỏ / cần nhân viên bấm chọn 1 trong các loài gợi ý
       if (candBox && _seedlingVisionCandidates.length > 0) {
@@ -682,34 +718,19 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
       englishName,
       scientificName
     };
-    if (overrideChoice?.apiId && overrideChoice?.source && overrideChoice.source !== 'preset') {
-      payload.selectedApiId = String(overrideChoice.apiId);
-      payload.selectedSource = String(overrideChoice.source);
-    }
     const res = await fetch(`${API_BASE}/api/guides/plant-api/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      showToast(data.detail || 'Không thể gọi AI điền dữ liệu trước!', 'error');
-      return;
-    }
-    if (data.status === 'ambiguous' || data.status === 'needs_manual') {
-      openPlantCandidateModal(
-        0,
-        name || englishName || scientificName,
-        data.candidates || [],
-        data.message || '',
-        'preview'
-      );
+    if (!res.ok || data.success === false) {
+      showToast(data.message || data.detail || 'Không thể gọi AI điền dữ liệu trước!', 'error');
       return;
     }
     _applyAiPreviewToVarietyForm(data);
     filledSuccess = true;
     finishVarietyAiProgress(true, '✓ AI đã điền xong thông tin cây giống & cẩm nang!');
-    closePlantCandidateModal();
     showToast(data.message || 'AI đã điền sẵn thông tin cây giống & cẩm nang. Hãy kiểm tra rồi bấm Lưu!', 'success');
   } catch (e) {
     showToast('Lỗi kết nối máy chủ khi gọi AI điền dữ liệu trước!', 'error');
@@ -743,6 +764,7 @@ function loadVarietyIntoForm(varietyId) {
   setVal('varietyToxicityNote', v.luuYDocTinh || '');
   setVal('varietySpecSourceUrl', v.duongDanThongSo || '');
   setVal('varietyGuideSourceUrl', v.duongDanCamNang || '');
+  setVal('varietyPestSourceUrl', v.duongDanSauBenh || '');
   syncVarietySourceLinkButtons();
   clearSeedlingVisionBox();
   setVarietySeedlingPreview(v.hinhAnhGiong || '');
@@ -906,6 +928,7 @@ async function handleSaveVariety() {
   const maNguonDuLieu = getVal('varietyPlantApiId') || null;
   const duongDanThongSo = getVal('varietySpecSourceUrl');
   const duongDanCamNang = getVal('varietyGuideSourceUrl');
+  const duongDanSauBenh = getVal('varietyPestSourceUrl');
   const maDanhMuc = parseInt(getVal('varietyCategory') || '0', 10);
   const xuatXu = getVal('varietyOrigin') || 'Nông trại Hoa Nông';
   const growingDaysRaw = parseInt(getVal('varietyGrowingDays') || '45', 10);
@@ -957,13 +980,14 @@ async function handleSaveVariety() {
     maNguonDuLieu,
     duongDanThongSo,
     duongDanCamNang,
+    duongDanSauBenh,
     tieuDeCamNang,
     moTaNganCamNang,
     noiDungChiTietCamNang,
     noiDungSauBenh
   };
 
-  const staffName = currentUser?.hoTen || 'Kỹ sư Trần Thị Bích';
+  const staffName = currentUser?.hoTen || 'Kỹ sư Hoa Nông';
   const submitBtn = document.getElementById('varietySubmitBtn');
   const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
 
@@ -1003,170 +1027,6 @@ async function handleSaveVariety() {
   }
 
   showToast('Vui lòng kết nối Backend API để lưu cây giống vào MySQL!', 'error');
-}
-
-function openPlantCandidateModal(varietyId, varietyName, candidates = [], reason = '', mode = 'preview') {
-  _plantCandidateState = {
-    varietyId: Number(varietyId || 0),
-    varietyName: varietyName || `#${varietyId}`,
-    candidates: Array.isArray(candidates) ? candidates : [],
-    reason: reason || '',
-    mode: mode || 'preview'
-  };
-  const titleEl = document.getElementById('plantCandidateModalTitle');
-  const reasonEl = document.getElementById('plantCandidateReasonText');
-  const searchEl = document.getElementById('plantCandidateSearchInput');
-  const loadingEl = document.getElementById('plantCandidateLoadingBox');
-
-  if (titleEl) titleEl.textContent = `Xác nhận loài cho: ${_plantCandidateState.varietyName}`;
-  if (reasonEl) {
-    reasonEl.textContent = _plantCandidateState.reason || 'Hãy chọn đúng 1 loài bên dưới hoặc nhập tên tiếng Anh / tên khoa học để tìm trên Perenual / GBIF.';
-  }
-  if (searchEl) searchEl.value = '';
-  if (loadingEl) loadingEl.classList.add('hidden');
-
-  // Gợi ý mở rộng các giống cây VN khớp với tên giống (không giới hạn 50 loài)
-  const presetBar = document.getElementById('plantCandidatePresetBar');
-  const chipsEl = document.getElementById('plantCandidatePresetChips');
-  if (presetBar && chipsEl) {
-    presetBar.classList.add('hidden');
-    chipsEl.innerHTML = '';
-    if (varietyName && varietyName.trim().length >= 2 && isApiConnected) {
-      fetch(`${API_BASE}/api/guides/plant-api/suggest?q=${encodeURIComponent(varietyName.trim())}&limit=6`)
-        .then(r => r.json().catch(() => ({})))
-        .then(d => {
-          const list = Array.isArray(d.suggestions) ? d.suggestions : [];
-          if (list.length === 0) return;
-          presetBar.classList.remove('hidden');
-          chipsEl.innerHTML = list.map(p => {
-            const vn = p.vietnameseName || '';
-            const en = p.englishName || '';
-            const sci = p.scientificName || '';
-            return `
-              <button type="button" onclick="confirmPlantCandidate({ englishName: '${escGuideHtml(en).replace(/'/g, "\\'")}', scientificName: '${escGuideHtml(sci).replace(/'/g, "\\'")}', source: 'ai_suggest' })" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
-                ${escGuideHtml(vn)} ${sci ? `<span class="italic text-emerald-600">(${escGuideHtml(sci)})</span>` : ''}${p.categoryName ? ` • <span class="text-[10px] font-bold">${escGuideHtml(p.categoryName)}</span>` : ''}
-              </button>
-            `;
-          }).join('');
-        })
-        .catch(() => {});
-    }
-  }
-
-  renderPlantCandidateCards();
-  document.getElementById('plantCandidateModalBackdrop')?.classList.remove('hidden');
-}
-
-function closePlantCandidateModal() {
-  document.getElementById('plantCandidateModalBackdrop')?.classList.add('hidden');
-}
-
-function renderPlantCandidateCards() {
-  const listEl = document.getElementById('plantCandidateList');
-  if (!listEl) return;
-  const list = _plantCandidateState.candidates || [];
-  if (list.length === 0) {
-    listEl.innerHTML = `
-      <div class="sm:col-span-2 p-6 text-center rounded-md bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
-        <i class="fa-solid fa-magnifying-glass text-lg text-slate-300 mb-1.5 block"></i>
-        Chưa có ứng viên nào. Hãy bấm 1 gợi ý nhanh ở trên hoặc nhập tên tiếng Anh / tên khoa học (VD: <strong>Tomato</strong>, <strong>Cucumis sativus</strong>) rồi bấm <strong>Tìm loài</strong>.
-      </div>
-    `;
-    return;
-  }
-
-  listEl.innerHTML = list.map((c, idx) => {
-    const srcBadge = c.source === 'perenual'
-      ? `Perenual #${c.apiId || ''}`
-      : c.source === 'trefle'
-        ? `Trefle #${c.apiId || ''}`
-        : `GBIF #${c.apiId || ''}`;
-    const thumb = c.thumbnail || c.imageUrl || '';
-    return `
-      <div class="p-3 rounded-md bg-white border border-slate-200 hover:border-indigo-400 shadow-2xs flex flex-col justify-between gap-2.5 transition">
-        <div class="flex items-start gap-3">
-          ${thumb ? `
-            <img src="${escGuideHtml(thumb)}" alt="${escGuideHtml(c.commonName || c.scientificName)}" class="w-14 h-14 rounded object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">
-          ` : `
-            <div class="w-14 h-14 rounded bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xl shrink-0">
-              <i class="fa-solid fa-seedling"></i>
-            </div>
-          `}
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-100">${escGuideHtml(srcBadge)}</span>
-              ${c.family ? `<span class="text-[10px] text-slate-400 truncate">${escGuideHtml(c.family)}</span>` : ''}
-            </div>
-            <p class="font-bold text-xs text-slate-900 mt-1 line-clamp-1">${escGuideHtml(c.commonName || c.scientificName || 'Loài thực vật')}</p>
-            <p class="text-[11px] italic font-serif text-emerald-700 line-clamp-1">${escGuideHtml(c.scientificName || '')}</p>
-          </div>
-        </div>
-        <button type="button" onclick="confirmPlantCandidateByIndex(${idx})" class="w-full py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
-          Chọn loài này &amp; Đồng bộ ngay
-        </button>
-      </div>
-    `;
-  }).join('');
-}
-
-async function searchPlantSpeciesManual() {
-  const inputEl = document.getElementById('plantCandidateSearchInput');
-  const btn = document.getElementById('plantCandidateSearchBtn');
-  const q = (inputEl?.value || '').trim();
-  if (q.length < 2) {
-    showToast('Vui lòng nhập ít nhất 2 ký tự (tên tiếng Anh hoặc tên khoa học)!', 'error');
-    return;
-  }
-  const prevHtml = btn ? btn.innerHTML : '';
-  try {
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang tìm...`;
-    }
-    const res = await fetch(`${API_BASE}/api/guides/plant-api/search?q=${encodeURIComponent(q)}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      showToast(data.detail || 'Không thể tra cứu loài cây!', 'error');
-      return;
-    }
-    _plantCandidateState.candidates = Array.isArray(data.candidates) ? data.candidates : [];
-    renderPlantCandidateCards();
-    if (_plantCandidateState.candidates.length === 0) {
-      showToast(`Không tìm thấy loài nào cho từ khóa "${q}". Thử dùng tên khoa học Latinh nhé!`, 'info');
-    }
-  } catch (e) {
-    showToast('Lỗi kết nối máy chủ khi tìm kiếm loài!', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml;
-    }
-  }
-}
-
-function confirmPlantCandidateByIndex(idx) {
-  const c = (_plantCandidateState.candidates || [])[idx];
-  if (!c) return;
-  confirmPlantCandidate({
-    apiId: c.apiId,
-    source: c.source,
-    englishName: c.commonName,
-    scientificName: c.scientificName
-  });
-}
-
-async function confirmPlantCandidate(choice) {
-  const loadingEl = document.getElementById('plantCandidateLoadingBox');
-  const loadingText = document.getElementById('plantCandidateLoadingText');
-  try {
-    if (loadingEl) loadingEl.classList.remove('hidden');
-    if (loadingText) {
-      loadingText.textContent = `Đang lấy bản nháp cho ${choice.scientificName || choice.englishName} qua Gemini AI (chưa lưu vào DB)...`;
-    }
-    await handleAiPrefillVarietyForm(choice);
-  } finally {
-    if (loadingEl) loadingEl.classList.add('hidden');
-  }
 }
 
 let _deleteConfirmResolver = null;

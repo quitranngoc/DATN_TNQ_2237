@@ -1,1 +1,0 @@
-# NGOCQUI Farm Backend Package

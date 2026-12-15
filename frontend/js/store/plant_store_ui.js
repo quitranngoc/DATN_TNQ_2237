@@ -807,7 +807,7 @@ function renderReviewMediaHtml(mediaList, indentCls = '') {
         }
         return `
           <a href="${escGuideHtml(url)}" target="_blank" rel="noopener noreferrer" class="block w-24 h-24 rounded overflow-hidden border border-slate-200 hover:border-brand-400 shadow-2xs transition group" title="Bấm để xem ảnh lớn">
-            <img src="${escGuideHtml(url)}" alt="Ảnh đánh giá" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=300&q=80';">
+            <img src="${escGuideHtml(url)}" alt="Ảnh đánh giá" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           </a>
         `;
       }).join('')}

@@ -18,7 +18,7 @@ from backend.models import (
     RevenueReport,
 )
 from backend.database import db
-from backend.services.rss_news_service import rss_news_service
+from backend.services.article_rss_service import rss_news_service
 
 router = APIRouter(
     prefix="/api/admin",

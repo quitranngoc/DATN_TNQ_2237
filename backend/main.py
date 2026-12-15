@@ -8,19 +8,19 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.db_mysql import test_connection
 from backend.database import db
-from backend.services.rss_news_service import rss_news_service
-from backend.services.plant_api_service import plant_api_service
-from backend.services.scheduler import rss_scheduler
+from backend.services.article_rss_service import rss_news_service
+from backend.services.cultivation_ai_service import plant_api_service
+from backend.services.article_scheduler_service import rss_scheduler
 from backend.routers import (
-    auth,
-    products,
-    orders,
-    admin,
-    customer,
-    sales,
-    guides,
-    guest,
-    payment
+    auth_router,
+    plant_router,
+    order_router,
+    payment_router,
+    guest_router,
+    customer_router,
+    sales_router,
+    cultivation_router,
+    admin_router,
 )
 
 # Khởi tạo ứng dụng FastAPI đa mô-đun (Modular Architecture)
@@ -42,27 +42,27 @@ app.add_middleware(
 )
 
 # Đăng ký các Router chức năng theo 5 Tác nhân chính (Actors) & Xác thực
-app.include_router(auth.router)        # Xác thực, OAuth Google, OTP Quên/Đổi mật khẩu
-app.include_router(admin.router)       # A) Quản trị viên
-app.include_router(customer.router)    # B) Khách hàng
-app.include_router(sales.router)       # C) Nhân viên bán hàng
-app.include_router(guides.router)      # D) Nhân viên hướng dẫn
-app.include_router(guest.router)       # E) Khách vãng lai
+app.include_router(auth_router.router)         # Xác thực, OAuth Google, OTP Quên/Đổi mật khẩu
+app.include_router(admin_router.router)        # A) Quản trị viên
+app.include_router(customer_router.router)     # B) Khách hàng
+app.include_router(sales_router.router)        # C) Nhân viên bán hàng
+app.include_router(cultivation_router.router)  # D) Nhân viên trồng trọt & cẩm nang
+app.include_router(guest_router.router)        # E) Khách vãng lai
 
 # Các router nền tảng cho Gian hàng trực tuyến
-app.include_router(products.router)
-app.include_router(orders.router)
-app.include_router(payment.router)
+app.include_router(plant_router.router)
+app.include_router(order_router.router)
+app.include_router(payment_router.router)
 
-# Đường dẫn tới thư mục gốc chứa file index.html, static/ và thư mục ảnh uploads/
+# Đường dẫn tới thư mục giao diện frontend/ và thư mục ảnh tải lên uploads/
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+INDEX_HTML_PATH = os.path.join(FRONTEND_DIR, "index.html")
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
-STATIC_DIR = os.path.join(BASE_DIR, "static")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
-os.makedirs(STATIC_DIR, exist_ok=True)
+os.makedirs(FRONTEND_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
 @app.middleware("http")

@@ -1071,90 +1071,94 @@
   </div>
 
   <!-- ================= VIETQR LIVE PAYMENT MODAL (SEPAY AUTO-CHECK) ================= -->
-  <div id="vietqrPaymentModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[64] hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-lg max-w-lg w-full p-6 sm:p-7 shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 border border-emerald-100">
-      <button type="button" onclick="closeVietQrModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg" title="Đóng">
+  <div id="vietqrPaymentModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[64] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-md max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 border border-emerald-100">
+      <button type="button" onclick="closeVietQrModal()" class="absolute top-3.5 right-4 text-slate-400 hover:text-slate-700 text-lg" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <!-- Header -->
-      <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-        <div class="w-11 h-11 rounded-md bg-gradient-to-tr from-pink-600 to-purple-600 text-white flex items-center justify-center text-xl shadow-md shrink-0">
+      <div class="flex items-center gap-3 pb-3 border-b border-slate-100 pr-7">
+        <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-pink-600 to-purple-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
           <i class="fa-solid fa-qrcode"></i>
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="font-heading font-extrabold text-lg text-slate-900">Thanh Toán Chuyển Khoản QR</h3>
+            <h3 class="font-heading font-extrabold text-base text-slate-900">Thanh Toán Chuyển Khoản QR</h3>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">SePay Tự Động</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Đơn hàng <strong id="vietqrOrderId" class="font-mono text-brand-700">#DH-0</strong> • Hết hạn sau <strong id="vietqrCountdown" class="text-rose-600 font-mono">10:00</strong></p>
         </div>
       </div>
 
-      <!-- QR Code Image -->
-      <div class="mt-4 text-center">
-        <div class="inline-block p-3 bg-white rounded-md border-2 border-emerald-200 shadow-md">
-          <img id="vietqrModalImg" src="" alt="Mã VietQR thanh toán" class="w-56 h-56 sm:w-64 sm:h-64 object-contain mx-auto rounded">
-        </div>
-        <p class="text-xs text-slate-600 mt-2.5">
-          Mở ứng dụng <strong class="text-pink-600">MoMo</strong> hoặc <strong>App Ngân Hàng bất kỳ</strong> để quét mã
-        </p>
-      </div>
-
-      <!-- Transfer Details -->
-      <div class="mt-4 p-4 rounded-md bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-slate-500">Ngân hàng:</span>
-          <strong id="vietqrBankName" class="text-slate-900">TPBank</strong>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-slate-500">Số tài khoản:</span>
-          <div class="flex items-center gap-1.5">
-            <strong id="vietqrAccountNo" class="font-mono text-slate-900">93171828888</strong>
-            <button type="button" onclick="copyPaymentText(document.getElementById('vietqrAccountNo').innerText, 'Số tài khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+      <!-- 2-Column Body (gọn trong 1 khung màn hình, không tràn đáy) -->
+      <div class="mt-3.5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <!-- Cột trái: Mã QR -->
+        <div class="md:col-span-5 text-center flex flex-col items-center justify-center">
+          <div class="inline-block p-2.5 bg-white rounded-md border-2 border-emerald-200 shadow-sm">
+            <img id="vietqrModalImg" src="" alt="Mã VietQR thanh toán" class="w-48 h-48 sm:w-52 sm:h-52 object-contain mx-auto rounded">
           </div>
+          <p class="text-[11px] text-slate-600 mt-2 leading-snug">
+            Mở <strong class="text-pink-600">MoMo</strong> hoặc <strong>App Ngân Hàng</strong> để quét mã
+          </p>
         </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-slate-500">Chủ tài khoản:</span>
-          <strong id="vietqrAccountName" class="text-slate-900 uppercase">TRAN NGOC QUI</strong>
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
-          <span class="text-slate-500">Số tiền chính xác:</span>
-          <div class="flex items-center gap-1.5">
-            <strong id="vietqrAmountText" class="text-base font-extrabold text-rose-600">0 đ</strong>
-            <button type="button" onclick="copyPaymentText(String(activeVietQrSession?.amount || 0), 'Số tiền')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
-          </div>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-slate-500">Nội dung CK:</span>
-          <div class="flex items-center gap-1.5">
-            <strong id="vietqrTransferContent" class="font-mono text-sm font-extrabold text-brand-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">HOANONG DH0</strong>
-            <button type="button" onclick="copyPaymentText(document.getElementById('vietqrTransferContent').innerText, 'Nội dung chuyển khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
-          </div>
-        </div>
-        <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 mt-1">
-          Vui lòng giữ nguyên <strong>số tiền</strong> và <strong>nội dung chuyển khoản</strong> để hệ thống tự động xác nhận sau 3–5 giây.
-        </p>
-      </div>
 
-      <!-- Live Auto-Polling Status -->
-      <div id="vietqrStatusBanner" class="mt-4 p-3 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-center gap-2.5 font-semibold">
-        
-        <span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ TPBank / MoMo...</span>
-      </div>
+        <!-- Cột phải: Thông tin chuyển khoản + Trạng thái + Nút bấm -->
+        <div class="md:col-span-7 space-y-2.5">
+          <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Ngân hàng:</span>
+              <strong id="vietqrBankName" class="text-slate-900">TPBank</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Số tài khoản:</span>
+              <div class="flex items-center gap-1.5">
+                <strong id="vietqrAccountNo" class="font-mono text-slate-900">93171828888</strong>
+                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrAccountNo').innerText, 'Số tài khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Chủ tài khoản:</span>
+              <strong id="vietqrAccountName" class="text-slate-900 uppercase">TRAN NGOC QUI</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+              <span class="text-slate-500">Số tiền chính xác:</span>
+              <div class="flex items-center gap-1.5">
+                <strong id="vietqrAmountText" class="text-sm font-extrabold text-rose-600">0 đ</strong>
+                <button type="button" onclick="copyPaymentText(String(activeVietQrSession?.amount || 0), 'Số tiền')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Nội dung CK:</span>
+              <div class="flex items-center gap-1.5">
+                <strong id="vietqrTransferContent" class="font-mono text-xs font-extrabold text-brand-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">HOANONG DH0</strong>
+                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrTransferContent').innerText, 'Nội dung chuyển khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1 leading-snug">
+              Giữ nguyên <strong>số tiền</strong> và <strong>nội dung CK</strong> để SePay tự động xác nhận sau 3–5 giây.
+            </p>
+          </div>
 
-      <!-- Actions -->
-      <div class="mt-4 space-y-2">
-        <button type="button" onclick="checkVietQrPaymentNow(true)" class="w-full py-2.5 px-4 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
-          Tôi đã chuyển khoản — Kiểm tra ngay
-        </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="cancelVietQrAndReturnToCart()" class="py-2.5 px-3 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition flex items-center justify-center gap-1">
-            Hủy & Về giỏ hàng
-          </button>
-          <button type="button" onclick="closeVietQrModal()" class="py-2.5 px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-            Thanh toán sau
-          </button>
+          <!-- Live Auto-Polling Status -->
+          <div id="vietqrStatusBanner" class="p-2.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-center gap-2 font-semibold text-center">
+            <span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ TPBank / MoMo...</span>
+          </div>
+
+          <!-- Actions -->
+          <div class="space-y-2">
+            <button type="button" onclick="checkVietQrPaymentNow(true)" class="w-full py-2 px-4 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+              Tôi đã chuyển khoản — Kiểm tra ngay
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="cancelVietQrAndReturnToCart()" class="py-2 px-3 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition flex items-center justify-center gap-1">
+                Hủy &amp; Về giỏ hàng
+              </button>
+              <button type="button" onclick="closeVietQrModal()" class="py-2 px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                Thanh toán sau
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1186,8 +1190,8 @@
       <div id="successOrderGuides" class="my-4 text-left"></div>
 
       <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-        <button onclick="closeSuccessModal(); openRoleModal('customer'); switchSubTab('customer', 'orders');" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-md shadow-md transition flex items-center justify-center gap-1.5">
-          Xem Lịch Sử Mua Hàng & Cẩm Nang
+        <button onclick="closeSuccessModal(); openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-md shadow-md transition flex items-center justify-center gap-1.5">
+          Xem Trạng Thái Đơn Hàng
         </button>
         <button onclick="closeSuccessModal()" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-md transition">
           Tiếp Tục Mua Sắm
@@ -1737,13 +1741,13 @@
         <!-- ================= 2. VIEW B: KHÁCH HÀNG ================= -->
         <div id="view_customer" class="role-view hidden">
           <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
-            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Lịch sử mua hàng</button>
-            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Trạng thái đơn hàng</button>
+            <button onclick="switchSubTab('customer', 'tracking')" id="subTabBtn_customer_tracking" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Trạng thái đơn hàng</button>
+            <button onclick="switchSubTab('customer', 'orders')" id="subTabBtn_customer_orders" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Lịch sử mua hàng</button>
             <button onclick="switchSubTab('customer', 'review'); renderCustomerReviewOrders();" id="subTabBtn_customer_review" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Đánh giá &amp; phản hồi</button>
           </div>
 
           <!-- Customer Sub-tab 1: Order History (Đơn đã hoàn thành & Đơn đã hủy) -->
-          <div id="subTab_customer_orders" class="subtab-content">
+          <div id="subTab_customer_orders" class="subtab-content hidden">
             <div class="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -1751,7 +1755,6 @@
                     <span>Lịch Sử Mua Hàng (Đơn Đã Hoàn Thành &amp; Đã Hủy)</span>
                     <span id="custHistoryCountBadge" class="text-xs font-semibold text-brand-700"></span>
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Lưu trữ các đơn bạn đã xác nhận nhận hàng (mở khóa Cẩm nang &amp; Đánh giá) và các đơn đã hủy (có thể Đặt lại ngay).</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" id="custHistoryResetBtn" onclick="resetCustomerHistoryFilters()" class="hidden px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
@@ -1793,8 +1796,8 @@
             </div>
           </div>
 
-          <!-- Customer Sub-tab 2: Active Orders Status (Đơn chưa hoàn thành) -->
-          <div id="subTab_customer_tracking" class="subtab-content hidden">
+          <!-- Customer Sub-tab 2: Active Orders Status (Đơn chưa hoàn thành - mở mặc định đầu tiên) -->
+          <div id="subTab_customer_tracking" class="subtab-content">
             <div class="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -1802,7 +1805,6 @@
                     <span>Trạng Thái Đơn Hàng (Đơn Chưa Hoàn Thành)</span>
                     <span id="custActiveCountBadge" class="text-xs font-semibold text-brand-700"></span>
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Theo dõi các đơn đang chờ thanh toán QR, đang xử lý, đang vận chuyển hoặc chờ bạn xác nhận đã nhận hàng.</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" id="custActiveResetBtn" onclick="resetCustomerActiveFilters()" class="hidden px-3 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
@@ -1857,7 +1859,6 @@
                   <span>Đánh Giá &amp; Phản Hồi Đơn Hàng</span>
                   <span id="custReviewStatsBadge" class="text-xs font-semibold text-brand-700"></span>
                 </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Xem danh sách đơn hàng đã đánh giá &amp; chưa đánh giá. Bấm <strong>Đánh giá</strong> để nhận xét kèm ảnh/video hoặc bấm <strong>Xem</strong> để xem lại đánh giá của bạn.</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" id="custRevFilterBtn_all" onclick="setCustomerReviewFilter('all')" class="px-3.5 py-2 rounded text-xs font-bold bg-brand-600 text-white shadow-xs transition">
@@ -2298,7 +2299,7 @@
                   <h4 id="varietyFormTitle" class="font-heading font-extrabold text-slate-900 text-sm flex items-center gap-2 truncate">
                     Thêm Cây Giống Mới (GiongCay)
                   </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Bố cục 2 cột đồng bộ: Cột trái chọn ảnh / định danh giống • Cột phải chỉnh sửa thông số sinh trưởng &amp; cẩm nang canh tác.</p>
+                  
                 </div>
                 <button type="button" onclick="resetVarietyForm()" id="varietyCancelEditBtn" class="px-3 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
                   <i class="fa-solid fa-xmark"></i> Đóng
@@ -2310,42 +2311,46 @@
               <input type="hidden" id="varietyPlantApiId" value="">
               <input type="hidden" id="varietyImageUrl" value="">
 
-              <!-- Body 2 Cột (Trái 4 cột • Phải 8 cột) -->
-              <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- CỘT TRÁI (4 cột): Ảnh cây giống + AI nhận diện + Định danh giống -->
-                <div class="lg:col-span-4 space-y-3.5">
-                  <!-- Khung Ảnh Cây Giống lớn (aspect 4/3) kiêm Nhận diện AI -->
+              <!-- Body 2 Cột (Trái gọn 295px • Phải rộng tối đa cho dữ liệu) -->
+              <div class="p-3.5 grid grid-cols-1 lg:grid-cols-[295px_minmax(0,1fr)] gap-3.5 items-start">
+                <!-- CỘT TRÁI (295px): Ảnh cây giống gọn + AI nhận diện + Định danh giống -->
+                <div class="space-y-3">
+                  <!-- Khung Ảnh Cây Giống gọn (80x80) kiêm Nhận diện AI -->
                   <div
                     id="seedlingVisionDropzone"
                     ondragover="event.preventDefault(); this.classList.add('border-emerald-500', 'bg-emerald-50/70');"
                     ondragleave="this.classList.remove('border-emerald-500', 'bg-emerald-50/70');"
                     ondrop="handleSeedlingDrop(event)"
-                    class="p-3 rounded-md border border-emerald-200 bg-emerald-50/30 transition space-y-2.5"
+                    class="p-2.5 rounded-md border border-emerald-200 bg-emerald-50/30 transition space-y-2"
                   >
-                    <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-full aspect-[4/3] rounded bg-white border-2 border-dashed border-emerald-200 hover:border-emerald-400 text-emerald-600 flex flex-col items-center justify-center gap-1.5 cursor-pointer overflow-hidden shadow-2xs transition">
-                      <i class="fa-solid fa-camera text-xl text-emerald-500"></i>
-                      <span class="text-[11px] font-bold text-emerald-900">Bấm chọn, kéo-thả hoặc Ctrl+V ảnh</span>
-                      <span class="text-[11px] text-slate-400">JPG, PNG, WEBP (tối đa 10MB)</span>
+                    <div class="flex items-center gap-2.5">
+                      <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-20 h-20 shrink-0 rounded bg-white border-2 border-dashed border-emerald-200 hover:border-emerald-400 text-emerald-600 flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden shadow-2xs transition" title="Bấm chọn, kéo-thả hoặc Ctrl+V ảnh cây giống">
+                        <i class="fa-solid fa-camera text-lg text-emerald-500"></i>
+                        <span class="text-[10px] font-bold text-emerald-800 leading-tight text-center px-1">Chọn ảnh</span>
+                      </div>
+
+                      <div class="flex-1 min-w-0 space-y-1.5">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 truncate">Ảnh Cây Giống</p>
+                        <div class="flex items-center gap-1.5">
+                          <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
+                          <button type="button" id="seedlingVisionPickBtn" onclick="document.getElementById('seedlingVisionFileInput').click()" class="flex-1 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh
+                          </button>
+                          <button type="button" id="seedlingVisionClearBtn" onclick="clearSeedlingVisionBox()" class="hidden px-2 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition shrink-0" title="Xóa ảnh cây giống">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-tight">Kéo-thả, Ctrl+V • JPG/PNG/WEBP ≤10MB</p>
+                      </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                      <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
-                      <button type="button" id="seedlingVisionPickBtn" onclick="document.getElementById('seedlingVisionFileInput').click()" class="flex-1 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh cây giống
-                      </button>
-                      <button type="button" id="seedlingVisionClearBtn" onclick="clearSeedlingVisionBox()" class="hidden px-2.5 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-bold transition shrink-0" title="Xóa ảnh cây giống">
-                        <i class="fa-solid fa-xmark"></i>
-                      </button>
-                    </div>
-
-                    <label class="flex items-start gap-2 text-[11px] font-semibold text-emerald-950 cursor-pointer select-none">
+                    <label class="flex items-start gap-1.5 text-[11px] font-semibold text-emerald-950 cursor-pointer select-none pt-0.5">
                       <input type="checkbox" id="seedlingVisionAutoAiCheckbox" checked class="w-3.5 h-3.5 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 shrink-0">
-                      <span>Tự động dùng AI nhận diện &amp; điền thông số + cẩm nang</span>
+                      <span class="leading-snug">AI nhận diện</span>
                     </label>
-                    <p id="seedlingVisionHint" class="text-[11px] text-slate-500 leading-relaxed">Ảnh này sẽ tự lưu làm <strong>ảnh đại diện cây giống</strong> (hiển thị khi chưa có ảnh đợt cây trồng).</p>
 
                     <!-- Thanh tiến trình đơn giản khi AI đang điền thông tin & cẩm nang -->
-                    <div id="varietyAiProgressBox" class="hidden p-2.5 rounded bg-white border border-emerald-200 space-y-1.5">
+                    <div id="varietyAiProgressBox" class="hidden p-2 rounded bg-white border border-emerald-200 space-y-1.5">
                       <div class="flex items-center justify-between gap-2 text-[11px]">
                         <span id="varietyAiProgressLabel" class="font-bold text-emerald-900 truncate">AI đang tra cứu &amp; điền dữ liệu...</span>
                         <span id="varietyAiProgressPercent" class="font-mono font-extrabold text-emerald-700 shrink-0">0%</span>
@@ -2356,14 +2361,14 @@
                     </div>
 
                     <!-- Kết quả nhận diện / Top 3 loài khả nghi để chọn 1-click -->
-                    <div id="seedlingVisionResultBox" class="hidden p-2.5 rounded bg-white border border-emerald-200 space-y-1.5 text-[11px]">
+                    <div id="seedlingVisionResultBox" class="hidden p-2 rounded bg-white border border-emerald-200 space-y-1.5 text-[11px]">
                       <p id="seedlingVisionResultText" class="text-slate-700 leading-relaxed"></p>
                       <div id="seedlingVisionCandidates" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
                     </div>
                   </div>
 
                   <!-- Khối Định danh giống cây -->
-                  <div class="p-3.5 rounded-md bg-emerald-50/40 border border-emerald-200/80 space-y-2.5">
+                  <div class="p-3 rounded-md bg-emerald-50/40 border border-emerald-200/80 space-y-2">
                     <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 border-b border-emerald-200/70 pb-1.5">
                       Định Danh Cây Giống
                     </p>
@@ -2406,10 +2411,10 @@
                   </div>
                 </div>
 
-                <!-- CỘT PHẢI (8 cột): Thông số sinh trưởng & Cẩm nang canh tác -->
-                <div class="lg:col-span-8 space-y-3.5">
+                <!-- CỘT PHẢI: Thông số sinh trưởng & Cẩm nang canh tác -->
+                <div class="min-w-0 space-y-3">
                   <!-- Khối 1: Thông số sinh trưởng & đặc tính -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
                       <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">1. Thông Số Sinh Trưởng &amp; Đặc Tính Giống</h5>
                     </div>
@@ -2490,13 +2495,24 @@
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Phác đồ phòng trừ sâu bệnh &amp; thời gian cách ly</label>
                         <textarea id="varietyGuidePest" rows="4" oninput="autoResizeTextarea(this)" placeholder="- Sâu hại: ...&#10;- Bệnh hại: ..." class="auto-grow-textarea w-full px-2.5 py-2 rounded border border-slate-200 bg-slate-50/50 focus:bg-white text-xs text-slate-800 leading-relaxed overflow-hidden resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                       </div>
-                      <div class="pt-1 border-t border-emerald-100/80">
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Link nguồn cẩm nang canh tác</label>
-                        <div class="flex items-center gap-2">
-                          <input type="url" id="varietyGuideSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi AI tra cứu (hoặc dán link nguồn cẩm nang canh tác...)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/50 focus:bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                          <a id="varietyGuideSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold whitespace-nowrap transition shrink-0">
-                            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở xem
-                          </a>
+                      <div class="pt-1 border-t border-emerald-100/80 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Link nguồn cẩm nang canh tác</label>
+                          <div class="flex items-center gap-1.5">
+                            <input type="url" id="varietyGuideSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi AI tra cứu (hoặc dán link...)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/50 focus:bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <a id="varietyGuideSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold whitespace-nowrap transition shrink-0">
+                              <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở xem
+                            </a>
+                          </div>
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-semibold text-rose-800 mb-1">Link nguồn sâu bệnh &amp; biện pháp</label>
+                          <div class="flex items-center gap-1.5">
+                            <input type="url" id="varietyPestSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn từ camnangcaytrong.com (#sau-benh)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/50 focus:bg-white text-xs text-slate-800 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                            <a id="varietyPestSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold whitespace-nowrap transition shrink-0">
+                              <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở xem
+                            </a>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2575,44 +2591,46 @@
 
               <input type="hidden" id="batchEditId" value="">
 
-              <!-- Body 2 Cột (Trái 4 cột • Phải 8 cột) -->
-              <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- CỘT TRÁI (4 cột): Ảnh đợt cây trồng lớn + Quy tắc hạn dùng -->
-                <div class="lg:col-span-4 space-y-3.5">
-                  <div class="p-3 rounded-md border border-emerald-200 bg-emerald-50/30 space-y-2.5">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">Ảnh Thực Tế Đợt Cây Trồng</p>
-                    <div id="batchImagePreview" data-always-visible="true" class="space-y-1.5">
-                      <div onclick="document.getElementById('batchImageFile').click()" class="w-full aspect-[4/3] rounded bg-white border border-emerald-200 overflow-hidden cursor-pointer shadow-2xs relative group">
-                        <img src="/static/images/hoanong-placeholder.svg" alt="Ảnh đợt cây trồng" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
+              <!-- Body 2 Cột (Trái gọn 270px • Phải rộng tối đa cho dữ liệu đợt trồng) -->
+              <div class="p-3.5 grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-3.5 items-start">
+                <!-- CỘT TRÁI (270px): Ảnh đợt cây trồng gọn + Quy tắc hạn dùng -->
+                <div class="space-y-3">
+                  <div class="p-2.5 rounded-md border border-emerald-200 bg-emerald-50/30 space-y-2">
+                    <div class="flex items-center gap-2.5">
+                      <div id="batchImagePreview" data-always-visible="true" class="shrink-0">
+                        <div onclick="document.getElementById('batchImageFile').click()" class="w-20 h-20 rounded bg-white border border-emerald-200 hover:border-emerald-400 overflow-hidden cursor-pointer shadow-2xs relative group transition" title="Bấm để chọn ảnh đợt cây trồng">
+                          <img src="/static/images/hoanong-placeholder.svg" alt="Ảnh đợt cây trồng" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300">
+                        </div>
                       </div>
-                      <span class="hidden text-[11px] text-slate-500 truncate block font-mono"></span>
+
+                      <div class="flex-1 min-w-0 space-y-1.5">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 truncate">Ảnh Đợt Trồng</p>
+                        <div class="flex items-center gap-1.5">
+                          <input type="file" id="batchImageFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'batchImage', 'batchImagePreview', 'batchImageUploadBtn')">
+                          <button type="button" id="batchImageUploadBtn" onclick="document.getElementById('batchImageFile').click()" class="flex-1 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh
+                          </button>
+                          <button type="button" id="batchImageClearBtn" onclick="clearImageField('batchImage', 'batchImagePreview')" class="hidden px-2 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition shrink-0" title="Xóa ảnh đợt trồng">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-tight">Để trống sẽ dùng ảnh cây giống.</p>
+                      </div>
                     </div>
 
-                    <div class="space-y-2">
-                      <input type="text" id="batchImage" oninput="updateImageFieldPreview('batchImage', 'batchImagePreview')" placeholder="Dán link ảnh hoặc bấm Chọn ảnh bên dưới..." class="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                      <div class="flex items-center gap-2">
-                        <input type="file" id="batchImageFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'batchImage', 'batchImagePreview', 'batchImageUploadBtn')">
-                        <button type="button" id="batchImageUploadBtn" onclick="document.getElementById('batchImageFile').click()" class="flex-1 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                          <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh từ máy
-                        </button>
-                        <button type="button" id="batchImageClearBtn" onclick="clearImageField('batchImage', 'batchImagePreview')" class="hidden px-2.5 py-1.5 rounded bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-bold transition shrink-0" title="Xóa ảnh đợt trồng">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
-                      </div>
-                    </div>
+                    <input type="text" id="batchImage" oninput="updateImageFieldPreview('batchImage', 'batchImagePreview')" placeholder="Hoặc dán link ảnh https://..." class="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                   </div>
 
-                  <div class="p-3 rounded-md bg-emerald-50/60 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-1 leading-relaxed">
+                  <div class="p-2.5 rounded-md bg-emerald-50/60 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-1 leading-snug">
                     <p class="font-bold text-emerald-900">Quy tắc hạn tiêu thụ 1 tháng</p>
-                    <p><code class="font-mono text-[11px] bg-white px-1 py-0.5 rounded border border-emerald-200">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn hệ thống tự chuyển <em>Hết hạn / Ngưng bán</em>.</p>
-                    <p class="text-slate-600 pt-0.5">Nếu để trống ảnh đợt trồng, gian hàng sẽ tự hiển thị ảnh đại diện của cây giống.</p>
+                    <p><code class="font-mono text-[10.5px] bg-white px-1 py-0.5 rounded border border-emerald-200">thoiGianTieuThu</code> tự tính bằng <strong>Ngày thu hoạch + 1 tháng</strong>; quá hạn hệ thống tự chuyển <em>Hết hạn / Ngưng bán</em>.</p>
                   </div>
                 </div>
 
-                <!-- CỘT PHẢI (8 cột): Thông tin đợt gieo, Lịch thu hoạch & Sản lượng / Giá bán -->
-                <div class="lg:col-span-8 space-y-3.5">
+                <!-- CỘT PHẢI: Thông tin đợt gieo, Lịch thu hoạch & Sản lượng / Giá bán -->
+                <div class="min-w-0 space-y-3">
                   <!-- Nhóm 1: Thông tin giống & vị trí -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">1. Thông Tin Đợt Gieo Trồng</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
@@ -2629,7 +2647,7 @@
                   </div>
 
                   <!-- Nhóm 2: Mốc thời gian -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">2. Lịch Gieo, Thu Hoạch &amp; Hạn Tiêu Thụ</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
@@ -2648,7 +2666,7 @@
                   </div>
 
                   <!-- Nhóm 3: Sản lượng, giá bán & trạng thái -->
-                  <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <div class="p-3 rounded-md bg-white border border-slate-200 shadow-2xs space-y-2">
                     <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 pb-1.5 border-b border-slate-100">3. Sản Lượng, Giá Mở Bán &amp; Trạng Thái</h5>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
@@ -2808,7 +2826,7 @@
 
           <div class="flex items-center justify-between gap-2 text-xs pt-0.5">
             <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
-              <input type="checkbox" id="loginRememberMe" checked class="w-3.5 h-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+              <input type="checkbox" id="loginRememberMe" class="w-3.5 h-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
               <span>Ghi nhớ đăng nhập</span>
             </label>
             <button type="button" onclick="switchAuthModalView('forgot')" class="text-brand-700 hover:text-brand-800 font-semibold hover:underline">
@@ -3285,71 +3303,6 @@
     </div>
   </div>
 
-  <!-- ================= PLANT SPECIES 1-CLICK CONFIRMATION MODAL (LUỒNG 2 - CÁCH 3) ================= -->
-  <div id="plantCandidateModalBackdrop" onclick="if (event.target === this) closePlantCandidateModal()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[85] hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg max-w-2xl w-full max-h-[88vh] overflow-hidden shadow-2xl border border-indigo-100 flex flex-col">
-      <!-- Header -->
-      <div class="bg-gradient-to-r from-indigo-600 via-emerald-600 to-teal-600 px-6 py-4 text-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-md bg-white/20 backdrop-blur flex items-center justify-center text-lg shrink-0">
-            <i class="fa-solid fa-leaf"></i>
-          </div>
-          <div class="min-w-0">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Xác nhận 1-click • Perenual / GBIF + Gemini AI</span>
-            <h3 id="plantCandidateModalTitle" class="font-heading font-extrabold text-base leading-tight truncate">Chọn đúng loài cây để đồng bộ</h3>
-          </div>
-        </div>
-        <button type="button" onclick="closePlantCandidateModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition shrink-0" aria-label="Đóng">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <div id="plantCandidateReasonBox" class="p-3.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-          
-          <p id="plantCandidateReasonText" class="leading-relaxed">Có nhiều loài gần giống nhau. Hãy chọn đúng loài bên dưới hoặc tra cứu thêm bằng tên tiếng Anh / tên khoa học để tránh ghép nhầm cẩm nang.</p>
-        </div>
-
-        <!-- Tìm kiếm thủ công trực tiếp trên Perenual / GBIF -->
-        <div class="flex flex-col sm:flex-row gap-2">
-          <div class="relative flex-1">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="plantCandidateSearchInput" onkeydown="if (event.key === 'Enter') { event.preventDefault(); searchPlantSpeciesManual(); }" placeholder="Nhập tên tiếng Anh hoặc tên khoa học (VD: Solanum lycopersicum, Sunflower)..." class="w-full pl-8 pr-3 py-2.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          </div>
-          <button type="button" id="plantCandidateSearchBtn" onclick="searchPlantSpeciesManual()" class="px-4 py-2.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-            <i class="fa-solid fa-magnifying-glass"></i> Tìm loài
-          </button>
-        </div>
-
-        <!-- Gợi ý mở rộng các giống cây VN khớp từ khóa -->
-        <div id="plantCandidatePresetBar" class="hidden space-y-1.5">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Gợi ý giống cây trồng Việt Nam:</p>
-          <div id="plantCandidatePresetChips" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <!-- Trạng thái đang đồng bộ -->
-        <div id="plantCandidateLoadingBox" class="hidden p-4 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-3">
-          <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-base"></i>
-          <span id="plantCandidateLoadingText" class="font-semibold">Đang lấy dữ liệu từ Perenual/GBIF và biên dịch cẩm nang qua Gemini AI...</span>
-        </div>
-
-        <!-- Danh sách ứng viên loài (1-click cards) -->
-        <div id="plantCandidateList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Rendered by JS -->
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-        <span class="text-[11px] text-slate-500">Mỗi loài sau khi chọn sẽ lưu mã định danh (ID) để tái sử dụng không tốn quota.</span>
-        <button type="button" onclick="closePlantCandidateModal()" class="px-4 py-2 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition">
-          Đóng
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= FLOATING CONTACT & BACK TO TOP ================= -->
   <div class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
     
@@ -3362,17 +3315,17 @@
   <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
   <div id="toastContainer" style="top: calc(var(--site-top-offset, 132px) + 12px);" class="fixed right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= JAVASCRIPT APP LOGIC (10 MODULE THEO CHỨC NĂNG & ACTOR) ================= -->
-  <script src="/static/js/app_core.js"></script>
-  <script src="/static/js/auth_account.js"></script>
-  <script src="/static/js/product_store.js"></script>
-  <script src="/static/js/shopping_cart.js"></script>
-  <script src="/static/js/order_checkout.js"></script>
-  <script src="/static/js/article_guide_viewer.js"></script>
-  <script src="/static/js/customer_workspace.js"></script>
-  <script src="/static/js/sales_workspace.js"></script>
-  <script src="/static/js/cultivation_workspace.js"></script>
-  <script src="/static/js/admin_workspace.js"></script>
+  <!-- ================= JAVASCRIPT APP LOGIC (10 MODULE CHUẨN <chức_năng>_ui.js) ================= -->
+  <script src="/static/js/core/app_core.js"></script>
+  <script src="/static/js/core/auth_ui.js"></script>
+  <script src="/static/js/store/plant_store_ui.js"></script>
+  <script src="/static/js/store/cart_ui.js"></script>
+  <script src="/static/js/store/order_payment_ui.js"></script>
+  <script src="/static/js/store/article_guide_ui.js"></script>
+  <script src="/static/js/actors/customer_ui.js"></script>
+  <script src="/static/js/actors/sales_ui.js"></script>
+  <script src="/static/js/actors/cultivation_ui.js"></script>
+  <script src="/static/js/actors/admin_ui.js"></script>
 
 </body>
 </html>

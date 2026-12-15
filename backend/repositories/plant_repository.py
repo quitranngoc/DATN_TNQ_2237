@@ -1,4 +1,4 @@
-from backend.repositories.common import *  # noqa: F401, F403
+from backend.repositories.base_repository import *  # noqa: F401, F403
 
 
 class PlantRepository:
@@ -125,7 +125,7 @@ class PlantRepository:
                 g.nhietDoPhuHop, g.moTa,
                 g.tenTiengAnh, g.tenKhoaHoc, g.nguonDuLieu, g.maNguonDuLieu, g.trangThaiDongBo,
                 g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
-                g.duongDanThongSo, g.duongDanCamNang,
+                g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                 d.tenDanhMuc,
                 COALESCE(
                     (SELECT gt.donGia FROM GiongTrong gt
@@ -279,6 +279,7 @@ class PlantRepository:
             "luuYDocTinh": r.get("luuYDocTinh") or "",
             "duongDanThongSo": r.get("duongDanThongSo") or "",
             "duongDanCamNang": r.get("duongDanCamNang") or "",
+            "duongDanSauBenh": r.get("duongDanSauBenh") or "",
         }
 
     def ensure_variety_image_schema(self) -> None:
@@ -289,6 +290,7 @@ class PlantRepository:
                 ("hinhAnh", "VARCHAR(500) NULL AFTER moTa"),
                 ("duongDanThongSo", "VARCHAR(500) NULL"),
                 ("duongDanCamNang", "VARCHAR(500) NULL"),
+                ("duongDanSauBenh", "VARCHAR(500) NULL"),
             ]
             for col_name, col_def in extra_cols:
                 cur.execute(
@@ -458,6 +460,7 @@ class PlantRepository:
             "luuYDocTinh": (r.get("luuYDocTinh") or "").strip(),
             "duongDanThongSo": (r.get("duongDanThongSo") or "").strip(),
             "duongDanCamNang": (r.get("duongDanCamNang") or "").strip(),
+            "duongDanSauBenh": (r.get("duongDanSauBenh") or "").strip(),
             "moTaNgan": r.get("moTaNgan") or r.get("noiDung") or "",
             "noiDungChiTiet": guide_detail,
             "noiDung": r.get("noiDung") or "Sử dụng chế phẩm sinh học tỏi ớt gừng và nấm đối kháng Trichoderma định kỳ.",
@@ -474,7 +477,7 @@ class PlantRepository:
                    g.tenGiongCay, g.tenTiengAnh, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
                    g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc,
                    g.chuKySong, g.anhSang, g.doPhDat, g.dacDiem, g.luuYDocTinh,
-                   g.duongDanThongSo, g.duongDanCamNang,
+                   g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                    d.tenDanhMuc
             FROM CamNang c
             JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
@@ -517,7 +520,7 @@ class PlantRepository:
                        g.tenGiongCay, g.tenTiengAnh, g.maDanhMuc, g.xuatXu, g.thoiGianSinhTruong, g.muaVuTrong,
                        g.loaiDatPhuHop, g.nhietDoPhuHop, g.tenKhoaHoc, g.nhuCauNuoc,
                        g.chuKySong, g.anhSang, g.doPhDat, g.dacDiem, g.luuYDocTinh,
-                       g.duongDanThongSo, g.duongDanCamNang,
+                       g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                        d.tenDanhMuc
                 FROM CamNang c
                 JOIN GiongCay g ON c.maGiongCay = g.maGiongCay
@@ -564,6 +567,7 @@ class PlantRepository:
             "luuYDocTinh": r.get("luuYDocTinh") or "",
             "duongDanThongSo": r.get("duongDanThongSo") or "",
             "duongDanCamNang": r.get("duongDanCamNang") or "",
+            "duongDanSauBenh": r.get("duongDanSauBenh") or "",
             "xuatXu": r.get("xuatXu") or "",
             "dacDiem": r.get("dacDiem") or "",
             "thoiGianSinhTruong": r.get("thoiGianSinhTruong"),
@@ -584,7 +588,7 @@ class PlantRepository:
                    g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                    g.tenTiengAnh, g.tenKhoaHoc, g.nguonDuLieu, g.maNguonDuLieu, g.trangThaiDongBo,
                    g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
-                   g.duongDanThongSo, g.duongDanCamNang,
+                   g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                    d.tenDanhMuc,
                    (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
                    (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
@@ -625,7 +629,7 @@ class PlantRepository:
                        g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                        g.tenTiengAnh, g.tenKhoaHoc, g.nguonDuLieu, g.maNguonDuLieu, g.trangThaiDongBo,
                        g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
-                       g.duongDanThongSo, g.duongDanCamNang,
+                       g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                        d.tenDanhMuc,
                        (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
                        (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
@@ -708,7 +712,7 @@ class PlantRepository:
             )
             step_order += 1
 
-    def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
+    def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Dict:
         self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
@@ -730,8 +734,8 @@ class PlantRepository:
                      muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa, hinhAnh,
                      chuKySong, anhSang, nhuCauNuoc, doPhDat, luuYDocTinh,
                      nguonDuLieu, maNguonDuLieu, trangThaiDongBo,
-                     duongDanThongSo, duongDanCamNang)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     duongDanThongSo, duongDanCamNang, duongDanSauBenh)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     payload.maDanhMuc,
@@ -756,6 +760,7 @@ class PlantRepository:
                     sync_status,
                     (getattr(payload, "duongDanThongSo", None) or "").strip()[:500] or None,
                     (getattr(payload, "duongDanCamNang", None) or "").strip()[:500] or None,
+                    (getattr(payload, "duongDanSauBenh", None) or "").strip()[:500] or None,
                 ),
             )
             new_id = cur.lastrowid
@@ -791,7 +796,7 @@ class PlantRepository:
                 )
         return self.get_variety_by_id(new_id)  # type: ignore
 
-    def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Optional[Dict]:
+    def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Optional[Dict]:
         self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
@@ -851,7 +856,8 @@ class PlantRepository:
                     maNguonDuLieu = %s,
                     trangThaiDongBo = %s,
                     duongDanThongSo = %s,
-                    duongDanCamNang = %s
+                    duongDanCamNang = %s,
+                    duongDanSauBenh = %s
                 WHERE maGiongCay = %s
                 """,
                 (
@@ -877,6 +883,7 @@ class PlantRepository:
                     new_sync_status,
                     _pick("duongDanThongSo", 500),
                     _pick("duongDanCamNang", 500),
+                    _pick("duongDanSauBenh", 500),
                     variety_id,
                 ),
             )

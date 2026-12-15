@@ -116,7 +116,7 @@ function renderArticleReaderSidebar() {
         }">
         <img src="${escGuideHtml(resolveUploadedImageUrl(item.hinhAnh))}" alt="${escGuideHtml(item.tieuDe)}"
           class="w-14 h-14 rounded object-cover shrink-0 border border-slate-100"
-          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=200&q=80';">
+          onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex items-center gap-1 flex-wrap">
             ${isCurrent ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-brand-600 text-white uppercase">Đang đọc</span>` : ''}
@@ -295,7 +295,7 @@ function openArticleModal(articleId, fromAdmin = null) {
     <div class="bg-white rounded-lg border border-slate-200/80 shadow-sm overflow-hidden">
       <!-- Ảnh bìa lớn -->
       <div class="relative w-full h-64 sm:h-80 lg:h-96 bg-slate-900 overflow-hidden">
-        <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1000&q=80';">
+        <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent"></div>
         <div class="absolute bottom-5 left-6 right-6 sm:left-10 sm:right-10 flex items-center gap-2 flex-wrap">
           <span class="text-xs font-bold px-3.5 py-1 rounded bg-brand-600 text-white uppercase tracking-wider shadow">${escGuideHtml(a.loaiBaiViet)}</span>
@@ -669,8 +669,10 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
   const toxicityNote = g.luuYDocTinh || linkedVariety?.luuYDocTinh || linkedProd?.luuYDocTinh || '';
   const rawSpecUrl = (g.duongDanThongSo || linkedVariety?.duongDanThongSo || linkedProd?.duongDanThongSo || '').trim();
   const rawGuideUrl = (g.duongDanCamNang || linkedVariety?.duongDanCamNang || linkedProd?.duongDanCamNang || '').trim();
+  const rawPestUrl = (g.duongDanSauBenh || linkedVariety?.duongDanSauBenh || linkedProd?.duongDanSauBenh || '').trim();
   const specSourceUrl = /^https?:\/\/\S+/i.test(rawSpecUrl) ? rawSpecUrl : '';
   const guideSourceUrl = /^https?:\/\/\S+/i.test(rawGuideUrl) ? rawGuideUrl : '';
+  const pestSourceUrl = /^https?:\/\/\S+/i.test(rawPestUrl) ? rawPestUrl : '';
   const _formatSourceHost = (u) => {
     try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; }
   };
@@ -784,13 +786,21 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
           </div>
 
           <div>
-            <h4 class="font-bold text-rose-800 text-[13px] mb-1.5 flex items-center gap-1.5">
-              Phác Đồ Phòng Trừ Sâu Bệnh &amp; Cách Ly An Toàn
-            </h4>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <h4 class="font-bold text-rose-800 text-[13px] flex items-center gap-1.5">
+                Phác Đồ Phòng Trừ Sâu Bệnh &amp; Cách Ly An Toàn
+              </h4>
+              ${pestSourceUrl ? `
+                <a href="${escGuideHtml(pestSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-semibold transition">
+                  <span>Xem nguồn sâu bệnh (${escGuideHtml(_formatSourceHost(pestSourceUrl))})</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              ` : ''}
+            </div>
             <p class="p-3.5 rounded-md bg-rose-50 border border-rose-100 text-rose-950 text-xs leading-relaxed whitespace-pre-line">${escGuideHtml(g.noiDung || '')}</p>
           </div>
 
-          ${(specSourceUrl || guideSourceUrl) ? `
+          ${(specSourceUrl || guideSourceUrl || pestSourceUrl) ? `
             <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span class="font-bold text-slate-700">Tài liệu tham khảo gốc:</span>
               <div class="flex flex-wrap items-center gap-2">
@@ -803,6 +813,12 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
                 ${guideSourceUrl ? `
                   <a href="${escGuideHtml(guideSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition">
                     <span>Cẩm nang canh tác (${escGuideHtml(_formatSourceHost(guideSourceUrl))})</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  </a>
+                ` : ''}
+                ${pestSourceUrl ? `
+                  <a href="${escGuideHtml(pestSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-rose-50 text-rose-800 border border-rose-200 font-semibold transition">
+                    <span>Sâu bệnh &amp; biện pháp (${escGuideHtml(_formatSourceHost(pestSourceUrl))})</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
                 ` : ''}

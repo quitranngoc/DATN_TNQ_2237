@@ -13,17 +13,9 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.db_mysql import db_cursor
-from backend.services.ai_client import ai_client
+from backend.services.gemini_ai_service import ai_client
 
-# Thư viện ảnh dự phòng nội bộ theo chuyên mục (Lớp 3 - Image Quality Gate)
-CATEGORY_FALLBACK_IMAGES: Dict[str, str] = {
-    "Kỹ thuật canh tác": "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80",
-    "Kỹ thuật giống cây": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80",
-    "Thị trường nông sản": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80",
-    "Tin tức trang trại": "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80",
-    "Thông báo mùa vụ": "https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=800&q=80",
-    "Tin tức": "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=800&q=80",
-}
+DEFAULT_ARTICLE_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
 
 # Lớp 2 - Danh sách đen (tin không liên quan nông nghiệp)
 BLACKLIST_KEYWORDS: List[str] = [
@@ -111,20 +103,6 @@ AGRI_WHITELIST_KEYWORDS: List[str] = [
     "ghép cành",
     "cấy mô",
 ]
-
-# Từ điển từ khóa phụ trợ giúp Smart Cross-linking nhận diện giống cây chuẩn hơn
-PRODUCT_KEYWORD_SYNONYMS: Dict[str, List[str]] = {
-    "cải ngọt": ["cải ngọt", "rau cải", "rau ăn lá", "rau màu", "rau xanh"],
-    "cà chua": ["cà chua", "cà chua bi", "nhà màng"],
-    "hướng dương": ["hướng dương", "hoa hướng dương", "hoa cắt cành"],
-    "dạ yến thảo": ["dạ yến thảo", "hoa ban công", "hoa cảnh"],
-    "dưa lưới": ["dưa lưới", "dưa lê", "nhà màng", "công nghệ cao"],
-    "xà lách": ["xà lách", "rau xà lách", "thủy canh", "rau ăn lá"],
-    "dưa leo": ["dưa leo", "dưa chuột", "dây leo"],
-    "cúc mâm xôi": ["cúc mâm xôi", "hoa cúc", "hoa tết", "làng hoa"],
-    "hoa hồng": ["hoa hồng", "hồng leo", "hoa cảnh"],
-    "dâu tây": ["dâu tây", "đà lạt", "trái cây ôn đới", "cấy mô"],
-}
 
 
 def _strip_html(raw_html: str) -> str:
@@ -615,37 +593,37 @@ class RssNewsService:
     def resolve_thumbnail(self, raw_url: Optional[str], category: str) -> Tuple[str, bool]:
         if raw_url and _is_image_url_reachable(raw_url):
             return raw_url, False
-        fallback = CATEGORY_FALLBACK_IMAGES.get(category) or CATEGORY_FALLBACK_IMAGES["Tin tức"]
-        return fallback, True
+        return DEFAULT_ARTICLE_PLACEHOLDER, True
 
-    # ================= BƯỚC 4: SMART CROSS-LINKING =================
+    # ================= BƯỚC 4: SMART CROSS-LINKING (100% ĐỘNG TỪ MYSQL) =================
     def find_related_products(self, text: str, max_products: int = 3) -> List[int]:
         hay = (text or "").lower()
         with db_cursor() as cur:
-            cur.execute("SELECT maGiongCay, tenGiongCay, moTa FROM GiongCay ORDER BY maGiongCay ASC")
+            cur.execute(
+                """
+                SELECT g.maGiongCay, g.tenGiongCay, d.tenDanhMuc
+                FROM GiongCay g
+                LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+                ORDER BY g.maGiongCay ASC
+                """
+            )
             plants = cur.fetchall()
 
         scored: List[Tuple[int, int]] = []
         for p in plants:
             pid = int(p["maGiongCay"])
             name_low = (p["tenGiongCay"] or "").lower()
+            cat_low = (p.get("tenDanhMuc") or "").lower()
             score = 0
 
-            # Khớp tên đầy đủ hoặc phần tên chính (bỏ F1, giống...)
             core_name = re.sub(r"\b(f1|giống|cây|hạt|chuẩn|siêu|chịu nhiệt|đỏ|vàng|xanh)\b", "", name_low).strip()
             core_name = re.sub(r"\s+", " ", core_name)
             if name_low and name_low in hay:
                 score += 10
             elif len(core_name) >= 4 and core_name in hay:
                 score += 7
-
-            # Khớp từ điển từ khóa đồng nghĩa
-            for key_phrase, syns in PRODUCT_KEYWORD_SYNONYMS.items():
-                if key_phrase in name_low:
-                    for syn in syns:
-                        if syn in hay:
-                            score += 4 if syn == key_phrase else 2
-                            break
+            elif len(cat_low) >= 4 and cat_low in hay:
+                score += 2
 
             if score > 0:
                 scored.append((score, pid))

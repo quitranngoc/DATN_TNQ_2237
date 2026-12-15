@@ -798,7 +798,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
             Cẩm nang gieo trồng sẽ mở khóa khi bạn nhận hàng
           </p>
           <p class="text-[11px] text-amber-800 leading-relaxed">
-            Sau khi đơn hàng <strong>#${finalOrderId}</strong> được giao thành công và bạn bấm nút <strong>"Xác nhận đã nhận hàng"</strong> trong mục <em>Lịch sử đơn hàng</em>, cẩm nang kỹ thuật canh tác và mục đánh giá sản phẩm sẽ <strong>tự động mở khóa</strong>.
+            Sau khi đơn hàng <strong>#${finalOrderId}</strong> được giao thành công và bạn bấm nút <strong>"Xác nhận đã nhận hàng"</strong> trong mục <em>Trạng thái đơn hàng</em>, cẩm nang kỹ thuật canh tác và mục đánh giá sản phẩm sẽ <strong>tự động mở khóa</strong>.
           </p>
         </div>
       `;

@@ -6,54 +6,89 @@
 const AUTH_STORAGE_USER_KEY = 'hoanong_current_user';
 const AUTH_STORAGE_TOKEN_KEY = 'hoanong_access_token';
 const AUTH_STORAGE_EXP_KEY = 'hoanong_token_expires_at';
+const AUTH_TAB_GUEST_KEY = 'hoanong_tab_guest';
 
 let authPublicConfig = { googleEnabled: false, googleClientId: '' };
 let gisInitialized = false;
 
 function getAuthToken() {
   try {
-    return localStorage.getItem(AUTH_STORAGE_TOKEN_KEY) || sessionStorage.getItem(AUTH_STORAGE_TOKEN_KEY) || '';
+    const tabToken = sessionStorage.getItem(AUTH_STORAGE_TOKEN_KEY);
+    if (tabToken) return tabToken;
+    if (sessionStorage.getItem(AUTH_TAB_GUEST_KEY) === '1') return '';
+    return localStorage.getItem(AUTH_STORAGE_TOKEN_KEY) || '';
   } catch (e) {
     return '';
   }
 }
 
 function saveAuthSession(user, accessToken, rememberMe = true, expiresAt = '') {
-  clearAuthSession();
-  const targetStorage = rememberMe ? localStorage : sessionStorage;
   try {
-    targetStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
-    if (accessToken) targetStorage.setItem(AUTH_STORAGE_TOKEN_KEY, accessToken);
-    if (expiresAt) targetStorage.setItem(AUTH_STORAGE_EXP_KEY, expiresAt);
+    sessionStorage.removeItem(AUTH_TAB_GUEST_KEY);
+    if (rememberMe) {
+      // Ghi nhớ đăng nhập: lưu localStorage dùng chung và xóa phiên tạm ở tab này
+      [AUTH_STORAGE_USER_KEY, AUTH_STORAGE_TOKEN_KEY, AUTH_STORAGE_EXP_KEY].forEach(k => {
+        sessionStorage.removeItem(k);
+        localStorage.removeItem(k);
+      });
+      localStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
+      if (accessToken) localStorage.setItem(AUTH_STORAGE_TOKEN_KEY, accessToken);
+      if (expiresAt) localStorage.setItem(AUTH_STORAGE_EXP_KEY, expiresAt);
+    } else {
+      // Không ghi nhớ: chỉ lưu sessionStorage riêng của tab này, KHÔNG đụng tới localStorage của các tab khác
+      [AUTH_STORAGE_USER_KEY, AUTH_STORAGE_TOKEN_KEY, AUTH_STORAGE_EXP_KEY].forEach(k => {
+        sessionStorage.removeItem(k);
+      });
+      sessionStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
+      if (accessToken) sessionStorage.setItem(AUTH_STORAGE_TOKEN_KEY, accessToken);
+      if (expiresAt) sessionStorage.setItem(AUTH_STORAGE_EXP_KEY, expiresAt);
+    }
   } catch (e) {}
 }
 
 function persistCurrentUserProfile(user) {
   if (!user) return;
   try {
-    if (localStorage.getItem(AUTH_STORAGE_USER_KEY) || localStorage.getItem(AUTH_STORAGE_TOKEN_KEY)) {
-      localStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
-    } else if (sessionStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_TOKEN_KEY)) {
+    if (sessionStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_TOKEN_KEY)) {
       sessionStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
-    } else {
+    } else if (localStorage.getItem(AUTH_STORAGE_USER_KEY) || localStorage.getItem(AUTH_STORAGE_TOKEN_KEY)) {
       localStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
+    } else {
+      sessionStorage.setItem(AUTH_STORAGE_USER_KEY, JSON.stringify(user));
     }
   } catch (e) {}
 }
 
 function clearAuthSession() {
   try {
+    const hasTabSession = Boolean(
+      sessionStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_TOKEN_KEY)
+    );
+    if (hasTabSession) {
+      // Tab này đang dùng phiên riêng (bỏ tick Ghi nhớ) -> chỉ đăng xuất đúng tab này
+      [AUTH_STORAGE_USER_KEY, AUTH_STORAGE_TOKEN_KEY, AUTH_STORAGE_EXP_KEY].forEach(k => {
+        sessionStorage.removeItem(k);
+      });
+      if (localStorage.getItem(AUTH_STORAGE_USER_KEY)) {
+        sessionStorage.setItem(AUTH_TAB_GUEST_KEY, '1');
+      }
+      return;
+    }
+    // Tab đang dùng phiên localStorage dùng chung -> xóa sạch
     [localStorage, sessionStorage].forEach(store => {
       store.removeItem(AUTH_STORAGE_USER_KEY);
       store.removeItem(AUTH_STORAGE_TOKEN_KEY);
       store.removeItem(AUTH_STORAGE_EXP_KEY);
     });
+    sessionStorage.removeItem(AUTH_TAB_GUEST_KEY);
   } catch (e) {}
 }
 
 function initAuth() {
   try {
-    const savedUser = localStorage.getItem(AUTH_STORAGE_USER_KEY) || sessionStorage.getItem(AUTH_STORAGE_USER_KEY);
+    const tabUser = sessionStorage.getItem(AUTH_STORAGE_USER_KEY);
+    const isTabGuest = sessionStorage.getItem(AUTH_TAB_GUEST_KEY) === '1';
+    const savedUser = tabUser || (isTabGuest ? null : localStorage.getItem(AUTH_STORAGE_USER_KEY));
     if (savedUser) {
       const parsed = JSON.parse(savedUser);
       // Tương thích phiên cũ trước khi đồng bộ tên trường Tiếng Việt 1-1
@@ -193,7 +228,7 @@ function updateAuthUI() {
           <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
             ${currentAction.label}
           </button>
-          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'orders');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
+          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
             <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Đơn của tôi
           </button>
           <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
@@ -317,7 +352,7 @@ function openLoginModal(requiredRole = null) {
   const form = document.getElementById('loginAuthForm');
   if (form) form.reset();
   const rememberEl = document.getElementById('loginRememberMe');
-  if (rememberEl) rememberEl.checked = true;
+  if (rememberEl) rememberEl.checked = false;
 
   const subEl = document.getElementById('loginModalSubtitle');
   if (subEl) {
@@ -614,7 +649,7 @@ async function handleGoogleCredentialResponse(response) {
     setInlineFormAlert('loginErrorBox', 'Không nhận được mã xác thực từ Google. Vui lòng thử lại.');
     return;
   }
-  const rememberMe = document.getElementById('loginRememberMe')?.checked !== false;
+  const rememberMe = Boolean(document.getElementById('loginRememberMe')?.checked);
   try {
     const res = await fetch(`${API_BASE}/api/auth/google`, {
       method: 'POST',
