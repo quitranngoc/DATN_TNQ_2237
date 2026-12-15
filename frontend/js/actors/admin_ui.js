@@ -1153,7 +1153,7 @@ function renderAdminArticles() {
     return `
       <div class="p-4 rounded-md bg-white border ${st === 'ChoDuyet' ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200 hover:border-slate-300'} shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition">
         <div class="flex items-start gap-3.5 min-w-0">
-          <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-16 h-16 rounded object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';">
+          <img src="${escGuideHtml(resolveUploadedImageUrl(a.hinhAnh))}" alt="${escGuideHtml(a.tieuDe)}" class="w-16 h-16 rounded object-cover flex-shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           <div class="min-w-0 space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">#BV-${String(a.maBaiViet).padStart(2, '0')}</span>
@@ -1197,7 +1197,7 @@ async function handleAdminPublishArticle() {
   const editId = (document.getElementById('adminPostEditId')?.value || '').trim();
   const tieuDe = (document.getElementById('adminPostTitle')?.value || '').trim();
   const loaiBaiViet = document.getElementById('adminPostCategory')?.value || 'Tin tức';
-  const hinhAnh = (document.getElementById('adminPostThumb')?.value || '').trim() || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80';
+  const hinhAnh = (document.getElementById('adminPostThumb')?.value || '').trim() || '/static/images/hoanong-placeholder.svg';
   const moTaTomTat = (document.getElementById('adminPostSummary')?.value || '').trim();
   const noiDung = (document.getElementById('adminPostContent')?.value || '').trim();
 

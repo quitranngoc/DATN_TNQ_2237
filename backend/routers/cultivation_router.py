@@ -72,7 +72,7 @@ async def upload_variety_image(file: UploadFile = File(...)):
 
 
 @router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay")
-def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
+def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("Kỹ sư Hoa Nông")):
     try:
         variety = db.create_variety(payload, staff_name=staff_name)
         return {
@@ -134,7 +134,7 @@ async def identify_seedling_image_ai(file: UploadFile = File(...)):
 
 
 @router.put("/varieties/{variety_id}", summary="Cập nhật thông tin cây giống trong bảng GiongCay")
-def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_name: str = Query("Kỹ sư Trần Thị Bích")):
+def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_name: str = Query("Kỹ sư Hoa Nông")):
     try:
         updated = db.update_variety(variety_id, payload, staff_name=staff_name)
     except ValueError as exc:

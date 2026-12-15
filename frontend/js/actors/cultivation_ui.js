@@ -963,7 +963,7 @@ async function handleSaveVariety() {
     noiDungSauBenh
   };
 
-  const staffName = currentUser?.hoTen || 'Kỹ sư Trần Thị Bích';
+  const staffName = currentUser?.hoTen || 'Kỹ sư Hoa Nông';
   const submitBtn = document.getElementById('varietySubmitBtn');
   const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
 

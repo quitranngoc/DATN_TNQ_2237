@@ -7,17 +7,8 @@ import pymysql
 from backend.db_mysql import db_cursor
 from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
-# Ảnh logo đại diện tạm của HOA NÔNG SEEDLINGS khi giống cây / đợt trồng chưa có ảnh thật
+# Ảnh logo đại diện tạm của HOA NÔNG SEEDLINGS khi bản ghi chưa có ảnh thật
 DEFAULT_PLANT_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
-
-# Ảnh minh họa dự phòng (chỉ dùng cho bài viết/tin tức nếu thiếu thumbnail)
-FALLBACK_ARTICLE_IMAGES: List[str] = [
-    "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=600&q=80",
-]
 
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
 ALLOWED_BATCH_STATUSES = {"DangGieo", "DangBan", "HetHang", "HetHan", "DangChamSoc", "DaThuHoach", "DaHuy"}
@@ -170,7 +161,6 @@ __all__ = [
     "OrderCreate",
     "OrderItem",
     "DEFAULT_PLANT_PLACEHOLDER",
-    "FALLBACK_ARTICLE_IMAGES",
     "SELLABLE_BATCH_STATUSES",
     "ALLOWED_BATCH_STATUSES",
     "BATCH_STATUS_NORMALIZE_MAP",

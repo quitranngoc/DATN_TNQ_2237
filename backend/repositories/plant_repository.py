@@ -708,7 +708,7 @@ class PlantRepository:
             )
             step_order += 1
 
-    def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Dict:
+    def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Dict:
         self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
@@ -791,7 +791,7 @@ class PlantRepository:
                 )
         return self.get_variety_by_id(new_id)  # type: ignore
 
-    def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Trần Thị Bích") -> Optional[Dict]:
+    def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Optional[Dict]:
         self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))

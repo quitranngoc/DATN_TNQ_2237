@@ -210,7 +210,7 @@ async function checkApiConnection() {
       applyAppRouteFromUrl();
     }
   } catch (err) {
-    console.log("Backend FastAPI not detected. Running in client-side demo mode.");
+    console.warn("Không kết nối được FastAPI Backend:", err);
     renderGoogleSignInButtons();
     applyAppRouteFromUrl();
   }

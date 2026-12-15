@@ -130,25 +130,16 @@ class GeminiAIClient:
         self,
         categories: Optional[List[Dict[str, Any]]] = None,
     ) -> tuple:
-        default_cats = [
-            {"id": 1, "name": "Rau ăn lá", "description": "Các loại cải, xà lách, rau muống, mồng tơi, rau dền, rau ngót, chùm ngây, măng tây..."},
-            {"id": 2, "name": "Rau ăn quả", "description": "Cà chua, ớt các loại, đậu bắp, cà tím, cà pháo, bắp ngọt..."},
-            {"id": 3, "name": "Cây dây leo & Bầu bí dưa", "description": "Dưa lưới, dưa leo, dưa hấu, bí đỏ, bí đao, khổ qua, mướp, bầu, đậu leo, bông thiên lý..."},
-            {"id": 4, "name": "Rau ăn củ", "description": "Cà rốt, củ cải, khoai lang, khoai tây, củ dền, su hào, gừng, nghệ..."},
-            {"id": 5, "name": "Cây ăn trái", "description": "Dâu tây, sầu riêng, bưởi, bơ, mít, xoài, ổi, chanh, tắc, khế, mãng cầu, na, nhãn, vải, đu đủ, thanh long..."},
-            {"id": 6, "name": "Hoa & Cây cảnh", "description": "Hoa hồng, cúc, hướng dương, dạ yến thảo, vạn thọ, lan, mai, đào, sen đá, cây cảnh nội thất..."},
-            {"id": 7, "name": "Gia vị & Thảo mộc", "description": "Húng quế, ngò rí, bạc hà, hương thảo, hành, tỏi, sả, tía tô, kinh giới, lá lốt, diếp cá, đinh lăng..."},
-        ]
-        cats = categories if categories else default_cats
+        cats = categories or []
         lines = []
         valid_ids = set()
         for c in cats:
             try:
-                cid = int(c.get("id") or c.get("maDanhMuc"))
+                cid = int(c.get("maDanhMuc") or c.get("id"))
             except Exception:
                 continue
-            cname = str(c.get("name") or c.get("tenDanhMuc") or "").strip()
-            cdesc = str(c.get("description") or c.get("moTa") or "").strip()
+            cname = str(c.get("tenDanhMuc") or c.get("name") or "").strip()
+            cdesc = str(c.get("moTa") or c.get("description") or "").strip()
             if not cname:
                 continue
             valid_ids.add(cid)
@@ -351,12 +342,7 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
         else:
             title = raw_title.strip()[:240]
             meta_desc = (raw_summary or raw_title).strip()[:200]
-            body = (
-                f"▸ Diễn biến chi tiết\n"
-                f"{source_body or raw_summary or raw_title}\n\n"
-                f"▸ Gợi ý cho nhà nông & người trồng cây\n"
-                f"Bà con và người trồng cây nên theo dõi sát diễn biến mùa vụ, kỹ thuật canh tác và nhu cầu thị trường để chủ động lựa chọn giống cây chất lượng cao."
-            )
+            body = (source_body or raw_summary or raw_title).strip()
 
         citation = f"\n\n---\nNguồn tham khảo: {source_name}\nĐường dẫn bài gốc: {source_url}"
         if source_url and source_url not in body:
@@ -367,7 +353,7 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
             "metaDescription": meta_desc,
             "content": body,
             "usedAI": used_ai,
-            "model": self.model if used_ai else "rule-based-fallback",
+            "model": self.model if used_ai else "rss-raw",
         }
 
     def localize_plant_guide(
@@ -461,65 +447,9 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
                 ai_res["suggestedCategoryId"] = None
             return {**ai_res, "usedAI": True, "model": self.model}
 
-        # Fallback từ điển chuẩn khi không gọi được Gemini
-        cycle_map = {"annual": "Cây hằng năm", "perennial": "Cây lâu năm", "biennial": "Cây hai năm"}
-        water_map = {
-            "frequent": "Tưới giữ ẩm thường xuyên 1-2 lần/ngày, tránh ngập úng",
-            "average": "Tưới đều 1 lần/ngày vào sáng sớm hoặc chiều mát",
-            "minimum": "Nhu cầu nước ít, tưới khi mặt đất se khô",
-        }
-        raw_cycle = str(raw_attributes.get("cycle") or "").lower()
-        raw_water = str(raw_attributes.get("watering") or "").lower()
-        raw_sun = ", ".join(raw_attributes.get("sunlight") or []) if isinstance(raw_attributes.get("sunlight"), list) else str(raw_attributes.get("sunlight") or "")
-        sun_vn = "Ưa nắng toàn phần (6-8 tiếng/ngày)" if "full sun" in raw_sun.lower() else ("Ánh sáng bán phần (4-6 tiếng nắng nhẹ/ngày)" if "shade" in raw_sun.lower() else "Ưa sáng tự nhiên, tránh nắng gắt trưa")
-        water_vn = water_map.get(raw_water, "Tưới giữ ẩm đều hàng ngày, tránh úng rễ")
-        cycle_vn = cycle_map.get(raw_cycle, "Cây trồng ngắn ngày")
-        poison_vn = "Có nhựa/độc nhẹ, nên để xa tầm tay trẻ nhỏ và vật nuôi." if raw_attributes.get("poisonous_to_humans") else "An toàn với người trồng, trẻ nhỏ và vật nuôi."
-
-        # Fallback phân loại danh mục thông minh theo từ khóa nếu Gemini tạm mất kết nối
-        hay_cat = f"{vietnamese_name} {vn_ref[:400]}".lower()
-        fallback_cat = None
-        cat_rules = [
-            (7, ("húng", "ngò", "mùi", "bạc hà", "hương thảo", "hành", "tỏi", "sả", "tía tô", "kinh giới", "lá lốt", "diếp cá", "đinh lăng", "gia vị", "thảo mộc", "dược liệu")),
-            (6, ("hoa ", "lan ", "cúc ", "hồng ", "sen đá", "bonsai", "cây cảnh", "mai ", "đào ", "vạn thọ", "hướng dương", "oải hương")),
-            (3, ("dây leo", "bầu", "bí ", "dưa ", "khổ qua", "mướp", "thiên lý", "đậu cô ve", "đậu đũa", "gấc", "su su")),
-            (4, ("củ ", "cà rốt", "khoai", "su hào", "gừng", "nghệ", "củ cải", "củ dền")),
-            (5, ("cây ăn trái", "cây ăn quả", "xoài", "bưởi", "cam ", "chanh", "tắc", "ổi", "mít", "sầu riêng", "bơ ", "khế", "mãng cầu", "na ", "nhãn", "vải", "chôm chôm", "măng cụt", "đu đủ", "thanh long", "dâu tây", "táo", "lê ", "nho")),
-            (2, ("cà chua", "ớt", "đậu bắp", "cà tím", "cà pháo", "bắp ngọt", "ngô ngọt")),
-            (1, ("rau ", "cải", "xà lách", "mồng tơi", "dền", "ngót", "chùm ngây", "măng tây", "súp lơ", "bắp cải")),
-        ]
-        for cid_rule, kws in cat_rules:
-            if cid_rule in valid_ids and any(kw in hay_cat for kw in kws):
-                fallback_cat = cid_rule
-                break
-
         return {
             "usedAI": False,
-            "model": "rule-based-fallback",
-            "suggestedCategoryId": fallback_cat,
-            "specs": {
-                "chuKySong": cycle_vn,
-                "anhSang": sun_vn,
-                "nhuCauNuoc": water_vn,
-                "loaiDatPhuHop": "Đất thịt nhẹ giàu mùn hữu cơ, tơi xốp và thoát nước tốt",
-                "doPhDat": raw_attributes.get("ph") or "6.0 - 6.8",
-                "nhietDoPhuHop": "20°C - 30°C",
-                "muaVuTrong": "Quanh năm (thuận lợi nhất vụ Đông Xuân & Thu Đông)",
-                "thoiGianSinhTruong": 60,
-                "dacDiem": f"{vietnamese_name} ({scientific_name}) sinh trưởng khỏe, rễ bám tốt và thích nghi khí hậu Việt Nam.",
-                "luuYDocTinh": poison_vn,
-            },
-            "guide": {
-                "title": f"Cẩm nang trồng và chăm sóc {vietnamese_name}",
-                "summary": f"Quy trình 4 bước gieo ươm, chăm sóc và thu hoạch {vietnamese_name} chuẩn kỹ thuật.",
-                "pestManagement": "Phun phòng định kỳ chế phẩm sinh học Neem oil, tỏi ớt gừng và bổ sung nấm đối kháng Trichoderma vào gốc.",
-                "steps": [
-                    {"title": "Chuẩn bị đất & Gieo ươm", "content": "Trộn đất tơi xốp với phân trùn quế, xơ dừa xử lý chát và nấm Trichoderma, xuống bầu nhẹ tay rồi tưới đẫm giữ ẩm."},
-                    {"title": "Chăm sóc ánh sáng & Tưới nước", "content": f"Đặt cây nơi thoáng gió đủ sáng. {water_vn}, kết hợp che mát nhẹ khi trưa nắng gắt."},
-                    {"title": "Bón phân & Tạo tán", "content": "Bón thúc phân hữu cơ hoai mục hoặc dịch chuối mỗi 10-15 ngày, tỉa bỏ lá già gốc để tán thông thoáng."},
-                    {"title": "Thu hoạch & Bảo quản", "content": "Thu hoạch vào sáng sớm khi cây/quả đạt độ chín chuẩn, bảo quản nơi thoáng mát để giữ độ tươi ngon."},
-                ],
-            },
+            "error": "Không thể kết nối Gemini AI để tổng hợp thông số & cẩm nang. Vui lòng kiểm tra GEMINI_API_KEY hoặc thử lại.",
         }
 
 

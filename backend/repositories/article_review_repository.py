@@ -34,7 +34,6 @@ class ContentRepository:
         content = r.get("noiDung") or ""
         meta_desc = (r.get("moTaTomTat") or "").strip()
         summary = meta_desc or (content[:160] + ("..." if len(content) > 160 else ""))
-        fallback_img = FALLBACK_ARTICLE_IMAGES[idx % len(FALLBACK_ARTICLE_IMAGES)]
         raw_rel = (r.get("danhSachMaGiong") or "").strip()
         rel_ids = [int(x) for x in raw_rel.split(",") if x.strip().isdigit()] if raw_rel else []
         return {
@@ -44,7 +43,7 @@ class ContentRepository:
             "moTaTomTat": summary,
             "noiDung": content,
             "tacGia": r.get("tacGiaTen") or "Quản Trị Viên",
-            "hinhAnh": _resolve_image(r.get("hinhAnh"), fallback_img),
+            "hinhAnh": _resolve_image(r.get("hinhAnh"), DEFAULT_PLANT_PLACEHOLDER),
             "ngayDang": _format_dt(r.get("ngayDang")),
             "luotXem": self._article_views.get(aid, 120 + aid * 45),
             "trangThai": r.get("trangThai") or "HienThi",
@@ -114,7 +113,7 @@ class ContentRepository:
                     author_id,
                     payload.tieuDe.strip(),
                     full_content,
-                    (payload.hinhAnh or "").strip() or FALLBACK_ARTICLE_IMAGES[0],
+                    (payload.hinhAnh or "").strip() or DEFAULT_PLANT_PLACEHOLDER,
                     (payload.loaiBaiViet or "Tin tức").strip(),
                     summary[:500] if summary else None,
                 ),

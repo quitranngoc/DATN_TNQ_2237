@@ -180,15 +180,7 @@ class PlantApiService:
                 return cats
         except Exception as exc:
             print(f"[PlantAPI] Không đọc được DanhMucGiongCay: {exc}")
-        return [
-            {"id": 1, "name": "Rau ăn lá", "description": ""},
-            {"id": 2, "name": "Rau ăn quả", "description": ""},
-            {"id": 3, "name": "Cây dây leo & Bầu bí dưa", "description": ""},
-            {"id": 4, "name": "Rau ăn củ", "description": ""},
-            {"id": 5, "name": "Cây ăn trái", "description": ""},
-            {"id": 6, "name": "Hoa & Cây cảnh", "description": ""},
-            {"id": 7, "name": "Gia vị & Thảo mộc", "description": ""},
-        ]
+        return []
 
     def _search_camnangcaytrong_titles(self, vn_query: str, limit: int = 6) -> List[Dict[str, Any]]:
         """Fallback nhẹ: lấy nhanh tên loài thực tế từ camnangcaytrong.com (-ctd*.html) khi AI gợi ý không phản hồi."""
@@ -951,7 +943,13 @@ class PlantApiService:
             vn_reference_text=vn_ref_text,
             categories=categories,
         )
-        # Tự động gán danh mục có sẵn + tên khoa học/tiếng Anh chuẩn từ Gemini cho MỌI loài (kể cả ngoài 50 loài cũ)
+        if not localized.get("usedAI"):
+            return {
+                "success": False,
+                "status": "ai_error",
+                "message": localized.get("error") or "Không thể tổng hợp dữ liệu từ Gemini AI. Vui lòng thử lại.",
+            }
+        # Tự động gán danh mục có sẵn + tên khoa học/tiếng Anh chuẩn từ Gemini cho MỌI loài
         if localized.get("suggestedCategoryId") in cat_name_map:
             suggested_cat_id = localized.get("suggestedCategoryId")
         if not final_sci and localized.get("scientificName"):
