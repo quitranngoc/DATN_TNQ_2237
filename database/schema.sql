@@ -1,8 +1,4 @@
--- ==============================================================================
--- HOA NÔNG SEEDLINGS (DATN_TNQ_2237) — CẤU TRÚC CƠ SỞ DỮ LIỆU MYSQL
--- Database: hoanong_erd_2 (17 bảng — 100% chuẩn Tiếng Việt ERD)
--- Exported: 2026-12-14 19:12:17
--- ==============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS `hoanong_erd_2`
   CHARACTER SET utf8mb4
@@ -182,6 +178,9 @@ CREATE TABLE `donhang` (
   `trangThai` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChoXacNhan',
   `phuongThucThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ghiChu` text COLLATE utf8mb4_unicode_ci,
+  `trangThaiTraHang` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Khong',
+  `trangThaiHoanTien` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ChuaHoan',
+  `lyDoTraHang` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`maDonHang`),
   KEY `fk_donhang_nguoidung` (`maNguoiDung`),
   KEY `fk_donhang_thegiamgia` (`maTheGiamGia`),
@@ -200,6 +199,7 @@ CREATE TABLE `giongcay` (
   `maGiongCay` int NOT NULL AUTO_INCREMENT,
   `maDanhMuc` int NOT NULL,
   `tenGiongCay` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `donGia` decimal(12,2) NOT NULL DEFAULT '0.00',
   `xuatXu` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dacDiem` text COLLATE utf8mb4_unicode_ci,
   `thoiGianSinhTruong` int DEFAULT NULL,
@@ -240,13 +240,10 @@ CREATE TABLE `giongtrong` (
   `thoiGianTieuThu` date DEFAULT NULL,
   `soLuongGieo` int NOT NULL,
   `soLuongThuHoach` int DEFAULT '0',
-  `hinhAnh` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `donGia` decimal(12,2) NOT NULL,
   `trangThai` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DangGieo',
   PRIMARY KEY (`maGiongTrong`),
   KEY `fk_giongtrong_giongcay` (`maGiongCay`),
   CONSTRAINT `fk_giongtrong_giongcay` FOREIGN KEY (`maGiongCay`) REFERENCES `giongcay` (`maGiongCay`),
-  CONSTRAINT `chk_giongtrong_dongia` CHECK ((`donGia` >= 0)),
   CONSTRAINT `chk_giongtrong_slgieo` CHECK ((`soLuongGieo` > 0)),
   CONSTRAINT `chk_giongtrong_slthuhoach` CHECK (((`soLuongThuHoach` is null) or (`soLuongThuHoach` >= 0)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -335,6 +332,26 @@ CREATE TABLE `uudaimuagiong` (
   `trangThai` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DangDienRa',
   `ngayCapNhat` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`maUuDai`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------
+-- Bảng: `tinnhanhotro`
+-- -----------------------------------------------------
+DROP TABLE IF EXISTS `tinnhanhotro`;
+CREATE TABLE `tinnhanhotro` (
+  `maTinNhan` int NOT NULL AUTO_INCREMENT,
+  `maKhachHang` int NOT NULL,
+  `maNguoiGui` int NOT NULL,
+  `vaiTroGui` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'KhachHang',
+  `maDonHang` int DEFAULT NULL,
+  `noiDung` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `daDoc` tinyint(1) NOT NULL DEFAULT '0',
+  `ngayGui` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`maTinNhan`),
+  KEY `idx_tinnhan_khach` (`maKhachHang`, `maTinNhan`),
+  KEY `fk_tinnhan_nguoigui` (`maNguoiGui`),
+  CONSTRAINT `fk_tinnhan_khach` FOREIGN KEY (`maKhachHang`) REFERENCES `nguoidung` (`maNguoiDung`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tinnhan_nguoigui` FOREIGN KEY (`maNguoiGui`) REFERENCES `nguoidung` (`maNguoiDung`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

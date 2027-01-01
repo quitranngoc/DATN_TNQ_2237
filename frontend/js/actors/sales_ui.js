@@ -1,8 +1,3 @@
-// ============================================================================
-// SALES WORKSPACE: Không gian Nhân viên bán hàng (Đơn hàng, Mã giảm giá, Ưu đãi, Đánh giá)
-// ============================================================================
-
-// ================= 3. CHỨC NĂNG TÁC NHÂN C) NHÂN VIÊN BÁN HÀNG =================
 function resetSalesOrderFilters() {
   const searchEl = document.getElementById('salesOrderSearchInput');
   const statusEl = document.getElementById('salesOrderStatusFilter');
@@ -28,7 +23,12 @@ function renderSalesOrders() {
 
   const filteredOrders = ORDERS.filter(o => {
     const normStatus = normalizeOrderStatus(o.trangThai);
-    if (statusFilter !== 'all' && normStatus !== statusFilter) return false;
+    const hasRet = o.trangThaiTraHang === 'YeuCauTraHang' || o.trangThaiTraHang === 'DaNhanHangHoan';
+    if (statusFilter === 'Trả hàng / Hoàn tiền') {
+      if (!hasRet) return false;
+    } else if (statusFilter !== 'all' && normStatus !== statusFilter) {
+      return false;
+    }
 
     const isOnline = isOnlinePaymentMethod(o.phuongThucThanhToan);
     const isCancelled = normStatus === 'Đã hủy';
@@ -59,7 +59,7 @@ function renderSalesOrders() {
   }
 
   if (filteredOrders.length === 0) {
-    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-md border border-slate-200">Không tìm thấy đơn hàng nào khớp bộ lọc đang chọn.</div>`;
+    listEl.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">Không tìm thấy đơn hàng nào khớp bộ lọc đang chọn.</td></tr>`;
     return;
   }
 
@@ -70,15 +70,45 @@ function renderSalesOrders() {
     'Đã hủy'
   ];
 
-  listEl.innerHTML = filteredOrders.map(o => {
+  const _orderPriority = (o) => {
+    const st = normalizeOrderStatus(o.trangThai);
+    const ret = o.trangThaiTraHang || 'Khong';
+    const ref = o.trangThaiHoanTien || 'ChuaHoan';
+    const hasRet = ret === 'YeuCauTraHang' || ret === 'DaNhanHangHoan';
+    const retDone = ret === 'DaNhanHangHoan' && ref === 'DaHoan' && st === 'Đã hủy';
+    if (hasRet && !retDone) return 0;
+    if (st === 'Chờ xử lý') return 1;
+    if (st === 'Đang vận chuyển') return 2;
+    if (st === 'Giao thành công' && !isOrderConfirmedReceived(o)) return 3;
+    if (st === 'Giao thành công' && isOrderConfirmedReceived(o)) return 4;
+    if (retDone) return 5;
+    return 6;
+  };
+  const _orderNumId = (o) => parseInt(String(o.maDonHang || '').replace(/\D+/g, ''), 10) || 0;
+  const sortedOrders = [...filteredOrders].sort((a, b) => {
+    const diff = _orderPriority(a) - _orderPriority(b);
+    if (diff !== 0) return diff;
+    return _orderNumId(b) - _orderNumId(a);
+  });
+
+  const _pill = (label, dotCls, boxCls) =>
+    `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${boxCls}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span>${label}</span>`;
+
+  listEl.innerHTML = sortedOrders.map(o => {
     const normStatus = normalizeOrderStatus(o.trangThai);
     const itemsSummary = Array.isArray(o.chiTietDonHang) && o.chiTietDonHang.length > 0
       ? o.chiTietDonHang.map(it => `${it.tenGiongCay} ×${it.soLuong}`).join(', ')
-      : '';
+      : '—';
     const isOnline = isOnlinePaymentMethod(o.phuongThucThanhToan);
     const isCancelled = normStatus === 'Đã hủy';
     const isDelivered = normStatus === 'Giao thành công';
     const isConfirmedReceived = isOrderConfirmedReceived(o);
+    const returnStatus = o.trangThaiTraHang || 'Khong';
+    const refundStatus = o.trangThaiHoanTien || 'ChuaHoan';
+    const hasReturnRequest = returnStatus === 'YeuCauTraHang' || returnStatus === 'DaNhanHangHoan';
+    const isReturnCompleted = returnStatus === 'DaNhanHangHoan' && refundStatus === 'DaHoan' && isCancelled;
+    const returnReason = (o.lyDoTraHang || '').trim();
+    const isBothConfirmed = isDelivered && isConfirmedReceived;
     const isCodPaid = isOrderCodPaid(o);
     const isPaymentDone = isOrderPaymentConfirmed(o);
     const isPendingQr = isOnline && !isCancelled && !isPaymentDone;
@@ -86,71 +116,120 @@ function renderSalesOrders() {
     const isCodReadyToComplete = !isOnline && !isCancelled && !isDelivered && isCodPaid;
     const canSelectShipping = normStatus === 'Đang vận chuyển' || !isPendingQr;
     const canSelectDelivered = isDelivered || (isOnline ? isPaymentDone : isCodPaid);
-    const pmLabel = isOnline ? 'Chuyển khoản VietQR' : (o.phuongThucThanhToan || 'COD');
+    const pmLabel = isOnline ? 'VietQR' : (o.phuongThucThanhToan || 'COD');
 
-    let paymentPill = '';
-    if (isCancelled) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">Đã hủy • Khóa cẩm nang</span>`;
+    let statusPill = '';
+    if (isReturnCompleted) {
+      statusPill = _pill('Hoàn trả xong', 'bg-slate-400', 'bg-slate-100 text-slate-600 border-slate-200');
+    } else if (hasReturnRequest) {
+      const retLabel = returnStatus === 'DaNhanHangHoan'
+        ? (refundStatus === 'DaHoan' ? 'Đã nhận hoàn • Đã hoàn tiền' : 'Đã nhận hoàn • Chưa hoàn tiền')
+        : 'Yêu cầu trả hàng';
+      statusPill = _pill(retLabel, 'bg-amber-500', 'bg-amber-50 text-amber-800 border-amber-200');
+    } else if (isCancelled) {
+      statusPill = _pill('Đã hủy', 'bg-rose-400', 'bg-rose-50 text-rose-700 border-rose-200');
     } else if (isDelivered && isConfirmedReceived) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Khách đã nhận hàng • Đã mở cẩm nang</span>`;
+      statusPill = _pill('Hoàn tất', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
     } else if (isDelivered) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Đã giao • Chờ khách xác nhận nhận hàng</span>`;
+      statusPill = _pill('Đã giao • Chờ nhận', 'bg-sky-500', 'bg-sky-50 text-sky-700 border-sky-200');
     } else if (isCodReadyToComplete) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Đã nhận tiền COD • Chờ bấm Giao thành công</span>`;
+      statusPill = _pill('Đã thu COD', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
     } else if (isPendingQr) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Chờ thanh toán QR (SePay)</span>`;
+      statusPill = _pill('Chờ thanh toán QR', 'bg-amber-500', 'bg-amber-50 text-amber-800 border-amber-200');
     } else if (isPendingCod) {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">COD • Chưa nhận tiền</span>`;
+      statusPill = _pill('Chờ thu COD', 'bg-amber-500', 'bg-amber-50 text-amber-800 border-amber-200');
     } else if (normStatus === 'Chờ xử lý') {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Đã thanh toán - Chờ xử lý</span>`;
+      statusPill = _pill('Đã TT • Chờ xử lý', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
     } else {
-      paymentPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Đã thanh toán chuyển khoản</span>`;
+      statusPill = _pill(escGuideHtml(normStatus), 'bg-sky-500', 'bg-sky-50 text-sky-700 border-sky-200');
     }
 
-    return `
-      <div class="p-4 rounded-md bg-white border ${(isPendingQr || isPendingCod) ? 'border-amber-200 bg-amber-50/20' : (isCodReadyToComplete ? 'border-emerald-200 bg-emerald-50/15' : 'border-slate-200')} shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div class="space-y-1 flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono font-extrabold text-brand-800">#${o.maDonHang}</span>
-            <span class="text-xs font-bold text-slate-900">• ${o.tenNguoiNhan} (${o.soDienThoai})</span>
-            <span class="text-[10px] text-slate-400">${o.ngayDat || ''}</span>
-            ${paymentPill}
-          </div>
-          <p class="text-xs text-slate-500">${o.diaChi}</p>
-          ${itemsSummary ? `<p class="text-[11px] text-slate-600 line-clamp-2"><span class="font-semibold text-slate-700">Sản phẩm:</span> ${itemsSummary}</p>` : ''}
-          <p class="text-xs font-bold text-brand-700">${formatVND(o.tongTien)} • <span class="text-slate-600 font-semibold">${pmLabel}</span></p>
-        </div>
-
-        <div class="w-full sm:w-64 flex flex-col items-stretch gap-2 shrink-0">
-          ${isPendingQr ? `
-            <div class="w-full px-3 py-1.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold text-center">
-              Chờ SePay / Admin đối soát QR
-            </div>
-          ` : isPendingCod ? `
-            <button type="button" onclick="handleSalesConfirmPayment('${o.maDonHang}', true)" class="w-full px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition shadow-sm text-center">
-              1. Xác nhận đã nhận tiền (COD)
-            </button>
-          ` : isCodReadyToComplete ? `
-            <button type="button" onclick="handleChangeOrderStatus('${o.maDonHang}', 'Giao thành công')" class="w-full px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm text-center">
-              2. Giao hàng thành công
+    let actionCellHtml = '';
+    if (isReturnCompleted) {
+      actionCellHtml = `<span class="text-[11px] font-semibold text-slate-400">Đã hủy &amp; hoàn kho</span>`;
+    } else if (isBothConfirmed) {
+      actionCellHtml = `<span class="text-[11px] font-semibold text-slate-400">Đã hoàn tất</span>`;
+    } else if (isCancelled) {
+      actionCellHtml = `<span class="text-[11px] font-semibold text-slate-400">Đã đóng</span>`;
+    } else if (hasReturnRequest) {
+      actionCellHtml = `
+        <div class="flex flex-col items-stretch gap-1.5 max-w-[195px] mx-auto">
+          ${returnStatus === 'YeuCauTraHang' ? `
+            <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', 'DaNhanHangHoan', null)" class="w-full h-7 px-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">
+              Xác nhận nhận hàng hoàn
             </button>
           ` : ''}
-          <select onchange="handleChangeOrderStatus('${o.maDonHang}', this.value)" class="w-full px-3 py-1.5 rounded border border-slate-200 text-xs font-bold bg-white text-slate-800">
+          <div class="grid grid-cols-2 gap-1">
+            <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', null, 'ChuaHoan')" class="h-7 px-1.5 rounded text-[10.5px] font-bold border transition ${refundStatus === 'ChuaHoan' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+              Chưa hoàn
+            </button>
+            <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', null, 'DaHoan')" class="h-7 px-1.5 rounded text-[10.5px] font-bold border transition ${refundStatus === 'DaHoan' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'}">
+              Đã hoàn tiền
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      const primaryActionBtn = isPendingCod
+        ? `<button type="button" onclick="handleSalesConfirmPayment('${o.maDonHang}', true)" class="w-full h-7 px-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">Xác nhận thu COD</button>`
+        : isCodReadyToComplete
+          ? `<button type="button" onclick="handleChangeOrderStatus('${o.maDonHang}', 'Giao thành công')" class="w-full h-7 px-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">Giao thành công</button>`
+          : '';
+      actionCellHtml = `
+        <div class="flex flex-col items-stretch gap-1.5 max-w-[185px] mx-auto">
+          ${primaryActionBtn}
+          <select onchange="handleChangeOrderStatus('${o.maDonHang}', this.value)" class="w-full h-7 px-2 rounded border border-slate-300 text-[11px] font-semibold bg-white text-slate-700 focus:border-brand-500 focus:outline-none">
             ${statusOptions.map(st => {
               const lockedShipping = (st === 'Đang vận chuyển' && !canSelectShipping);
               const lockedDelivered = (st === 'Giao thành công' && !canSelectDelivered);
-              const isLocked = lockedShipping || lockedDelivered;
+              const lockedCancel = (st === 'Đã hủy' && isDelivered);
+              const isLocked = lockedShipping || lockedDelivered || lockedCancel;
               const baseLabel = (st === 'Chờ xử lý' && isOnline && isPaymentDone)
-                ? 'Đã thanh toán - Chờ xử lý'
+                ? 'Đã TT - Chờ xử lý'
                 : st;
-              const label = isLocked
-                ? `${baseLabel} (Chờ nhận tiền)`
-                : baseLabel;
+              const label = lockedCancel
+                ? `${baseLabel} (Đã giao)`
+                : (isLocked ? `${baseLabel} (Chờ tiền)` : baseLabel);
               return `<option value="${st}" ${normStatus === st ? 'selected' : ''} ${isLocked ? 'disabled' : ''}>${label}</option>`;
             }).join('')}
           </select>
         </div>
-      </div>
+      `;
+    }
+
+    return `
+      <tr class="transition align-middle">
+        <td class="px-3 py-2.5 whitespace-nowrap">
+          <div class="font-mono font-extrabold text-brand-800">#${escGuideHtml(o.maDonHang)}</div>
+          <div class="text-[10.5px] text-slate-400">${escGuideHtml(o.ngayDat || '')}</div>
+        </td>
+        <td class="px-3 py-2.5 max-w-[230px]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-bold text-slate-900">${escGuideHtml(o.tenNguoiNhan)}</span>
+            <span class="text-[11px] text-slate-500">(${escGuideHtml(o.soDienThoai)})</span>
+            ${o.maNguoiDung ? `
+              <button type="button" onclick="openSalesChatWithCustomer(${o.maNguoiDung}, '${o.maDonHang}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-brand-600 text-slate-600 hover:text-white border border-slate-200 text-[10px] font-bold transition inline-flex items-center gap-1" title="Nhắn tin với khách">
+                <i class="fa-solid fa-comments text-[9px]"></i>Chat
+              </button>
+            ` : ''}
+          </div>
+          <p class="text-[11px] text-slate-500 truncate mt-0.5" title="${escGuideHtml(o.diaChi || '')}">${escGuideHtml(o.diaChi || '')}</p>
+        </td>
+        <td class="px-3 py-2.5 max-w-[220px]">
+          <p class="text-[11px] text-slate-700 line-clamp-2" title="${escGuideHtml(itemsSummary)}">${escGuideHtml(itemsSummary)}</p>
+        </td>
+        <td class="px-3 py-2.5 whitespace-nowrap">
+          <div class="font-extrabold text-brand-700">${formatVND(o.tongTien)}</div>
+          <span class="inline-block text-[10px] font-semibold text-slate-500 mt-0.5">${escGuideHtml(pmLabel)}</span>
+        </td>
+        <td class="px-3 py-2.5 max-w-[210px]">
+          ${statusPill}
+          ${hasReturnRequest && returnReason ? `<p class="text-[10.5px] text-slate-500 line-clamp-1 mt-1" title="${escGuideHtml(returnReason)}">Lý do: ${escGuideHtml(returnReason)}</p>` : ''}
+        </td>
+        <td class="px-3 py-2.5 min-w-[195px]">
+          ${actionCellHtml}
+        </td>
+      </tr>
     `;
   }).join('');
 }
@@ -160,8 +239,16 @@ async function handleSalesConfirmPayment(orderId, isCod = true) {
     showToast('Nhân viên bán hàng không có quyền xác nhận thủ công đơn chuyển khoản QR. Vui lòng chờ SePay hoặc liên hệ Admin đối soát!', 'warning');
     return;
   }
-  const confirmMsg = `Xác nhận đã thu tiền mặt COD cho đơn hàng #${orderId}?\n\nSau khi xác nhận nhận tiền COD, bạn có thể bấm nút hoặc chọn trạng thái "Giao thành công".`;
-  if (!confirm(confirmMsg)) return;
+  const ok = await showDeleteConfirmModal({
+    title: 'Xác nhận đã thu tiền mặt COD?',
+    targetLabel: `Đơn hàng #${orderId}`,
+    targetMeta: 'Phương thức: Thanh toán khi nhận hàng (COD)',
+    warnings: [
+      'Sau khi xác nhận nhận tiền COD, bạn có thể chuyển đơn sang trạng thái "Giao thành công".'
+    ],
+    confirmText: 'Xác nhận thu COD'
+  });
+  if (!ok) return;
 
   if (isApiConnected) {
     try {
@@ -196,8 +283,60 @@ async function handleSalesConfirmPayment(orderId, isCod = true) {
   }
 }
 
+async function handleSalesUpdateReturnStatus(orderId, trangThaiTraHang = null, trangThaiHoanTien = null) {
+  const order = ORDERS.find(o => o.maDonHang === orderId);
+  if (!order) return;
+
+  const payload = {};
+  if (trangThaiTraHang) payload.trangThaiTraHang = trangThaiTraHang;
+  if (trangThaiHoanTien) payload.trangThaiHoanTien = trangThaiHoanTien;
+  if (Object.keys(payload).length === 0) return;
+
+  if (isApiConnected) {
+    try {
+      const res = await fetch(`${API_BASE}/api/sales/orders/${encodeURIComponent(orderId)}/return-status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || 'Không thể cập nhật trạng thái trả hàng / hoàn tiền!', 'error');
+        return;
+      }
+      if (data.order) {
+        Object.assign(order, data.order);
+      }
+      showToast(data.message || `Đã cập nhật trạng thái trả hàng cho #${orderId}`, 'success');
+      if (data.daHoanKho) {
+        if (typeof loadProductsFromApi === 'function') await loadProductsFromApi();
+        if (typeof renderAdminRevenue === 'function') renderAdminRevenue();
+      }
+    } catch (err) {
+      showToast('Lỗi kết nối khi cập nhật trạng thái trả hàng / hoàn tiền', 'error');
+      return;
+    }
+  } else {
+    if (trangThaiTraHang) order.trangThaiTraHang = trangThaiTraHang;
+    if (trangThaiHoanTien) order.trangThaiHoanTien = trangThaiHoanTien;
+    if (order.trangThaiTraHang === 'DaNhanHangHoan' && order.trangThaiHoanTien === 'DaHoan') {
+      order.trangThai = 'Đã hủy';
+    }
+    showToast(`Đã cập nhật trạng thái trả hàng cho #${orderId}`, 'success');
+  }
+
+  renderSalesOrders();
+  renderCustomerOrders();
+  if (typeof renderProducts === 'function') renderProducts();
+}
+
 async function handleChangeOrderStatus(orderId, newStatus) {
   const order = ORDERS.find(o => o.maDonHang === orderId);
+  if (order && isOrderConfirmedReceived(order) && newStatus !== 'Giao thành công') {
+    showToast('Đơn đã giao thành công và khách đã xác nhận nhận hàng, không thể hủy hoặc đổi trạng thái!', 'warning');
+    renderSalesOrders();
+    return;
+  }
   if (order && (newStatus === 'Đang vận chuyển' || newStatus === 'Giao thành công') && order.trangThai !== newStatus) {
     const isOnline = isOnlinePaymentMethod(order.phuongThucThanhToan);
     if (isOnline && !isOrderPaymentConfirmed(order)) {
@@ -259,6 +398,35 @@ function handleSalesCouponTypeChange() {
   }
 }
 
+function resetSalesCouponForm(hideCard = true) {
+  const codeEl = document.getElementById('salesCouponCode');
+  const typeEl = document.getElementById('salesCouponType');
+  const valEl = document.getElementById('salesCouponValue');
+  const qtyEl = document.getElementById('salesCouponQty');
+  const minEl = document.getElementById('salesCouponMinOrder');
+  const descEl = document.getElementById('salesCouponDesc');
+  const titleEl = document.getElementById('salesCouponFormTitle');
+  if (codeEl) codeEl.value = '';
+  if (typeEl) typeEl.value = 'fixed';
+  handleSalesCouponTypeChange();
+  if (valEl) valEl.value = '20000';
+  if (qtyEl) qtyEl.value = '50';
+  if (minEl) minEl.value = '0';
+  if (descEl) descEl.value = '';
+  if (titleEl) titleEl.textContent = 'Tạo Thẻ Giảm Giá Mới';
+  if (hideCard) document.getElementById('salesCouponFormCard')?.classList.add('hidden');
+}
+
+function openSalesCouponFormForCreate() {
+  resetSalesCouponForm(false);
+  const card = document.getElementById('salesCouponFormCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  setTimeout(() => document.getElementById('salesCouponCode')?.focus(), 80);
+}
+
 function editSalesCoupon(code) {
   const c = COUPONS[code];
   if (!c) return;
@@ -269,6 +437,7 @@ function editSalesCoupon(code) {
   const qtyEl = document.getElementById('salesCouponQty');
   const minEl = document.getElementById('salesCouponMinOrder');
   const descEl = document.getElementById('salesCouponDesc');
+  const titleEl = document.getElementById('salesCouponFormTitle');
   if (codeEl) codeEl.value = c.maGiamGia || '';
   if (typeEl) typeEl.value = isPercent ? 'percent' : 'fixed';
   handleSalesCouponTypeChange();
@@ -276,6 +445,12 @@ function editSalesCoupon(code) {
   if (qtyEl) qtyEl.value = Math.max(1, Number(c.soLuong || 50));
   if (minEl) minEl.value = Math.max(0, Number(c.donToiThieu || 0));
   if (descEl) descEl.value = c.moTa || '';
+  if (titleEl) titleEl.textContent = `Cập Nhật Voucher ${c.maGiamGia}`;
+  const card = document.getElementById('salesCouponFormCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   codeEl?.focus();
 }
 
@@ -330,7 +505,7 @@ function renderSalesCoupons() {
   }
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-md border border-dashed border-slate-200">Không tìm thấy thẻ giảm giá nào khớp bộ lọc.</div>`;
+    listEl.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">Không tìm thấy thẻ giảm giá nào khớp bộ lọc.</td></tr>`;
     return;
   }
 
@@ -341,30 +516,35 @@ function renderSalesCoupons() {
     const qtyVal = typeof c.soLuong === 'number' ? c.soLuong : (c.dangHoatDong ? 50 : 0);
     const minVal = Math.max(0, Number(c.donToiThieu || 0));
     const minLabel = minVal > 0 ? `Đơn từ ${formatVND(minVal)}` : 'Mọi đơn hàng';
+    const isActive = Boolean(c.dangHoatDong) && qtyVal > 0;
 
     return `
-      <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-        <div class="min-w-0">
+      <tr class="hover:bg-slate-50/80 transition align-middle">
+        <td class="px-3 py-2.5 font-mono font-extrabold text-brand-700 whitespace-nowrap">${escGuideHtml(c.maGiamGia)}</td>
+        <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">${discountText}</td>
+        <td class="px-3 py-2.5 whitespace-nowrap">
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded ${minVal > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600'}">${minLabel}</span>
+        </td>
+        <td class="px-3 py-2.5 text-center font-bold text-slate-700 whitespace-nowrap">${qtyVal}</td>
+        <td class="px-3 py-2.5">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-mono font-extrabold text-sm text-brand-700">${c.maGiamGia}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${c.dangHoatDong ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-              ${c.dangHoatDong ? `Đang bật (${qtyVal} lượt)` : 'Tạm tắt (0 lượt)'}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${isActive ? '● Đang bật' : 'Tạm tắt'}
             </span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${minVal > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/80 text-slate-600'}">
-              ${minLabel}
-            </span>
+            <span class="text-xs text-slate-600 line-clamp-1">${escGuideHtml(c.moTa || discountText)}</span>
           </div>
-          <p class="text-xs text-slate-500 mt-1">${c.moTa || discountText} • <strong class="text-slate-700">${discountText}</strong></p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="editSalesCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
-            Sửa
-          </button>
-          <button onclick="handleToggleCoupon('${c.maGiamGia}')" class="px-3 py-1 rounded text-xs font-bold ${c.dangHoatDong ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
-            ${c.dangHoatDong ? 'Tắt mã' : 'Bật mã'}
-          </button>
-        </div>
-      </div>
+        </td>
+        <td class="px-3 py-2.5 text-right whitespace-nowrap">
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="editSalesCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+              <i class="fa-solid fa-pen-to-square mr-1"></i>Sửa
+            </button>
+            <button type="button" onclick="handleToggleCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${isActive ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
+              ${isActive ? 'Tắt mã' : 'Bật mã'}
+            </button>
+          </div>
+        </td>
+      </tr>
     `;
   }).join('');
 }
@@ -434,9 +614,7 @@ async function handleSalesSaveCoupon() {
     } catch (e) {}
   }
 
-  document.getElementById('salesCouponCode').value = '';
-  if (document.getElementById('salesCouponMinOrder')) document.getElementById('salesCouponMinOrder').value = '0';
-  document.getElementById('salesCouponDesc').value = '';
+  resetSalesCouponForm(true);
   renderSalesCoupons();
   showToast(`Đã lưu voucher ${code} thành công!`, 'success');
 }
@@ -492,7 +670,7 @@ function renderSalesReviews() {
   }
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-md border border-slate-200">Không tìm thấy đánh giá nào khớp bộ lọc đang chọn.</div>`;
+    listEl.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-xs text-slate-400">Không tìm thấy đánh giá nào khớp bộ lọc đang chọn.</td></tr>`;
     return;
   }
 
@@ -500,35 +678,38 @@ function renderSalesReviews() {
     const hasReply = Boolean(String(r.phanHoi || '').trim());
     const ratingVal = Math.max(1, Math.min(5, Math.round(Number(r.soSao) || 5)));
     return `
-      <div class="p-4 rounded-md bg-white border ${hasReply ? 'border-slate-200' : 'border-amber-200 bg-amber-50/15'} shadow-sm space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-xs text-slate-900">${r.hoTen} - <span class="text-brand-700">${r.tenGiongCay}</span></span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              ${hasReply ? '✓ Đã phản hồi' : 'Chờ phản hồi'}
-            </span>
-            ${r.ngayDanhGia ? `<span class="text-[10px] text-slate-400">${r.ngayDanhGia}</span>` : ''}
-          </div>
-          <span class="text-amber-400 text-xs font-bold">${'★'.repeat(ratingVal)}<span class="text-slate-300">${'★'.repeat(5 - ratingVal)}</span></span>
-        </div>
-        <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded italic">"${r.noiDung}"</p>
-        ${renderReviewMediaHtml(r.hinhAnhVideo)}
-        
-        <!-- Reply Section -->
-        ${hasReply ? `
-          <div class="p-2.5 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
-            <p><strong>${r.nguoiPhanHoi || 'Nhân viên bán hàng'}:</strong> ${r.phanHoi}</p>
-            <span class="text-[10px] text-blue-400">${r.ngayPhanHoi || ''}</span>
-          </div>
-        ` : `
-          <div class="flex gap-2 pt-1">
-            <input type="text" id="salesReplyInput_${r.maDanhGia}" placeholder="Soạn phản hồi chăm sóc khách hàng..." class="flex-1 px-3 py-1.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-            <button onclick="handleReplyReview(${r.maDanhGia})" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition">
-              Gửi phản hồi
-            </button>
-          </div>
-        `}
-      </div>
+      <tr class="transition align-top">
+        <td class="px-3 py-2.5 whitespace-nowrap">
+          <div class="font-bold text-slate-900">${escGuideHtml(r.hoTen)}</div>
+          <div class="text-[11px] font-semibold text-brand-700 mt-0.5">${escGuideHtml(r.tenGiongCay)}</div>
+          ${r.ngayDanhGia ? `<div class="text-[10px] text-slate-400 mt-0.5">${escGuideHtml(r.ngayDanhGia)}</div>` : ''}
+        </td>
+        <td class="px-3 py-2.5 max-w-md space-y-1.5">
+          <div class="text-amber-400 text-xs font-bold leading-none">${'★'.repeat(ratingVal)}<span class="text-slate-300">${'★'.repeat(5 - ratingVal)}</span> <span class="text-[10.5px] text-slate-500 ml-1">${ratingVal}/5</span></div>
+          <p class="text-xs text-slate-700 italic">"${escGuideHtml(r.noiDung)}"</p>
+          ${renderReviewMediaHtml(r.hinhAnhVideo)}
+        </td>
+        <td class="px-3 py-2.5 whitespace-nowrap">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${hasReply ? '✓ Đã phản hồi' : 'Chờ phản hồi'}
+          </span>
+        </td>
+        <td class="px-3 py-2.5 min-w-[260px]">
+          ${hasReply ? `
+            <div class="p-2 rounded bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
+              <p><strong>${escGuideHtml(r.nguoiPhanHoi || 'NV Bán hàng')}:</strong> ${escGuideHtml(r.phanHoi)}</p>
+              ${r.ngayPhanHoi ? `<span class="text-[10px] text-blue-400">${escGuideHtml(r.ngayPhanHoi)}</span>` : ''}
+            </div>
+          ` : `
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="salesReplyInput_${r.maDanhGia}" placeholder="Soạn phản hồi khách hàng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <button type="button" onclick="handleReplyReview(${r.maDanhGia})" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded transition whitespace-nowrap">
+                Gửi
+              </button>
+            </div>
+          `}
+        </td>
+      </tr>
     `;
   }).join('');
 }
@@ -565,7 +746,6 @@ async function handleReplyReview(reviewId) {
   }
 }
 
-// ================= QUẢN LÝ ƯU ĐÃI MÙA GIỐNG (NHÂN VIÊN BÁN HÀNG) =================
 let SALES_FLASH_SALE_DATA = null;
 
 async function loadSalesFlashSale(showFeedback = false) {
@@ -669,10 +849,10 @@ function renderSalesFlashSale() {
   }
   if (toggleBtn) {
     const isRunning = data.trangThai === 'DangDienRa';
-    toggleBtn.innerText = isRunning ? 'Tạm dừng ưu đãi' : 'Kích hoạt ưu đãi';
+    toggleBtn.innerText = isRunning ? 'Tạm dừng' : 'Kích hoạt';
     toggleBtn.className = isRunning
-      ? 'px-3.5 py-2 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition'
-      : 'px-3.5 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition';
+      ? 'px-2.5 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition whitespace-nowrap'
+      : 'px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition whitespace-nowrap';
   }
 
   const titleEl = document.getElementById('salesFsTitle');
@@ -688,6 +868,16 @@ function renderSalesFlashSale() {
 
   populateSalesFlashSaleProductSelect();
   renderSalesFlashSaleItems();
+}
+
+function toggleSalesFlashSaleConfigPanel(forceOpen = null) {
+  const panel = document.getElementById('salesFsConfigPanel');
+  if (!panel) return;
+  const shouldOpen = forceOpen === null ? panel.classList.contains('hidden') : Boolean(forceOpen);
+  panel.classList.toggle('hidden', !shouldOpen);
+  if (shouldOpen) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function renderSalesFlashSaleItems() {
@@ -706,7 +896,7 @@ function renderSalesFlashSaleItems() {
   }
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-md border border-dashed border-slate-200">${allItems.length === 0 ? 'Chưa có giống cây nào trong chương trình Ưu đãi mùa giống. Hãy thêm ở cột bên trái!' : 'Không tìm thấy giống cây nào khớp từ khóa.'}</div>`;
+    listEl.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">${allItems.length === 0 ? 'Chưa có giống cây nào trong chương trình Ưu đãi mùa giống. Bấm "Cấu hình / Thêm SP" ở thanh trên để thêm!' : 'Không tìm thấy giống cây nào khớp từ khóa.'}</td></tr>`;
     return;
   }
 
@@ -716,38 +906,52 @@ function renderSalesFlashSaleItems() {
     const pctSold = Math.min(100, Math.round((sold / quota) * 100));
     const stock = Number(it.soLuongTon || 0);
     return `
-      <div class="p-3 rounded-md bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <img src="${it.hinhAnh}" alt="${escGuideHtml(it.tenGiongCay)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-12 h-12 rounded object-cover border border-slate-200 bg-white shrink-0">
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-xs text-slate-900 truncate">${escGuideHtml(it.tenGiongCay)}</span>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">-${it.phanTramGiam}%</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                ${stock > 0 ? `Kho: ${stock} bầu` : 'Tạm hết đợt'}
-              </span>
+      <tr class="hover:bg-slate-50/80 transition align-middle">
+        <td class="px-3 py-2.5">
+          <div class="inline-flex items-center gap-2.5 min-w-0 text-left max-w-full">
+            <img src="${it.hinhAnh}" alt="${escGuideHtml(it.tenGiongCay)}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-10 h-10 rounded object-cover border border-slate-200 bg-white shrink-0">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${escGuideHtml(it.tenGiongCay)}</div>
+              ${it.tenDanhMuc ? `<div class="text-[10.5px] text-slate-500">${escGuideHtml(it.tenDanhMuc)}</div>` : ''}
             </div>
-            <p class="text-xs">
-              <strong class="text-rose-600">${formatVND(it.giaUuDai)}</strong>
-              <span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(it.giaGoc)}</span>
-              <span class="text-[11px] text-slate-500 ml-2">• Đã bán ưu đãi: <strong>${sold}/${quota}</strong> suất (${pctSold}%)</span>
-            </p>
           </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="editSalesFlashSaleItem(${it.maGiongCay}, ${it.phanTramGiam}, ${it.soLuongUuDai})" class="px-2.5 py-1.5 rounded bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
-            <i class="fa-solid fa-pen text-[10px]"></i> Sửa
-          </button>
-          <button type="button" onclick="handleDeleteSalesFlashSaleItem(${it.maGiongCay}, '${escGuideHtml(it.tenGiongCay).replace(/'/g, '')}')" class="px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1">
-            <i class="fa-solid fa-trash-can text-[10px]"></i> Gỡ
-          </button>
-        </div>
-      </div>
+        </td>
+        <td class="px-3 py-2.5 text-right text-slate-400 line-through whitespace-nowrap">${formatVND(it.giaGoc)}</td>
+        <td class="px-3 py-2.5 text-right whitespace-nowrap">
+          <span class="font-extrabold text-rose-600">${formatVND(it.giaUuDai)}</span>
+          <span class="ml-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">-${it.phanTramGiam}%</span>
+        </td>
+        <td class="px-3 py-2.5 min-w-[140px]">
+          <div class="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+            <span><strong>${sold}</strong>/${quota} suất</span>
+            <span class="font-bold text-slate-500">${pctSold}%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-1.5 rounded-full bg-rose-500" style="width: ${pctSold}%"></div>
+          </div>
+        </td>
+        <td class="px-3 py-2.5 text-center whitespace-nowrap">
+          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded ${stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${stock > 0 ? `${stock} bầu` : 'Hết đợt'}
+          </span>
+        </td>
+        <td class="px-3 py-2.5 text-right whitespace-nowrap">
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="editSalesFlashSaleItem(${it.maGiongCay}, ${it.phanTramGiam}, ${it.soLuongUuDai})" class="px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition">
+              <i class="fa-solid fa-pen mr-1"></i>Sửa
+            </button>
+            <button type="button" onclick="handleDeleteSalesFlashSaleItem(${it.maGiongCay}, '${escGuideHtml(it.tenGiongCay).replace(/'/g, '')}')" class="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">
+              <i class="fa-solid fa-trash-can mr-1"></i>Gỡ
+            </button>
+          </div>
+        </td>
+      </tr>
     `;
   }).join('');
 }
 
 function editSalesFlashSaleItem(productId, discountPercent, quota) {
+  toggleSalesFlashSaleConfigPanel(true);
   const sel = document.getElementById('salesFsProductSelect');
   const pctEl = document.getElementById('salesFsDiscountPct');
   const qEl = document.getElementById('salesFsQuota');
@@ -834,7 +1038,16 @@ async function handleSaveSalesFlashSaleItem(e) {
 }
 
 async function handleDeleteSalesFlashSaleItem(productId, name) {
-  if (!confirm(`Gỡ "${name}" khỏi chương trình Ưu đãi mùa giống? Giá bán sẽ trở về giá gốc ngay lập tức.`)) return;
+  const ok = await showDeleteConfirmModal({
+    title: 'Gỡ cây giống khỏi Ưu đãi mùa giống?',
+    targetLabel: name,
+    targetMeta: `Mã giống cây #${productId}`,
+    warnings: [
+      'Giá bán của giống cây này sẽ trở về giá gốc ngay lập tức trên cửa hàng.'
+    ],
+    confirmText: 'Gỡ khỏi ưu đãi'
+  });
+  if (!ok) return;
   try {
     const res = await fetch(`${API_BASE}/api/sales/flash-sale/items/${encodeURIComponent(productId)}`, {
       method: 'DELETE'

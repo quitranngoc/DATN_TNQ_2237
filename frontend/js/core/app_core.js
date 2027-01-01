@@ -1,11 +1,5 @@
-// ============================================================================
-// APP CORE: Trạng thái dùng chung, Kết nối API, Điều hướng URL & Tiện ích UI
-// ============================================================================
-
-// ================= DATA REPOSITORY (TẢI TRỰC TIẾP TỪ MYSQL API) =================
 let PRODUCTS = [];
 
-// ================= STATE MANAGEMENT =================
 let cart = [];
 let wishlist = [];
 let isWishlistFilterActive = false;
@@ -20,7 +14,6 @@ let currentUser = null; // null = Khách Vãng Lai (Guest)
 let currentActiveRole = 'guest'; // admin, customer, sales, guide, guest
 let selectedRating = 5;
 
-// ================= KHO DỮ LIỆU ĐỒNG BỘ TỪ BACKEND MYSQL =================
 let USERS = [];
 let CATEGORIES = [
   { maDanhMuc: "all", tenDanhMuc: "Tất cả giống cây" }
@@ -33,9 +26,6 @@ let COUPONS = {};
 let ORDERS = [];
 let FLASH_SALE_CAMPAIGN = null;
 
-
-
-// ================= QUY TẮC THANH TOÁN & MỞ KHÓA CẨM NANG =================
 function isOnlinePaymentMethod(paymentMethod) {
   const pm = String(paymentMethod || 'COD').trim().toUpperCase();
   return ['CHUYENKHOAN', 'BANK_QR', 'VIETQR', 'MOMO', 'VNPAY'].includes(pm);
@@ -107,7 +97,6 @@ function findUserLatestOrderForProduct(productId) {
   ) || null;
 }
 
-// ================= QUY TẮC XÁC NHẬN NHẬN HÀNG & ĐÁNH GIÁ SẢN PHẨM =================
 function isOrderConfirmedReceived(order) {
   if (!order) return false;
   if (order.trangThai !== 'Giao thành công') return false;
@@ -116,29 +105,29 @@ function isOrderConfirmedReceived(order) {
 
 function getCurrentUserProductReviewQuota(productId) {
   if (!currentUser) {
-    return { purchasedCount: 0, reviewedCount: 0, remainingCount: 0, canReview: false };
+    return { soLuotDaMua: 0, soLuotDaDanhGia: 0, soLuotConLai: 0, coTheDanhGia: false };
   }
-  const purchasedCount = ORDERS.filter(o =>
+  const soLuotDaMua = ORDERS.filter(o =>
     String(o.maNguoiDung) === String(currentUser.maNguoiDung) &&
     isOrderConfirmedReceived(o) &&
     Array.isArray(o.chiTietDonHang) &&
     o.chiTietDonHang.some(it => String(it.maGiongCay) === String(productId))
   ).length;
-  const reviewedCount = REVIEWS.filter(r =>
+  const soLuotDaDanhGia = REVIEWS.filter(r =>
     String(r.maNguoiDung) === String(currentUser.maNguoiDung) &&
     String(r.maGiongCay) === String(productId)
   ).length;
-  const remainingCount = Math.max(0, purchasedCount - reviewedCount);
+  const soLuotConLai = Math.max(0, soLuotDaMua - soLuotDaDanhGia);
   return {
-    purchasedCount,
-    reviewedCount,
-    remainingCount,
-    canReview: remainingCount > 0
+    soLuotDaMua,
+    soLuotDaDanhGia,
+    soLuotConLai,
+    coTheDanhGia: soLuotConLai > 0
   };
 }
 
 function canCurrentUserReviewProduct(productId) {
-  return getCurrentUserProductReviewQuota(productId).canReview;
+  return getCurrentUserProductReviewQuota(productId).coTheDanhGia;
 }
 
 function hasCurrentUserReviewedProduct(productId) {
@@ -181,11 +170,32 @@ function renderStarsHtml(ratingVal, sizeClass = 'text-xs') {
   return html;
 }
 
-// ================= API BACKEND CLIENT =================
 const API_BASE = (window.location.origin.includes(':8000') || window.location.origin.includes(':8001')) 
   ? window.location.origin 
   : 'http://127.0.0.1:8000';
 let isApiConnected = false;
+
+(function installJwtFetchInterceptor() {
+  if (window.__hoanongJwtFetchInstalled) return;
+  window.__hoanongJwtFetchInstalled = true;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+    if (urlStr && (urlStr.startsWith(`${API_BASE}/api/`) || urlStr.startsWith('/api/'))) {
+      const token = (typeof getAuthToken === 'function') ? getAuthToken() : '';
+      if (token) {
+        const nextInit = { ...(init || {}) };
+        const headers = new Headers(nextInit.headers || (input instanceof Request ? input.headers : undefined));
+        if (!headers.has('Authorization')) {
+          headers.set('Authorization', `Bearer ${token}`);
+        }
+        nextInit.headers = headers;
+        return nativeFetch(input, nextInit);
+      }
+    }
+    return nativeFetch(input, init);
+  };
+})();
 
 function renderCategoryTabs() {
   if (typeof renderCatalogSidebarFilters === 'function') {
@@ -198,15 +208,14 @@ async function checkApiConnection() {
     const res = await fetch(`${API_BASE}/api/health`, { method: 'GET' });
     if (res.ok) {
       isApiConnected = true;
-      const health = await res.json();
-      console.log("Connected to HOANONG FastAPI + MySQL Backend at", API_BASE, health.database);
       await Promise.all([
         loadAuthPublicConfig(),
-        verifyAuthSessionWithServer(),
+        verifyAuthSessionWithServer()
+      ]);
+      await Promise.all([
         syncActorsDataFromApi(),
         loadProductsFromApi()
       ]);
-      // Khôi phục đúng màn hình / tab theo URL hiện tại khi F5 hoặc mở link trực tiếp
       applyAppRouteFromUrl();
     }
   } catch (err) {
@@ -218,51 +227,53 @@ async function checkApiConnection() {
 
 async function syncActorsDataFromApi() {
   try {
-    const [catRes, artRes, guiRes, revRes, ordRes, usrRes, invRes, cpnRes, batRes, varRes] = await Promise.all([
-      fetch(`${API_BASE}/api/categories`),
+    const role = currentUser?.vaiTro || 'guest';
+    const hasToken = (typeof getAuthToken === 'function') && Boolean(getAuthToken());
+    const safeNull = Promise.resolve(null);
+
+    const [catRes, artRes, guiRes, revRes, cpnRes, ordRes, usrRes, invRes, batRes, varRes] = await Promise.all([
+      fetch(`${API_BASE}/api/plants/categories`),
       fetch(`${API_BASE}/api/guest/articles`),
       fetch(`${API_BASE}/api/guides`),
       fetch(`${API_BASE}/api/guest/reviews`),
-      fetch(`${API_BASE}/api/orders`),
-      fetch(`${API_BASE}/api/admin/users`),
-      fetch(`${API_BASE}/api/sales/inventory`),
       fetch(`${API_BASE}/api/sales/coupons`),
-      fetch(`${API_BASE}/api/guides/batches`),
-      fetch(`${API_BASE}/api/guides/varieties`)
+      hasToken ? fetch(`${API_BASE}/api/orders`) : safeNull,
+      (hasToken && role === 'admin') ? fetch(`${API_BASE}/api/admin/users`) : safeNull,
+      (hasToken && (role === 'sales' || role === 'admin')) ? fetch(`${API_BASE}/api/sales/inventory`) : safeNull,
+      (hasToken && (role === 'guide' || role === 'admin')) ? fetch(`${API_BASE}/api/guides/batches`) : safeNull,
+      (hasToken && (role === 'guide' || role === 'admin')) ? fetch(`${API_BASE}/api/guides/varieties`) : safeNull
     ]);
 
-    if (catRes.ok) {
+    if (catRes && catRes.ok) {
       const cats = await catRes.json();
       if (Array.isArray(cats) && cats.length > 0) {
         CATEGORIES = cats;
         renderCategoryTabs();
       }
     }
-    if (artRes.ok) ARTICLES = await artRes.json();
-    if (guiRes.ok) GUIDES = await guiRes.json();
-    if (revRes.ok) REVIEWS = await revRes.json();
-    if (ordRes.ok) ORDERS = await ordRes.json();
-    if (usrRes.ok) USERS = await usrRes.json();
-    if (invRes.ok) {
-      const invList = await invRes.json();
-      if (Array.isArray(invList)) {
-        INVENTORY = {};
-        invList.forEach(item => { INVENTORY[item.maGiongCay] = item.soLuongTon; });
-      }
-    }
-    if (cpnRes.ok) {
+    if (artRes && artRes.ok) ARTICLES = await artRes.json();
+    if (guiRes && guiRes.ok) GUIDES = await guiRes.json();
+    if (revRes && revRes.ok) REVIEWS = await revRes.json();
+    if (cpnRes && cpnRes.ok) {
       const cpnList = await cpnRes.json();
       if (Array.isArray(cpnList)) {
         COUPONS = {};
         cpnList.forEach(c => { COUPONS[c.maGiamGia] = c; });
       }
     }
-    if (batRes.ok) {
-      BATCHES = await batRes.json();
+    if (ordRes && ordRes.ok) ORDERS = await ordRes.json();
+    else if (!hasToken) ORDERS = [];
+
+    if (usrRes && usrRes.ok) USERS = await usrRes.json();
+    if (invRes && invRes.ok) {
+      const invList = await invRes.json();
+      if (Array.isArray(invList)) {
+        INVENTORY = {};
+        invList.forEach(item => { INVENTORY[item.maGiongCay] = item.soLuongTon; });
+      }
     }
-    if (varRes.ok) {
-      VARIETIES = await varRes.json();
-    }
+    if (batRes && batRes.ok) BATCHES = await batRes.json();
+    if (varRes && varRes.ok) VARIETIES = await varRes.json();
 
     renderArticles();
     renderDynamicReviews();
@@ -280,8 +291,8 @@ async function syncActorsDataFromApi() {
 async function loadProductsFromApi() {
   try {
     const [res, fsRes] = await Promise.all([
-      fetch(`${API_BASE}/api/products`),
-      fetch(`${API_BASE}/api/flash-sale`).catch(() => null)
+      fetch(`${API_BASE}/api/plants`),
+      fetch(`${API_BASE}/api/plants/flash-sale`).catch(() => null)
     ]);
     if (fsRes && fsRes.ok) {
       FLASH_SALE_CAMPAIGN = await fsRes.json();
@@ -300,7 +311,6 @@ async function loadProductsFromApi() {
   }
 }
 
-// ================= SPA BROWSER HISTORY ROUTER (BACK / FORWARD + GIỮ TRANG KHI F5) =================
 let _isApplyingHashRoute = false;
 
 function pushAppRoute(routePath, replace = false) {
@@ -325,7 +335,6 @@ function applyAppRouteFromUrl() {
   const rawHash = window.location.hash || '';
   _isApplyingHashRoute = true;
   try {
-    // 1. Trang chủ hoặc neo section (#hero, #productsSection...)
     if (!rawHash || rawHash === '#' || rawHash === '#/' || !rawHash.startsWith('#/')) {
       if (typeof closeAllFullPageViews === 'function') closeAllFullPageViews();
       if (rawHash && rawHash.length > 1 && !rawHash.startsWith('#/')) {
@@ -338,7 +347,6 @@ function applyAppRouteFromUrl() {
     const [pathPart, queryPart] = rawHash.slice(1).split('?');
     const params = new URLSearchParams(queryPart || '');
 
-    // 2. Chi tiết cây giống: #/san-pham/19
     let m = pathPart.match(/^\/san-pham\/(\d+)$/);
     if (m) {
       const pid = Number(m[1]);
@@ -350,7 +358,6 @@ function applyAppRouteFromUrl() {
       return;
     }
 
-    // 3. Thanh toán: #/thanh-toan
     if (pathPart === '/thanh-toan') {
       if (typeof openCheckoutModal === 'function' && currentUser && Array.isArray(cart) && cart.length > 0) {
         openCheckoutModal();
@@ -360,7 +367,6 @@ function applyAppRouteFromUrl() {
       return;
     }
 
-    // 4. Đọc bài báo: #/bai-viet/5
     m = pathPart.match(/^\/bai-viet\/(\d+)$/);
     if (m) {
       const aid = Number(m[1]);
@@ -375,7 +381,6 @@ function applyAppRouteFromUrl() {
       return;
     }
 
-    // 5. Xem chi tiết cẩm nang bên trong Workspace: #/phan-he/guide/plants/cam-nang/27
     m = pathPart.match(/^\/phan-he\/([a-z]+)\/([a-z0-9_-]+)\/cam-nang\/(\d+)$/);
     if (m) {
       const [, role, tab, gid] = m;
@@ -386,7 +391,6 @@ function applyAppRouteFromUrl() {
       return;
     }
 
-    // 6. Phân hệ làm việc (Workspace + subtab): #/phan-he/guide/plants
     m = pathPart.match(/^\/phan-he\/([a-z]+)(?:\/([a-z0-9_-]+))?$/);
     if (m) {
       const [, role, tab] = m;
@@ -396,7 +400,6 @@ function applyAppRouteFromUrl() {
       return;
     }
 
-    // 7. Xem chi tiết cẩm nang độc lập: #/cam-nang/27
     m = pathPart.match(/^\/cam-nang\/(\d+)$/);
     if (m) {
       const gid = Number(m[1]);
@@ -416,7 +419,6 @@ window.addEventListener('popstate', () => {
   applyAppRouteFromUrl();
 });
 
-// ================= INITIALIZATION =================
 window.addEventListener('DOMContentLoaded', () => {
   initAuth();
   updateCartUI();
@@ -424,18 +426,27 @@ window.addEventListener('DOMContentLoaded', () => {
   startCountdownTimer();
   checkApiConnection();
   loadCustomerProfile();
+  syncSiteTopShellOffset();
 });
 
+window.addEventListener('resize', () => {
+  syncSiteTopShellOffset();
+});
+window.addEventListener('orientationchange', () => {
+  setTimeout(syncSiteTopShellOffset, 120);
+});
 
-// Currency Formatter
 function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount).replace('₫', 'đ');
 }
 
-
-// ================= TOAST SYSTEM =================
 function showToast(message, type = 'info') {
   const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const maxVisible = window.innerWidth < 640 ? 2 : 4;
+  while (container.children.length >= maxVisible) {
+    container.firstElementChild?.remove();
+  }
   const toast = document.createElement('div');
   
   let bg = 'bg-slate-900 text-white';
@@ -464,7 +475,6 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
-
 function syncSiteTopShellOffset() {
   const shell = document.getElementById('siteTopShell');
   if (!shell) return;
@@ -487,6 +497,8 @@ function syncBodyScrollLock() {
   });
   document.body.style.overflow = anyFullPageOpen ? 'hidden' : '';
   document.body.classList.toggle('overflow-hidden', anyFullPageOpen);
+  document.body.classList.toggle('ws-fullscreen-open', anyFullPageOpen);
+  syncSiteTopShellOffset();
 }
 
 function closeAllFullPageViews(exceptId = null) {
@@ -537,7 +549,6 @@ function navigateHomeSection(sectionId, ev) {
   return false;
 }
 
-// Tự động cập nhật chiều cao 3 thanh đầu trang khi co giãn màn hình hoặc đổi trạng thái đăng nhập
 window.addEventListener('resize', syncSiteTopShellOffset);
 window.addEventListener('load', syncSiteTopShellOffset);
 (function initTopShellObserver() {
@@ -548,7 +559,6 @@ window.addEventListener('load', syncSiteTopShellOffset);
   }
   syncSiteTopShellOffset();
 })();
-
 
 function toggleMobileMenu() {
   const menu = document.getElementById('mobileMenu');

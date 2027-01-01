@@ -24,7 +24,7 @@ class UserRepository:
             cur.execute(
                 """
                 INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
-                VALUES ('NhanVien', %s, %s, %s, %s, %s, 'HoatDong')
+                VALUES ('NhanVienBanHang', %s, %s, %s, %s, %s, 'HoatDong')
                 """,
                 (
                     "Lê Văn Bán Hàng",
@@ -37,8 +37,6 @@ class UserRepository:
             new_id = cur.lastrowid
         return {"created": True, "maNguoiDung": new_id, "email": sales_email}
 
-
-    # ================= NGƯỜI DÙNG & XÁC THỰC (NguoiDung) =================
     def _row_to_user(self, r: Dict) -> Dict:
         email = r.get("email") or ""
         ten_dang_nhap = email.split("@")[0] if "@" in email else f"user{r['maNguoiDung']}"
@@ -208,7 +206,7 @@ class UserRepository:
                 (name_clean, email_clean, random_pw),
             )
             new_id = cur.lastrowid
-        return self.get_user_by_id(new_id)  # type: ignore
+        return self.get_user_by_id(new_id)  
 
     def update_user_status(self, user_id: int, status_val: str) -> bool:
         db_status = "BiKhoa" if status_val in ("blocked", "BiKhoa") else "HoatDong"

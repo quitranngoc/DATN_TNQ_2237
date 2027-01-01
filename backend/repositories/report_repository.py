@@ -24,8 +24,6 @@ class ReportRepository:
             })
         return result
 
-
-    # ================= BÁO CÁO DOANH THU (1-1 Tiếng Việt) =================
     def get_revenue_report(self) -> Dict:
         all_orders = self.get_all_orders()
 
@@ -34,7 +32,6 @@ class ReportRepository:
         cancelled_list = [o for o in all_orders if o["trangThai"] == "Đã hủy"]
         processing_list = [o for o in valid_orders if o["trangThai"] != "Giao thành công"]
 
-        # Doanh thu thực nhận = đơn Giao thành công + đơn đã thanh toán VietQR / đã nhận COD (không hủy)
         confirmed_revenue = sum(
             int(o.get("tongTien") or 0)
             for o in valid_orders
@@ -44,7 +41,6 @@ class ReportRepository:
         pending_revenue = max(0, total_revenue - confirmed_revenue)
         cancelled_revenue = sum(int(o.get("tongTien") or 0) for o in cancelled_list)
 
-        # Thống kê theo trạng thái
         status_map: Dict[str, Dict[str, Any]] = {}
         for o in all_orders:
             st = o.get("trangThai") or "Khác"
@@ -57,7 +53,6 @@ class ReportRepository:
             key=lambda x: status_order.index(x["trangThai"]) if x["trangThai"] in status_order else 99,
         )
 
-        # Thống kê theo phương thức thanh toán (trên các đơn không hủy)
         pm_map: Dict[str, Dict[str, Any]] = {}
         for o in valid_orders:
             pm = (o.get("phuongThucThanhToan") or "COD").upper()

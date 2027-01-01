@@ -1,5 +1,4 @@
 import threading
-import time
 from datetime import datetime
 from typing import Optional, Set, Tuple
 
@@ -41,7 +40,6 @@ class RssAutoScheduler:
                     # Chỉ kích hoạt trong 5 phút đầu của mỗi khung giờ mục tiêu (VD 07:00–07:05)
                     if now.hour in hours and now.minute < 5 and slot not in self._executed_slots:
                         self._executed_slots.add(slot)
-                        # Giới hạn bộ nhớ set slot cũ
                         if len(self._executed_slots) > 30:
                             self._executed_slots = {slot}
                         print(f"[RSS Scheduler] Kích hoạt quét RSS tự động lúc {now.strftime('%d/%m/%Y %H:%M')}...")

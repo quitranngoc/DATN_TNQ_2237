@@ -36,7 +36,6 @@ def get_google_client_id() -> str:
     return os.getenv("GOOGLE_CLIENT_ID", "").strip()
 
 
-# ================= 1. BĂM & KIỂM TRA MẬT KHẨU (PBKDF2-HMAC-SHA256) =================
 def hash_password(password: str) -> str:
     """Băm mật khẩu an toàn bằng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên 16 byte."""
     salt = secrets.token_hex(16)
@@ -49,7 +48,6 @@ def verify_password(plain_password: str, stored_password: str, demo_bcrypt_hash:
     if not plain_password or not stored_password:
         return False
 
-    # Chuẩn PBKDF2-HMAC-SHA256 mới
     if stored_password.startswith("pbkdf2_sha256$"):
         try:
             _, iters_s, salt, hex_digest = stored_password.split("$", 3)
@@ -59,7 +57,6 @@ def verify_password(plain_password: str, stored_password: str, demo_bcrypt_hash:
         except Exception:
             return False
 
-    # Tương thích tài khoản mẫu Laravel bcrypt cũ
     if demo_bcrypt_hash and stored_password == demo_bcrypt_hash and plain_password in ("password", "123"):
         return True
 
@@ -71,11 +68,9 @@ def verify_password(plain_password: str, stored_password: str, demo_bcrypt_hash:
         except Exception:
             return plain_password in ("password", "123")
 
-    # Tương thích tài khoản plaintext cũ trong MySQL (trước khi nâng cấp bảo mật)
     return hmac.compare_digest(plain_password, stored_password)
 
 
-# ================= 2. SIGNED ACCESS TOKEN (JWT-STYLE HMAC-SHA256) =================
 def _b64url_encode(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
@@ -123,7 +118,6 @@ def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
         return None
 
 
-# ================= 3. QUẢN LÝ MÃ OTP ĐẶT LẠI MẬT KHẨU (10 PHÚT) =================
 _RESET_OTP_STORE: Dict[str, Dict[str, Any]] = {}
 
 
@@ -160,7 +154,6 @@ def verify_and_consume_reset_otp(email: str, otp: str) -> Optional[int]:
     return user_id
 
 
-# ================= 4. XÁC THỰC GOOGLE IDENTITY SERVICES ID TOKEN =================
 def verify_google_id_token(id_token: str) -> Dict[str, Any]:
     client_id = get_google_client_id()
     if not client_id:
@@ -196,7 +189,6 @@ def verify_google_id_token(id_token: str) -> Dict[str, Any]:
     }
 
 
-# ================= 5. GỬI EMAIL OTP THẬT QUA SMTP (GMAIL APP PASSWORD) =================
 def get_smtp_config() -> Dict[str, Any]:
     load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"

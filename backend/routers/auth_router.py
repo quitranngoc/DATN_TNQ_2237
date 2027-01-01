@@ -1,7 +1,7 @@
-from typing import Optional
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.database import db
+from backend.dependencies import get_current_user
 from backend.models import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -17,7 +17,6 @@ from backend.services.auth_service import (
     create_password_reset_otp,
     get_google_client_id,
     send_password_reset_otp_email,
-    verify_access_token,
     verify_and_consume_reset_otp,
     verify_google_id_token,
 )
@@ -26,28 +25,6 @@ router = APIRouter(
     prefix="/api/auth",
     tags=["Xác Thực & Bảo Mật Tài Khoản (Auth / OAuth / OTP)"],
 )
-
-
-def _extract_bearer_token(authorization: Optional[str]) -> str:
-    if not authorization:
-        return ""
-    parts = authorization.strip().split(" ", 1)
-    if len(parts) == 2 and parts[0].lower() == "bearer":
-        return parts[1].strip()
-    return authorization.strip()
-
-
-def _require_current_user(authorization: Optional[str]) -> dict:
-    token = _extract_bearer_token(authorization)
-    payload = verify_access_token(token)
-    if not payload or not payload.get("sub"):
-        raise HTTPException(status_code=401, detail="Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại!")
-    user = db.get_user_by_id(int(payload["sub"]))
-    if not user:
-        raise HTTPException(status_code=401, detail="Tài khoản không còn tồn tại trong hệ thống.")
-    if user.get("trangThai") == "BiKhoa":
-        raise HTTPException(status_code=403, detail="Tài khoản của bạn đã bị khóa bởi Quản trị viên.")
-    return user
 
 
 def _mask_email(email: str) -> str:
@@ -123,27 +100,25 @@ def auth_google_login(payload: GoogleLoginRequest):
         vaiTro=user["vaiTro"],
         accessToken=token_info["accessToken"],
         expiresAt=token_info["expiresAt"],
-    )
+    )   
 
 
 @router.get("/me", summary="Xác thực phiên đăng nhập hiện tại từ Bearer Access Token")
-def auth_me(authorization: Optional[str] = Header(default=None)):
-    user = _require_current_user(authorization)
+def auth_me(current_user: dict = Depends(get_current_user)):
     return {
         "authenticated": True,
-        "user": UserResponse(**user),
+        "user": UserResponse(**current_user),
     }
 
 
 @router.post("/change-password", summary="Đổi mật khẩu cho tài khoản đang đăng nhập")
 def auth_change_password(
     payload: ChangePasswordRequest,
-    authorization: Optional[str] = Header(default=None),
+    current_user: dict = Depends(get_current_user),
 ):
-    user = _require_current_user(authorization)
     try:
         db.change_user_password(
-            user_id=int(user["maNguoiDung"]),
+            user_id=int(current_user["maNguoiDung"]),
             current_password=payload.matKhauHienTai,
             new_password=payload.matKhauMoi,
         )

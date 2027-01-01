@@ -5,7 +5,6 @@ import pymysql
 from pymysql.cursors import DictCursor
 from dotenv import load_dotenv
 
-# Tải biến môi trường từ file .env ở thư mục gốc dự án (ưu tiên .env hơn biến môi trường OS cũ)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
 

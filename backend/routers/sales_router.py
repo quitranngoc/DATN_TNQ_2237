@@ -1,34 +1,32 @@
 from typing import List
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.models import (
     InventoryItem,
     OrderStatusUpdate,
+    OrderReturnStatusUpdate,
     CouponManage,
     FlashSaleCampaignUpdate,
     FlashSaleItemUpsert,
-    ProductReview,
     ReviewReply
 )
 from backend.database import db
+from backend.dependencies import require_roles
 
 router = APIRouter(
     prefix="/api/sales",
     tags=["C) Nhân Viên Bán Hàng (Sales Staff)"]
 )
 
+_sales_guard = Depends(require_roles("sales", "admin"))
 
-@router.get("/inventory", response_model=List[InventoryItem], summary="Xem danh sách tồn kho từ GiongTrong")
+
+@router.get("/inventory", response_model=List[InventoryItem], dependencies=[_sales_guard], summary="Xem danh sách tồn kho từ GiongTrong")
 def get_inventory_status():
     return db.get_inventory()
 
 
-@router.get("/orders", summary="Xem danh sách đơn hàng từ bảng DonHang")
-def list_orders_to_process():
-    return db.get_all_orders()
-
-
-@router.put("/orders/{order_id}/status", summary="Cập nhật trạng thái đơn hàng trong DonHang")
+@router.put("/orders/{order_id}/status", dependencies=[_sales_guard], summary="Cập nhật trạng thái đơn hàng trong DonHang")
 def update_order_status(order_id: str, payload: OrderStatusUpdate):
     try:
         updated = db.update_order_status(order_id, payload.trangThai)
@@ -45,12 +43,33 @@ def update_order_status(order_id: str, payload: OrderStatusUpdate):
     }
 
 
+@router.put("/orders/{order_id}/return-status", dependencies=[_sales_guard], summary="NV Bán hàng xác nhận đã nhận đơn hoàn trả & chọn trạng thái hoàn tiền")
+def update_sales_order_return_status(order_id: str, payload: OrderReturnStatusUpdate):
+    result = db.update_order_return_status(
+        order_id,
+        trang_thai_tra_hang=payload.trangThaiTraHang,
+        trang_thai_hoan_tien=payload.trangThaiHoanTien,
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=result.get("code", 400), detail=result.get("error", "Không thể cập nhật trạng thái trả hàng"))
+    order = result["order"]
+    ret_label = "Đã nhận được đơn hoàn trả" if order.get("trangThaiTraHang") == "DaNhanHangHoan" else "Đang yêu cầu trả hàng"
+    ref_label = "Đã hoàn tiền" if order.get("trangThaiHoanTien") == "DaHoan" else "Chưa hoàn tiền"
+    extra = " — Đã tự động hủy đơn và hoàn trả số lượng giống về kho!" if result.get("daHoanKho") else ""
+    return {
+        "success": True,
+        "order": order,
+        "daHoanKho": bool(result.get("daHoanKho")),
+        "message": f"Đã cập nhật đơn #{order['maDonHang']}: {ret_label} • {ref_label}{extra}",
+    }
+
+
 @router.get("/coupons", summary="Danh sách mã giảm giá từ bảng TheGiamGia")
 def list_coupons():
     return db.get_coupons()
 
 
-@router.post("/coupons", summary="Tạo mới hoặc cập nhật thẻ giảm giá trong TheGiamGia")
+@router.post("/coupons", dependencies=[_sales_guard], summary="Tạo mới hoặc cập nhật thẻ giảm giá trong TheGiamGia")
 def save_coupon(payload: CouponManage):
     saved = db.save_coupon(payload)
     return {
@@ -60,7 +79,7 @@ def save_coupon(payload: CouponManage):
     }
 
 
-@router.put("/coupons/{code}/toggle", summary="Bật hoặc Tắt thẻ giảm giá trong TheGiamGia")
+@router.put("/coupons/{code}/toggle", dependencies=[_sales_guard], summary="Bật hoặc Tắt thẻ giảm giá trong TheGiamGia")
 def toggle_coupon(code: str):
     res = db.toggle_coupon(code)
     if not res:
@@ -75,12 +94,12 @@ def toggle_coupon(code: str):
     }
 
 
-@router.get("/flash-sale", summary="Lấy cấu hình và danh sách sản phẩm Ưu đãi mùa giống")
+@router.get("/flash-sale", dependencies=[_sales_guard], summary="Lấy cấu hình và danh sách sản phẩm Ưu đãi mùa giống")
 def get_sales_flash_sale():
     return db.get_flash_sale_campaign(include_inactive=True)
 
 
-@router.put("/flash-sale", summary="Cập nhật thông tin, khung giờ và trạng thái chương trình Ưu đãi mùa giống")
+@router.put("/flash-sale", dependencies=[_sales_guard], summary="Cập nhật thông tin, khung giờ và trạng thái chương trình Ưu đãi mùa giống")
 def update_sales_flash_sale(payload: FlashSaleCampaignUpdate):
     try:
         campaign = db.update_flash_sale_campaign(payload)
@@ -93,7 +112,7 @@ def update_sales_flash_sale(payload: FlashSaleCampaignUpdate):
     }
 
 
-@router.post("/flash-sale/items", summary="Thêm hoặc cập nhật cây giống tham gia Ưu đãi mùa giống")
+@router.post("/flash-sale/items", dependencies=[_sales_guard], summary="Thêm hoặc cập nhật cây giống tham gia Ưu đãi mùa giống")
 def upsert_sales_flash_sale_item(payload: FlashSaleItemUpsert):
     try:
         campaign = db.upsert_flash_sale_item(payload)
@@ -106,7 +125,7 @@ def upsert_sales_flash_sale_item(payload: FlashSaleItemUpsert):
     }
 
 
-@router.delete("/flash-sale/items/{product_id}", summary="Gỡ cây giống khỏi chương trình Ưu đãi mùa giống")
+@router.delete("/flash-sale/items/{product_id}", dependencies=[_sales_guard], summary="Gỡ cây giống khỏi chương trình Ưu đãi mùa giống")
 def delete_sales_flash_sale_item(product_id: int):
     campaign = db.delete_flash_sale_item(product_id)
     return {
@@ -116,12 +135,7 @@ def delete_sales_flash_sale_item(product_id: int):
     }
 
 
-@router.get("/reviews", response_model=List[ProductReview], summary="Xem toàn bộ đánh giá từ bảng DanhGia")
-def get_customer_reviews():
-    return db.get_reviews()
-
-
-@router.post("/reviews/{review_id}/reply", summary="Gửi câu trả lời cho đánh giá của khách hàng")
+@router.post("/reviews/{review_id}/reply", dependencies=[_sales_guard], summary="Gửi câu trả lời cho đánh giá của khách hàng")
 def reply_to_review(review_id: int, payload: ReviewReply, staff_name: str = Query("Lê Văn Bán Hàng", description="Tên nhân viên phản hồi")):
     ok = db.reply_review(review_id, payload.phanHoi, staff_name)
     if not ok:

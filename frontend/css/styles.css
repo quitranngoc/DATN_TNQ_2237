@@ -1,10 +1,22 @@
 /* Cân chỉnh tỉ lệ gốc sắc nét trên màn hình Desktop/Laptop ở mức zoom 100% Chrome */
+section, footer {
+  overflow-x: clip;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
 @media (min-width: 1024px) {
   html {
     font-size: 14.5px;
   }
 }
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -82,7 +94,6 @@
 .glass-nav {
   background: #ffffff;
 }
-/* Smooth crossfade + Ken Burns zoom for Hero Nursery Slideshow */
 .hero-nursery-slide {
   position: absolute;
   inset: 0;
@@ -120,7 +131,6 @@
   background: #4ade80;
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
 }
-/* Ensure all form inputs have clearly visible text in all themes */
 input, select, textarea {
   color: #0f172a !important;
 }
@@ -131,10 +141,9 @@ input::placeholder, textarea::placeholder {
 .subtab-content:not(.hidden) {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
 }
 
-/* ================= NINSEEDS-STYLE PRODUCT HOVER EFFECTS & SIDEBAR FILTER ================= */
 .seedling-card {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -167,15 +176,6 @@ input::placeholder, textarea::placeholder {
   opacity: 1;
   transform: translateX(0);
 }
-.seedling-hover-bar {
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 240ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.seedling-card:hover .seedling-hover-bar {
-  opacity: 1;
-  transform: translateY(0);
-}
 @media (hover: none) {
   .seedling-hover-tools .seedling-tool-btn {
     opacity: 1;
@@ -184,4 +184,222 @@ input::placeholder, textarea::placeholder {
 }
 .catalog-filter-checkbox {
   accent-color: #16a34a;
+}
+#roleCenterModalBackdrop table {
+  border-collapse: collapse;
+}
+#roleCenterModalBackdrop table th,
+#roleCenterModalBackdrop table td {
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle !important;
+}
+#roleCenterModalBackdrop table thead {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+}
+#roleCenterModalBackdrop table thead th {
+  color: #ffffff !important;
+  text-align: center !important;
+  border-right-color: rgba(255, 255, 255, 0.22);
+  border-bottom-color: #166534;
+}
+#roleCenterModalBackdrop table tbody td {
+  text-align: left !important;
+}
+#roleCenterModalBackdrop table tbody td:last-child {
+  text-align: center !important;
+}
+#roleCenterModalBackdrop table tbody td:last-child > .flex,
+#roleCenterModalBackdrop table tbody td:last-child > .inline-flex {
+  justify-content: center;
+}
+#roleCenterModalBackdrop table th:last-child,
+#roleCenterModalBackdrop table td:last-child {
+  border-right: none;
+}
+#roleCenterModalBackdrop table tbody tr:last-child td {
+  border-bottom: none;
+}
+#roleCenterModalBackdrop table tbody tr:nth-child(odd) {
+  background-color: #ffffff;
+}
+#roleCenterModalBackdrop table tbody tr:nth-child(even) {
+  background-color: #f1f5f9;
+}
+#roleCenterModalBackdrop table tbody tr:hover {
+  background-color: #ecfdf5 !important;
+}
+.ws-form-card {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+.ws-form-card .ws-form-header {
+  background: linear-gradient(90deg, #166534 0%, #15803d 100%);
+  border-bottom: 1px solid #14532d;
+  color: #ffffff;
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-form-card .ws-form-header h4,
+.ws-form-card .ws-form-header h5 {
+  color: #ffffff !important;
+}
+.ws-form-card .ws-form-header button {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+.ws-form-card .ws-form-header button:hover {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+}
+.ws-form-card .ws-form-section-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #166534;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 0.45rem;
+}
+.ws-form-card label.ws-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.15rem;
+  line-height: 1.25;
+}
+.ws-form-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.ws-form-card select {
+  height: 30px;
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  padding: 0 0.5rem;
+  background-color: #ffffff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.ws-form-card textarea {
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.5rem;
+  background-color: #ffffff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.ws-form-card textarea[rows="1"] {
+  min-height: 30px;
+  line-height: 1.4;
+}
+.ws-form-card .ws-input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.ws-form-card .ws-input-group > input {
+  flex: 1 1 0%;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ws-form-card .ws-input-group > button,
+.ws-form-card .ws-input-group > a {
+  height: 30px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  flex-shrink: 0;
+}
+.ws-form-card input:not([readonly]):focus,
+.ws-form-card select:focus,
+.ws-form-card textarea:focus {
+  outline: none;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
+}
+.ws-form-card input[readonly] {
+  background-color: #f1f5f9;
+  color: #64748b !important;
+  cursor: not-allowed;
+}
+.ws-form-card .ws-form-footer {
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ===== Responsive Multi-Device Rules (Mobile < 640px & Tablet < 1024px) ===== */
+/* Lưu ý: Giữ nguyên 100% giao diện Desktop (>= 1024px) */
+body.ws-fullscreen-open #siteTopShell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+body.ws-fullscreen-open #mobileSearchWrap {
+  display: none !important;
+}
+
+@media (max-width: 1023px) {
+  #roleCenterModalBackdrop .overflow-x-auto {
+    max-width: 100%;
+  }
+  #workspaceHeaderToolbar [data-ws-toolbar]:not(.hidden) {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  #workspaceHeaderToolbar [data-ws-toolbar]:not(.hidden) > .relative {
+    flex: 1 1 150px;
+    width: auto;
+    min-width: 140px;
+  }
+}
+
+@media (max-width: 639px) {
+  #topAuthBar {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+  #roleCenterModalBackdrop table th,
+  #roleCenterModalBackdrop table td {
+    padding: 0.45rem 0.5rem !important;
+    font-size: 11px;
+  }
+  #customerChatWidget {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    width: auto;
+    max-width: none;
+    max-height: 78dvh;
+  }
+  #customerChatWidget #customerChatMessages {
+    height: auto;
+    min-height: 210px;
+    max-height: 52dvh;
+    flex: 1 1 auto;
+  }
+  #toastContainer {
+    left: 0.75rem;
+    right: 0.75rem;
+    align-items: stretch;
+  }
+  #toastContainer > div {
+    max-width: 100%;
+    padding: 0.55rem 0.75rem;
+    font-size: 11.5px;
+  }
 }

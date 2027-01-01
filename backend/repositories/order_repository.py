@@ -2,6 +2,7 @@ from backend.repositories.base_repository import *  # noqa: F401, F403
 
 class OrderRepository:
     """Truy vấn DonHang, ChiTietDonHang, DiaChiGiaoHang và trừ/hoàn kho GiongTrong."""
+
     def _deduct_product_stock(self, cur: Any, product_id: int, qty: int, strict: bool = True) -> List[tuple]:
         """
         Trừ số lượng bán trực tiếp từ các đợt thu hoạch đang mở bán (ưu tiên hạn tiêu thụ gần nhất).
@@ -89,11 +90,11 @@ class OrderRepository:
         )
 
     def _fetch_orders(self, where_sql: str = "", params: tuple = ()) -> List[Dict]:
-        self.ensure_variety_image_schema()
         query = f"""
             SELECT
                 dh.maDonHang, dh.maNguoiDung, dh.maDiaChiGiao, dh.maTheGiamGia, dh.ngayDat,
                 dh.tongTien, dh.trangThai, dh.phuongThucThanhToan, dh.ghiChu,
+                dh.trangThaiTraHang, dh.trangThaiHoanTien, dh.lyDoTraHang,
                 u.hoTen AS userHoTen, u.soDienThoai AS userSdt, u.diaChi AS userDiaChi,
                 dc.tenNguoiNhan, dc.soDienThoai AS shipSdt, dc.diaChi AS shipDiaChi,
                 t.maGiamGia, t.khuyenMai
@@ -117,19 +118,7 @@ class OrderRepository:
                 f"""
                 SELECT ct.maDonHang, ct.maGiongTrong, ct.soLuong, ct.donGia,
                        gt.maGiongCay,
-                       COALESCE(
-                           NULLIF(TRIM(gt.hinhAnh), ''),
-                           (
-                               SELECT gt2.hinhAnh
-                               FROM GiongTrong gt2
-                               WHERE gt2.maGiongCay = gt.maGiongCay
-                                 AND gt2.hinhAnh IS NOT NULL
-                                 AND TRIM(gt2.hinhAnh) <> ''
-                               ORDER BY gt2.maGiongTrong DESC
-                               LIMIT 1
-                           ),
-                           NULLIF(TRIM(g.hinhAnh), '')
-                       ) AS hinhAnh,
+                       NULLIF(TRIM(g.hinhAnh), '') AS hinhAnh,
                        g.tenGiongCay, g.moTa, g.maDanhMuc
                 FROM ChiTietDonHang ct
                 LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
@@ -149,7 +138,7 @@ class OrderRepository:
                 "maGiongTrong": it["maGiongTrong"],
                 "tenGiongCay": it.get("tenGiongCay") or f"Giống #{pid}",
                 "donGia": int(float(it["donGia"])),
-                "donVi": (it.get("moTa") or "Gói giống F1")[:45],
+                "donVi": "Bầu cây chuẩn F1",
                 "soLuong": int(it["soLuong"]),
                 "hinhAnh": _resolve_image(it.get("hinhAnh"), fallback_img),
             })
@@ -161,7 +150,7 @@ class OrderRepository:
             subtotal = sum(i["donGia"] * i["soLuong"] for i in items)
             final_total = int(float(r["tongTien"]))
             km = int(r["khuyenMai"]) if r.get("khuyenMai") is not None else 0
-            discount = int(subtotal * km / 100) if 0 < km <= 100 else km
+            discount = int(subtotal * km / 100) if 0 < km <= 100 else min(km, subtotal)
             shipping_fee = max(0, final_total - max(0, subtotal - discount))
 
             note_str = r.get("ghiChu") or ""
@@ -192,6 +181,9 @@ class OrderRepository:
                 "daThanhToan": is_paid_flag,
                 "daThuTienCod": cod_paid,
                 "khachDaXacNhanNhanHang": "[Khách đã xác nhận nhận hàng]" in note_str,
+                "trangThaiTraHang": r.get("trangThaiTraHang") or "Khong",
+                "trangThaiHoanTien": r.get("trangThaiHoanTien") or "ChuaHoan",
+                "lyDoTraHang": r.get("lyDoTraHang") or "",
                 "ngayDat": _format_dt(r["ngayDat"]),
                 "ngayDatGoc": r["ngayDat"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(r["ngayDat"], "strftime") else str(r["ngayDat"] or ""),
                 "chiTietDonHang": items,
@@ -212,7 +204,7 @@ class OrderRepository:
         return rows[0] if rows else None
 
     def create_order(self, order_data: OrderCreate, customer_id: Optional[int] = None) -> OrderResponse:
-        uid = customer_id or order_data.maNguoiDung or 3  
+        uid = customer_id or order_data.maNguoiDung
         active_camp, active_flash_map = self._get_active_flash_sale_map()
 
         resolved_prices: Dict[int, int] = {}
@@ -240,11 +232,12 @@ class OrderRepository:
             pm = "ChuyenKhoan"
 
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE maNguoiDung = %s", (uid,))
-            if not cur.fetchone():
-                cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE vaiTro = 'KhachHang' ORDER BY maNguoiDung ASC LIMIT 1")
-                fallback_user = cur.fetchone()
-                uid = fallback_user["maNguoiDung"] if fallback_user else 1
+            if uid:
+                cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE maNguoiDung = %s", (uid,))
+                if not cur.fetchone():
+                    uid = _resolve_default_user_id(cur, "KhachHang")
+            else:
+                uid = _resolve_default_user_id(cur, "KhachHang")
 
             cur.execute(
                 """
@@ -270,7 +263,6 @@ class OrderRepository:
             )
 
             for item in order_data.chiTietDonHang:
-                # Trừ tồn trực tiếp trên các đợt thu hoạch GiongTrong đang mở bán (chặn nếu hết đợt / vượt số lượng)
                 allocations = self._deduct_product_stock(cur, item.maGiongCay, item.soLuong, strict=True)
                 unit_p = resolved_prices.get(item.maGiongCay, item.donGia)
                 for ma_giong_trong, taken_qty in allocations:
@@ -298,9 +290,10 @@ class OrderRepository:
                     (coupon_id,),
                 )
 
-        saved = self.get_order(f"DH-{new_order_id}")
+        order_code = f"DH-{new_order_id}"
+        saved = self.get_order(order_code)
         return OrderResponse(
-            maDonHang=f"DH-{new_order_id}",
+            maDonHang=order_code,
             maDonHangSo=new_order_id,
             maNguoiDung=uid,
             tenNguoiNhan=order_data.tenNguoiNhan,
@@ -331,6 +324,15 @@ class OrderRepository:
             existing = cur.fetchone()
             if not existing:
                 return None
+
+            existing_note = existing.get("ghiChu") or ""
+            both_confirmed = existing["trangThai"] == "HoanThanh" and "[Khách đã xác nhận nhận hàng]" in existing_note
+            if both_confirmed and db_status != "HoanThanh":
+                raise ValueError(
+                    "Đơn hàng đã giao thành công và khách hàng đã xác nhận nhận hàng, không thể hủy hoặc chuyển ngược trạng thái!"
+                )
+            if existing["trangThai"] == "HoanThanh" and db_status == "DaHuy":
+                raise ValueError("Đơn hàng đã giao thành công, không thể hủy đơn!")
 
             if db_status in ("DangGiao", "HoanThanh") and existing["trangThai"] != db_status:
                 pm = (existing.get("phuongThucThanhToan") or "COD").strip().upper()
@@ -374,7 +376,7 @@ class OrderRepository:
             )
             for it in cur.fetchall():
                 self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
-                if it.get("maGiongCay") and getattr(self, "_flash_sale_schema_ready", False):
+                if it.get("maGiongCay"):
                     cur.execute(
                         "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
                         (int(it["soLuong"]), int(it["maGiongCay"])),
@@ -414,6 +416,125 @@ class OrderRepository:
                 )
         return {"ok": True, "order": self.get_order(f"DH-{oid}")}
 
+    def request_order_return(self, order_id: str, customer_id: int, ly_do: str) -> Dict[str, Any]:
+        """Khách hàng gửi yêu cầu trả hàng / hoàn tiền sau khi đơn đã giao thành công và khách đã xác nhận nhận hàng."""
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return {"ok": False, "error": "Mã đơn hàng không hợp lệ", "code": 404}
+        clean_reason = (ly_do or "").strip()[:500]
+        if len(clean_reason) < 3:
+            return {"ok": False, "error": "Vui lòng nhập lý do trả hàng (ít nhất 3 ký tự)", "code": 400}
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maNguoiDung, trangThai, ghiChu, trangThaiTraHang FROM DonHang WHERE maDonHang = %s",
+                (oid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return {"ok": False, "error": "Không tìm thấy đơn hàng", "code": 404}
+            if int(row["maNguoiDung"]) != int(customer_id):
+                return {"ok": False, "error": "Đơn hàng này không thuộc tài khoản của bạn", "code": 403}
+            note = row.get("ghiChu") or ""
+            if row["trangThai"] != "HoanThanh" or "[Khách đã xác nhận nhận hàng]" not in note:
+                return {
+                    "ok": False,
+                    "error": "Chỉ có thể yêu cầu trả hàng / hoàn tiền sau khi đơn đã giao thành công và bạn đã xác nhận nhận hàng!",
+                    "code": 400,
+                }
+            if (row.get("trangThaiTraHang") or "Khong") != "Khong":
+                return {"ok": False, "error": "Đơn hàng này đã gửi yêu cầu trả hàng trước đó", "code": 400}
+            cur.execute(
+                """
+                UPDATE DonHang
+                SET trangThaiTraHang = 'YeuCauTraHang',
+                    trangThaiHoanTien = 'ChuaHoan',
+                    lyDoTraHang = %s
+                WHERE maDonHang = %s
+                """,
+                (clean_reason, oid),
+            )
+        return {"ok": True, "order": self.get_order(f"DH-{oid}")}
+
+    def update_order_return_status(
+        self,
+        order_id: str,
+        trang_thai_tra_hang: Optional[str] = None,
+        trang_thai_hoan_tien: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Nhân viên bán hàng cập nhật trạng thái đã nhận hàng hoàn và trạng thái đã/chưa hoàn tiền.
+        Khi ĐÃ nhận được đơn hoàn trả (DaNhanHangHoan) VÀ ĐÃ hoàn tiền (DaHoan):
+        -> Tự động chuyển DonHang.trangThai = 'DaHuy' và hoàn trả số lượng giống về lại GiongTrong.
+        """
+        oid = _parse_order_id(order_id)
+        if oid is None:
+            return {"ok": False, "error": "Mã đơn hàng không hợp lệ", "code": 404}
+        restored_stock = False
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT trangThai, trangThaiTraHang, trangThaiHoanTien FROM DonHang WHERE maDonHang = %s FOR UPDATE",
+                (oid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return {"ok": False, "error": "Không tìm thấy đơn hàng", "code": 404}
+            cur_status = row.get("trangThai") or ""
+            cur_ret = row.get("trangThaiTraHang") or "Khong"
+            cur_refund = row.get("trangThaiHoanTien") or "ChuaHoan"
+            if cur_ret == "Khong":
+                return {"ok": False, "error": "Đơn hàng này chưa có yêu cầu trả hàng từ khách hàng", "code": 400}
+
+            if cur_status == "DaHuy" and cur_ret == "DaNhanHangHoan" and cur_refund == "DaHoan":
+                return {
+                    "ok": False,
+                    "error": "Đơn hoàn trả này đã hoàn tất hoàn tiền, hủy đơn và hoàn kho trước đó — không thể thay đổi lại!",
+                    "code": 400,
+                }
+
+            next_ret = cur_ret
+            if trang_thai_tra_hang is not None:
+                if trang_thai_tra_hang not in ("YeuCauTraHang", "DaNhanHangHoan"):
+                    return {"ok": False, "error": "Trạng thái trả hàng không hợp lệ", "code": 400}
+                next_ret = trang_thai_tra_hang
+
+            next_refund = cur_refund
+            if trang_thai_hoan_tien is not None:
+                if trang_thai_hoan_tien not in ("ChuaHoan", "DaHoan"):
+                    return {"ok": False, "error": "Trạng thái hoàn tiền không hợp lệ", "code": 400}
+                next_refund = trang_thai_hoan_tien
+
+            next_status = cur_status
+            if next_ret == "DaNhanHangHoan" and next_refund == "DaHoan" and cur_status != "DaHuy":
+                cur.execute(
+                    """
+                    SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
+                    FROM ChiTietDonHang ct
+                    LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                    WHERE ct.maDonHang = %s
+                    """,
+                    (oid,),
+                )
+                for it in cur.fetchall():
+                    if it.get("maGiongTrong"):
+                        self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
+                    if it.get("maGiongCay"):
+                        cur.execute(
+                            "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
+                            (int(it["soLuong"]), int(it["maGiongCay"])),
+                        )
+                next_status = "DaHuy"
+                restored_stock = True
+
+            cur.execute(
+                """
+                UPDATE DonHang
+                SET trangThai = %s, trangThaiTraHang = %s, trangThaiHoanTien = %s
+                WHERE maDonHang = %s
+                """,
+                (next_status, next_ret, next_refund, oid),
+            )
+        return {"ok": True, "order": self.get_order(f"DH-{oid}"), "daHoanKho": restored_stock}
+
     def get_customer_review_quota(self, customer_id: int, product_id: int) -> Dict[str, Any]:
         """Tính hạn mức đánh giá của khách cho 1 giống cây: mỗi đơn đã xác nhận nhận hàng = 1 lượt đánh giá."""
         orders = self.get_orders_by_customer(customer_id)
@@ -437,10 +558,10 @@ class OrderRepository:
             reviewed_count = int((cur.fetchone() or {}).get("cnt") or 0)
         remaining = max(0, purchased_count - reviewed_count)
         return {
-            "purchasedCount": purchased_count,
-            "reviewedCount": reviewed_count,
-            "remainingCount": remaining,
-            "canReview": remaining > 0,
+            "soLuotDaMua": purchased_count,
+            "soLuotDaDanhGia": reviewed_count,
+            "soLuotConLai": remaining,
+            "coTheDanhGia": remaining > 0,
         }
 
     def cancel_pending_payment_order(self, order_id: str) -> Optional[Dict]:
@@ -457,7 +578,6 @@ class OrderRepository:
             if row["trangThai"] not in ("ChoThanhToan", "ChoXacNhan") or "[Đã thanh toán VietQR" in note_str:
                 return self.get_order(f"DH-{oid}")
 
-            # Hoàn lại số lượng bán về đúng đợt thu hoạch GiongTrong cho đơn chưa thanh toán
             cur.execute(
                 """
                 SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
@@ -470,7 +590,7 @@ class OrderRepository:
             items = cur.fetchall()
             for it in items:
                 self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
-                if it.get("maGiongCay") and getattr(self, "_flash_sale_schema_ready", False):
+                if it.get("maGiongCay"):
                     cur.execute(
                         "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
                         (int(it["soLuong"]), int(it["maGiongCay"])),
@@ -481,23 +601,6 @@ class OrderRepository:
                 (oid,),
             )
         return self.get_order(f"DH-{oid}")
-
-    def is_order_paid_for_guide(self, order: Optional[Dict]) -> bool:
-        """
-        Kiểm tra quyền mở khóa cẩm nang gieo trồng của đơn hàng:
-        - Đã hủy: luôn khóa.
-        - Bắt buộc đơn hàng đã ở trạng thái 'Giao thành công' (HoanThanh)
-          VÀ khách hàng đã bấm 'Xác nhận đã nhận hàng' mới được xem cẩm nang.
-        """
-        if not order:
-            return False
-        st = (order.get("trangThai") or "").strip()
-        if not st or st == "Đã hủy" or "hủy" in st.lower() or st == "DaHuy":
-            return False
-        if st not in ("Giao thành công", "HoanThanh"):
-            return False
-        note = order.get("ghiChu") or ""
-        return bool(order.get("khachDaXacNhanNhanHang")) or ("[Khách đã xác nhận nhận hàng]" in note)
 
     def is_tx_ref_used(self, tx_ref: str, exclude_order_id: Optional[int] = None) -> bool:
         """Kiểm tra mã tham chiếu giao dịch ngân hàng (tx_ref) đã được gắn cho đơn hàng nào khác chưa."""
@@ -535,7 +638,6 @@ class OrderRepository:
             if pm == "COD":
                 note_tag = f"[Đã nhận tiền COD{f' - {amount:,}đ' if amount else ''}]"
                 new_note = old_note if "[Đã nhận tiền COD" in old_note else (f"{old_note} | {note_tag}" if old_note else note_tag)
-                # Chỉ ghi nhận đã nhận tiền COD (không tự nhảy sang HoanThanh để NV bán hàng chủ động bấm Giao thành công)
                 cur.execute(
                     """
                     UPDATE DonHang

@@ -4,7 +4,6 @@ from backend.repositories.base_repository import *  # noqa: F401, F403
 class PlantRepository:
     """Truy vấn DanhMucGiongCay, GiongCay, GiongTrong, CamNang và ChiTietCamNang."""
 
-    # ================= DANH MỤC GIỐNG CÂY =================
     def get_categories(self) -> List[Dict]:
         with db_cursor() as cur:
             cur.execute(
@@ -104,7 +103,6 @@ class PlantRepository:
             cur.execute("DELETE FROM DanhMucGiongCay WHERE maDanhMuc = %s", (cid,))
             return row["tenDanhMuc"]
 
-    # ================= GIỐNG CÂY & ĐỢT GIỐNG TRỒNG (GiongCay / GiongTrong) =================
     def _sync_expired_batches(self, cur: Any) -> None:
         """Tự động chuyển các đợt giống trồng đã quá hạn tiêu thụ 1 tháng sang trạng thái HetHan."""
         cur.execute(
@@ -127,16 +125,7 @@ class PlantRepository:
                 g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                 g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                 d.tenDanhMuc,
-                COALESCE(
-                    (SELECT gt.donGia FROM GiongTrong gt
-                     WHERE gt.maGiongCay = g.maGiongCay
-                     ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
-                               AND gt.soLuongThuHoach > 0
-                               AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
-                              gt.maGiongTrong DESC
-                     LIMIT 1),
-                    0
-                ) AS donGia,
+                COALESCE(g.donGia, 0) AS donGia,
                 (SELECT COALESCE(SUM(gt.soLuongThuHoach), 0)
                  FROM GiongTrong gt
                  WHERE gt.maGiongCay = g.maGiongCay
@@ -153,15 +142,7 @@ class PlantRepository:
                           gt.thoiGianTieuThu ASC,
                           gt.maGiongTrong DESC
                  LIMIT 1) AS activeGiongTrongId,
-                COALESCE(
-                    (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
-                     WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
-                     ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
-                               AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
-                              gt.maGiongTrong DESC
-                     LIMIT 1),
-                    NULLIF(TRIM(g.hinhAnh), '')
-                ) AS hinhAnh,
+                NULLIF(TRIM(g.hinhAnh), '') AS hinhAnh,
                 (SELECT gt.thoiGianTieuThu FROM GiongTrong gt
                  WHERE gt.maGiongCay = g.maGiongCay
                  ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
@@ -282,35 +263,12 @@ class PlantRepository:
             "duongDanSauBenh": r.get("duongDanSauBenh") or "",
         }
 
-    def ensure_variety_image_schema(self) -> None:
-        if getattr(self, "_variety_image_schema_ready", False):
-            return
-        with db_cursor(commit=True) as cur:
-            extra_cols = [
-                ("hinhAnh", "VARCHAR(500) NULL AFTER moTa"),
-                ("duongDanThongSo", "VARCHAR(500) NULL"),
-                ("duongDanCamNang", "VARCHAR(500) NULL"),
-                ("duongDanSauBenh", "VARCHAR(500) NULL"),
-            ]
-            for col_name, col_def in extra_cols:
-                cur.execute(
-                    """
-                    SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'GiongCay' AND COLUMN_NAME = %s
-                    """,
-                    (col_name,),
-                )
-                if int((cur.fetchone() or {}).get("cnt") or 0) == 0:
-                    cur.execute(f"ALTER TABLE GiongCay ADD COLUMN {col_name} {col_def}")
-        self._variety_image_schema_ready = True
-
     def get_all_products(
         self,
         category: Optional[str] = None,
         search: Optional[str] = None,
         sort_by: Optional[str] = None,
     ) -> List[Dict]:
-        self.ensure_variety_image_schema()
         _, flash_map = self._get_active_flash_sale_map()
         query = self._product_select_sql() + " WHERE 1=1"
         params: List[Any] = []
@@ -324,8 +282,8 @@ class PlantRepository:
 
         if search:
             s = f"%{search.strip()}%"
-            query += " AND (g.tenGiongCay LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
-            params.extend([s, s, s, s])
+            query += " AND (g.tenGiongCay LIKE %s OR CAST(g.maGiongCay AS CHAR) LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            params.extend([s, s, s, s, s])
 
         if sort_by == "name":
             query += " ORDER BY g.tenGiongCay ASC"
@@ -344,7 +302,6 @@ class PlantRepository:
         return products
 
     def get_product_by_id(self, product_id: int) -> Optional[Dict]:
-        self.ensure_variety_image_schema()
         _, flash_map = self._get_active_flash_sale_map()
         with db_cursor() as cur:
             cur.execute(
@@ -355,57 +312,6 @@ class PlantRepository:
         return self._row_to_product(row, 0, flash_map=flash_map) if row else None
 
 
-    def add_product(self, product: Product) -> Dict:
-        cat_id = int(product.maDanhMuc) if str(product.maDanhMuc).isdigit() else 1
-        init_stock = max(0, int(product.soLuongTon if product.soLuongTon is not None else 50))
-        batch_status = "DangBan" if init_stock > 0 else "DangGieo"
-        with db_cursor(commit=True) as cur:
-            cur.execute(
-                """
-                INSERT INTO GiongCay
-                    (maDanhMuc, tenGiongCay, xuatXu, dacDiem, thoiGianSinhTruong,
-                     muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    cat_id,
-                    product.tenGiongCay,
-                    product.xuatXu,
-                    product.moTa,
-                    product.thoiGianSinhTruong or 45,
-                    product.muaVuTrong or "Quanh năm",
-                    product.loaiDatPhuHop or "Đất tơi xốp, giàu mùn",
-                    product.nhietDoPhuHop or "20°C - 30°C",
-                    product.donVi,
-                ),
-            )
-            new_id = cur.lastrowid
-
-            # Tạo đợt thu hoạch ban đầu trong GiongTrong (số lượng thu hoạch = số lượng bán, hạn tiêu thụ = 1 tháng)
-            cur.execute(
-                """
-                INSERT INTO GiongTrong
-                    (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
-                     soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
-                VALUES (%s, %s, CURDATE(), %s, %s,
-                        %s, %s, %s, %s, %s)
-                """,
-                (
-                    new_id,
-                    "Nhà màng Hoa Nông - Đợt mới",
-                    datetime.now().strftime("%Y-%m-%d") if init_stock > 0 else None,
-                    _add_one_month(datetime.now().strftime("%Y-%m-%d")) if init_stock > 0 else None,
-                    max(init_stock, 1),
-                    init_stock,
-                    product.hinhAnh,
-                    max(0, int(product.donGia)),
-                    batch_status,
-                ),
-            )
-        return self.get_product_by_id(new_id) or product.model_dump()
-
-
-    # ================= CẨM NANG & CHI TIẾT CẨM NANG =================
     def _build_guide(self, r: Dict, steps: List[Dict]) -> Dict:
         days = r.get("thoiGianSinhTruong")
         season = r.get("muaVuTrong") or "Quanh năm"
@@ -470,7 +376,6 @@ class PlantRepository:
         }
 
     def get_guides(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
-        self.ensure_variety_image_schema()
         query = """
             SELECT c.maCamNang, c.maGiongCay, c.tieuDe, c.moTaNgan, c.hinhAnh, c.noiDung,
                    c.tacGia, c.ngayDang, c.trangThai,
@@ -511,7 +416,6 @@ class PlantRepository:
         return [self._build_guide(r, steps_by_guide.get(r["maCamNang"], [])) for r in rows]
 
     def get_guide_by_id(self, guide_id: int) -> Optional[Dict]:
-        self.ensure_variety_image_schema()
         with db_cursor() as cur:
             cur.execute(
                 """
@@ -539,22 +443,15 @@ class PlantRepository:
             steps = cur.fetchall()
         return self._build_guide(row, steps)
 
-    def get_guide_by_product_id(self, product_id: int) -> Optional[Dict]:
-        with db_cursor() as cur:
-            cur.execute("SELECT maCamNang FROM CamNang WHERE maGiongCay = %s LIMIT 1", (product_id,))
-            row = cur.fetchone()
-        return self.get_guide_by_id(row["maCamNang"]) if row else None
-
-    # ================= CRUD CÂY GIỐNG (GiongCay — 1-1 Tiếng Việt) =================
     def _row_to_variety(self, r: Dict) -> Dict:
-        batch_img = (r.get("batchHinhAnh") or "").strip()
         variety_img = (r.get("hinhAnh") or "").strip()
-        resolved_img = _resolve_image(batch_img or variety_img, DEFAULT_PLANT_PLACEHOLDER)
+        resolved_img = _resolve_image(variety_img, DEFAULT_PLANT_PLACEHOLDER)
         return {
             "maGiongCay": r["maGiongCay"],
             "maDanhMuc": r["maDanhMuc"],
             "tenDanhMuc": r.get("tenDanhMuc") or "Danh mục giống cây",
             "tenGiongCay": r["tenGiongCay"],
+            "donGia": int(float(r.get("donGia") or 0)),
             "tenTiengAnh": r.get("tenTiengAnh") or "",
             "tenKhoaHoc": r.get("tenKhoaHoc") or "",
             "nguonDuLieu": r.get("nguonDuLieu") or "",
@@ -582,22 +479,15 @@ class PlantRepository:
         }
 
     def get_varieties(self, category: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
-        self.ensure_variety_image_schema()
         query = """
-            SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
+            SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.donGia, g.xuatXu, g.dacDiem,
                    g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                    g.tenTiengAnh, g.tenKhoaHoc, g.nguonDuLieu, g.maNguonDuLieu, g.trangThaiDongBo,
                    g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                    g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                    d.tenDanhMuc,
                    (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
-                   (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
-                   (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
-                    WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
-                    ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
-                              AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
-                             gt.maGiongTrong DESC
-                    LIMIT 1) AS batchHinhAnh
+                   (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
             FROM GiongCay g
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
             WHERE 1=1
@@ -612,8 +502,8 @@ class PlantRepository:
                 params.append(f"%{category.lower()}%")
         if search:
             s = f"%{search.strip()}%"
-            query += " AND (g.tenGiongCay LIKE %s OR g.tenTiengAnh LIKE %s OR g.tenKhoaHoc LIKE %s OR g.xuatXu LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
-            params.extend([s, s, s, s, s, s, s])
+            query += " AND (g.tenGiongCay LIKE %s OR CAST(g.maGiongCay AS CHAR) LIKE %s OR g.tenTiengAnh LIKE %s OR g.tenKhoaHoc LIKE %s OR g.xuatXu LIKE %s OR g.dacDiem LIKE %s OR g.moTa LIKE %s OR d.tenDanhMuc LIKE %s)"
+            params.extend([s, s, s, s, s, s, s, s])
         query += " ORDER BY g.maGiongCay DESC"
         with db_cursor() as cur:
             cur.execute(query, params)
@@ -621,24 +511,17 @@ class PlantRepository:
         return [self._row_to_variety(r) for r in rows]
 
     def get_variety_by_id(self, variety_id: int) -> Optional[Dict]:
-        self.ensure_variety_image_schema()
         with db_cursor() as cur:
             cur.execute(
                 """
-                SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.xuatXu, g.dacDiem,
+                SELECT g.maGiongCay, g.maDanhMuc, g.tenGiongCay, g.donGia, g.xuatXu, g.dacDiem,
                        g.thoiGianSinhTruong, g.muaVuTrong, g.loaiDatPhuHop, g.nhietDoPhuHop, g.moTa, g.hinhAnh,
                        g.tenTiengAnh, g.tenKhoaHoc, g.nguonDuLieu, g.maNguonDuLieu, g.trangThaiDongBo,
                        g.chuKySong, g.anhSang, g.nhuCauNuoc, g.doPhDat, g.luuYDocTinh,
                        g.duongDanThongSo, g.duongDanCamNang, g.duongDanSauBenh,
                        d.tenDanhMuc,
                        (SELECT c.maCamNang FROM CamNang c WHERE c.maGiongCay = g.maGiongCay LIMIT 1) AS maCamNang,
-                       (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt,
-                       (SELECT NULLIF(TRIM(gt.hinhAnh), '') FROM GiongTrong gt
-                        WHERE gt.maGiongCay = g.maGiongCay AND gt.hinhAnh IS NOT NULL AND TRIM(gt.hinhAnh) <> ''
-                        ORDER BY (gt.trangThai IN ('DangBan', 'DaThuHoach')
-                                  AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())) DESC,
-                                 gt.maGiongTrong DESC
-                        LIMIT 1) AS batchHinhAnh
+                       (SELECT COUNT(*) FROM GiongTrong gt WHERE gt.maGiongCay = g.maGiongCay) AS batchCnt
                 FROM GiongCay g
                 LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
                 WHERE g.maGiongCay = %s
@@ -648,27 +531,11 @@ class PlantRepository:
             row = cur.fetchone()
         return self._row_to_variety(row) if row else None
 
-    def _ensure_guide_step_text_column(self, cur: Any) -> None:
-        """Tự động nâng cấp ChiTietCamNang.noiDungBuoc từ VARCHAR(200) sang TEXT (chỉ chạy 1 lần)."""
-        if getattr(self, "_guide_step_text_ready", False):
-            return
-        cur.execute(
-            """
-            SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ChiTietCamNang' AND COLUMN_NAME = 'noiDungBuoc'
-            """
-        )
-        col = cur.fetchone()
-        if col and str(col.get("DATA_TYPE") or "").lower() == "varchar":
-            cur.execute("ALTER TABLE ChiTietCamNang MODIFY COLUMN noiDungBuoc TEXT NOT NULL")
-        self._guide_step_text_ready = True
-
     def _save_guide_steps_from_text(self, cur: Any, guide_id: int, detail_text: str) -> None:
         """
         Phân tách nội dung hướng dẫn nhiều bước (hỗ trợ nhiều gạch đầu dòng chi tiết trong từng bước)
         và lưu trọn vẹn vào ChiTietCamNang.noiDungBuoc (TEXT).
         """
-        self._ensure_guide_step_text_column(cur)
         cur.execute("DELETE FROM ChiTietCamNang WHERE maCamNang = %s", (guide_id,))
         raw_lines = [ln.rstrip() for ln in (detail_text or "").splitlines()]
         steps: List[Dict[str, str]] = []
@@ -712,12 +579,49 @@ class PlantRepository:
             )
             step_order += 1
 
+    def _resolve_or_create_category_in_tx(
+        self,
+        cur: Any,
+        category_id: Optional[int],
+        new_cat_name: Optional[str],
+        new_cat_desc: Optional[str],
+        fallback_id: Optional[int] = None,
+    ) -> int:
+        clean_new = re.sub(r"\s+", " ", str(new_cat_name or "")).strip()[:100]
+        if clean_new and not category_id:
+            norm_new = _strip_vn_accents(clean_new)
+            cur.execute("SELECT maDanhMuc, tenDanhMuc FROM DanhMucGiongCay")
+            for row in cur.fetchall():
+                if _strip_vn_accents(row.get("tenDanhMuc") or "") == norm_new:
+                    return int(row["maDanhMuc"])
+            desc = re.sub(r"\s+", " ", str(new_cat_desc or "")).strip()[:255] or (
+                f"Danh mục giống {clean_new} chuẩn nông nghiệp Việt Nam"
+            )
+            cur.execute(
+                """
+                INSERT INTO DanhMucGiongCay (tenDanhMuc, tenDanhMucCayGiong, moTa, trangThai)
+                VALUES (%s, %s, %s, 'HienThi')
+                """,
+                (clean_new, f"Giống {clean_new}"[:100], desc),
+            )
+            return int(cur.lastrowid)
+
+        target_id = category_id if category_id is not None else fallback_id
+        if not target_id:
+            raise ValueError("Vui lòng chọn danh mục cây giống hợp lệ!")
+        cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (target_id,))
+        if not cur.fetchone():
+            raise ValueError("Danh mục cây giống được chọn không tồn tại")
+        return int(target_id)
+
     def create_variety(self, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Dict:
-        self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
-            if not cur.fetchone():
-                raise ValueError("Danh mục cây giống được chọn không tồn tại")
+            resolved_cat_id = self._resolve_or_create_category_in_tx(
+                cur,
+                category_id=getattr(payload, "maDanhMuc", None),
+                new_cat_name=getattr(payload, "tenDanhMucMoi", None),
+                new_cat_desc=getattr(payload, "moTaDanhMucMoi", None),
+            )
 
             has_prefilled_specs = any(
                 (getattr(payload, f, None) or "").strip()
@@ -727,19 +631,21 @@ class PlantRepository:
                 "DaDongBo" if has_prefilled_specs else "ChuaDongBo"
             )
 
+            unit_price = max(0, int(getattr(payload, "donGia", 30000) or 0))
             cur.execute(
                 """
                 INSERT INTO GiongCay
-                    (maDanhMuc, tenGiongCay, tenTiengAnh, tenKhoaHoc, xuatXu, dacDiem, thoiGianSinhTruong,
+                    (maDanhMuc, tenGiongCay, donGia, tenTiengAnh, tenKhoaHoc, xuatXu, dacDiem, thoiGianSinhTruong,
                      muaVuTrong, loaiDatPhuHop, nhietDoPhuHop, moTa, hinhAnh,
                      chuKySong, anhSang, nhuCauNuoc, doPhDat, luuYDocTinh,
                      nguonDuLieu, maNguonDuLieu, trangThaiDongBo,
                      duongDanThongSo, duongDanCamNang, duongDanSauBenh)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    payload.maDanhMuc,
+                    resolved_cat_id,
                     payload.tenGiongCay.strip(),
+                    unit_price,
                     (getattr(payload, "tenTiengAnh", None) or "").strip() or None,
                     (getattr(payload, "tenKhoaHoc", None) or "").strip() or None,
                     (payload.xuatXu or "Nông trại Hoa Nông").strip(),
@@ -765,7 +671,6 @@ class PlantRepository:
             )
             new_id = cur.lastrowid
 
-            # Lưu cẩm nang (ưu tiên bản nháp đã AI điền & nhân viên duyệt trực tiếp trên form)
             g_title = (getattr(payload, "tieuDeCamNang", None) or "").strip()[:255] or f"Cẩm nang trồng {payload.tenGiongCay.strip()}"
             g_summary = (
                 (getattr(payload, "moTaNganCamNang", None) or "").strip()
@@ -797,17 +702,19 @@ class PlantRepository:
         return self.get_variety_by_id(new_id)  # type: ignore
 
     def update_variety(self, variety_id: int, payload: Any, staff_name: str = "Kỹ sư Hoa Nông") -> Optional[Dict]:
-        self.ensure_variety_image_schema()
         with db_cursor(commit=True) as cur:
             cur.execute("SELECT * FROM GiongCay WHERE maGiongCay = %s", (variety_id,))
             existing = cur.fetchone()
             if not existing:
                 return None
 
-            if payload.maDanhMuc is not None:
-                cur.execute("SELECT maDanhMuc FROM DanhMucGiongCay WHERE maDanhMuc = %s", (payload.maDanhMuc,))
-                if not cur.fetchone():
-                    raise ValueError("Danh mục cây giống không tồn tại")
+            resolved_cat_id = self._resolve_or_create_category_in_tx(
+                cur,
+                category_id=payload.maDanhMuc,
+                new_cat_name=getattr(payload, "tenDanhMucMoi", None),
+                new_cat_desc=getattr(payload, "moTaDanhMucMoi", None),
+                fallback_id=int(existing["maDanhMuc"]),
+            )
 
             def _pick(col: str, max_len: Optional[int] = None) -> Optional[str]:
                 val = getattr(payload, col, None)
@@ -832,11 +739,18 @@ class PlantRepository:
                 else:
                     new_sync_status = existing.get("trangThaiDongBo") or "ChuaDongBo"
 
+            new_price = (
+                max(0, int(payload.donGia))
+                if getattr(payload, "donGia", None) is not None
+                else int(float(existing.get("donGia") or 0))
+            )
+
             cur.execute(
                 """
                 UPDATE GiongCay
                 SET maDanhMuc = %s,
                     tenGiongCay = %s,
+                    donGia = %s,
                     tenTiengAnh = %s,
                     tenKhoaHoc = %s,
                     xuatXu = %s,
@@ -861,8 +775,9 @@ class PlantRepository:
                 WHERE maGiongCay = %s
                 """,
                 (
-                    payload.maDanhMuc if payload.maDanhMuc is not None else existing["maDanhMuc"],
+                    resolved_cat_id,
                     payload.tenGiongCay.strip() if payload.tenGiongCay is not None else existing["tenGiongCay"],
+                    new_price,
                     _pick("tenTiengAnh", 200),
                     _pick("tenKhoaHoc", 200),
                     payload.xuatXu.strip() if payload.xuatXu is not None else existing["xuatXu"],
@@ -888,7 +803,6 @@ class PlantRepository:
                 ),
             )
 
-            # Nếu form gửi kèm cẩm nang đã chỉnh sửa / AI điền trước -> cập nhật đồng thời CamNang & ChiTietCamNang
             g_title = (getattr(payload, "tieuDeCamNang", None) or "").strip()
             g_summary = (getattr(payload, "moTaNganCamNang", None) or "").strip()
             g_detail = (getattr(payload, "noiDungChiTietCamNang", None) or "").strip()
@@ -920,7 +834,7 @@ class PlantRepository:
                         """,
                         (
                             variety_id,
-                            (g_title or f"Cẩm nang trồng {payload.name or existing['tenGiongCay']}")[:255],
+                            (g_title or f"Cẩm nang trồng {payload.tenGiongCay or existing['tenGiongCay']}")[:255],
                             g_summary[:500],
                             g_pest or "Tưới ẩm đều, bón phân hữu cơ định kỳ và phòng trừ sâu bệnh sinh học.",
                             staff_name,
@@ -948,7 +862,6 @@ class PlantRepository:
             except pymysql.err.IntegrityError:
                 raise ValueError("Không thể xóa cây giống này vì đang được dữ liệu khác tham chiếu!")
 
-    # ================= ĐỢT GIỐNG TRỒNG / THU HOẠCH (GiongTrong) =================
     def _row_to_batch(self, r: Dict) -> Dict:
         sown_qty = int(r["soLuongGieo"] or 0)
         harvest_qty = int(r["soLuongThuHoach"] or 0)
@@ -988,7 +901,7 @@ class PlantRepository:
         query = """
             SELECT gt.maGiongTrong, gt.maGiongCay, gt.khuVucTrong, gt.ngayGieo, gt.ngayThuHoach,
                    gt.thoiGianTieuThu, gt.soLuongGieo, gt.soLuongThuHoach,
-                   gt.hinhAnh, gt.donGia, gt.trangThai,
+                   g.hinhAnh, COALESCE(g.donGia, 0) AS donGia, gt.trangThai,
                    g.tenGiongCay,
                    (SELECT COALESCE(SUM(gt2.soLuongThuHoach), 0)
                     FROM GiongTrong gt2
@@ -1022,7 +935,7 @@ class PlantRepository:
                 """
                 SELECT gt.maGiongTrong, gt.maGiongCay, gt.khuVucTrong, gt.ngayGieo, gt.ngayThuHoach,
                        gt.thoiGianTieuThu, gt.soLuongGieo, gt.soLuongThuHoach,
-                       gt.hinhAnh, gt.donGia, gt.trangThai,
+                       g.hinhAnh, COALESCE(g.donGia, 0) AS donGia, gt.trangThai,
                        g.tenGiongCay,
                        (SELECT COALESCE(SUM(gt2.soLuongThuHoach), 0)
                         FROM GiongTrong gt2
@@ -1048,7 +961,6 @@ class PlantRepository:
         if harvest_date and payload.ngayGieo and harvest_date < payload.ngayGieo:
             raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
 
-        # Thời gian tiêu thụ cố định = đúng 1 tháng sau ngày thu hoạch (quá 1 tháng giống cây sẽ hỏng)
         consume_date = _add_one_month(harvest_date) if harvest_date else None
         if consume_date and _is_date_expired(consume_date) and status_val in SELLABLE_BATCH_STATUSES:
             status_val = "HetHan"
@@ -1061,31 +973,12 @@ class PlantRepository:
             if not cur.fetchone():
                 raise ValueError("Giống cây trồng được chọn không tồn tại")
 
-            # Nếu không truyền đơn giá, tự lấy đơn giá gần nhất của giống đó
-            price_val = payload.donGia
-            if price_val is None:
-                cur.execute(
-                    "SELECT donGia FROM GiongTrong WHERE maGiongCay = %s ORDER BY maGiongTrong DESC LIMIT 1",
-                    (payload.maGiongCay,),
-                )
-                prev_lot = cur.fetchone()
-                price_val = int(float(prev_lot["donGia"])) if prev_lot else 30000
-
-            image_val = (payload.hinhAnh or "").strip() or None
-            if not image_val:
-                cur.execute(
-                    "SELECT hinhAnh FROM GiongTrong WHERE maGiongCay = %s AND hinhAnh IS NOT NULL AND hinhAnh <> '' ORDER BY maGiongTrong DESC LIMIT 1",
-                    (payload.maGiongCay,),
-                )
-                prev_img = cur.fetchone()
-                image_val = prev_img["hinhAnh"] if prev_img else None
-
             cur.execute(
                 """
                 INSERT INTO GiongTrong
                     (maGiongCay, khuVucTrong, ngayGieo, ngayThuHoach, thoiGianTieuThu,
-                     soLuongGieo, soLuongThuHoach, hinhAnh, donGia, trangThai)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     soLuongGieo, soLuongThuHoach, trangThai)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     payload.maGiongCay,
@@ -1095,8 +988,6 @@ class PlantRepository:
                     consume_date,
                     payload.soLuongGieo,
                     harvest_qty,
-                    image_val,
-                    max(0, int(price_val)),
                     status_val,
                 ),
             )
@@ -1135,7 +1026,6 @@ class PlantRepository:
             if new_harvest_date and new_sown_date and new_harvest_date < new_sown_date:
                 raise ValueError("Ngày thu hoạch không được nhỏ hơn ngày gieo")
 
-            # Hạn tiêu thụ luôn là đúng 1 tháng sau ngày thu hoạch
             new_consume_date = _add_one_month(new_harvest_date) if new_harvest_date else None
             if new_consume_date and _is_date_expired(new_consume_date) and new_status in SELLABLE_BATCH_STATUSES:
                 new_status = "HetHan"
@@ -1143,13 +1033,7 @@ class PlantRepository:
             new_sown_qty = payload.soLuongGieo if payload.soLuongGieo is not None else int(existing["soLuongGieo"])
             old_harvest_qty = int(existing["soLuongThuHoach"] or 0)
             new_harvest_qty = payload.soLuongThuHoach if payload.soLuongThuHoach is not None else old_harvest_qty
-            new_price = max(0, int(payload.donGia)) if payload.donGia is not None else int(float(existing["donGia"] or 0))
-            if payload.hinhAnh is not None:
-                new_image = payload.hinhAnh.strip() or existing["hinhAnh"]
-            else:
-                new_image = existing["hinhAnh"]
 
-            # Nếu số lượng thu hoạch = 0 khi đang DangBan -> tự chuyển sang HetHang
             if new_status == "DangBan" and new_harvest_qty <= 0:
                 new_status = "HetHang"
 
@@ -1162,7 +1046,7 @@ class PlantRepository:
                 UPDATE GiongTrong
                 SET maGiongCay = %s, khuVucTrong = %s, ngayGieo = %s, ngayThuHoach = %s,
                     thoiGianTieuThu = %s, soLuongGieo = %s, soLuongThuHoach = %s,
-                    hinhAnh = %s, donGia = %s, trangThai = %s
+                    trangThai = %s
                 WHERE maGiongTrong = %s
                 """,
                 (
@@ -1173,8 +1057,6 @@ class PlantRepository:
                     new_consume_date,
                     new_sown_qty,
                     new_harvest_qty,
-                    new_image,
-                    new_price,
                     new_status,
                     batch_id,
                 ),
@@ -1194,4 +1076,259 @@ class PlantRepository:
             raise ValueError(
                 "Không thể xóa đợt giống trồng này vì đã có đơn hàng hoặc đánh giá liên kết! Hãy chuyển trạng thái sang 'Hết hàng' hoặc 'Đã hủy'."
             )
+
+    def get_cultivation_analytics(
+        self,
+        days: Optional[int] = None,
+        category: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Thống kê chuyên sâu cho Nhân viên Canh tác: cây quá hạn/sắp hết hạn, bán chạy nhất, bán chậm/ế nhất."""
+        cat_id: Optional[int] = None
+        if category and str(category).strip() not in ("", "all") and str(category).strip().isdigit():
+            cat_id = int(str(category).strip())
+
+        days_int: Optional[int] = None
+        if days is not None and int(days) > 0:
+            days_int = int(days)
+
+        with db_cursor(commit=True) as cur:
+            self._sync_expired_batches(cur)
+
+            batch_sql = """
+                SELECT gt.maGiongTrong, gt.maGiongCay, gt.khuVucTrong,
+                       gt.ngayGieo, gt.ngayThuHoach, gt.thoiGianTieuThu,
+                       gt.soLuongGieo, gt.soLuongThuHoach, gt.trangThai,
+                       g.tenGiongCay, COALESCE(g.donGia, 0) AS donGia,
+                       g.maDanhMuc, d.tenDanhMuc,
+                       DATEDIFF(gt.thoiGianTieuThu, CURDATE()) AS soNgayConLai
+                FROM GiongTrong gt
+                JOIN GiongCay g ON gt.maGiongCay = g.maGiongCay
+                LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+                WHERE 1=1
+            """
+            b_params: List[Any] = []
+            if cat_id is not None:
+                batch_sql += " AND g.maDanhMuc = %s"
+                b_params.append(cat_id)
+            batch_sql += " ORDER BY gt.maGiongTrong DESC"
+            cur.execute(batch_sql, b_params)
+            batch_rows = cur.fetchall()
+
+            sales_join_cond = "dh.trangThai <> 'DaHuy'"
+            v_params: List[Any] = []
+            if days_int is not None:
+                sales_join_cond += " AND dh.ngayDat >= DATE_SUB(NOW(), INTERVAL %s DAY)"
+                v_params.append(days_int)
+
+            var_sql = f"""
+                SELECT g.maGiongCay, g.tenGiongCay, g.maDanhMuc, d.tenDanhMuc,
+                       COALESCE(g.donGia, 0) AS donGia,
+                       COALESCE(s.tongDaBan, 0) AS tongDaBan,
+                       COALESCE(s.doanhThu, 0) AS doanhThu,
+                       COALESCE(s.soDonHang, 0) AS soDonHang,
+                       (SELECT COALESCE(SUM(gt2.soLuongThuHoach), 0)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = g.maGiongCay
+                          AND gt2.trangThai IN ('DangBan', 'DaThuHoach')
+                          AND gt2.soLuongThuHoach > 0
+                          AND (gt2.thoiGianTieuThu IS NULL OR gt2.thoiGianTieuThu >= CURDATE())
+                       ) AS tonKhoHienTai,
+                       (SELECT COALESCE(SUM(gt2.soLuongGieo), 0)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = g.maGiongCay
+                       ) AS tongDaGieo,
+                       (SELECT COUNT(*)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = g.maGiongCay
+                          AND gt2.trangThai IN ('DangBan', 'DaThuHoach')
+                          AND gt2.soLuongThuHoach > 0
+                          AND (gt2.thoiGianTieuThu IS NULL OR gt2.thoiGianTieuThu >= CURDATE())
+                       ) AS soDotDangBan,
+                       (SELECT COUNT(*)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = g.maGiongCay
+                          AND (gt2.trangThai IN ('HetHan', 'DaHuy')
+                               OR (gt2.thoiGianTieuThu IS NOT NULL AND gt2.thoiGianTieuThu < CURDATE()))
+                       ) AS soDotQuaHan,
+                       (SELECT MAX(gt2.ngayGieo)
+                        FROM GiongTrong gt2
+                        WHERE gt2.maGiongCay = g.maGiongCay
+                       ) AS ngayGieoGanNhat
+                FROM GiongCay g
+                LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
+                LEFT JOIN (
+                    SELECT gt.maGiongCay,
+                           SUM(ct.soLuong) AS tongDaBan,
+                           SUM(ct.soLuong * ct.donGia) AS doanhThu,
+                           COUNT(DISTINCT dh.maDonHang) AS soDonHang
+                    FROM ChiTietDonHang ct
+                    JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
+                    JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+                    WHERE {sales_join_cond}
+                    GROUP BY gt.maGiongCay
+                ) s ON s.maGiongCay = g.maGiongCay
+                WHERE 1=1
+            """
+            if cat_id is not None:
+                var_sql += " AND g.maDanhMuc = %s"
+                v_params.append(cat_id)
+            var_sql += " ORDER BY g.maGiongCay DESC"
+            cur.execute(var_sql, v_params)
+            var_rows = cur.fetchall()
+
+        alerts: List[Dict[str, Any]] = []
+        dot_dang_ban = 0
+        tong_ton = 0
+        dot_qua_han = 0
+        dot_sap_het_han = 0
+        tong_bau_rui_ro = 0
+
+        for b in batch_rows:
+            st = _normalize_batch_status(b.get("trangThai"))
+            qty = int(b.get("soLuongThuHoach") or 0)
+            days_left = b.get("soNgayConLai")
+            days_left_int = int(days_left) if days_left is not None else None
+            is_expired = (st == "HetHan") or (days_left_int is not None and days_left_int < 0)
+            is_expiring_soon = (
+                not is_expired
+                and st in SELLABLE_BATCH_STATUSES
+                and qty > 0
+                and days_left_int is not None
+                and 0 <= days_left_int <= 7
+            )
+
+            if not is_expired and st in SELLABLE_BATCH_STATUSES and qty > 0:
+                dot_dang_ban += 1
+                tong_ton += qty
+
+            if is_expired:
+                dot_qua_han += 1
+                tong_bau_rui_ro += qty
+                alerts.append({
+                    "maGiongTrong": int(b["maGiongTrong"]),
+                    "maLoHienThi": f"GT-{int(b['maGiongTrong']):02d}",
+                    "maGiongCay": int(b["maGiongCay"]),
+                    "tenGiongCay": b["tenGiongCay"],
+                    "tenDanhMuc": b.get("tenDanhMuc") or "Giống cây",
+                    "khuVucTrong": b.get("khuVucTrong") or "",
+                    "thoiGianTieuThuHienThi": _format_date_vn(b.get("thoiGianTieuThu")) or "—",
+                    "soLuongTonKet": qty,
+                    "soNgayConLai": days_left_int if days_left_int is not None else -1,
+                    "mucDo": "qua_han",
+                    "trangThai": st,
+                })
+            elif is_expiring_soon:
+                dot_sap_het_han += 1
+                tong_bau_rui_ro += qty
+                alerts.append({
+                    "maGiongTrong": int(b["maGiongTrong"]),
+                    "maLoHienThi": f"GT-{int(b['maGiongTrong']):02d}",
+                    "maGiongCay": int(b["maGiongCay"]),
+                    "tenGiongCay": b["tenGiongCay"],
+                    "tenDanhMuc": b.get("tenDanhMuc") or "Giống cây",
+                    "khuVucTrong": b.get("khuVucTrong") or "",
+                    "thoiGianTieuThuHienThi": _format_date_vn(b.get("thoiGianTieuThu")) or "—",
+                    "soLuongTonKet": qty,
+                    "soNgayConLai": days_left_int if days_left_int is not None else 0,
+                    "mucDo": "sap_het_han",
+                    "trangThai": st,
+                })
+
+        alerts.sort(key=lambda a: (0 if a["mucDo"] == "qua_han" else 1, a["soNgayConLai"], -a["soLuongTonKet"]))
+
+        variety_items: List[Dict[str, Any]] = []
+        tong_da_ban = 0
+        for v in var_rows:
+            sold = int(v.get("tongDaBan") or 0)
+            stock = int(v.get("tonKhoHienTai") or 0)
+            sown = int(v.get("tongDaGieo") or 0)
+            expired_cnt = int(v.get("soDotQuaHan") or 0)
+            denom = sold + stock
+            sell_rate = round((sold / denom) * 100, 1) if denom > 0 else 0.0
+            tong_da_ban += sold
+            variety_items.append({
+                "maGiongCay": int(v["maGiongCay"]),
+                "tenGiongCay": v["tenGiongCay"],
+                "tenDanhMuc": v.get("tenDanhMuc") or "Giống cây",
+                "donGia": int(float(v.get("donGia") or 0)),
+                "soLuongDaBan": sold,
+                "doanhThu": int(float(v.get("doanhThu") or 0)),
+                "soDonHang": int(v.get("soDonHang") or 0),
+                "tonKhoHienTai": stock,
+                "tongDaGieo": sown,
+                "soDotDangBan": int(v.get("soDotDangBan") or 0),
+                "soDotQuaHan": expired_cnt,
+                "tiLeTieuThu": sell_rate,
+                "ngayGieoGanNhat": _format_date_vn(v.get("ngayGieoGanNhat")) or "Chưa gieo",
+            })
+
+        best_sellers: List[Dict[str, Any]] = []
+        giong_can_gieo_gap = 0
+        for item in sorted(
+            [x for x in variety_items if x["soLuongDaBan"] > 0],
+            key=lambda x: (-x["soLuongDaBan"], -x["tiLeTieuThu"], x["tonKhoHienTai"]),
+        )[:10]:
+            row = dict(item)
+            if row["tonKhoHienTai"] <= 15:
+                row["khuyenNghi"] = "Gieo bổ sung ngay"
+                row["loaiKhuyenNghi"] = "urgent"
+                giong_can_gieo_gap += 1
+            elif row["tiLeTieuThu"] >= 65:
+                row["khuyenNghi"] = "Ưu tiên tăng sản lượng"
+                row["loaiKhuyenNghi"] = "good"
+            else:
+                row["khuyenNghi"] = "Duy trì sản lượng"
+                row["loaiKhuyenNghi"] = "normal"
+            best_sellers.append(row)
+
+        slow_candidates = [
+            x for x in variety_items
+            if (x["tonKhoHienTai"] > 0 or x["tongDaGieo"] > 0 or x["soDotQuaHan"] > 0)
+            and (x["soLuongDaBan"] == 0 or x["tiLeTieuThu"] < 50 or x["soDotQuaHan"] > 0)
+        ]
+        slow_candidates.sort(
+            key=lambda x: (
+                0 if (x["soLuongDaBan"] == 0 and x["tonKhoHienTai"] > 0) else 1,
+                x["soLuongDaBan"],
+                x["tiLeTieuThu"],
+                -x["tonKhoHienTai"],
+                -x["soDotQuaHan"],
+            )
+        )
+        slow_movers: List[Dict[str, Any]] = []
+        for item in slow_candidates[:10]:
+            row = dict(item)
+            if row["soDotQuaHan"] > 0:
+                row["khuyenNghi"] = "Có đợt quá hạn • Hạn chế gieo mới"
+                row["loaiKhuyenNghi"] = "danger"
+            elif row["soLuongDaBan"] == 0 and row["tonKhoHienTai"] > 0:
+                row["khuyenNghi"] = "Chưa có lượt bán • Đề xuất đẩy ưu đãi"
+                row["loaiKhuyenNghi"] = "warn"
+            elif row["tiLeTieuThu"] < 30 and row["tonKhoHienTai"] >= 20:
+                row["khuyenNghi"] = "Tiêu thụ chậm • Giảm SL gieo"
+                row["loaiKhuyenNghi"] = "warn"
+            else:
+                row["khuyenNghi"] = "Theo dõi trước khi gieo thêm"
+                row["loaiKhuyenNghi"] = "muted"
+            slow_movers.append(row)
+
+        overall_rate = round((tong_da_ban / (tong_da_ban + tong_ton)) * 100, 1) if (tong_da_ban + tong_ton) > 0 else 0.0
+
+        return {
+            "kpi": {
+                "tongGiongCay": len(variety_items),
+                "dotDangBan": dot_dang_ban,
+                "tongTonHienTai": tong_ton,
+                "dotQuaHan": dot_qua_han,
+                "dotSapHetHan": dot_sap_het_han,
+                "tongBauRuiRo": tong_bau_rui_ro,
+                "tongDaBan": tong_da_ban,
+                "tiLeTieuThuChung": overall_rate,
+                "giongCanGieoGap": giong_can_gieo_gap,
+                "giongBanCham": len(slow_movers),
+            },
+            "cayQuaHanVaSapHetHan": alerts,
+            "banChayNhat": best_sellers,
+            "banChamNhat": slow_movers,
+        }
 

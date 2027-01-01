@@ -1,9 +1,6 @@
-from __future__ import annotations
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
-
-# ================= SẢN PHẨM (GiongCay — Gian hàng 1-1 Tiếng Việt) =================
 class Product(BaseModel):
     maGiongCay: int
     tenGiongCay: str
@@ -48,7 +45,6 @@ class Product(BaseModel):
     duongDanSauBenh: Optional[str] = ""
 
 
-# ================= GIỎ HÀNG & MÃ KHUYẾN MÃI (ChiTietDonHang & TheGiamGia — 1-1 Tiếng Việt) =================
 class OrderItem(BaseModel):
     maGiongCay: int
     maGiongTrong: Optional[int] = None
@@ -71,7 +67,6 @@ class CouponResponse(BaseModel):
     thongBao: str
 
 
-# ================= ĐƠN HÀNG (DonHang & DiaChiGiaoHang — 1-1 Tiếng Việt) =================
 class OrderCreate(BaseModel):
     maNguoiDung: Optional[int] = None
     tenNguoiNhan: str = Field(..., min_length=2, description="Họ và tên người nhận (DiaChiGiaoHang.tenNguoiNhan)")
@@ -101,12 +96,14 @@ class OrderResponse(BaseModel):
     daThanhToan: bool = False
     daThuTienCod: bool = False
     khachDaXacNhanNhanHang: bool = False
+    trangThaiTraHang: str = "Khong"
+    trangThaiHoanTien: str = "ChuaHoan"
+    lyDoTraHang: Optional[str] = None
     ngayDat: str
     ngayDatGoc: Optional[str] = None
     chiTietDonHang: List[OrderItem]
 
 
-# ================= NGƯỜI DÙNG & TÁC NHÂN (ROLES) =================
 class UserRegister(BaseModel):
     hoTen: str = Field(..., min_length=2, description="Họ và tên (NguoiDung.hoTen)")
     email: str = Field(..., description="Địa chỉ email (NguoiDung.email)")
@@ -190,7 +187,6 @@ class CategoryUpdate(BaseModel):
     moTa: Optional[str] = None
 
 
-# ================= BÀI VIẾT & TIN TỨC (BaiViet — 1-1 Tiếng Việt) =================
 class Article(BaseModel):
     maBaiViet: int
     tieuDe: str
@@ -253,7 +249,6 @@ class RssRunRequest(BaseModel):
     maNguon: Optional[int] = None
 
 
-# ================= CẨM NANG & GIỐNG CÂY TRỒNG (CamNang, ChiTietCamNang, GiongCay) =================
 class GuideStep(BaseModel):
     maChiTietCN: Optional[int] = None
     thuTuBuoc: int
@@ -294,8 +289,11 @@ class PlantGuide(BaseModel):
 
 
 class PlantVarietyCreate(BaseModel):
-    maDanhMuc: int = Field(..., gt=0, description="Mã danh mục (DanhMucGiongCay.maDanhMuc)")
+    maDanhMuc: Optional[int] = Field(None, gt=0, description="Mã danh mục (DanhMucGiongCay.maDanhMuc); bỏ trống nếu tạo kèm danh mục mới")
+    tenDanhMucMoi: Optional[str] = Field(None, max_length=100, description="Tên danh mục chuẩn nông nghiệp cần tự tạo kèm khi lưu")
+    moTaDanhMucMoi: Optional[str] = Field(None, max_length=255, description="Mô tả danh mục mới")
     tenGiongCay: str = Field(..., min_length=2, max_length=200, description="Tên cây giống (GiongCay.tenGiongCay)")
+    donGia: int = Field(30000, ge=0, description="Đơn giá bán chuẩn của giống cây (GiongCay.donGia)")
     tenTiengAnh: Optional[str] = Field(None, max_length=200)
     tenKhoaHoc: Optional[str] = Field(None, max_length=200)
     xuatXu: Optional[str] = Field("Nông trại Hoa Nông", max_length=255)
@@ -305,7 +303,7 @@ class PlantVarietyCreate(BaseModel):
     loaiDatPhuHop: Optional[str] = Field("Đất tơi xốp, giàu mùn", max_length=255)
     nhietDoPhuHop: Optional[str] = Field("20°C - 30°C", max_length=100)
     moTa: Optional[str] = Field("")
-    hinhAnh: Optional[str] = Field(None, max_length=500)
+    hinhAnh: Optional[str] = Field(None, max_length=2000000)
     chuKySong: Optional[str] = Field(None, max_length=120)
     anhSang: Optional[str] = Field(None, max_length=255)
     nhuCauNuoc: Optional[str] = Field(None, max_length=255)
@@ -325,7 +323,10 @@ class PlantVarietyCreate(BaseModel):
 
 class PlantVarietyUpdate(BaseModel):
     maDanhMuc: Optional[int] = Field(None, gt=0)
+    tenDanhMucMoi: Optional[str] = Field(None, max_length=100)
+    moTaDanhMucMoi: Optional[str] = Field(None, max_length=255)
     tenGiongCay: Optional[str] = Field(None, min_length=2, max_length=200)
+    donGia: Optional[int] = Field(None, ge=0, description="Đơn giá bán chuẩn của giống cây (GiongCay.donGia)")
     tenTiengAnh: Optional[str] = Field(None, max_length=200)
     tenKhoaHoc: Optional[str] = Field(None, max_length=200)
     xuatXu: Optional[str] = Field(None, max_length=255)
@@ -335,7 +336,7 @@ class PlantVarietyUpdate(BaseModel):
     loaiDatPhuHop: Optional[str] = Field(None, max_length=255)
     nhietDoPhuHop: Optional[str] = Field(None, max_length=100)
     moTa: Optional[str] = None
-    hinhAnh: Optional[str] = Field(None, max_length=500)
+    hinhAnh: Optional[str] = Field(None, max_length=2000000)
     chuKySong: Optional[str] = Field(None, max_length=120)
     anhSang: Optional[str] = Field(None, max_length=255)
     nhuCauNuoc: Optional[str] = Field(None, max_length=255)
@@ -354,12 +355,16 @@ class PlantVarietyUpdate(BaseModel):
 
 
 class PlantPreviewRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=200)
-    englishName: Optional[str] = None
-    scientificName: Optional[str] = None
+    tenGiongCay: str = Field(..., min_length=1, max_length=200)
+    tenTiengAnh: Optional[str] = None
+    tenKhoaHoc: Optional[str] = None
 
 
-# ================= ĐỢT GIỐNG TRỒNG (GiongTrong) =================
+class PlantImageImportRequest(BaseModel):
+    imageUrl: str = Field(..., min_length=4, max_length=2000000)
+    fallbackUrl: Optional[str] = Field(None, max_length=2000000)
+
+
 class CultivationBatchCreate(BaseModel):
     maGiongCay: int = Field(..., gt=0, description="Mã giống cây (GiongCay.maGiongCay)")
     khuVucTrong: str = Field(..., min_length=2, max_length=100, description="Khu vực trồng (GiongTrong.khuVucTrong)")
@@ -386,7 +391,6 @@ class CultivationBatchUpdate(BaseModel):
     trangThai: Optional[str] = None
 
 
-# ================= ĐÁNH GIÁ & PHẢN HỒI (DanhGia — 1-1 Tiếng Việt) =================
 class ReviewMediaItem(BaseModel):
     url: str
     type: str = "image"  # "image" hoặc "video"
@@ -419,7 +423,6 @@ class ReviewReply(BaseModel):
     phanHoi: str
 
 
-# ================= TỒN KHO & ĐƠN HÀNG =================
 class InventoryItem(BaseModel):
     maGiongCay: int
     tenGiongCay: str
@@ -431,6 +434,23 @@ class InventoryItem(BaseModel):
 
 class OrderStatusUpdate(BaseModel):
     trangThai: str = Field(..., description="Chờ xử lý, Đang vận chuyển, Giao thành công, Đã hủy")
+
+
+class OrderReturnRequest(BaseModel):
+    lyDoTraHang: str = Field(..., min_length=3, max_length=500, description="Lý do khách yêu cầu trả hàng / hoàn tiền")
+
+
+class OrderReturnStatusUpdate(BaseModel):
+    trangThaiTraHang: Optional[str] = Field(None, description="'YeuCauTraHang' hoặc 'DaNhanHangHoan'")
+    trangThaiHoanTien: Optional[str] = Field(None, description="'ChuaHoan' hoặc 'DaHoan'")
+
+
+class ChatMessageCreate(BaseModel):
+    maKhachHang: int = Field(..., gt=0, description="Mã tài khoản khách hàng sở hữu hội thoại")
+    maNguoiGui: int = Field(..., gt=0, description="Mã tài khoản người gửi tin nhắn")
+    vaiTroGui: str = Field(..., description="'KhachHang', 'NhanVienBanHang' hoặc 'QuanTriVien'")
+    maDonHang: Optional[str] = Field(None, max_length=30, description="Mã đơn hàng đính kèm (VD: DH-12)")
+    noiDung: str = Field(..., min_length=1, max_length=2000, description="Nội dung tin nhắn")
 
 
 class CouponManage(BaseModel):
@@ -457,7 +477,6 @@ class FlashSaleItemUpsert(BaseModel):
     soLuongUuDai: int = Field(default=50, ge=1, le=10000)
 
 
-# ================= BÁO CÁO DOANH THU (1-1 Tiếng Việt) =================
 class RevenueReport(BaseModel):
     tongDoanhThu: int
     doanhThuThucNhan: int = 0

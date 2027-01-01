@@ -1,8 +1,3 @@
-// ============================================================================
-// SHOPPING CART: Lưu/Tải giỏ hàng localStorage & Thao tác ngăn kéo giỏ hàng
-// ============================================================================
-
-// Load & Save Cart riêng cho từng tài khoản người dùng (tương thích dữ liệu cũ trong localStorage)
 function loadUserCart() {
   appliedCoupon = null;
   if (!currentUser) {
@@ -49,8 +44,6 @@ function persistCart() {
   } catch (e) {}
 }
 
-
-// ================= CART OPERATIONS =================
 function addToCart(productId, quantity = 1) {
   if (!currentUser) {
     showToast('Bạn đang duyệt với tư cách Khách Vãng Lai. Vui lòng Đăng nhập tài khoản để đặt mua giống cây!', 'error');
@@ -181,12 +174,10 @@ function updateCartUI() {
   const finalTotalEl = document.getElementById('cartFinalTotal');
   const checkoutModalTotal = document.getElementById('checkoutModalTotal');
 
-  // Free shipping bar
   const freeshipText = document.getElementById('freeshipText');
   const freeshipPercent = document.getElementById('freeshipPercent');
   const freeshipBar = document.getElementById('freeshipBar');
 
-  // Chuẩn hóa mặc định daChon = true
   cart.forEach(item => {
     if (typeof item.daChon === 'undefined') item.daChon = true;
   });
@@ -243,7 +234,6 @@ function updateCartUI() {
   if (finalTotalEl) finalTotalEl.innerText = formatVND(finalTotal);
   if (checkoutModalTotal) checkoutModalTotal.innerText = formatVND(ckFinalTotalVal);
 
-  // Đồng bộ bảng kê & khu vực ưu đãi trên trang Thanh toán toàn màn hình
   const ckSub = document.getElementById('checkoutSubtotal');
   const ckShip = document.getElementById('checkoutShipping');
   const ckDisc = document.getElementById('checkoutDiscount');
@@ -287,7 +277,6 @@ function updateCartUI() {
       : 'Chọn sản phẩm để đặt hàng';
   }
 
-  // Freeship Progress
   const threshold = 300000;
   if (subtotal >= threshold) {
     if (freeshipText) freeshipText.innerHTML = 'Bạn đã đủ điều kiện <strong>Miễn phí vận chuyển!</strong>';
@@ -301,7 +290,6 @@ function updateCartUI() {
     if (freeshipBar) freeshipBar.style.width = `${percent}%`;
   }
 
-  // Render items in Drawer
   if (!itemsContainer) return;
   if (cart.length === 0) {
     itemsContainer.innerHTML = `
@@ -351,8 +339,6 @@ function updateCartUI() {
   }).join('');
 }
 
-
-// ================= MODAL & DRAWER TOGGLES =================
 function toggleCartDrawer() {
   const drawer = document.getElementById('cartDrawer');
   const backdrop = document.getElementById('cartDrawerBackdrop');

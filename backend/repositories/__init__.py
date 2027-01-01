@@ -4,3 +4,4 @@ from backend.repositories.promotion_repository import PromotionRepository
 from backend.repositories.article_review_repository import ContentRepository
 from backend.repositories.order_repository import OrderRepository
 from backend.repositories.report_repository import ReportRepository
+from backend.repositories.chat_repository import ChatRepository

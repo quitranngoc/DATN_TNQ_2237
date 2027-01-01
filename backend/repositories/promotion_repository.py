@@ -4,7 +4,6 @@ from backend.repositories.base_repository import *  # noqa: F401, F403
 class PromotionRepository:
     """Truy vấn UuDaiMuaGiong, ChiTietUuDaiMuaGiong và TheGiamGia."""
 
-    # ================= ƯU ĐÃI MÙA GIỐNG (FLASH SALE THỰC TỪ MYSQL) =================
     @staticmethod
     def _calc_discounted_price(base_price: int, discount_percent: int) -> int:
         if base_price <= 0:
@@ -28,82 +27,7 @@ class PromotionRepository:
                 continue
         raise ValueError(f"Định dạng ngày giờ không hợp lệ: {dt_str}")
 
-    def ensure_flash_sale_schema(self) -> None:
-        if getattr(self, "_flash_sale_schema_ready", False):
-            return
-        with db_cursor(commit=True) as cur:
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS UuDaiMuaGiong (
-                    maUuDai INT AUTO_INCREMENT PRIMARY KEY,
-                    tenChuongTrinh VARCHAR(150) NOT NULL,
-                    moTa VARCHAR(300) DEFAULT '',
-                    ngayBatDau DATETIME NOT NULL,
-                    ngayKetThuc DATETIME NOT NULL,
-                    trangThai VARCHAR(25) NOT NULL DEFAULT 'DangDienRa',
-                    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS ChiTietUuDaiMuaGiong (
-                    maChiTiet INT AUTO_INCREMENT PRIMARY KEY,
-                    maUuDai INT NOT NULL,
-                    maGiongCay INT NOT NULL,
-                    phanTramGiam INT NOT NULL DEFAULT 15,
-                    soLuongUuDai INT NOT NULL DEFAULT 50,
-                    soLuongDaBan INT NOT NULL DEFAULT 0,
-                    UNIQUE KEY uq_uudai_giongcay (maUuDai, maGiongCay),
-                    CONSTRAINT fk_ct_uudai FOREIGN KEY (maUuDai) REFERENCES UuDaiMuaGiong(maUuDai) ON DELETE CASCADE,
-                    CONSTRAINT fk_ct_giongcay FOREIGN KEY (maGiongCay) REFERENCES GiongCay(maGiongCay) ON DELETE CASCADE
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-            cur.execute("SELECT COUNT(*) AS cnt FROM UuDaiMuaGiong")
-            if int((cur.fetchone() or {}).get("cnt") or 0) == 0:
-                now_dt = datetime.now()
-                end_dt = now_dt + timedelta(days=3)
-                cur.execute(
-                    """
-                    INSERT INTO UuDaiMuaGiong (tenChuongTrinh, moTa, ngayBatDau, ngayKetThuc, trangThai)
-                    VALUES (%s, %s, %s, %s, 'DangDienRa')
-                    """,
-                    (
-                        "GIỜ VÀNG CÂY GIỐNG CHUẨN F1",
-                        "Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn.",
-                        now_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                        end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                    ),
-                )
-                camp_id = cur.lastrowid
-                cur.execute(
-                    """
-                    SELECT g.maGiongCay
-                    FROM GiongCay g
-                    JOIN GiongTrong gt ON gt.maGiongCay = g.maGiongCay
-                    WHERE gt.trangThai IN ('DangBan', 'DaThuHoach')
-                      AND gt.soLuongThuHoach > 0
-                      AND (gt.thoiGianTieuThu IS NULL OR gt.thoiGianTieuThu >= CURDATE())
-                    GROUP BY g.maGiongCay
-                    ORDER BY g.maGiongCay ASC
-                    LIMIT 4
-                    """
-                )
-                seed_rows = cur.fetchall()
-                default_discounts = [20, 15, 25, 10]
-                for i, sr in enumerate(seed_rows):
-                    cur.execute(
-                        """
-                        INSERT IGNORE INTO ChiTietUuDaiMuaGiong (maUuDai, maGiongCay, phanTramGiam, soLuongUuDai, soLuongDaBan)
-                        VALUES (%s, %s, %s, %s, 0)
-                        """,
-                        (camp_id, int(sr["maGiongCay"]), default_discounts[i % len(default_discounts)], 50),
-                    )
-        self._flash_sale_schema_ready = True
-
     def _get_primary_campaign_row(self) -> Optional[Dict]:
-        self.ensure_flash_sale_schema()
         with db_cursor() as cur:
             cur.execute("SELECT * FROM UuDaiMuaGiong ORDER BY maUuDai ASC LIMIT 1")
             return cur.fetchone()
@@ -237,6 +161,8 @@ class PromotionRepository:
 
     def update_flash_sale_campaign(self, payload) -> Dict:
         camp = self._get_primary_campaign_row()
+        if not camp:
+            raise ValueError("Chưa có chương trình Ưu đãi mùa giống trong cơ sở dữ liệu!")
         start_dt = self._parse_dt_input(payload.ngayBatDau)
         end_dt = self._parse_dt_input(payload.ngayKetThuc)
         if end_dt <= start_dt:
@@ -262,6 +188,8 @@ class PromotionRepository:
 
     def upsert_flash_sale_item(self, payload) -> Dict:
         camp = self._get_primary_campaign_row()
+        if not camp:
+            raise ValueError("Chưa có chương trình Ưu đãi mùa giống trong cơ sở dữ liệu!")
         prod = self.get_product_by_id(int(payload.maGiongCay))
         if not prod:
             raise ValueError("Không tìm thấy giống cây này trong hệ thống!")
@@ -280,6 +208,8 @@ class PromotionRepository:
 
     def delete_flash_sale_item(self, product_id: int) -> Dict:
         camp = self._get_primary_campaign_row()
+        if not camp:
+            raise ValueError("Chưa có chương trình Ưu đãi mùa giống trong cơ sở dữ liệu!")
         with db_cursor(commit=True) as cur:
             cur.execute(
                 "DELETE FROM ChiTietUuDaiMuaGiong WHERE maUuDai = %s AND maGiongCay = %s",
@@ -287,30 +217,7 @@ class PromotionRepository:
             )
         return self.get_flash_sale_campaign(include_inactive=True)
 
-
-    # ================= THẺ GIẢM GIÁ (VOUCHER) =================
-    _coupon_schema_ready: bool = False
-
-    def ensure_coupon_schema(self) -> None:
-        if self._coupon_schema_ready:
-            return
-        with db_cursor(commit=True) as cur:
-            cur.execute(
-                """
-                SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'TheGiamGia' AND COLUMN_NAME = 'donToiThieu'
-                """
-            )
-            if int(cur.fetchone()["cnt"] or 0) == 0:
-                cur.execute("ALTER TABLE TheGiamGia ADD COLUMN donToiThieu INT NOT NULL DEFAULT 0 AFTER khuyenMai")
-                # Đồng bộ mức đơn tối thiểu cho các mã mẫu đã nêu rõ trong mô tả
-                cur.execute("UPDATE TheGiamGia SET donToiThieu = 100000 WHERE UPPER(maGiamGia) = 'HOANONG10' AND donToiThieu = 0")
-                cur.execute("UPDATE TheGiamGia SET donToiThieu = 250000 WHERE UPPER(maGiamGia) = 'CHAOHE30' AND donToiThieu = 0")
-                cur.execute("UPDATE TheGiamGia SET donToiThieu = 500000 WHERE UPPER(maGiamGia) = 'VIP50K' AND donToiThieu = 0")
-        self._coupon_schema_ready = True
-
     def get_coupons(self) -> List[Dict]:
-        self.ensure_coupon_schema()
         with db_cursor() as cur:
             cur.execute("SELECT * FROM TheGiamGia ORDER BY maTheGiamGia ASC")
             rows = cur.fetchall()
@@ -334,7 +241,6 @@ class PromotionRepository:
         return result
 
     def calculate_coupon_discount(self, code: Optional[str], subtotal: int) -> Dict:
-        self.ensure_coupon_schema()
         if not code:
             return {"hopLe": False, "maGiamGia": "", "soTienGiam": 0, "maTheGiamGia": None, "thongBao": ""}
         code_upper = code.strip().upper()
@@ -347,7 +253,7 @@ class PromotionRepository:
                 "maGiamGia": code_upper,
                 "soTienGiam": 0,
                 "maTheGiamGia": None,
-                "thongBao": "Mã giảm giá không tồn tại. Thử: HOANONG10, VUONXANH20, FREESHIP15",
+                "thongBao": "Mã giảm giá không tồn tại.",
             }
         if int(row["soLuong"]) <= 0:
             return {
@@ -378,7 +284,6 @@ class PromotionRepository:
         }
 
     def save_coupon(self, payload: Any) -> Dict:
-        self.ensure_coupon_schema()
         code_upper = payload.maGiamGia.strip().upper()
         if payload.phanTramGiam > 0 and payload.giamToiDa <= 100:
             km = min(payload.phanTramGiam, 100)

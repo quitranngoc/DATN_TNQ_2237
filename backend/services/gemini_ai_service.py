@@ -1,4 +1,3 @@
-import base64
 import json
 import os
 import re
@@ -37,29 +36,12 @@ class GeminiAIClient:
             timeout=timeout,
         )
 
-    def generate_json_with_image(
-        self,
-        prompt: str,
-        image_bytes: bytes,
-        mime_type: str = "image/jpeg",
-        temperature: float = 0.15,
-        timeout: int = 40,
-    ) -> Optional[Dict[str, Any]]:
-        b64 = base64.b64encode(image_bytes).decode("ascii")
-        return self._call_gemini_json(
-            parts=[
-                {"text": prompt},
-                {"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64}},
-            ],
-            temperature=temperature,
-            timeout=timeout,
-        )
-
     def _call_gemini_json(
         self,
         parts: List[Dict[str, Any]],
         temperature: float = 0.35,
         timeout: int = 30,
+        disable_thinking: bool = False,
     ) -> Optional[Dict[str, Any]]:
         self.refresh_env()
         if not self.api_key:
@@ -69,16 +51,21 @@ class GeminiAIClient:
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{self.model}:generateContent?key={self.api_key}"
         )
+        gen_cfg: Dict[str, Any] = {
+            "temperature": temperature,
+            "responseMimeType": "application/json",
+        }
+        use_thinking_cfg = disable_thinking and ("2.5" in self.model.lower()) and (self.model not in getattr(self, "_no_thinking_cfg_models", set()))
+        if use_thinking_cfg:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+
         body = {
             "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {
-                "temperature": temperature,
-                "responseMimeType": "application/json",
-            },
+            "generationConfig": gen_cfg,
         }
         payload_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
         raw = None
-        backoffs = (2.0, 3.5)
+        backoffs = (1.2, 2.5)
         for attempt in range(3):
             req = urllib.request.Request(
                 url,
@@ -92,6 +79,13 @@ class GeminiAIClient:
                 break
             except urllib.error.HTTPError as exc:
                 print(f"[GeminiAI] Lỗi gọi API ({self.model}, lần {attempt + 1}): HTTP {exc.code}")
+                if exc.code == 400 and "thinkingConfig" in gen_cfg:
+                    if not hasattr(self, "_no_thinking_cfg_models"):
+                        self._no_thinking_cfg_models = set()
+                    self._no_thinking_cfg_models.add(self.model)
+                    gen_cfg.pop("thinkingConfig", None)
+                    payload_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
+                    continue
                 if attempt < len(backoffs) and exc.code in (429, 500, 502, 503, 504):
                     time.sleep(backoffs[attempt])
                     continue
@@ -99,7 +93,7 @@ class GeminiAIClient:
             except (urllib.error.URLError, TimeoutError, Exception) as exc:
                 print(f"[GeminiAI] Lỗi gọi API ({self.model}, lần {attempt + 1}): {exc}")
                 if attempt == 0:
-                    time.sleep(1.2)
+                    time.sleep(0.8)
                     continue
                 return None
 
@@ -111,7 +105,6 @@ class GeminiAIClient:
         except Exception:
             return None
 
-        # Gỡ markdown code fence nếu model trả bọc ```json ... ```
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.S).strip()
         try:
             parsed = json.loads(cleaned)
@@ -126,164 +119,21 @@ class GeminiAIClient:
                     return None
             return None
 
-    def _format_categories_block(
-        self,
-        categories: Optional[List[Dict[str, Any]]] = None,
-    ) -> tuple:
-        cats = categories or []
-        lines = []
-        valid_ids = set()
-        for c in cats:
-            try:
-                cid = int(c.get("maDanhMuc") or c.get("id"))
-            except Exception:
-                continue
-            cname = str(c.get("tenDanhMuc") or c.get("name") or "").strip()
-            cdesc = str(c.get("moTa") or c.get("description") or "").strip()
-            if not cname:
-                continue
-            valid_ids.add(cid)
-            lines.append(f"{cid} = {cname}" + (f" ({cdesc})" if cdesc else ""))
-        return "\n".join(lines), valid_ids
-
-    def suggest_vn_plants(
-        self,
-        query: str,
-        categories: Optional[List[Dict[str, Any]]] = None,
-        limit: int = 6,
-    ) -> List[Dict[str, Any]]:
-        """Gợi ý mở rộng các giống/loài cây trồng phổ biến tại Việt Nam theo từ khóa đang gõ (không giới hạn 50 loài)."""
-        q = (query or "").strip()
-        if len(q) < 2:
-            return []
-        cats_block, valid_ids = self._format_categories_block(categories)
-        prompt = f"""Bạn là Kỹ sư Nông học Việt Nam. Người dùng đang gõ từ khóa "{q}" để tìm tên giống cây trồng (có thể là tên đầy đủ, tên ngắn hoặc gõ dở không dấu).
-Hãy gợi ý {limit} loài/giống cây trồng THẬT, PHỔ BIẾN tại Việt Nam khớp gần nhất với "{q}" (phạm vi MỞ RỘNG toàn bộ các loài cây trồng ở Việt Nam, KHÔNG bị giới hạn trong danh sách nhỏ).
-
-DANH MỤC HIỆN CÓ CỦA HỆ THỐNG (chọn đúng 1 mã số phù hợp nhất cho từng loài):
-{cats_block}
-
-Trả về DUY NHẤT 1 JSON object:
-{{
-  "suggestions": [
-    {{
-      "vietnameseName": "Tên giống cây ngắn gọn, phổ thông tại VN (VD: Măng tây xanh, Cây chùm ngây, Bông thiên lý, Cà chua bi)",
-      "englishName": "Tên tiếng Anh",
-      "scientificName": "Tên khoa học Latinh 2 phần",
-      "categoryId": 1
-    }}
-  ]
-}}"""
-        res = self.generate_json(prompt, temperature=0.2, timeout=20)
-        raw_list = res.get("suggestions") if isinstance(res, dict) and isinstance(res.get("suggestions"), list) else []
-        out: List[Dict[str, Any]] = []
-        seen = set()
-        for item in raw_list:
-            if not isinstance(item, dict):
-                continue
-            vn = str(item.get("vietnameseName") or "").strip()
-            if not vn or vn.lower() in seen:
-                continue
-            seen.add(vn.lower())
-            cid = item.get("categoryId")
-            try:
-                cid = int(cid) if cid is not None and int(cid) in valid_ids else None
-            except Exception:
-                cid = None
-            out.append({
-                "vietnameseName": vn,
-                "englishName": str(item.get("englishName") or "").strip(),
-                "scientificName": str(item.get("scientificName") or "").strip(),
-                "categoryId": cid,
-                "source": "ai_suggest",
-            })
-            if len(out) >= limit:
-                break
-        return out
-
-    def identify_plant_from_image(
-        self,
-        image_bytes: bytes,
-        mime_type: str = "image/jpeg",
-        categories: Optional[List[Dict[str, Any]]] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """Nhận diện loài cây con / cây giống từ hình ảnh bằng Gemini Vision (phạm vi mở rộng toàn bộ cây trồng VN & quốc tế)."""
-        cats_block, valid_ids = self._format_categories_block(categories)
-        prompt = f"""Bạn là Kỹ sư Nông học Việt Nam chuyên nhận diện cây giống và cây con tại vườn ươm.
-Hãy quan sát kỹ hình ảnh (lá mầm, lá thật, mép lá, gân lá, thân, hoa, quả, bầu ươm) để nhận diện chính xác loài cây trồng.
-Phạm vi nhận diện MỞ RỘNG cho MỌI loài cây trồng phổ biến tại Việt Nam và thế giới (rau ăn lá, rau ăn quả, dây leo, củ, cây ăn trái, hoa cảnh, gia vị, thảo mộc, dược liệu như chùm ngây, măng tây, bông thiên lý, rau ngót, lá lốt, đinh lăng, khế, mãng cầu, chanh, tắc...).
-
-DANH MỤC HIỆN CÓ CỦA HỆ THỐNG:
-{cats_block}
-
-QUY TẮC PHÂN LOẠI DANH MỤC:
-- Nếu loài cây phù hợp rõ ràng với 1 danh mục ở trên -> điền mã số vào "suggestedCategoryId", để "newCategoryName": null và "newCategoryDescription": null.
-- Nếu loài cây KHÔNG phù hợp với bất kỳ danh mục nào ở trên (VD: cây công nghiệp như cà phê/cao su/hồ tiêu/điều, cây lâm nghiệp/gỗ quý, cây lương thực như lúa/ngô/sắn, cây dược liệu chuyên biệt, cây thủy sinh, nấm ăn...) -> đặt "suggestedCategoryId": null, điền tên danh mục mới ngắn gọn chuẩn nông nghiệp VN vào "newCategoryName" (VD: "Cây công nghiệp", "Cây lâm nghiệp", "Cây lương thực", "Cây dược liệu") và mô tả ngắn vào "newCategoryDescription".
-
-QUY TẮC ĐÁNH GIÁ ĐỘ TIN CẬY:
-- "cao": Nhìn rõ đặc điểm đặc trưng của loài (lá thật rõ ràng, hoa/quả rõ, hoặc hình thái rất dễ nhận biết).
-- "trung_binh": Cây con còn nhỏ có 2-3 loài cùng họ nhìn khá giống nhau (VD: cây con cà chua vs ớt, dưa leo vs bí đỏ).
-- "thap": Ảnh mờ, quá nhỏ chỉ mới có 2 lá mầm, hoặc không chắc chắn.
-- Nếu ảnh KHÔNG phải cây trồng / thực vật (VD: người, đồ vật, xe cộ, chữ...), đặt "isPlant": false.
-- LUÔN trả về 3-4 loài gợi ý trong "candidates" (gồm loài chính #1 và 2-3 giống/loài họ hàng gần giống nhất tại VN) để nhân viên dễ bấm chọn đúng giống nếu cần.
-
-Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
-{{
-  "isPlant": true,
-  "vietnameseName": "Tên cây trồng phổ thông ngắn gọn bằng tiếng Việt",
-  "englishName": "Tên tiếng Anh phổ thông",
-  "scientificName": "Tên khoa học Latinh 2 phần",
-  "suggestedCategoryId": 2,
-  "newCategoryName": null,
-  "newCategoryDescription": null,
-  "confidence": "cao",
-  "reasoning": "1 câu ngắn mô tả đặc điểm lá/thân/hoa/quả nhìn thấy trong ảnh giúp nhận diện",
-  "candidates": [
-    {{
-      "vietnameseName": "Loài khả nghi #1 (giống loài chính)",
-      "englishName": "...",
-      "scientificName": "...",
-      "categoryId": 2,
-      "confidence": "cao",
-      "reason": "Đặc điểm nhận dạng ngắn gọn"
-    }},
-    {{
-      "vietnameseName": "Loài khả nghi #2 (giống/loài gần giống tại VN)",
-      "englishName": "...",
-      "scientificName": "...",
-      "categoryId": 2,
-      "confidence": "trung_binh",
-      "reason": "Đặc điểm tương đồng"
-    }},
-    {{
-      "vietnameseName": "Loài khả nghi #3 (giống/loài họ hàng khác nếu có)",
-      "englishName": "...",
-      "scientificName": "...",
-      "categoryId": 2,
-      "confidence": "thap",
-      "reason": "Đặc điểm tương đồng"
-    }}
-  ]
-}}"""
-        res = self.generate_json_with_image(
-            prompt=prompt,
-            image_bytes=image_bytes,
-            mime_type=mime_type,
-            temperature=0.15,
-            timeout=45,
-        )
-        if not res:
-            return None
-        try:
-            scid = res.get("suggestedCategoryId")
-            res["suggestedCategoryId"] = int(scid) if scid is not None and int(scid) in valid_ids else None
-        except Exception:
-            res["suggestedCategoryId"] = None
-        new_cat_name = str(res.get("newCategoryName") or "").strip()
-        res["newCategoryName"] = new_cat_name[:100] if (not res["suggestedCategoryId"] and new_cat_name) else None
-        new_cat_desc = str(res.get("newCategoryDescription") or "").strip()
-        res["newCategoryDescription"] = new_cat_desc[:255] if res["newCategoryName"] else None
-        return res
+    _STANDARD_VN_AGRI_CATEGORIES = """HỆ THỐNG PHÂN LOẠI NHÓM THỰC VẬT CHUẨN NÔNG HỌC (BẮT BUỘC PHÂN LOẠI ĐÚNG NHÓM THỰC VẬT HỌC):
+1. ƯU TIÊN TUYỆT ĐỐI chọn ĐÚNG tên 1 trong các danh mục hiện có trong CSDL của trang trại nếu loài cây thuộc nhóm đó (TUYỆT ĐỐI KHÔNG tự chế tên cũ như "Rau ăn lá", "Rau ăn quả", "Cây ăn trái", "Hoa & Cây cảnh" gây trùng lặp):
+   - "Cây thân thảo ăn lá": Rau thân thảo trồng lấy lá, ngọn, bẹ, búp (cải bó xôi, cải thìa, cải ngọt, cải bẹ xanh, bắp cải, xà lách, rau muống, rau dền, rau mồng tơi, rau ngót, cần tây, tần ô/cải cúc...).
+   - "Họ Cà (Solanaceae)": Các loài cây trồng thuộc họ Cà (cà chua, cà chua bi, ớt hiểm, ớt chuông, ớt sừng, cà tím, cà pháo, khoai tây, tầm bóp...).
+   - "Họ Bầu bí (Cucurbitaceae)": Các loài thân leo giàn hoặc bò đất họ Bầu bí (bí đao, bí đỏ, khổ qua/mướp đắng, dưa lưới, dưa leo/dưa chuột, dưa hấu, bầu, mướp hương, gấc, su su...).
+   - "Cây thân gỗ ăn quả": Cây ăn quả thân gỗ lâu năm (sầu riêng, xoài, ổi, bơ, cam, bưởi, chanh, quýt, mít, nhãn, vải, chôm chôm, vú sữa, mận/roi, mãng cầu/na, táo, lựu, khế, sung Mỹ...).
+   - "Cây hoa thân thảo & bụi": Các loài hoa thân thảo, hoa bụi, hoa chậu/cắt cành (hoa hồng, hoa cúc, hoa hướng dương, vạn thọ, đồng tiền, dạ yến thảo, hoa ly, hoa lan, cẩm tú cầu...).
+2. CHỈ ĐỀ XUẤT 1 nhóm thực vật mới (đặt tên theo chuẩn thực vật học, ngắn gọn) KHI VÀ CHỈ KHI loài cây thực sự KHÔNG thuộc bất kỳ nhóm nào ở trên:
+   - "Cây lấy củ & rễ" (cà rốt, củ cải trắng, củ dền, khoai lang, khoai môn, củ đậu/sắn nước, gừng, nghệ...).
+   - "Họ Đậu (Fabaceae)" (đậu cô ve, đậu đũa, đậu Hà Lan, đậu bắp tách riêng hoặc đậu tương/đậu nành, đậu xanh, đậu phộng/lạc...).
+   - "Cây gia vị & thảo mộc" (hành lá, hẹ, tỏi, ngò rí, ngò gai, húng quế, bạc hà, tía tô, kinh giới, diếp cá, sả, hương thảo...).
+   - "Cây ăn quả thân thảo & leo" (dâu tây, dứa/thơm, chuối, đu đủ, thanh long, chanh dây, nho...).
+   - "Cây lương thực" (lúa, ngô/bắp, sắn/khoai mì...).
+   - "Cây công nghiệp" (cà phê, hồ tiêu, chè/trà, ca cao, điều, cao su...).
+   - "Cây dược liệu" (đinh lăng, atiso, sâm Ngọc Linh, trà hoa vàng, xạ đen...)."""
 
     def rewrite_rss_article(
         self,
@@ -304,7 +154,6 @@ Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
         source_body = (full_text or "").strip()
         if len(source_body) < len((raw_summary or "").strip()):
             source_body = (raw_summary or raw_title).strip()
-        # Giữ tối đa 5.500 ký tự thông tin thật để Gemini có đủ dữ liệu viết sâu mà vẫn nhanh
         source_body = source_body[:5500]
         has_rich_body = len(source_body) >= 600
 
@@ -366,109 +215,88 @@ Trả về DUY NHẤT 1 JSON object có đúng 3 trường:
             "model": self.model if used_ai else "rss-raw",
         }
 
-    def localize_plant_guide(
+    def extract_variety_specs_from_source(
         self,
         vietnamese_name: str,
         scientific_name: str,
         english_name: str,
-        raw_attributes: Dict[str, Any],
-        api_source: str = "camnangcaytrong",
-        vn_reference_text: str = "",
-        categories: Optional[List[Dict[str, Any]]] = None,
+        vn_reference_text: str,
+        existing_categories: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """
-        Luồng 2 — Tổng hợp & chuẩn hóa nông học Việt Nam bằng Gemini AI:
-        - Dữ liệu gốc cào trực tiếp từ camnangcaytrong.com (hồ sơ loài & bài kỹ thuật canh tác).
-        - Tự động phân loại vào danh mục có sẵn trong DanhMucGiongCay (hoặc đề xuất danh mục mới).
+        Trích xuất chính xác 1-1 các ô thông số bảng GiongCay từ tài liệu thực tế vừa cào trên camnangcaytrong.com.
+        - KHÔNG viết lại cẩm nang / sâu bệnh (đã bóc nguyên văn 1-1 bằng HTML parser).
+        - KHÔNG tự bịa số liệu: thông số nào tài liệu không nêu thì trả chuỗi rỗng "" (hoặc null cho số ngày).
         """
-        cats_block, valid_ids = self._format_categories_block(categories)
-        raw_json_str = json.dumps(raw_attributes, ensure_ascii=False)[:1800]
-        vn_ref = (vn_reference_text or "").strip()[:15500]
-        ref_block = (
-            f"\nTÀI LIỆU KỸ THUẬT TIẾNG VIỆT THAM KHẢO (BẮT BUỘC GIỮ NGUYÊN SỐ LIỆU, BẢNG PHÂN BÓN, KHOẢNG CÁCH, TÊN THUỐC & THỜI GIAN CÁCH LY TỪ ĐÂY):\n{vn_ref}\n"
-            if vn_ref
-            else f"\nTHÔNG SỐ THÔ THAM KHẢO (JSON):\n{raw_json_str}\n"
+        vn_ref = (vn_reference_text or "").strip()[:16000]
+        if not vn_ref:
+            return {
+                "dungAi": False,
+                "loi": "Không có văn bản tài liệu gốc từ camnangcaytrong.com để trích xuất thông số.",
+            }
+
+        db_cat_lines = []
+        for c in (existing_categories or []):
+            cname = str(c.get("tenDanhMuc") or "").strip()
+            cdesc = str(c.get("moTa") or "").strip()
+            if cname:
+                db_cat_lines.append(f'  - "{cname}"' + (f" ({cdesc[:110]})" if cdesc else ""))
+        db_cat_block = (
+            "\nDANH MỤC NHÓM THỰC VẬT ĐANG CÓ TRONG CSDL (PHẢI CHỌN ĐÚNG NGUYÊN VĂN TÊN TRONG DANH SÁCH NÀY NẾU LOÀI CÂY THUỘC NHÓM ĐÓ):\n"
+            + "\n".join(db_cat_lines)
+            + "\n"
+            if db_cat_lines
+            else ""
         )
-        prompt = f"""Bạn là Kỹ sư Nông học Việt Nam giàu kinh nghiệm tại trung tâm giống cây trồng "HOA NÔNG SEEDLINGS".
-Hãy tổng hợp và chuẩn hóa dữ liệu kỹ thuật sau thành hồ sơ thông số sinh trưởng + cẩm nang canh tác CHUYÊN SÂU, CHI TIẾT ĐẦY ĐỦ SỐ LIỆU chuẩn Khuyến nông Việt Nam, đồng thời xếp loài cây này vào đúng 1 danh mục hiện có của hệ thống.
 
-THÔNG TIN LOÀI CÂY:
-- Tên giống cây bán tại VN: {vietnamese_name}
-- Tên tiếng Anh: {english_name or 'Hãy điền tên tiếng Anh phổ thông chính xác'}
-- Tên khoa học: {scientific_name or 'Hãy điền tên khoa học Latinh 2 phần chính xác'}
-- Nguồn dữ liệu: {api_source}
-{ref_block}
-DANH MỤC HIỆN CÓ CỦA HỆ THỐNG:
-{cats_block}
+        prompt = f"""Bạn là hệ thống trích xuất dữ liệu cấu trúc chính xác 1-1 từ tài liệu thực tế camnangcaytrong.com.
 
-QUY TẮC PHÂN LOẠI DANH MỤC:
-- Nếu loài cây phù hợp rõ ràng với 1 danh mục ở trên -> chọn mã số vào "suggestedCategoryId", để "newCategoryName": null và "newCategoryDescription": null.
-- Nếu loài cây KHÔNG phù hợp với bất kỳ danh mục nào hiện có (VD: cây công nghiệp, cây lâm nghiệp/gỗ, cây lương thực, cây dược liệu chuyên biệt, cây thủy sinh, nấm ăn...) -> đặt "suggestedCategoryId": null, điền tên danh mục mới chuẩn nông nghiệp VN vào "newCategoryName" và mô tả ngắn vào "newCategoryDescription".
+LOÀI / GIỐNG ĐANG TRA:
+- Tên nhập vào: {vietnamese_name}
 
-QUY TẮC BẮT BUỘC (BẢO TOÀN SỐ LIỆU CHI TIẾT — TUYỆT ĐỐI KHÔNG VIẾT CHUNG CHUNG):
-1. DỊCH SANG NGÔN NGỮ NHÀ NÔNG: Trực diện, chuyên sâu, giữ nguyên MỌI con số kỹ thuật có trong tài liệu tham khảo (kích thước luống rộng/rãnh/cao, khoảng cách hàng × cây, mật độ vạn cây/ha, lượng hạt/bầu, từng loại phân bón + kg/ha + kg/sào + % bón lót + lịch bón thúc từng lần sau bao nhiêu ngày, độ ẩm đất %, tên khoa học sâu/bệnh, tên thuốc/chế phẩm đặc trị và thời gian cách ly tối thiểu).
-2. QUY ĐỔI KHÍ HẬU VIỆT NAM: TUYỆT ĐỐI KHÔNG dùng cụm "USDA Hardiness Zone". Quy đổi sang nhiệt độ (°C) và mùa vụ Việt Nam.
-3. MỖI TRƯỜNG CHỈ NÓI ĐÚNG 1 THÔNG TIN, KHÔNG LẶP Ý:
-   - "loaiDatPhuHop": Chỉ nêu loại đất/giá thể, KHÔNG ghi chỉ số pH (vì đã có trường "doPhDat" riêng).
-   - "luuYDocTinh": Chỉ ghi 1 câu ngắn (<= 110 ký tự) về mức độ an toàn với người/vật nuôi, KHÔNG viết sâu bệnh (vì đã có "pestManagement" riêng).
-   - "dacDiem": 1-2 câu súc tích mô tả hình thái thân lá, hoa/quả và ưu điểm nổi bật của giống.
-4. CẨM NANG 4 BƯỚC CHUYÊN SÂU ("steps") — trình bày bằng gạch đầu dòng ngắn gọn (dùng ký tự "- " và xuống dòng "\\n", KHÔNG dùng markdown ** hay #), KHÔNG giới hạn 200 ký tự, viết ĐẦY ĐỦ số liệu thực tế (thường 350 - 900 ký tự/bước):
-   * Bước 1: "Chuẩn bị đất, làm luống & Mật độ gieo trồng" -> Nêu rõ loại đất, pH, cày bừa/luân canh, kích thước luống (rộng, rãnh, cao), cách gieo/tuổi cây cấy (mấy lá thật), khoảng cách hàng × cây và mật độ cây/ha.
-   * Bước 2: "Tưới nước, ánh sáng & Chăm sóc sinh trưởng" -> Nêu rõ nguồn nước tưới, độ ẩm đất (%), ánh sáng, kỹ thuật xới xáo, vun gốc, làm cỏ, làm giàn hoặc bấm ngọn tạo tán (nếu có).
-   * Bước 3: "Lượng phân bón & Lịch bón lót - bón thúc" -> Liệt kê ĐẦY ĐỦ từng loại phân bón (phân chuồng hoai mục / hữu cơ sinh học, Đạm urê, Lân supe, Kali sulfat/clorua...) kèm tổng lượng (kg/ha, kg/sào hoặc g/gốc), tỷ lệ bón lót (%) và lịch bón thúc từng lần (Lần 1 sau trồng mấy ngày, Lần 2, Lần 3...), kèm lưu ý an toàn (tuyệt đối không dùng phân tươi, thời gian cách ly phân bón trước thu hoạch).
-   * Bước 4: "Thu hoạch & Bảo quản" -> Thời điểm thu hoạch (sau trồng bao nhiêu ngày), cách cắt/hái đúng lứa để cây tiếp tục ra nhánh/quả, thời gian cách ly tối thiểu phân đạm & thuốc BVTV, cách bảo quản sau thu hoạch.
-5. PHÁC ĐỒ PHÒNG TRỪ SÂU BỆNH ("pestManagement") — khai thác ĐẦY ĐỦ từ phần `[Sâu hại & Bệnh hại + Biện pháp phòng trừ từ camnangcaytrong.com]` (nếu có trong tài liệu), trình bày rõ ràng bằng gạch đầu dòng (dùng "- " và "\\n", khoảng 450 - 1200 ký tự):
-   - Sâu hại chính & Biện pháp phòng trừ: nêu rõ tên sâu + tên khoa học, triệu chứng/tác hại đặc trưng, biện pháp canh tác/thủ công/sinh học (bao trái, bẫy dẫn dụ, vệ sinh vườn...) và tên thuốc/hoạt chất đặc trị khi mật độ cao.
-   - Bệnh hại chính & Biện pháp phòng trừ: nêu rõ tên bệnh + tác nhân/tên khoa học, triệu chứng nhận biết trên lá/thân/trái, biện pháp canh tác phòng ngừa và tên thuốc/hoạt chất đặc trị (như gốc đồng, Metalaxyl...) cùng thời gian cách ly an toàn tối thiểu (ngày).
+TÀI LIỆU GỐC VỪA CÀO TỪ CAMNANGCAYTRONG.COM:
+{vn_ref}
+{db_cat_block}
+{self._STANDARD_VN_AGRI_CATEGORIES}
+
+QUY TẮC TRÍCH XUẤT 1-1 TUYỆT ĐỐI (CẤM BỊA ĐẶT):
+1. CHỈ LẤY THÔNG SỐ CÓ THẬT TRONG TÀI LIỆU GỐC Ở TRÊN — giữ nguyên con số chính xác (°C, tháng/vụ, số ngày/tháng quy đổi ra ngày nguyên, nguồn gốc, loại đất, ánh sáng, nước tưới, đặc điểm đúng giống "{vietnamese_name}" nếu tài liệu có mục riêng cho giống đó).
+2. TRƯỜNG NÀO TÀI LIỆU KHÔNG NÊU RÕ: trả chuỗi rỗng "" (hoặc null cho "thoiGianSinhTruong") để kỹ sư tự điền — TUYỆT ĐỐI KHÔNG tự đoán hay bịa số liệu trái với trang gốc.
+3. Không dùng markdown (** hay #). Mỗi trường ngắn gọn, đúng 1 ý:
+   - "nhietDoPhuHop": chỉ khoảng °C có trong tài liệu (VD: "20°C - 33°C").
+   - "thoiGianSinhTruong": số nguyên ngày thu hoạch lứa đầu quy đổi đúng từ tài liệu (VD: "1 năm" -> 365, "8-12 tháng" -> 240, "60 ngày" -> 60; nếu tài liệu không ghi rõ thì trả null).
+   - "dacDiem": 1-2 câu tóm lược đúng đặc điểm thực tế nêu trong tài liệu cho giống "{vietnamese_name}".
 
 Trả về DUY NHẤT 1 JSON object đúng cấu trúc:
 {{
-  "suggestedCategoryId": 1,
-  "newCategoryName": null,
-  "newCategoryDescription": null,
-  "scientificName": "Tên khoa học Latinh 2 phần chính xác",
-  "englishName": "Tên tiếng Anh phổ thông",
-  "specs": {{
-    "chuKySong": "VD: Cây hằng năm (ngắn ngày)",
-    "anhSang": "VD: Ưa nắng toàn phần (6-8 tiếng/ngày)",
-    "nhuCauNuoc": "VD: Tưới nước sạch giữ độ ẩm đất 75-80%, tránh ngập úng",
-    "loaiDatPhuHop": "VD: Đất thịt nhẹ, thịt trung bình, đất cát pha giàu mùn và thoát nước tốt",
-    "doPhDat": "VD: 6.0 - 6.7",
-    "nhietDoPhuHop": "VD: 20°C - 32°C",
-    "muaVuTrong": "VD: Quanh năm (tốt nhất vụ Xuân Hè và Hè Thu)",
-    "thoiGianSinhTruong": 45,
-    "dacDiem": "1-2 câu ngắn mô tả hình thái thân lá, quả/hoa và ưu điểm nổi bật",
-    "luuYDocTinh": "1 câu ngắn về mức độ an toàn với người và vật nuôi"
-  }},
-  "guide": {{
-    "title": "Cẩm nang trồng và chăm sóc {vietnamese_name} chuẩn kỹ thuật",
-    "summary": "1-2 câu tóm tắt trọng tâm quy trình kỹ thuật và thời gian thu hoạch (<= 220 ký tự)",
-    "pestManagement": "- Sâu hại: ...\\n- Bệnh hại: ...",
-    "steps": [
-      {{"title": "Chuẩn bị đất, làm luống & Mật độ gieo trồng", "content": "- ...\\n- ..."}},
-      {{"title": "Tưới nước, ánh sáng & Chăm sóc sinh trưởng", "content": "- ...\\n- ..."}},
-      {{"title": "Lượng phân bón & Lịch bón lót - bón thúc", "content": "- ...\\n- ..."}},
-      {{"title": "Thu hoạch & Bảo quản", "content": "- ...\\n- ..."}}
-    ]
+  "tenDanhMucChuan": "ĐÚNG nguyên văn 1 tên nhóm thực vật trong CSDL nếu thuộc nhóm đó, hoặc 1 nhóm thực vật chuẩn mới nếu chưa có",
+  "moTaDanhMucChuan": "1 câu ngắn mô tả nhóm thực vật này",
+  "thongSo": {{
+    "xuatXu": "Nguồn gốc / vùng trồng trích đúng từ tài liệu (hoặc '')",
+    "nhietDoPhuHop": "Khoảng nhiệt độ °C nêu trong tài liệu (hoặc '')",
+    "muaVuTrong": "Thời vụ / mùa trồng nêu trong tài liệu (hoặc '')",
+    "anhSang": "Nhu cầu ánh sáng nêu trong tài liệu (hoặc '')",
+    "nhuCauNuoc": "Nhu cầu nước / chịu hạn / chịu úng nêu trong tài liệu (hoặc '')",
+    "loaiDatPhuHop": "Loại đất phù hợp nêu trong tài liệu (hoặc '')",
+    "thoiGianSinhTruong": 365,
+    "dacDiem": "Đặc điểm nổi bật trích đúng từ tài liệu (hoặc '')"
   }}
 }}"""
 
-        ai_res = self.generate_json(prompt, temperature=0.2, timeout=60)
-        if ai_res and isinstance(ai_res.get("specs"), dict) and isinstance(ai_res.get("guide"), dict):
-            try:
-                scid = ai_res.get("suggestedCategoryId")
-                ai_res["suggestedCategoryId"] = int(scid) if scid is not None and int(scid) in valid_ids else None
-            except Exception:
-                ai_res["suggestedCategoryId"] = None
-            new_cat_name = str(ai_res.get("newCategoryName") or "").strip()
-            ai_res["newCategoryName"] = new_cat_name[:100] if (not ai_res["suggestedCategoryId"] and new_cat_name) else None
-            new_cat_desc = str(ai_res.get("newCategoryDescription") or "").strip()
-            ai_res["newCategoryDescription"] = new_cat_desc[:255] if ai_res["newCategoryName"] else None
-            return {**ai_res, "usedAI": True, "model": self.model}
+        ai_res = self._call_gemini_json(
+            parts=[{"text": prompt}],
+            temperature=0.0,
+            timeout=30,
+            disable_thinking=True,
+        )
+        if ai_res and isinstance(ai_res.get("thongSo"), dict):
+            ai_res["tenDanhMucChuan"] = str(ai_res.get("tenDanhMucChuan") or "").strip()[:100]
+            ai_res["moTaDanhMucChuan"] = str(ai_res.get("moTaDanhMucChuan") or "").strip()[:255]
+            return {**ai_res, "dungAi": True, "moHinhAi": self.model}
 
         return {
-            "usedAI": False,
-            "error": "Không thể kết nối Gemini AI để tổng hợp thông số & cẩm nang. Vui lòng kiểm tra GEMINI_API_KEY hoặc thử lại.",
+            "dungAi": False,
+            "loi": "Không thể kết nối Gemini AI để trích xuất thông số từ tài liệu nguồn. Vui lòng kiểm tra GEMINI_API_KEY hoặc thử lại.",
         }
 
 

@@ -1,23 +1,29 @@
-import os
-import uuid
 from typing import List, Optional
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 
 from backend.models import (
     PlantGuide,
     PlantVarietyCreate,
     PlantVarietyUpdate,
     PlantPreviewRequest,
+    PlantImageImportRequest,
     CultivationBatchCreate,
     CultivationBatchUpdate,
 )
 from backend.database import db
-from backend.services.cultivation_ai_service import plant_api_service
+from backend.dependencies import require_roles, save_uploaded_image
+from backend.services.cultivation_ai_service import (
+    plant_api_service,
+    search_serper_plant_images,
+    download_and_save_variety_image,
+)
 
 router = APIRouter(
     prefix="/api/guides",
     tags=["D) Nhân Viên Canh Tác (Cultivation Staff)"]
 )
+
+_guide_guard = Depends(require_roles("guide", "admin"))
 
 
 @router.get("", response_model=List[PlantGuide], summary="Danh sách cẩm nang canh tác từ bảng CamNang & ChiTietCamNang")
@@ -28,8 +34,15 @@ def list_plant_guides(
     return db.get_guides(category=category, search=search)
 
 
-# ================= QUẢN LÝ & CẬP NHẬT CÂY GIỐNG (GiongCay) =================
-@router.get("/varieties", summary="Danh sách cây giống từ bảng GiongCay (có lọc & tìm kiếm)")
+@router.get("/analytics", dependencies=[_guide_guard], summary="Thống kê canh tác: cây quá hạn/sắp hết hạn, bán chạy nhất, bán chậm nhất")
+def get_cultivation_analytics(
+    days: Optional[int] = Query(None, ge=1, le=3650, description="Khoảng ngày thống kê đơn bán (bỏ trống = toàn thời gian)"),
+    category: Optional[str] = Query(None, description="Lọc theo mã danh mục (maDanhMuc)"),
+):
+    return db.get_cultivation_analytics(days=days, category=category)
+
+
+@router.get("/varieties", dependencies=[_guide_guard], summary="Danh sách cây giống từ bảng GiongCay (có lọc & tìm kiếm)")
 def list_plant_varieties(
     category: Optional[str] = Query(None, description="Lọc theo mã danh mục (maDanhMuc)"),
     search: Optional[str] = Query(None, description="Tìm kiếm theo tên, xuất xứ, đặc điểm"),
@@ -37,43 +50,64 @@ def list_plant_varieties(
     return db.get_varieties(category=category, search=search)
 
 
-@router.post("/upload-image", summary="Tải ảnh đại diện cây giống lên thư mục uploads/varieties")
+@router.post("/upload-image", dependencies=[_guide_guard], summary="Tải ảnh đại diện cây giống lên thư mục uploads/varieties")
 async def upload_variety_image(file: UploadFile = File(...)):
-    allowed_mimes = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
-    mime = (file.content_type or "image/jpeg").lower().split(";")[0].strip()
-    if mime not in allowed_mimes:
-        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ file ảnh JPG, PNG, WEBP hoặc GIF!")
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="File ảnh trống!")
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Dung lượng ảnh tối đa 10MB!")
-
-    ext_map = {
-        "image/jpeg": ".jpg",
-        "image/jpg": ".jpg",
-        "image/png": ".png",
-        "image/webp": ".webp",
-        "image/gif": ".gif",
-    }
-    ext = ext_map.get(mime, ".jpg")
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    upload_dir = os.path.join(base_dir, "uploads", "varieties")
-    os.makedirs(upload_dir, exist_ok=True)
-    filename = f"variety_{uuid.uuid4().hex[:12]}{ext}"
-    file_path = os.path.join(upload_dir, filename)
-    with open(file_path, "wb") as f:
-        f.write(data)
+    saved = await save_uploaded_image(file, subdir="varieties", filename_prefix="variety")
     return {
         "success": True,
-        "url": f"/uploads/varieties/{filename}",
-        "filename": filename,
+        "url": saved["url"],
+        "filename": saved["filename"],
     }
 
 
-@router.post("/varieties", status_code=status.HTTP_201_CREATED, summary="Thêm mới cây giống vào bảng GiongCay")
+@router.get("/plant-api/images", dependencies=[_guide_guard], summary="Tìm 6 ảnh thực tế từ Google Images tiếng Việt qua Serper API")
+def search_variety_clean_images(
+    q: str = Query("", description="Tên cây giống tiếng Việt"),
+    en: str = Query("", description="Tên tiếng Anh của giống cây"),
+    limit: int = Query(6, ge=1, le=10),
+    page: int = Query(1, ge=1, le=5),
+):
+    if not any(str(x or "").strip() for x in (q, en)):
+        raise HTTPException(status_code=400, detail="Vui lòng cung cấp tên giống cây để tìm ảnh thực tế")
+    res = search_serper_plant_images(vn_name=q, english_name=en, limit=limit, page=page)
+    candidates = res.get("anhUngVien") or []
+    return {
+        "success": len(candidates) > 0,
+        "nguonAnh": "Google Images",
+        "anhUngVien": candidates,
+        "soLuong": len(candidates),
+        "loiAnh": res.get("loiAnh"),
+    }
+
+
+@router.post("/import-image-url", dependencies=[_guide_guard], summary="Chuẩn hóa 800x600 (4:3) và lưu ảnh bầu ươm đã chọn vào uploads/varieties")
+def import_variety_image_from_url(payload: PlantImageImportRequest):
+    try:
+        saved = download_and_save_variety_image(
+            image_url=payload.imageUrl,
+            fallback_url=payload.fallbackUrl or "",
+        )
+        return {
+            "success": True,
+            "url": saved["url"],
+            "filename": saved.get("filename", ""),
+            "width": saved.get("width", 800),
+            "height": saved.get("height", 600),
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/varieties", status_code=status.HTTP_201_CREATED, dependencies=[_guide_guard], summary="Thêm mới cây giống vào bảng GiongCay")
 def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("Kỹ sư Hoa Nông")):
     try:
+        raw_img = str(payload.hinhAnh or "").strip()
+        if raw_img.startswith(("http://", "https://", "data:image/")):
+            try:
+                saved = download_and_save_variety_image(raw_img)
+                payload.hinhAnh = saved["url"]
+            except Exception as img_exc:
+                print(f"[VarietyImg] Không thể tự lưu cục bộ khi tạo mới: {img_exc}")
         variety = db.create_variety(payload, staff_name=staff_name)
         return {
             "success": True,
@@ -84,44 +118,36 @@ def create_plant_variety(payload: PlantVarietyCreate, staff_name: str = Query("K
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-# ================= LUỒNG 2: CÀO CAMNANGCAYTRONG.COM + GEMINI AI =================
-@router.get("/plant-api/suggest", summary="Gợi ý mở rộng các loài/giống cây trồng VN khi gõ tên (kèm danh mục có sẵn)")
+@router.get("/plant-api/suggest", dependencies=[_guide_guard], summary="Gợi ý tên loài & giống cây trồng thực tế tại VN theo cơ chế Google Suggest")
 def suggest_vn_plant_species(
     q: str = Query(..., min_length=2, description="Từ khóa tên giống cây đang gõ"),
     limit: int = Query(6, ge=1, le=10),
 ):
     return {
-        "query": q,
-        "suggestions": plant_api_service.suggest_species(query=q, limit=limit),
+        "tuKhoa": q,
+        "goiY": plant_api_service.suggest_species(query=q, limit=limit),
     }
 
 
-@router.post("/plant-api/preview", summary="Cào camnangcaytrong.com & AI điền sẵn thông số sinh trưởng + cẩm nang 4 bước để xem trước (CHƯA lưu DB)")
+@router.post("/plant-api/preview", dependencies=[_guide_guard], summary="Cào camnangcaytrong.com theo tên & AI chuẩn hóa thông số + cẩm nang 4 bước (CHƯA lưu DB)")
 def preview_plant_variety_ai(payload: PlantPreviewRequest):
     return plant_api_service.preview_variety_data(
-        vn_name=payload.name,
-        english_name=payload.englishName,
-        scientific_name=payload.scientificName,
+        vn_name=payload.tenGiongCay,
+        english_name=payload.tenTiengAnh,
+        scientific_name=payload.tenKhoaHoc,
     )
 
 
-@router.post("/plant-api/identify-image", summary="Nhận diện ảnh cây con bằng Gemini Vision & tự điền toàn bộ dữ liệu chuẩn VN (CHƯA lưu DB)")
-async def identify_seedling_image_ai(file: UploadFile = File(...)):
-    allowed_mimes = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
-    mime = (file.content_type or "image/jpeg").lower().split(";")[0].strip()
-    if mime not in allowed_mimes:
-        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ file ảnh JPG, PNG, WEBP hoặc GIF.")
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="File ảnh rỗng, vui lòng chọn lại.")
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Ảnh vượt quá dung lượng tối đa 10MB.")
-    return plant_api_service.identify_and_preview_image(image_bytes=data, mime_type=mime)
-
-
-@router.put("/varieties/{variety_id}", summary="Cập nhật thông tin cây giống trong bảng GiongCay")
+@router.put("/varieties/{variety_id}", dependencies=[_guide_guard], summary="Cập nhật thông tin cây giống trong bảng GiongCay")
 def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_name: str = Query("Kỹ sư Hoa Nông")):
     try:
+        raw_img = str(payload.hinhAnh or "").strip()
+        if raw_img.startswith(("http://", "https://", "data:image/")):
+            try:
+                saved = download_and_save_variety_image(raw_img)
+                payload.hinhAnh = saved["url"]
+            except Exception as img_exc:
+                print(f"[VarietyImg] Không thể tự lưu cục bộ khi cập nhật: {img_exc}")
         updated = db.update_variety(variety_id, payload, staff_name=staff_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -134,7 +160,7 @@ def update_plant_variety(variety_id: int, payload: PlantVarietyUpdate, staff_nam
     }
 
 
-@router.delete("/varieties/{variety_id}", summary="Xóa cây giống khỏi bảng GiongCay")
+@router.delete("/varieties/{variety_id}", dependencies=[_guide_guard], summary="Xóa cây giống khỏi bảng GiongCay")
 def delete_plant_variety(variety_id: int):
     try:
         ok = db.delete_variety(variety_id)
@@ -145,8 +171,7 @@ def delete_plant_variety(variety_id: int):
     return {"success": True, "message": f"Đã xóa cây giống #{variety_id} thành công!"}
 
 
-# ================= QUẢN LÝ & CẬP NHẬT CÂY TRỒNG (GiongTrong) =================
-@router.get("/batches", summary="Danh sách cây trồng từ bảng GiongTrong")
+@router.get("/batches", dependencies=[_guide_guard], summary="Danh sách cây trồng từ bảng GiongTrong")
 def list_cultivation_batches(
     productId: Optional[int] = Query(None, description="Lọc theo mã giống cây (maGiongCay)"),
     batchStatus: Optional[str] = Query(None, description="Lọc theo trạng thái: DangGieo, DangChamSoc, DaThuHoach, DangBan, HetHang, HetHan, DaHuy"),
@@ -154,7 +179,7 @@ def list_cultivation_batches(
     return db.get_batches(product_id=productId, status_filter=batchStatus)
 
 
-@router.post("/batches", status_code=status.HTTP_201_CREATED, summary="Tạo mới cây trồng vào bảng GiongTrong")
+@router.post("/batches", status_code=status.HTTP_201_CREATED, dependencies=[_guide_guard], summary="Tạo mới cây trồng vào bảng GiongTrong")
 def create_cultivation_batch(payload: CultivationBatchCreate):
     try:
         batch = db.create_batch(payload)
@@ -167,7 +192,7 @@ def create_cultivation_batch(payload: CultivationBatchCreate):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.put("/batches/{batch_id}", summary="Cập nhật cây trồng trong bảng GiongTrong (số lượng thu hoạch là số lượng bán)")
+@router.put("/batches/{batch_id}", dependencies=[_guide_guard], summary="Cập nhật cây trồng trong bảng GiongTrong (số lượng thu hoạch là số lượng bán)")
 def update_cultivation_batch(batch_id: int, payload: CultivationBatchUpdate):
     try:
         updated = db.update_batch(batch_id, payload)
@@ -184,7 +209,7 @@ def update_cultivation_batch(batch_id: int, payload: CultivationBatchUpdate):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.delete("/batches/{batch_id}", summary="Xóa cây trồng khỏi bảng GiongTrong")
+@router.delete("/batches/{batch_id}", dependencies=[_guide_guard], summary="Xóa cây trồng khỏi bảng GiongTrong")
 def delete_cultivation_batch(batch_id: int):
     try:
         ok = db.delete_batch(batch_id)
@@ -195,7 +220,6 @@ def delete_cultivation_batch(batch_id: int):
     return {"success": True, "message": f"Đã xóa cây trồng #GT-{batch_id:02d} thành công!"}
 
 
-# ================= CHI TIẾT CẨM NANG =================
 @router.get("/{guide_id}", response_model=PlantGuide, summary="Xem chi tiết cẩm nang giống cây trồng")
 def get_plant_guide_detail(guide_id: int):
     guide = db.get_guide_by_id(guide_id)
