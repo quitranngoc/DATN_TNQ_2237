@@ -5,7 +5,9 @@ let wishlist = [];
 let isWishlistFilterActive = false;
 let currentCategory = 'all';
 let selectedCategories = []; // Cho phép chọn nhiều danh mục cùng lúc ở sidebar
-let currentStatusFilter = 'all'; // 'all' | 'in_stock' | 'out_of_stock'
+let currentStatusFilter = 'all'; // 'all' | 'in_stock' | 'on_sale' | 'out_of_stock'
+let currentGrowingDaysFilter = 'all'; // 'all' | '0-30' | '0-60' | '61-180' | 'perennial'
+let currentPriceFilter = 'all'; // 'all' | '0-50' | '50-100' | '100-1000'
 let catalogCategorySearchTerm = '';
 let currentSearchTerm = '';
 let currentSort = 'featured';
@@ -217,6 +219,7 @@ async function checkApiConnection() {
         loadProductsFromApi()
       ]);
       applyAppRouteFromUrl();
+      initRealtimeSync();
     }
   } catch (err) {
     console.warn("Không kết nối được FastAPI Backend:", err);
@@ -278,11 +281,24 @@ async function syncActorsDataFromApi() {
     renderArticles();
     renderDynamicReviews();
     renderCustomerOrders();
+    if (typeof renderCustomerReviewOrders === 'function') renderCustomerReviewOrders();
     populateVarietyCategorySelects();
     renderGuidePlants();
     populateBatchProductSelects();
     renderCultivationBatches();
-    loadCustomerProfile();
+    if (typeof renderSalesOrders === 'function') renderSalesOrders();
+    if (typeof renderSalesCoupons === 'function') renderSalesCoupons();
+    if (typeof renderSalesReviews === 'function') renderSalesReviews();
+    if (typeof renderAdminUsers === 'function') renderAdminUsers();
+    if (typeof renderAdminCategories === 'function') renderAdminCategories();
+    if (typeof renderAdminSepayPendingOrders === 'function') renderAdminSepayPendingOrders();
+
+    // Chỉ đổ lại hồ sơ cá nhân nếu người dùng không đang gõ trong form hồ sơ
+    const activeEl = document.activeElement;
+    const isEditingProfile = Boolean(activeEl && activeEl.closest && activeEl.closest('#subTab_customer_profile'));
+    if (!isEditingProfile) {
+      loadCustomerProfile();
+    }
   } catch (e) {
     console.warn("Could not sync actors data from API", e);
   }
@@ -301,6 +317,7 @@ async function loadProductsFromApi() {
       const apiProducts = await res.json();
       if (Array.isArray(apiProducts) && apiProducts.length > 0) {
         PRODUCTS = apiProducts;
+        renderCategoryTabs();
         renderProducts();
         renderFlashSale();
         populateReviewProductSelect();
@@ -308,6 +325,137 @@ async function loadProductsFromApi() {
     }
   } catch (e) {
     console.warn("Could not load from API, keeping local items", e);
+  }
+}
+
+let _rtEventSource = null;
+let _rtPendingTopics = new Set();
+let _rtDebounceTimer = null;
+let _rtSyncInFlight = false;
+let _rtLastHiddenAt = 0;
+
+function _isElementVisibleById(id) {
+  const el = document.getElementById(id);
+  return Boolean(el && !el.classList.contains('hidden') && el.offsetParent !== null);
+}
+
+function _scheduleRealtimeSync(topics) {
+  (Array.isArray(topics) ? topics : ['all']).forEach(t => {
+    if (t) _rtPendingTopics.add(String(t));
+  });
+  if (_rtDebounceTimer) clearTimeout(_rtDebounceTimer);
+  _rtDebounceTimer = setTimeout(() => {
+    _rtDebounceTimer = null;
+    _flushRealtimeSync();
+  }, 280);
+}
+
+async function _flushRealtimeSync() {
+  if (!isApiConnected || _rtPendingTopics.size === 0) return;
+  if (_rtSyncInFlight) {
+    if (!_rtDebounceTimer) {
+      _rtDebounceTimer = setTimeout(() => {
+        _rtDebounceTimer = null;
+        _flushRealtimeSync();
+      }, 350);
+    }
+    return;
+  }
+
+  const topics = new Set(_rtPendingTopics);
+  _rtPendingTopics.clear();
+  _rtSyncInFlight = true;
+
+  try {
+    const has = (...keys) => topics.has('all') || keys.some(k => topics.has(k));
+    const role = currentUser?.vaiTro || 'guest';
+    const tasks = [];
+
+    if (has('plants', 'categories', 'promotions', 'orders', 'reviews')) {
+      tasks.push(loadProductsFromApi());
+    }
+    if (has('plants', 'guides', 'categories', 'articles', 'users', 'orders', 'inventory', 'promotions', 'reviews', 'analytics')) {
+      tasks.push(syncActorsDataFromApi());
+    }
+
+    if (has('articles') && role === 'admin' && _isElementVisibleById('subTab_admin_articles') && typeof loadAdminRssAndArticles === 'function') {
+      tasks.push(loadAdminRssAndArticles());
+    }
+    if (has('orders', 'users', 'plants', 'analytics') && role === 'admin' && _isElementVisibleById('subTab_admin_revenue') && typeof renderAdminRevenue === 'function') {
+      tasks.push(renderAdminRevenue(false));
+    }
+    if (has('orders', 'plants', 'guides', 'analytics') && (role === 'guide' || role === 'admin') && _isElementVisibleById('subTab_guide_stats') && typeof loadGuideAnalytics === 'function') {
+      tasks.push(loadGuideAnalytics(false));
+    }
+    if (has('promotions', 'plants') && (role === 'sales' || role === 'admin') && _isElementVisibleById('subTab_sales_flashsale') && typeof loadSalesFlashSale === 'function') {
+      tasks.push(loadSalesFlashSale(false));
+    }
+    if (has('chat')) {
+      if (typeof refreshChatUnreadBadges === 'function') tasks.push(refreshChatUnreadBadges());
+      if (_isElementVisibleById('customerChatModal') && typeof loadCustomerChatMessages === 'function') {
+        tasks.push(loadCustomerChatMessages(true));
+      }
+      if ((role === 'sales' || role === 'admin') && _isElementVisibleById('subTab_sales_chat')) {
+        if (typeof loadSalesChatThreads === 'function') tasks.push(loadSalesChatThreads(true));
+        if (typeof loadSalesChatMessages === 'function') tasks.push(loadSalesChatMessages(true));
+      }
+    }
+
+    if (tasks.length > 0) {
+      await Promise.allSettled(tasks);
+    }
+  } catch (err) {
+    console.warn('[Realtime SSE] Sync error:', err);
+  } finally {
+    _rtSyncInFlight = false;
+    if (_rtPendingTopics.size > 0 && !_rtDebounceTimer) {
+      _rtDebounceTimer = setTimeout(() => {
+        _rtDebounceTimer = null;
+        _flushRealtimeSync();
+      }, 280);
+    }
+  }
+}
+
+function initRealtimeSync() {
+  if (!isApiConnected || typeof EventSource === 'undefined') return;
+  if (_rtEventSource) return;
+
+  try {
+    const es = new EventSource(`${API_BASE}/api/events/stream`);
+    _rtEventSource = es;
+
+    es.addEventListener('sync', (evt) => {
+      try {
+        const data = JSON.parse(evt.data || '{}');
+        _scheduleRealtimeSync(data.topics || ['all']);
+      } catch (e) {
+        _scheduleRealtimeSync(['all']);
+      }
+    });
+
+    es.onerror = () => {
+      // Trình duyệt tự động kết nối lại EventSource; không cần báo lỗi làm phiền người dùng
+    };
+
+    if (!window.__hoanongRtListenersBound) {
+      window.__hoanongRtListenersBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          _rtLastHiddenAt = Date.now();
+        } else if (_rtLastHiddenAt && (Date.now() - _rtLastHiddenAt) > 15000) {
+          _scheduleRealtimeSync(['all']);
+        }
+      });
+      window.addEventListener('beforeunload', () => {
+        if (_rtEventSource) {
+          try { _rtEventSource.close(); } catch (e) {}
+          _rtEventSource = null;
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('[Realtime SSE] Không thể khởi tạo EventSource:', err);
   }
 }
 

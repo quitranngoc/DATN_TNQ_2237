@@ -21,15 +21,16 @@ class UserRepository:
             cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE soDienThoai = %s LIMIT 1", (candidate_phone,))
             phone_to_use = None if cur.fetchone() else candidate_phone
 
+            from backend.services.auth_service import hash_password
             cur.execute(
                 """
                 INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
                 VALUES ('NhanVienBanHang', %s, %s, %s, %s, %s, 'HoatDong')
                 """,
                 (
-                    "Lê Văn Bán Hàng",
+                    "Nhân viên bán hàng",
                     sales_email,
-                    "123",
+                    hash_password("123"),
                     phone_to_use,
                     "80 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
                 ),
@@ -138,6 +139,72 @@ class UserRepository:
                 VALUES ('KhachHang', %s, %s, %s, %s, %s, 'HoatDong')
                 """,
                 (
+                    full_name_clean,
+                    email_clean,
+                    hashed_pw,
+                    phone_clean or None,
+                    (payload.diaChi or "").strip(),
+                ),
+            )
+            new_id = cur.lastrowid
+        return self.get_user_by_id(new_id)  # type: ignore
+
+    def admin_create_user(self, payload: Any) -> Dict:
+        from backend.services.auth_service import hash_password
+
+        role_map = {
+            "customer": "KhachHang",
+            "sales": "NhanVienBanHang",
+            "guide": "NhanVienCanhTac",
+            "admin": "QuanTriVien",
+            "KhachHang": "KhachHang",
+            "NhanVienBanHang": "NhanVienBanHang",
+            "NhanVienCanhTac": "NhanVienCanhTac",
+            "QuanTriVien": "QuanTriVien",
+        }
+        db_role = role_map.get((getattr(payload, "vaiTro", "") or "").strip())
+        if not db_role:
+            raise ValueError("Vai trò không hợp lệ! Chỉ hỗ trợ: Khách hàng, NV Bán hàng, NV Canh tác, Quản trị viên.")
+
+        email_clean = (payload.email or "").strip().lower()
+        phone_clean = (payload.soDienThoai or "").strip()
+        full_name_clean = (payload.hoTen or "").strip()
+        raw_pw = str(payload.matKhau or "")
+
+        if len(full_name_clean) < 2:
+            raise ValueError("Họ và tên phải có ít nhất 2 ký tự")
+        if "@" not in email_clean or "." not in email_clean.split("@")[-1]:
+            raise ValueError("Địa chỉ email không đúng định dạng")
+        if len(raw_pw) < 6:
+            raise ValueError("Mật khẩu phải có tối thiểu 6 ký tự")
+        if phone_clean and len(re.sub(r"\D", "", phone_clean)) < 9:
+            raise ValueError("Số điện thoại phải có ít nhất 9 chữ số")
+
+        hashed_pw = hash_password(raw_pw)
+        with db_cursor(commit=True) as cur:
+            if phone_clean:
+                cur.execute(
+                    "SELECT maNguoiDung, email, soDienThoai FROM NguoiDung WHERE LOWER(email) = %s OR soDienThoai = %s LIMIT 1",
+                    (email_clean, phone_clean),
+                )
+            else:
+                cur.execute(
+                    "SELECT maNguoiDung, email, soDienThoai FROM NguoiDung WHERE LOWER(email) = %s LIMIT 1",
+                    (email_clean,),
+                )
+            dup = cur.fetchone()
+            if dup:
+                if (dup.get("email") or "").strip().lower() == email_clean:
+                    raise ValueError("Địa chỉ email này đã tồn tại trong hệ thống")
+                raise ValueError("Số điện thoại này đã được sử dụng cho tài khoản khác")
+
+            cur.execute(
+                """
+                INSERT INTO NguoiDung (vaiTro, hoTen, email, matKhau, soDienThoai, diaChi, trangThai)
+                VALUES (%s, %s, %s, %s, %s, %s, 'HoatDong')
+                """,
+                (
+                    db_role,
                     full_name_clean,
                     email_clean,
                     hashed_pw,
@@ -263,6 +330,11 @@ class UserRepository:
             rev_cnt = int(cur.fetchone()["cnt"] or 0)
             cur.execute("SELECT COUNT(*) AS cnt FROM BaiViet WHERE maNguoiDung = %s", (user_id,))
             art_cnt = int(cur.fetchone()["cnt"] or 0)
+            cur.execute(
+                "SELECT COUNT(*) AS cnt FROM TinNhanHoTro WHERE maKhachHang = %s OR maNguoiGui = %s",
+                (user_id, user_id),
+            )
+            chat_cnt = int(cur.fetchone()["cnt"] or 0)
 
             reasons = []
             if ord_cnt > 0:
@@ -271,33 +343,60 @@ class UserRepository:
                 reasons.append(f"{rev_cnt} đánh giá")
             if art_cnt > 0:
                 reasons.append(f"{art_cnt} bài viết")
+            if chat_cnt > 0:
+                reasons.append(f"{chat_cnt} tin nhắn hỗ trợ")
             if reasons:
                 raise ValueError(
                     f"Không thể xóa tài khoản '{row['hoTen']}' vì đang gắn với {', '.join(reasons)} trong lịch sử hệ thống. Hãy dùng chức năng Khóa tài khoản để vô hiệu hóa thay thế!"
                 )
 
+            cur.execute("UPDATE NhatKyTuDong SET maNguoiThucHien = NULL WHERE maNguoiThucHien = %s", (user_id,))
+            cur.execute("UPDATE CauHinhTuDong SET maNguoiCapNhat = NULL WHERE maNguoiCapNhat = %s", (user_id,))
             cur.execute("DELETE FROM NguoiDung WHERE maNguoiDung = %s", (user_id,))
             return row["hoTen"]
 
     def update_user_profile(self, user_id: int, payload: Any) -> Optional[Dict]:
         fields = []
         params: List[Any] = []
-        if payload.hoTen:
-            fields.append("hoTen = %s")
-            params.append(payload.hoTen)
-        if payload.email:
-            fields.append("email = %s")
-            params.append(payload.email)
-        if payload.soDienThoai:
-            fields.append("soDienThoai = %s")
-            params.append(payload.soDienThoai)
-        if payload.diaChi is not None:
-            fields.append("diaChi = %s")
-            params.append(payload.diaChi)
+        email_clean = (payload.email or "").strip().lower() if payload.email else ""
+        phone_clean = (payload.soDienThoai or "").strip() if payload.soDienThoai else ""
 
-        if fields:
-            params.append(user_id)
-            with db_cursor(commit=True) as cur:
+        if email_clean and ("@" not in email_clean or "." not in email_clean.split("@")[-1]):
+            raise ValueError("Địa chỉ email không đúng định dạng!")
+        if phone_clean and len(re.sub(r"\D", "", phone_clean)) < 9:
+            raise ValueError("Số điện thoại phải có ít nhất 9 chữ số!")
+
+        with db_cursor(commit=True) as cur:
+            if email_clean:
+                cur.execute(
+                    "SELECT maNguoiDung FROM NguoiDung WHERE LOWER(email) = %s AND maNguoiDung <> %s LIMIT 1",
+                    (email_clean, user_id),
+                )
+                if cur.fetchone():
+                    raise ValueError("Địa chỉ email này đã được sử dụng bởi tài khoản khác!")
+            if phone_clean:
+                cur.execute(
+                    "SELECT maNguoiDung FROM NguoiDung WHERE soDienThoai = %s AND maNguoiDung <> %s LIMIT 1",
+                    (phone_clean, user_id),
+                )
+                if cur.fetchone():
+                    raise ValueError("Số điện thoại này đã được sử dụng bởi tài khoản khác!")
+
+            if payload.hoTen and payload.hoTen.strip():
+                fields.append("hoTen = %s")
+                params.append(payload.hoTen.strip())
+            if email_clean:
+                fields.append("email = %s")
+                params.append(email_clean)
+            if payload.soDienThoai is not None:
+                fields.append("soDienThoai = %s")
+                params.append(phone_clean or None)
+            if payload.diaChi is not None:
+                fields.append("diaChi = %s")
+                params.append(payload.diaChi.strip())
+
+            if fields:
+                params.append(user_id)
                 cur.execute(f"UPDATE NguoiDung SET {', '.join(fields)} WHERE maNguoiDung = %s", params)
 
         return self.get_user_by_id(user_id)

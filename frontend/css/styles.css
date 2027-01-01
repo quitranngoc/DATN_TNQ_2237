@@ -1,3 +1,29 @@
+/* Hệ 5 Tông Màu Chuẩn Toàn Hệ Thống: brand | slate | sky | amber | rose */
+:root {
+  --color-white: #ffffff;
+  --color-bg-page: #fcfdfa;
+  --color-brand-50: #f0fdf4;
+  --color-brand-300: #86efac;
+  --color-brand-400: #4ade80;
+  --color-brand-600: #16a34a;
+  --color-brand-700: #15803d;
+  --color-brand-800: #166534;
+  --color-brand-900: #14532d;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-700: #334155;
+  --color-slate-900: #0f172a;
+  --color-sky-300: #7dd3fc;
+  --color-amber-300: #fcd34d;
+  --color-rose-300: #fda4af;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+}
+
 /* Cân chỉnh tỉ lệ gốc sắc nét trên màn hình Desktop/Laptop ở mức zoom 100% Chrome */
 section, footer {
   overflow-x: clip;
@@ -21,14 +47,14 @@ section, footer {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--color-slate-100);
 }
 ::-webkit-scrollbar-thumb {
-  background: #16a34a;
+  background: var(--color-brand-600);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #15803d;
+  background: var(--color-brand-700);
 }
 .badge-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -57,7 +83,7 @@ section, footer {
 .flash-cta-blink {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(90deg, #F6573D 0%, #F54950 100%);
+  background: linear-gradient(90deg, var(--color-rose-500) 0%, var(--color-rose-600) 100%);
   animation: flashCtaPulse 1.35s ease-in-out infinite;
   will-change: transform, box-shadow, filter;
 }
@@ -79,12 +105,12 @@ section, footer {
   0%, 100% {
     transform: scale(1);
     filter: brightness(1);
-    box-shadow: 0 4px 12px rgba(245, 73, 80, 0.35), 0 0 0 0 rgba(246, 87, 61, 0.65);
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.32), 0 0 0 0 rgba(244, 63, 94, 0.6);
   }
   50% {
     transform: scale(1.025);
-    filter: brightness(1.14);
-    box-shadow: 0 6px 18px rgba(245, 73, 80, 0.5), 0 0 0 7px rgba(246, 87, 61, 0);
+    filter: brightness(1.12);
+    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.48), 0 0 0 7px rgba(244, 63, 94, 0);
   }
 }
 @keyframes flashCtaSheen {
@@ -92,7 +118,7 @@ section, footer {
   65%, 100% { left: 135%; }
 }
 .glass-nav {
-  background: #ffffff;
+  background: var(--color-white);
 }
 .hero-nursery-slide {
   position: absolute;
@@ -128,14 +154,49 @@ section, footer {
 }
 .hero-dot.is-active {
   width: 24px;
-  background: #4ade80;
+  background: var(--color-brand-400);
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
 }
 input, select, textarea {
-  color: #0f172a !important;
+  color: var(--color-slate-900) !important;
 }
 input::placeholder, textarea::placeholder {
-  color: #94a3b8 !important;
+  color: var(--color-slate-400) !important;
+}
+/* Làm viền tất cả ô nhập liệu đậm rõ hơn và thu gọn khoảng đệm chữ sát viền hơn */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"]):not([class*="border-0"]),
+select:not([class*="border-0"]),
+textarea:not([class*="border-0"]) {
+  border-width: 1.5px;
+  border-color: var(--color-slate-400) !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"]):not([class*="border-0"]):not([readonly]):hover,
+select:not([class*="border-0"]):hover,
+textarea:not([class*="border-0"]):hover {
+  border-color: var(--color-slate-500) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"]):not([class*="border-0"]):not([readonly]):focus,
+select:not([class*="border-0"]):focus,
+textarea:not([class*="border-0"]):focus {
+  border-color: var(--color-brand-600) !important;
+}
+/* Thu gọn khoảng trống giữa chữ và viền cho các ô nhập liệu thông thường (giữ nguyên đệm của ô có icon pl-*/pr-*) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"]):not([class*="pl-"]):not([class*="px-1"]):not([class*="px-2"]),
+select:not([class*="pl-"]):not([class*="px-1"]):not([class*="px-2"]) {
+  padding-left: 0.45rem;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"]):not([class*="pr-"]):not([class*="px-1"]):not([class*="px-2"]),
+select:not([class*="pr-"]):not([class*="px-1"]):not([class*="px-2"]) {
+  padding-right: 0.45rem;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([id="searchInput"])[class*="py-2"],
+select[class*="py-2"] {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+textarea:not([class*="p-0"]):not([class*="px-1"]) {
+  padding: 0.28rem 0.45rem;
 }
 /* Đồng bộ khoảng cách dọc 20px đều nhau cho mọi tab Workspace (tránh lỗi space-y tạo khoảng trắng thừa với phần tử ẩn) */
 .subtab-content:not(.hidden) {
@@ -183,26 +244,32 @@ input::placeholder, textarea::placeholder {
   }
 }
 .catalog-filter-checkbox {
-  accent-color: #16a34a;
+  accent-color: var(--color-brand-600);
 }
 #roleCenterModalBackdrop table {
   border-collapse: collapse;
 }
 #roleCenterModalBackdrop table th,
 #roleCenterModalBackdrop table td {
-  border-right: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+  border-right: 1px solid var(--color-slate-300);
+  border-bottom: 1px solid var(--color-slate-300);
   vertical-align: middle !important;
 }
+/* Làm viền bao quanh tất cả các bảng đậm rõ & đồng nhất (1.5px solid slate-400) */
+div.border:has(> table),
+div.border:has(> .overflow-x-auto > table) {
+  border-width: 1.5px !important;
+  border-color: var(--color-slate-400) !important;
+}
 #roleCenterModalBackdrop table thead {
-  background-color: #15803d !important;
-  color: #ffffff !important;
+  background-color: var(--color-brand-700) !important;
+  color: var(--color-white) !important;
 }
 #roleCenterModalBackdrop table thead th {
-  color: #ffffff !important;
+  color: var(--color-white) !important;
   text-align: center !important;
   border-right-color: rgba(255, 255, 255, 0.22);
-  border-bottom-color: #166534;
+  border-bottom-color: var(--color-brand-800);
 }
 #roleCenterModalBackdrop table tbody td {
   text-align: left !important;
@@ -222,25 +289,25 @@ input::placeholder, textarea::placeholder {
   border-bottom: none;
 }
 #roleCenterModalBackdrop table tbody tr:nth-child(odd) {
-  background-color: #ffffff;
+  background-color: var(--color-white);
 }
 #roleCenterModalBackdrop table tbody tr:nth-child(even) {
-  background-color: #f1f5f9;
+  background-color: var(--color-slate-100);
 }
 #roleCenterModalBackdrop table tbody tr:hover {
-  background-color: #ecfdf5 !important;
+  background-color: var(--color-brand-50) !important;
 }
 .ws-form-card {
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--color-white);
+  border: 1.5px solid var(--color-slate-400);
   border-radius: 0.375rem;
   box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
   overflow: hidden;
 }
 .ws-form-card .ws-form-header {
-  background: linear-gradient(90deg, #166534 0%, #15803d 100%);
-  border-bottom: 1px solid #14532d;
-  color: #ffffff;
+  background: linear-gradient(90deg, var(--color-brand-800) 0%, var(--color-brand-700) 100%);
+  border-bottom: 1px solid var(--color-brand-900);
+  color: var(--color-white);
   padding: 0.45rem 0.75rem;
   display: flex;
   align-items: center;
@@ -249,56 +316,58 @@ input::placeholder, textarea::placeholder {
 }
 .ws-form-card .ws-form-header h4,
 .ws-form-card .ws-form-header h5 {
-  color: #ffffff !important;
+  color: var(--color-white) !important;
 }
 .ws-form-card .ws-form-header button {
   background-color: rgba(255, 255, 255, 0.14) !important;
-  color: #ffffff !important;
+  color: var(--color-white) !important;
   border-color: rgba(255, 255, 255, 0.28) !important;
 }
 .ws-form-card .ws-form-header button:hover {
   background-color: rgba(255, 255, 255, 0.26) !important;
-  color: #ffffff !important;
+  color: var(--color-white) !important;
 }
 .ws-form-card .ws-form-section-title {
   font-size: 10.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #166534;
+  color: var(--color-brand-800);
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-slate-200);
   margin-bottom: 0.45rem;
 }
 .ws-form-card label.ws-label {
   display: block;
   font-size: 11px;
   font-weight: 600;
-  color: #334155;
+  color: var(--color-slate-700);
   margin-bottom: 0.15rem;
   line-height: 1.25;
 }
 .ws-form-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
 .ws-form-card select {
-  height: 30px;
+  height: 28px;
   font-size: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid var(--color-slate-400);
   border-radius: 0.25rem;
-  padding: 0 0.5rem;
-  background-color: #ffffff;
+  padding: 0 0.375rem !important;
+  background-color: var(--color-white);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .ws-form-card textarea {
   font-size: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid var(--color-slate-400);
   border-radius: 0.25rem;
-  padding: 0.3rem 0.5rem;
-  background-color: #ffffff;
+  padding: 0.22rem 0.375rem !important;
+  background-color: var(--color-white);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .ws-form-card textarea[rows="1"] {
-  min-height: 30px;
-  line-height: 1.4;
+  height: 28px;
+  min-height: 28px;
+  line-height: 1.45;
+  display: block;
 }
 .ws-form-card .ws-input-group {
   display: flex;
@@ -313,7 +382,7 @@ input::placeholder, textarea::placeholder {
 }
 .ws-form-card .ws-input-group > button,
 .ws-form-card .ws-input-group > a {
-  height: 30px;
+  height: 28px;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   flex-shrink: 0;
@@ -322,22 +391,202 @@ input::placeholder, textarea::placeholder {
 .ws-form-card select:focus,
 .ws-form-card textarea:focus {
   outline: none;
-  border-color: #16a34a;
+  border-color: var(--color-brand-600);
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
 }
 .ws-form-card input[readonly] {
-  background-color: #f1f5f9;
-  color: #64748b !important;
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-500) !important;
   cursor: not-allowed;
 }
 .ws-form-card .ws-form-footer {
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background-color: var(--color-slate-50);
+  border-top: 1px solid var(--color-slate-200);
   padding: 0.45rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Bảng thông số nhập liệu đồng bộ phong cách bảng Thông số sinh trưởng (.ws-form-table) */
+.ws-spec-box {
+  border: 1.5px solid var(--color-slate-400);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background-color: var(--color-white);
+}
+.ws-spec-box-header {
+  background-color: var(--color-brand-700);
+  color: var(--color-white);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.32rem 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-spec-box-header button {
+  color: var(--color-white) !important;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+  transition: background-color 150ms ease;
+}
+.ws-spec-box-header button:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+}
+#roleCenterModalBackdrop table.ws-form-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: none;
+}
+#roleCenterModalBackdrop table.ws-form-table tbody tr:nth-child(odd) {
+  background-color: var(--color-white) !important;
+}
+#roleCenterModalBackdrop table.ws-form-table tbody tr:nth-child(even) {
+  background-color: var(--color-slate-50) !important;
+}
+#roleCenterModalBackdrop table.ws-form-table tbody tr:hover {
+  background-color: var(--color-brand-50) !important;
+}
+#roleCenterModalBackdrop table.ws-form-table th.ws-ft-label {
+  background-color: transparent;
+  color: var(--color-slate-700) !important;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left !important;
+  padding: 0.26rem 0.65rem !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: 1.5px solid var(--color-slate-300) !important;
+  border-bottom: 1px solid var(--color-slate-300) !important;
+  white-space: nowrap;
+  width: 17%;
+  vertical-align: middle !important;
+}
+#roleCenterModalBackdrop table.ws-form-table th.ws-ft-label.ws-ft-top {
+  vertical-align: top !important;
+  padding-top: 0.42rem !important;
+}
+#roleCenterModalBackdrop table.ws-form-table.ws-form-table-4col th.ws-ft-label {
+  width: 15%;
+}
+#roleCenterModalBackdrop table.ws-form-table.ws-form-table-2col-wide th.ws-ft-label {
+  width: 28%;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val,
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val:last-child {
+  background-color: transparent;
+  padding: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: 1.5px solid var(--color-slate-300) !important;
+  border-bottom: 1px solid var(--color-slate-300) !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val:last-child {
+  border-right: none !important;
+}
+#roleCenterModalBackdrop table.ws-form-table tbody tr:last-child th.ws-ft-label,
+#roleCenterModalBackdrop table.ws-form-table tbody tr:last-child td.ws-ft-val {
+  border-bottom: none !important;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--color-brand-600);
+  background-color: var(--color-brand-50);
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val select {
+  width: 100%;
+  height: 27px;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  padding: 0 0.65rem !important;
+  font-size: 12px;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val textarea {
+  width: 100%;
+  height: auto;
+  min-height: 70px;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  padding: 0.4rem 0.65rem !important;
+  font-size: 12px;
+  line-height: 1.4;
+  display: block;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val textarea[rows="1"] {
+  min-height: 27px;
+  height: 27px;
+  padding: 0.36rem 0.65rem !important;
+  line-height: 1.3;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val .ws-input-group > button,
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-val .ws-input-group > a {
+  height: 27px;
+  border-radius: 0 !important;
+}
+#roleCenterModalBackdrop table.ws-form-table td.ws-ft-photo {
+  background-color: var(--color-white) !important;
+  padding: 0.25rem !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-bottom: none !important;
+  border-right: 1.5px solid var(--color-slate-300) !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  width: 106px;
+}
+@media (max-width: 767.98px) {
+  #roleCenterModalBackdrop table.ws-form-table,
+  #roleCenterModalBackdrop table.ws-form-table tbody {
+    display: block;
+    width: 100%;
+    table-layout: auto;
+  }
+  #roleCenterModalBackdrop table.ws-form-table tr {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  #roleCenterModalBackdrop table.ws-form-table th.ws-ft-label {
+    display: block;
+    width: 100% !important;
+    padding: 0.3rem 0.65rem 0.1rem !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    background-color: var(--color-slate-50);
+  }
+  #roleCenterModalBackdrop table.ws-form-table td.ws-ft-val,
+  #roleCenterModalBackdrop table.ws-form-table td.ws-ft-val:last-child {
+    display: block;
+    width: 100% !important;
+    padding: 0 !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--color-slate-300) !important;
+  }
+  #roleCenterModalBackdrop table.ws-form-table td.ws-ft-photo {
+    display: block;
+    width: 100% !important;
+    padding: 0.4rem 0.65rem !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--color-slate-300) !important;
+  }
 }
 
 /* ===== Responsive Multi-Device Rules (Mobile < 640px & Tablet < 1024px) ===== */
@@ -401,5 +650,174 @@ body.ws-fullscreen-open #mobileSearchWrap {
     max-width: 100%;
     padding: 0.55rem 0.75rem;
     font-size: 11.5px;
+  }
+}
+
+/* Khung Chat khách hàng (Nhân viên bán hàng & Khách hàng) đồng bộ viền đậm 1.5px */
+.sales-chat-shell {
+  height: calc(100dvh - var(--site-top-offset, 105px) - 116px);
+  min-height: 340px;
+  border: 1.5px solid var(--color-slate-400) !important;
+}
+.sales-chat-shell > div > div:first-child {
+  border-color: var(--color-slate-300) !important;
+  border-right-width: 1.5px;
+}
+#customerChatWidget {
+  border: 1.5px solid var(--color-slate-400) !important;
+}
+
+/* Đồng bộ viền sắc nét cho các nút phụ (nền sáng/pastel), giữ nguyên nút nền đậm & nút icon tròn */
+button[class*="bg-slate-100"]:not([class*="rounded-full"]):not([class*="hover:bg-slate-100"]),
+button[class*="bg-white"]:not([class*="bg-white/"]):not([class*="rounded-full"]):not([class*="hover:bg-white"]) {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-slate-300);
+}
+button[class*="bg-slate-100"]:not([class*="rounded-full"]):not([class*="hover:bg-slate-100"]):hover,
+button[class*="bg-white"]:not([class*="bg-white/"]):not([class*="rounded-full"]):not([class*="hover:bg-white"]):hover {
+  border-color: var(--color-slate-400);
+}
+#roleCenterModalBackdrop button[class*="bg-amber-50"]:not([class*="rounded-full"]) {
+  border: 1px solid var(--color-amber-300);
+}
+#roleCenterModalBackdrop button[class*="bg-rose-50"]:not([class*="rounded-full"]) {
+  border: 1px solid var(--color-rose-300);
+}
+#roleCenterModalBackdrop button[class*="bg-brand-50"]:not([class*="rounded-full"]) {
+  border: 1px solid var(--color-brand-300);
+}
+#roleCenterModalBackdrop button[class*="bg-sky-50"]:not([class*="rounded-full"]) {
+  border: 1px solid var(--color-sky-300);
+}
+
+/* ===== Hệ Thống Thẻ KPI & Panel Thống Kê Phẳng Sắc Nét Đồng Nhất (Admin / Sales / Canh tác) ===== */
+.ws-kpi-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background-color: var(--color-white);
+  border: 1.5px solid var(--color-slate-400);
+  border-left-width: 4px;
+  border-radius: 0.375rem;
+  padding: 0.65rem 0.8rem;
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.ws-kpi-card:hover {
+  background-color: var(--color-slate-50);
+}
+.ws-kpi-card.is-brand { border-left-color: var(--color-brand-600); }
+.ws-kpi-card.is-sky   { border-left-color: #0284c7; }
+.ws-kpi-card.is-amber { border-left-color: #d97706; }
+.ws-kpi-card.is-rose  { border-left-color: var(--color-rose-600); }
+.ws-kpi-card.is-slate { border-left-color: var(--color-slate-700); }
+
+.ws-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-kpi-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-slate-500);
+}
+.ws-kpi-icon {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.ws-kpi-val {
+  margin-top: 0.25rem;
+  font-family: "Quicksand", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ws-kpi-sub {
+  margin-top: 0.2rem;
+  font-size: 11px;
+  color: var(--color-slate-500);
+  line-height: 1.3;
+}
+
+.ws-stat-panel {
+  background-color: var(--color-white);
+  border: 1.5px solid var(--color-slate-400);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  box-shadow: none;
+}
+.ws-stat-panel-header {
+  background-color: var(--color-slate-100);
+  border-bottom: 1.5px solid var(--color-slate-300);
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-stat-panel-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-slate-900);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ws-stat-panel-body {
+  padding: 0.75rem;
+}
+.ws-stat-banner {
+  border: 1.5px solid var(--color-brand-300);
+  border-left: 4px solid var(--color-brand-600);
+  border-radius: 0.375rem;
+  background-color: var(--color-brand-50);
+  padding: 0.55rem 0.85rem;
+  box-shadow: none;
+}
+
+/* Cân bằng chiều cao đồng nhất 28px cho toàn bộ input, select, button trên thanh công cụ Workspace */
+#workspaceHeaderToolbar [data-ws-toolbar] input,
+#workspaceHeaderToolbar [data-ws-toolbar] select {
+  height: 28px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  box-sizing: border-box;
+}
+#workspaceHeaderToolbar [data-ws-toolbar] button:not(.hidden) {
+  height: 28px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+@media (max-width: 1023.98px) {
+  .sales-chat-shell {
+    height: calc(100dvh - var(--site-top-offset, 112px) - 216px);
+    min-height: 320px;
+  }
+}
+@media (max-width: 767.98px) {
+  .sales-chat-shell {
+    height: calc(100dvh - var(--site-top-offset, 148px) - 224px);
+    min-height: 320px;
+  }
+  .sales-chat-shell > div > div:first-child {
+    border-right-width: 0;
+    border-bottom-width: 1.5px;
   }
 }

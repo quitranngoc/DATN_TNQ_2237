@@ -76,20 +76,20 @@ class ContentRepository:
         articles = [self._row_to_article(r, idx) for idx, r in enumerate(rows)]
         return self._attach_related_products(articles)
 
-    def get_article_by_id(self, article_id: int) -> Optional[Dict]:
+    def get_article_by_id(self, article_id: int, public_only: bool = False) -> Optional[Dict]:
+        query = """
+            SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
+                   b.loaiBaiViet, b.ngayDang,
+                   b.trangThai, b.duongDanNguon, b.tenNguonTin, b.moTaTomTat, b.danhSachMaGiong,
+                   u.hoTen AS tacGiaTen
+            FROM BaiViet b
+            LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
+            WHERE b.maBaiViet = %s
+        """
+        if public_only:
+            query += " AND b.trangThai = 'HienThi'"
         with db_cursor() as cur:
-            cur.execute(
-                """
-                SELECT b.maBaiViet, b.maNguoiDung, b.tieuDe, b.noiDung, b.hinhAnh,
-                       b.loaiBaiViet, b.ngayDang,
-                       b.trangThai, b.duongDanNguon, b.tenNguonTin, b.moTaTomTat, b.danhSachMaGiong,
-                       u.hoTen AS tacGiaTen
-                FROM BaiViet b
-                LEFT JOIN NguoiDung u ON b.maNguoiDung = u.maNguoiDung
-                WHERE b.maBaiViet = %s
-                """,
-                (article_id,),
-            )
+            cur.execute(query, (article_id,))
             row = cur.fetchone()
         if not row:
             return None
@@ -181,7 +181,11 @@ class ContentRepository:
 
 
     @staticmethod
-    def _encode_review_content(comment: str, media: Optional[List[Any]] = None) -> str:
+    def _encode_review_content(
+        comment: str,
+        media: Optional[List[Any]] = None,
+        reply: Optional[Dict[str, Any]] = None,
+    ) -> str:
         clean_comment = (comment or "").strip()
         clean_media = []
         for m in (media or []):
@@ -193,31 +197,57 @@ class ContentRepository:
                 mtype = (getattr(m, "type", "image") or "image").strip().lower()
             if url:
                 clean_media.append({"url": url, "type": "video" if mtype == "video" else "image"})
-        if not clean_media:
-            return clean_comment
-        return f"{clean_comment}\n[MEDIA_JSON:{json.dumps(clean_media, ensure_ascii=False)}]"
+        parts = [clean_comment]
+        if clean_media:
+            parts.append(f"[MEDIA_JSON:{json.dumps(clean_media, ensure_ascii=False)}]")
+        if reply and (reply.get("phanHoi") or "").strip():
+            clean_reply = {
+                "phanHoi": str(reply.get("phanHoi") or "").strip(),
+                "nguoiPhanHoi": str(reply.get("nguoiPhanHoi") or "Nhân viên bán hàng").strip(),
+                "ngayPhanHoi": str(reply.get("ngayPhanHoi") or datetime.now().strftime("%d/%m/%Y %H:%M:%S")),
+            }
+            parts.append(f"[SHOP_REPLY_JSON:{json.dumps(clean_reply, ensure_ascii=False)}]")
+        return "\n".join(parts)
 
     @staticmethod
     def _decode_review_content(raw_text: Optional[str]) -> tuple:
         txt = raw_text or ""
-        marker = "\n[MEDIA_JSON:"
-        if marker not in txt:
-            return txt, []
-        comment_part, rest = txt.split(marker, 1)
-        if rest.endswith("]"):
-            json_str = rest[:-1]
-            try:
-                parsed = json.loads(json_str)
-                if isinstance(parsed, list):
-                    valid_media = [
-                        {"url": str(item.get("url")), "type": "video" if item.get("type") == "video" else "image"}
-                        for item in parsed
-                        if isinstance(item, dict) and item.get("url")
-                    ]
-                    return comment_part.strip(), valid_media
-            except Exception:
-                pass
-        return txt, []
+        reply_obj: Dict[str, Any] = {}
+        media_list: List[Dict[str, str]] = []
+
+        reply_marker = "\n[SHOP_REPLY_JSON:"
+        if reply_marker in txt:
+            before_reply, rest_reply = txt.split(reply_marker, 1)
+            if rest_reply.endswith("]"):
+                try:
+                    parsed_r = json.loads(rest_reply[:-1])
+                    if isinstance(parsed_r, dict) and parsed_r.get("phanHoi"):
+                        reply_obj = {
+                            "phanHoi": str(parsed_r.get("phanHoi")),
+                            "nguoiPhanHoi": str(parsed_r.get("nguoiPhanHoi") or "Nhân viên bán hàng"),
+                            "ngayPhanHoi": str(parsed_r.get("ngayPhanHoi") or ""),
+                        }
+                        txt = before_reply
+                except Exception:
+                    pass
+
+        media_marker = "\n[MEDIA_JSON:"
+        if media_marker in txt:
+            comment_part, rest_media = txt.split(media_marker, 1)
+            if rest_media.endswith("]"):
+                try:
+                    parsed_m = json.loads(rest_media[:-1])
+                    if isinstance(parsed_m, list):
+                        media_list = [
+                            {"url": str(item.get("url")), "type": "video" if item.get("type") == "video" else "image"}
+                            for item in parsed_m
+                            if isinstance(item, dict) and item.get("url")
+                        ]
+                        txt = comment_part
+                except Exception:
+                    pass
+
+        return txt.strip(), media_list, reply_obj
 
     def get_reviews(self, product_id: Optional[int] = None) -> List[Dict]:
         query = """
@@ -243,8 +273,8 @@ class ContentRepository:
         result = []
         for r in rows:
             rid = r["maDanhGia"]
-            rep = self._review_replies.get(rid, {})
-            clean_comment, media_list = self._decode_review_content(r.get("noiDung"))
+            clean_comment, media_list, db_reply = self._decode_review_content(r.get("noiDung"))
+            rep = db_reply or self._review_replies.get(rid, {})
             result.append({
                 "maDanhGia": rid,
                 "maGiongCay": r["maGiongCay"],
@@ -308,14 +338,20 @@ class ContentRepository:
         return reviews[0]
 
     def reply_review(self, review_id: int, reply_text: str, staff_name: str) -> bool:
-        with db_cursor() as cur:
-            cur.execute("SELECT maDanhGia FROM DanhGia WHERE maDanhGia = %s", (review_id,))
-            if not cur.fetchone():
-                return False
-        self._review_replies[review_id] = {
-            "phanHoi": reply_text,
-            "nguoiPhanHoi": staff_name,
-            "ngayPhanHoi": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+        now_str = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        reply_obj = {
+            "phanHoi": (reply_text or "").strip(),
+            "nguoiPhanHoi": (staff_name or "Nhân viên bán hàng").strip(),
+            "ngayPhanHoi": now_str,
         }
+        with db_cursor(commit=True) as cur:
+            cur.execute("SELECT maDanhGia, noiDung FROM DanhGia WHERE maDanhGia = %s FOR UPDATE", (review_id,))
+            row = cur.fetchone()
+            if not row:
+                return False
+            clean_comment, media_list, _ = self._decode_review_content(row.get("noiDung"))
+            encoded = self._encode_review_content(clean_comment, media_list, reply_obj)
+            cur.execute("UPDATE DanhGia SET noiDung = %s WHERE maDanhGia = %s", (encoded, review_id))
+        self._review_replies[review_id] = reply_obj
         return True
 

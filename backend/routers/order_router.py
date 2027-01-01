@@ -27,9 +27,9 @@ def apply_coupon(payload: CouponRequest):
 
 
 @router.post("", response_model=OrderResponse, status_code=status.HTTP_201_CREATED, summary="Tạo đơn hàng mới lưu vào MySQL")
-def create_order(order_data: OrderCreate):
+def create_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
     try:
-        return db.create_order(order_data)
+        return db.create_order(order_data, customer_id=int(current_user["maNguoiDung"]))
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Không thể tạo đơn hàng: {str(e)}")
 

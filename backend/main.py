@@ -1,15 +1,16 @@
+import asyncio
 import os
 import uuid
 from datetime import datetime
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.db_mysql import test_connection
 from backend.database import db
 from backend.dependencies import get_current_user, save_uploaded_image
-from backend.services.article_scheduler_service import rss_scheduler
+from backend.services.realtime_bus import realtime_bus
 from backend.routers import (
     auth_router,
     plant_router,
@@ -61,13 +62,54 @@ app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
+def _resolve_realtime_topics(path: str, method: str) -> list:
+    if method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return []
+    if (
+        not path.startswith("/api/")
+        or path.startswith("/api/auth/")
+        or path.startswith("/api/uploads/")
+        or path.startswith("/api/guides/upload-image")
+        or path.startswith("/api/guides/import-image-url")
+        or path.startswith("/api/guides/plant-api/")
+        or path == "/api/orders/coupons/apply"
+    ):
+        return []
+    if path.startswith("/api/guides/varieties") or path.startswith("/api/guides/batches"):
+        return ["plants", "guides", "inventory", "analytics"]
+    if path.startswith("/api/admin/categories"):
+        return ["categories", "plants", "guides"]
+    if path.startswith("/api/admin/articles") or path.startswith("/api/admin/automation/rss"):
+        return ["articles"]
+    if path.startswith("/api/admin/users") or path.startswith("/api/customer/profile"):
+        return ["users"]
+    if path.startswith("/api/sales/coupons") or path.startswith("/api/sales/flash-sale"):
+        return ["promotions", "plants"]
+    if path.startswith("/api/customer/reviews") or path.startswith("/api/sales/reviews"):
+        return ["reviews", "plants", "analytics"]
+    if path.startswith("/api/chat/"):
+        return ["chat"]
+    if (
+        path.startswith("/api/orders")
+        or path.startswith("/api/payments")
+        or path.startswith("/api/sales/orders")
+        or path.startswith("/api/customer/orders")
+    ):
+        return ["orders", "plants", "inventory", "analytics"]
+    return ["all"]
+
+
 @app.middleware("http")
 async def add_static_no_cache_headers(request: Request, call_next):
-    """Đảm bảo trình duyệt luôn kiểm tra lại JS/CSS mới nhất khi tải trang, không bị kẹt cache cũ."""
+    """Đảm bảo trình duyệt luôn kiểm tra JS/CSS mới nhất và tự động phát sự kiện SSE khi dữ liệu thay đổi."""
     response = await call_next(request)
     path = request.url.path
     if path == "/" or path.startswith("/static/js/") or path.startswith("/static/css/"):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    elif 200 <= response.status_code < 300:
+        topics = _resolve_realtime_topics(path, request.method.upper())
+        if topics:
+            realtime_bus.publish(topics, source=f"{request.method.upper()} {path}")
     return response
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif"}
@@ -127,23 +169,51 @@ async def upload_media(file: UploadFile = File(...)):
 
 @app.on_event("startup")
 def on_startup_seed_accounts():
-    """Tự động đảm bảo tài khoản nhân viên mặc định, schema tự động hóa và khởi chạy lịch RSS."""
+    """Tự động đảm bảo tài khoản nhân viên mặc định."""
     try:
         db.ensure_default_staff_accounts()
     except Exception as exc:
         print(f"[Startup] Không thể kiểm tra/khởi tạo tài khoản nhân viên bán hàng: {exc}")
-    try:
-        rss_scheduler.start()
-    except Exception as exc:
-        print(f"[Startup] Không thể khởi chạy bộ lập lịch RSS: {exc}")
 
 
 @app.on_event("shutdown")
-def on_shutdown_stop_scheduler():
-    try:
-        rss_scheduler.stop()
-    except Exception:
-        pass
+def on_shutdown_realtime_bus():
+    realtime_bus.shutdown()
+
+
+@app.get("/api/events/stream", summary="Luồng sự kiện thời gian thực (Server-Sent Events) tự động đồng bộ dữ liệu", tags=["Hệ Thống"])
+async def stream_realtime_events(request: Request):
+    sub = realtime_bus.subscribe()
+    _, queue = sub
+
+    async def event_generator():
+        try:
+            yield 'event: ready\ndata: {"ok":true}\n\n'
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    payload = await asyncio.wait_for(queue.get(), timeout=20.0)
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+                    continue
+                if payload is None:
+                    break
+                yield f"event: sync\ndata: {payload}\n\n"
+        except asyncio.CancelledError:
+            pass
+        finally:
+            realtime_bus.unsubscribe(sub)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.get("/", summary="Trang chủ hoặc Giao diện Web", tags=["Hệ Thống"])

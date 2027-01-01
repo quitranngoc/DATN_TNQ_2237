@@ -175,6 +175,15 @@ class UserRoleUpdate(BaseModel):
     vaiTro: str = Field(..., description="'customer', 'sales', hoặc 'guide'")
 
 
+class AdminUserCreate(BaseModel):
+    hoTen: str = Field(..., min_length=2, max_length=150)
+    email: str = Field(..., min_length=5, max_length=150)
+    matKhau: str = Field(..., min_length=6, max_length=100)
+    soDienThoai: Optional[str] = ""
+    diaChi: Optional[str] = ""
+    vaiTro: str = Field(default="sales", description="'customer', 'sales', 'guide', hoặc 'admin'")
+
+
 class CategoryCreate(BaseModel):
     tenDanhMuc: str = Field(..., min_length=2, max_length=150)
     tenDanhMucCayGiong: Optional[str] = Field(None, max_length=150)

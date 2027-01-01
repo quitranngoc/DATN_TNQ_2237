@@ -11,8 +11,9 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from backend.database import db
-from backend.dependencies import require_roles
+from backend.dependencies import get_current_user, require_roles
 from backend.models import OrderCreate
+from backend.services.realtime_bus import realtime_bus
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -277,15 +278,15 @@ def get_sepay_transactions_for_admin(
 
 
 @router.post("/create-qr", status_code=status.HTTP_201_CREATED, summary="Tạo đơn hàng và sinh mã VietQR động")
-def create_vietqr_order(order_data: OrderCreate):
+def create_vietqr_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
     """
     Tạo đơn hàng ở trạng thái Chờ thanh toán (ChoThanhToan) trong MySQL
-    và sinh mã VietQR động (quét được bằng App MoMo và mọi app ngân hàng).
+    và sinh mã VietQR động (quét được bằng mọi app ngân hàng hỗ trợ VietQR).
     """
     cfg = _get_payment_config()
     order_data.phuongThucThanhToan = "ChuyenKhoan"
     try:
-        order = db.create_order(order_data)
+        order = db.create_order(order_data, customer_id=int(current_user["maNguoiDung"]))
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Không thể tạo đơn hàng thanh toán QR: {str(exc)}")
 
@@ -308,8 +309,13 @@ def create_vietqr_order(order_data: OrderCreate):
     }
 
 
+def _ensure_order_owner_or_staff(order: dict, current_user: dict) -> None:
+    if current_user.get("vaiTro") not in ("admin", "sales") and int(order.get("maNguoiDung") or 0) != int(current_user["maNguoiDung"]):
+        raise HTTPException(status_code=403, detail="Bạn không có quyền truy cập giao dịch đơn hàng của người khác!")
+
+
 @router.get("/{order_id}/check", summary="Tự động kiểm tra giao dịch chuyển khoản qua SePay API")
-def check_payment_status(order_id: str):
+def check_payment_status(order_id: str, current_user: dict = Depends(get_current_user)):
     """
     Kiểm tra xem đơn hàng đã được thanh toán chưa:
     1. Nếu MySQL đã ở trạng thái đã thanh toán -> trả về daThanhToan=True ngay.
@@ -318,6 +324,7 @@ def check_payment_status(order_id: str):
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
+    _ensure_order_owner_or_staff(order, current_user)
 
     if order["trangThai"] == "Đã hủy":
         return {
@@ -384,6 +391,7 @@ def check_payment_status(order_id: str):
             continue
 
         updated = db.mark_order_paid(order["maDonHang"], tx_ref=tx_ref, amount=int(amount_in))
+        realtime_bus.publish(["orders", "plants", "inventory", "analytics"], source="sepay_check")
         return {
             "daThanhToan": True,
             "donHang": updated or order,
@@ -411,6 +419,12 @@ def check_payment_status(order_id: str):
 @router.post("/sepay-webhook", summary="Nhận Webhook tự động từ SePay (khi deploy online)")
 async def sepay_webhook(request: Request):
     """Endpoint dự phòng khi bạn triển khai web lên internet và cấu hình Webhook trên SePay."""
+    webhook_secret = (os.getenv("SEPAY_WEBHOOK_API_KEY") or os.getenv("SEPAY_WEBHOOK_SECRET") or "").strip()
+    if webhook_secret:
+        auth_hdr = (request.headers.get("Authorization") or "").strip()
+        provided = re.sub(r"^(Apikey|Bearer)\s+", "", auth_hdr, flags=re.I).strip()
+        if provided != webhook_secret:
+            raise HTTPException(status_code=401, detail="Unauthorized SePay webhook signature")
     body = await request.json()
     transfer_type = str(body.get("transferType") or "in").lower()
     if transfer_type != "in":
@@ -484,10 +498,11 @@ def confirm_payment_manual(
 
 
 @router.post("/{order_id}/cancel", summary="Hủy đơn đang chờ thanh toán QR và hoàn tồn kho")
-def cancel_pending_qr_order(order_id: str):
+def cancel_pending_qr_order(order_id: str, current_user: dict = Depends(get_current_user)):
     order = db.get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
+    _ensure_order_owner_or_staff(order, current_user)
     if order.get("daXacNhanThanhToan") or order["trangThai"] not in ("Chờ xử lý", "Chờ thanh toán", "ChoThanhToan", "ChoXacNhan"):
         return {"daHuy": False, "donHang": order, "message": "Đơn hàng không còn ở trạng thái chờ thanh toán"}
     updated = db.cancel_pending_payment_order(order["maDonHang"])

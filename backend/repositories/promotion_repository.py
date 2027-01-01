@@ -232,7 +232,7 @@ class PromotionRepository:
                 "maGiamGia": r["maGiamGia"],
                 "khuyenMai": km,
                 "phanTramGiam": km if is_percent else 0,
-                "giamToiDa": 100000 if is_percent else km,
+                "giamToiDa": 0 if is_percent else km,
                 "donToiThieu": min_order,
                 "soLuong": qty,
                 "dangHoatDong": qty > 0,
@@ -321,4 +321,24 @@ class PromotionRepository:
             new_qty = 0 if int(row["soLuong"]) > 0 else 50
             cur.execute("UPDATE TheGiamGia SET soLuong = %s WHERE maTheGiamGia = %s", (new_qty, row["maTheGiamGia"]))
         return {"maGiamGia": code_upper, "dangHoatDong": new_qty > 0, "soLuong": new_qty}
+
+    def delete_coupon(self, code: str) -> Optional[Dict]:
+        code_upper = (code or "").strip().upper()
+        if not code_upper:
+            return None
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                "SELECT maTheGiamGia, maGiamGia FROM TheGiamGia WHERE UPPER(maGiamGia) = %s LIMIT 1",
+                (code_upper,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            coupon_id = row["maTheGiamGia"]
+            cur.execute("SELECT COUNT(*) AS cnt FROM DonHang WHERE maTheGiamGia = %s", (coupon_id,))
+            linked_orders = int((cur.fetchone() or {}).get("cnt") or 0)
+            if linked_orders > 0:
+                cur.execute("UPDATE DonHang SET maTheGiamGia = NULL WHERE maTheGiamGia = %s", (coupon_id,))
+            cur.execute("DELETE FROM TheGiamGia WHERE maTheGiamGia = %s", (coupon_id,))
+        return {"maGiamGia": row["maGiamGia"], "soDonHangDaGoLienKet": linked_orders}
 

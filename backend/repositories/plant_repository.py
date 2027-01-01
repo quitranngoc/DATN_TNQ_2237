@@ -169,8 +169,10 @@ class PlantRepository:
                  WHERE gt.maGiongCay = g.maGiongCay AND dg.trangThai = 'HienThi') AS reviewCnt,
                 (SELECT COALESCE(SUM(ct.soLuong), 0)
                  FROM ChiTietDonHang ct
+                 JOIN DonHang dh ON ct.maDonHang = dh.maDonHang
                  JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
-                 WHERE gt.maGiongCay = g.maGiongCay) AS soldCnt
+                 WHERE gt.maGiongCay = g.maGiongCay
+                   AND dh.trangThai <> 'DaHuy') AS soldCnt
             FROM GiongCay g
             LEFT JOIN DanhMucGiongCay d ON g.maDanhMuc = d.maDanhMuc
         """

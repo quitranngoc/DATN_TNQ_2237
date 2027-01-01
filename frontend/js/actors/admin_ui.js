@@ -15,13 +15,13 @@ const ROLE_CONFIG = {
     title: "Bán Hàng",
     icon: '',
     desc: "Cập nhật trạng thái đơn hàng, quản lý thẻ giảm giá (vouchers) & phản hồi đánh giá khách hàng.",
-    badgeClass: "bg-blue-600 text-white font-bold"
+    badgeClass: "bg-sky-600 text-white font-bold"
   },
   guide: {
     title: "Nhân Viên Canh Tác",
     icon: '',
     desc: "Quản lý giống cây, biên soạn cẩm nang kỹ thuật và cập nhật các đợt cây trồng.",
-    badgeClass: "bg-emerald-600 text-white font-bold"
+    badgeClass: "bg-brand-600 text-white font-bold"
   },
   guest: {
     title: "Cổng Thông Tin Khách Vãng Lai",
@@ -38,7 +38,7 @@ const WORKSPACE_MENUS = {
     items: [
       { tab: "users", label: "Quản lý người dùng", icon: "fa-users" },
       { tab: "categories", label: "Cập nhật danh mục", icon: "fa-folder-tree" },
-      { tab: "articles", label: "Đăng tin & RSS AI", icon: "fa-newspaper", onSelect: () => loadAdminRssAndArticles() },
+      { tab: "articles", label: "Đăng tin & Tin RSS", icon: "fa-newspaper", onSelect: () => loadAdminRssAndArticles() },
       { tab: "revenue", label: "Báo cáo & Doanh thu", icon: "fa-chart-line", onSelect: () => renderAdminRevenue(false) },
       { tab: "sepay", label: "Lịch sử giao dịch SePay", icon: "fa-building-columns", onSelect: () => loadAdminSepayTransactions() }
     ]
@@ -53,19 +53,19 @@ const WORKSPACE_MENUS = {
     ]
   },
   sales: {
-    accentIconBg: "bg-blue-600 text-white",
-    activeItemCls: "bg-blue-600 text-white shadow-lg shadow-blue-600/25",
+    accentIconBg: "bg-sky-600 text-white",
+    activeItemCls: "bg-sky-600 text-white shadow-lg shadow-sky-600/25",
     items: [
       { tab: "orders", label: "Cập nhật đơn hàng", icon: "fa-clipboard-list" },
       { tab: "coupons", label: "Thẻ giảm giá (Vouchers)", icon: "fa-ticket" },
       { tab: "flashsale", label: "Ưu đãi mùa giống", icon: "fa-bolt", onSelect: () => loadSalesFlashSale(false) },
-      { tab: "reviews", label: "Phản hồi đánh giá", icon: "fa-comments" },
+      { tab: "reviews", label: "Thống kê & Đánh giá", icon: "fa-chart-pie" },
       { tab: "chat", label: "Chat khách hàng", icon: "fa-comment-dots", onSelect: () => loadSalesChatThreads(false) }
     ]
   },
   guide: {
-    accentIconBg: "bg-emerald-600 text-white",
-    activeItemCls: "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
+    accentIconBg: "bg-brand-600 text-white",
+    activeItemCls: "bg-brand-600 text-white shadow-lg shadow-brand-600/25",
     items: [
       { tab: "plants", label: "Giống cây & Cẩm nang", icon: "fa-seedling", onSelect: () => renderGuidePlants() },
       { tab: "batches", label: "Giống trồng", icon: "fa-tractor", onSelect: () => renderCultivationBatches() },
@@ -218,13 +218,6 @@ function closeRoleModal() {
 
 function switchRoleView(role) {
   currentActiveRole = role;
-  const topUserEl = document.getElementById('workspaceTopUserName');
-
-  if (currentUser) {
-    if (topUserEl) topUserEl.innerText = currentUser.hoTen;
-  } else {
-    if (topUserEl) topUserEl.innerText = "Khách Vãng Lai";
-  }
 
   ['admin', 'customer', 'sales', 'guide', 'guest'].forEach(r => {
     const viewEl = document.getElementById(`view_${r}`);
@@ -277,8 +270,8 @@ function switchSubTab(role, tab) {
   if (activeBtn) {
     let activeColor = "bg-slate-900 text-white";
     if (role === 'customer') activeColor = "bg-brand-600 text-white";
-    if (role === 'sales') activeColor = "bg-blue-600 text-white";
-    if (role === 'guide') activeColor = "bg-emerald-600 text-white";
+    if (role === 'sales') activeColor = "bg-sky-600 text-white";
+    if (role === 'guide') activeColor = "bg-brand-600 text-white";
     activeBtn.className = `subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold ${activeColor} whitespace-nowrap`;
   }
   const activeContent = document.getElementById(`subTab_${role}_${tab}`);
@@ -336,8 +329,8 @@ function renderAdminUsers() {
             </span>
           ` : `
             <select onchange="handleAdminChangeUserRole(${u.maNguoiDung}, this.value)" class="px-2.5 py-1.5 rounded border text-[11px] font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none ${
-              u.vaiTro === 'sales' ? 'border-blue-300 text-blue-800 bg-blue-50/40' :
-              u.vaiTro === 'guide' ? 'border-emerald-300 text-emerald-800 bg-emerald-50/40' :
+              u.vaiTro === 'sales' ? 'border-sky-300 text-sky-800 bg-sky-50/40' :
+              u.vaiTro === 'guide' ? 'border-brand-300 text-brand-800 bg-brand-50/40' :
               'border-slate-200 text-slate-700'
             }">
               <option value="customer" ${u.vaiTro === 'customer' ? 'selected' : ''}>Khách hàng</option>
@@ -347,14 +340,14 @@ function renderAdminUsers() {
           `}
         </td>
         <td class="p-3">
-          <span class="${isBlocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'} px-2.5 py-1 rounded font-bold text-[10px] whitespace-nowrap">
+          <span class="${isBlocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-brand-100 text-brand-700 border border-brand-200'} px-2.5 py-1 rounded font-bold text-[10px] whitespace-nowrap">
             ${isBlocked ? 'Đã khóa' : '● Hoạt động'}
           </span>
         </td>
         <td class="p-3 text-right">
           ${!isAdmin ? `
             <div class="inline-flex items-center gap-1.5">
-              <button type="button" onclick="toggleUserStatus(${u.maNguoiDung})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
+              <button type="button" onclick="toggleUserStatus(${u.maNguoiDung})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap ${isBlocked ? 'bg-brand-600 hover:bg-brand-700 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'} transition">
                 ${isBlocked ? ' Mở khóa' : ' Khóa'}
               </button>
               <button type="button" onclick="handleAdminDeleteUser(${u.maNguoiDung})" class="px-2.5 py-1.5 rounded text-[11px] font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition" title="Xóa tài khoản">
@@ -473,6 +466,99 @@ async function handleAdminDeleteUser(userId) {
   USERS = USERS.filter(u => Number(u.maNguoiDung) !== Number(userId));
   renderAdminUsers();
   showToast(`Đã xóa tài khoản ${user.tenDangNhap}`, 'info');
+}
+
+function resetAdminUserForm(hideCard = true) {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('adminNewUserName', '');
+  setVal('adminNewUserEmail', '');
+  setVal('adminNewUserPassword', '');
+  setVal('adminNewUserPhone', '');
+  setVal('adminNewUserAddress', '');
+  setVal('adminNewUserRole', 'sales');
+  if (hideCard) {
+    document.getElementById('adminUserFormCard')?.classList.add('hidden');
+  }
+}
+
+function openAdminUserFormForCreate() {
+  resetAdminUserForm(false);
+  const card = document.getElementById('adminUserFormCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  setTimeout(() => document.getElementById('adminNewUserName')?.focus(), 100);
+}
+
+async function handleAdminCreateUser() {
+  const hoTen = (document.getElementById('adminNewUserName')?.value || '').trim();
+  const email = (document.getElementById('adminNewUserEmail')?.value || '').trim().toLowerCase();
+  const matKhau = document.getElementById('adminNewUserPassword')?.value || '';
+  const soDienThoai = (document.getElementById('adminNewUserPhone')?.value || '').trim();
+  const diaChi = (document.getElementById('adminNewUserAddress')?.value || '').trim();
+  const vaiTro = document.getElementById('adminNewUserRole')?.value || 'sales';
+
+  if (hoTen.length < 2) {
+    showToast('Vui lòng nhập họ và tên (tối thiểu 2 ký tự)!', 'error');
+    document.getElementById('adminNewUserName')?.focus();
+    return;
+  }
+  if (!email.includes('@') || !email.split('@')[1]?.includes('.')) {
+    showToast('Vui lòng nhập địa chỉ email hợp lệ!', 'error');
+    document.getElementById('adminNewUserEmail')?.focus();
+    return;
+  }
+  if (matKhau.length < 6) {
+    showToast('Mật khẩu phải có tối thiểu 6 ký tự!', 'error');
+    document.getElementById('adminNewUserPassword')?.focus();
+    return;
+  }
+
+  const btn = document.getElementById('adminNewUserSubmitBtn');
+  if (btn) btn.disabled = true;
+  try {
+    if (isApiConnected) {
+      const res = await fetch(`${API_BASE}/api/admin/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hoTen, email, matKhau, soDienThoai, diaChi, vaiTro })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.detail || 'Không thể tạo tài khoản mới!', 'error');
+        return;
+      }
+      if (data.user) {
+        USERS.push(data.user);
+      } else {
+        await syncActorsDataFromApi();
+      }
+      resetAdminUserForm(true);
+      renderAdminUsers();
+      showToast(data.message || `Đã tạo tài khoản ${hoTen} thành công!`, 'success');
+      return;
+    }
+
+    const nextId = Math.max(0, ...USERS.map(u => Number(u.maNguoiDung) || 0)) + 1;
+    USERS.push({
+      maNguoiDung: nextId,
+      tenDangNhap: email.split('@')[0],
+      hoTen,
+      email,
+      soDienThoai,
+      diaChi,
+      vaiTro,
+      trangThai: 'HoatDong'
+    });
+    resetAdminUserForm(true);
+    renderAdminUsers();
+    showToast(`Đã tạo tài khoản ${hoTen}!`, 'success');
+  } catch (e) {
+    showToast('Lỗi kết nối máy chủ khi tạo tài khoản!', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function resetAdminCategoryForm(hideCard = true) {
@@ -816,21 +902,12 @@ function toggleRssSettingsDrawer() {
 
 function renderRssControlPanel() {
   if (RSS_CONFIG) {
-    const hours = (RSS_CONFIG.gioQuetTuDong || [7, 12, 17]).map(h => `${String(h).padStart(2, '0')}:00`).join(' • ');
-    const schedSummary = document.getElementById('rssScheduleSummary');
-    if (schedSummary) {
-      schedSummary.textContent = RSS_CONFIG.tuDongQuetTin ? hours : `Đang tắt tự động (${hours})`;
-    }
     const modeSel = document.getElementById('rssPublishModeSelect');
     if (modeSel) modeSel.value = RSS_CONFIG.cheDoXuatBanTin || 'ChoDuyet';
     const maxSel = document.getElementById('rssMaxPerRunSelect');
     if (maxSel && Array.from(maxSel.options).some(o => Number(o.value) === Number(RSS_CONFIG.soBaiToiDaMoiLuot))) {
       maxSel.value = String(RSS_CONFIG.soBaiToiDaMoiLuot);
     }
-    const autoChk = document.getElementById('rssAutoEnabledCheck');
-    if (autoChk) autoChk.checked = Boolean(RSS_CONFIG.tuDongQuetTin);
-    const hoursInp = document.getElementById('rssScheduleHoursInput');
-    if (hoursInp) hoursInp.value = (RSS_CONFIG.gioQuetTuDong || [7, 12, 17]).join(',');
   }
 
   const srcEl = document.getElementById('rssSourcesList');
@@ -845,7 +922,7 @@ function renderRssControlPanel() {
             <p class="text-[10px] text-slate-400 truncate font-mono">${escGuideHtml(s.duongDanRss)}</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="handleToggleRssSource(${s.maNguon}, ${!s.dangBat})" class="px-2 py-1 rounded text-[10px] font-bold ${s.dangBat ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} transition">
+            <button type="button" onclick="handleToggleRssSource(${s.maNguon}, ${!s.dangBat})" class="px-2 py-1 rounded text-[10px] font-bold ${s.dangBat ? 'bg-brand-100 text-brand-800' : 'bg-slate-200 text-slate-600'} transition">
               ${s.dangBat ? 'Đang bật' : 'Đã tắt'}
             </button>
             <button type="button" onclick="handleDeleteRssSource(${s.maNguon})" class="p-1 text-rose-500 hover:text-rose-700" title="Xóa nguồn RSS">
@@ -867,13 +944,13 @@ function renderRssControlPanel() {
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="font-bold text-[11px] text-slate-800">
               ${(l.kichHoat === 'TuDong' || l.kichHoat === 'scheduled') ? 'Chạy tự động' : 'Quét thủ công'} •
-              <span class="${l.cheDoXuatBan === 'HienThi' ? 'text-emerald-700' : 'text-amber-700'}">${l.cheDoXuatBan === 'HienThi' ? 'Công khai' : 'Chờ duyệt'}</span>
+              <span class="${l.cheDoXuatBan === 'HienThi' ? 'text-brand-700' : 'text-amber-700'}">${l.cheDoXuatBan === 'HienThi' ? 'Công khai' : 'Chờ duyệt'}</span>
             </span>
             <span class="text-[10px] text-slate-400">${escGuideHtml(l.thoiGian)}</span>
           </div>
           <div class="flex flex-wrap gap-2 text-[10px] font-bold">
             <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">Quét: ${l.soLuongQuet}</span>
-            <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">Tạo mới: ${l.soLuongTaoMoi}</span>
+            <span class="px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200 text-brand-700">Tạo mới: ${l.soLuongTaoMoi}</span>
             <span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700">Trùng GUID: ${l.soLuongTrung}</span>
             <span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700">Lọc bỏ: ${l.soLuongLocBo}</span>
           </div>
@@ -887,15 +964,12 @@ async function handleSaveRssConfig() {
   if (!isApiConnected) return;
   const cheDoXuatBanTin = document.getElementById('rssPublishModeSelect')?.value || 'ChoDuyet';
   const soBaiToiDaMoiLuot = parseInt(document.getElementById('rssMaxPerRunSelect')?.value || '3', 10);
-  const tuDongQuetTin = Boolean(document.getElementById('rssAutoEnabledCheck')?.checked);
-  const hoursStr = (document.getElementById('rssScheduleHoursInput')?.value || '7,12,17').trim();
-  const gioQuetTuDong = hoursStr.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 0 && n <= 23);
 
   try {
     const res = await fetch(`${API_BASE}/api/admin/automation/rss/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tuDongQuetTin, gioQuetTuDong: gioQuetTuDong.length ? gioQuetTuDong : [7, 12, 17], cheDoXuatBanTin, soBaiToiDaMoiLuot })
+      body: JSON.stringify({ cheDoXuatBanTin, soBaiToiDaMoiLuot })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -964,7 +1038,7 @@ async function handleDeleteRssSource(sourceId) {
 
 async function handleRunRssNow() {
   if (!isApiConnected) {
-    showToast('Vui lòng chạy Backend FastAPI để quét tin RSS + Gemini AI!', 'error');
+    showToast('Vui lòng chạy Backend FastAPI để quét tin RSS!', 'error');
     return;
   }
   const btn = document.getElementById('rssRunNowBtn');
@@ -975,11 +1049,11 @@ async function handleRunRssNow() {
   const origHtml = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét & biên tập AI...`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang quét & trích xuất 1-1...`;
   }
   if (resultBox) {
     resultBox.classList.remove('hidden');
-    resultBox.innerHTML = ` Đang đọc các nguồn RSS nông nghiệp, chạy bộ lọc 3 lớp, biên tập SEO bằng Gemini AI và gắn thẻ sản phẩm liên quan...`;
+    resultBox.innerHTML = `Đang đọc nguồn RSS trồng trọt, lọc chủ đề, trích xuất toàn văn 1-1 nguyên bản và tải ảnh đại diện...`;
   }
 
   try {
@@ -996,20 +1070,8 @@ async function handleRunRssNow() {
     }
 
     if (resultBox) {
-      const artsHtml = (data.danhSachBaiViet || []).map(a => `
-        <li class="flex items-center justify-between gap-2">
-          <span class="truncate">• <strong>${escGuideHtml(a.tieuDe)}</strong> <span class="text-slate-400">(${escGuideHtml(a.tenNguonTin)})</span></span>
-          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${a.trangThai === 'HienThi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-            ${a.dungAi ? 'Gemini AI' : 'Fallback'} • ${a.danhSachMaGiong?.length || 0} SP liên kết
-          </span>
-        </li>
-      `).join('');
-      resultBox.innerHTML = `
-        <div class="space-y-1.5">
-          <p class="font-bold text-emerald-800">${escGuideHtml(data.message)}</p>
-          ${artsHtml ? `<ul class="space-y-1 text-[11px] text-slate-600">${artsHtml}</ul>` : ''}
-        </div>
-      `;
+      const cleanSummary = String(data.message || '').split(' | ')[0].trim();
+      resultBox.innerHTML = `<p class="font-bold text-brand-800">${escGuideHtml(cleanSummary)}</p>`;
     }
 
     await syncActorsDataFromApi();
@@ -1017,7 +1079,7 @@ async function handleRunRssNow() {
     if (data.soLuongTaoMoi > 0 && cheDoXuatBan === 'ChoDuyet') {
       setAdminArticleStatusFilter('ChoDuyet');
     }
-    showToast(data.soLuongTaoMoi > 0 ? `Đã tạo ${data.soLuongTaoMoi} bài tin tức mới bằng Gemini AI!` : 'Không có tin mới (các tin đều đã tồn tại hoặc ngoài chủ đề).', data.soLuongTaoMoi > 0 ? 'success' : 'info');
+    showToast(data.soLuongTaoMoi > 0 ? `Đã lưu ${data.soLuongTaoMoi} bài tin tức mới (nguyên bản 1-1)!` : 'Không có tin mới (các tin đều đã tồn tại hoặc ngoài chủ đề).', data.soLuongTaoMoi > 0 ? 'success' : 'info');
   } catch (e) {
     showToast('Lỗi kết nối máy chủ khi chạy quét tin RSS!', 'error');
   } finally {
@@ -1164,7 +1226,7 @@ function renderAdminArticles() {
       ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">Chờ duyệt</span>`
       : st === 'TuChoi'
         ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold whitespace-nowrap">Đã từ chối</span>`
-        : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold whitespace-nowrap">Công khai</span>`;
+        : `<span class="px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200 text-[10px] font-bold whitespace-nowrap">Công khai</span>`;
     const relCount = Array.isArray(a.giongLienQuan) && a.giongLienQuan.length > 0
       ? a.giongLienQuan.length
       : (Array.isArray(a.danhSachMaGiong) ? a.danhSachMaGiong.length : 0);
@@ -1187,7 +1249,7 @@ function renderAdminArticles() {
           <span class="inline-block px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">${escGuideHtml(a.loaiBaiViet || 'Tin tức')}</span>
         </td>
         <td class="px-3 py-2.5 text-center whitespace-nowrap">
-          ${relCount > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${relCount} SP</span>` : `<span class="text-slate-400">—</span>`}
+          ${relCount > 0 ? `<span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 text-[10px] font-bold">${relCount} SP</span>` : `<span class="text-slate-400">—</span>`}
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap">${statusBadge}</td>
         <td class="px-3 py-2.5 text-[11px] text-slate-500 whitespace-nowrap">${escGuideHtml(a.ngayDang || '—')}</td>
@@ -1302,7 +1364,7 @@ async function handleAdminDeleteArticle(articleId) {
 }
 
 function _getOrderStatusBadgeClass(status) {
-  if (status === 'Giao thành công') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+  if (status === 'Giao thành công') return 'bg-brand-100 text-brand-800 border-brand-200';
   if (status === 'Đang vận chuyển') return 'bg-sky-100 text-sky-800 border-sky-200';
   if (status === 'Đã hủy') return 'bg-rose-100 text-rose-700 border-rose-200';
   return 'bg-amber-100 text-amber-800 border-amber-200';
@@ -1370,29 +1432,28 @@ async function renderAdminRevenue(showFeedback = false) {
   if (cardsContainer) {
     const completeRate = report.tongDonHang > 0 ? Math.round((report.donHoanThanh / report.tongDonHang) * 100) : 0;
     cardsContainer.innerHTML = `
-      <div class="bg-white p-4 rounded-md border border-emerald-200 shadow-sm space-y-1">
-        <p class="text-[11px] font-bold text-emerald-700 uppercase">Doanh Thu Thực Nhận</p>
-        <p class="font-heading font-extrabold text-xl text-emerald-800">${formatVND(report.doanhThuThucNhan)}</p>
-        <p class="text-[11px] text-slate-500">Tổng đơn hợp lệ: <strong class="text-slate-700">${formatVND(report.tongDoanhThu)}</strong></p>
-        <p class="text-[10px] text-amber-700">Chờ thu / đang giao: <strong>${formatVND(report.doanhThuChoThu)}</strong></p>
+      <div class="ws-kpi-card is-brand">
+        <div class="ws-kpi-label">Doanh Thu Thực Nhận</div>
+        <div class="ws-kpi-val text-brand-800">${formatVND(report.doanhThuThucNhan)}</div>
+        <div class="ws-kpi-sub">Hợp lệ: <strong class="text-slate-700">${formatVND(report.tongDoanhThu)}</strong> • Chờ thu: <strong class="text-amber-700">${formatVND(report.doanhThuChoThu)}</strong></div>
       </div>
-      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
-        <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng Đơn Hàng</p>
-        <p class="font-heading font-extrabold text-xl text-slate-900">${report.tongDonHang} đơn</p>
-        <p class="text-[11px] text-emerald-700">Hoàn thành: <strong>${report.donHoanThanh}</strong> (${completeRate}%)</p>
-        <p class="text-[10px] text-slate-500">Đang xử lý: <strong>${report.donDangXuLy}</strong> • Hủy: <strong class="text-rose-600">${report.donDaHuy}</strong></p>
+
+      <div class="ws-kpi-card is-amber">
+        <div class="ws-kpi-label">Tổng Đơn Hàng</div>
+        <div class="ws-kpi-val text-slate-900">${report.tongDonHang} đơn <span class="text-xs font-bold text-brand-700">(${completeRate}% xong)</span></div>
+        <div class="ws-kpi-sub">Đang xử lý: <strong class="text-slate-700">${report.donDangXuLy}</strong> • Hủy: <strong class="text-rose-600">${report.donDaHuy}</strong></div>
       </div>
-      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
-        <p class="text-[11px] font-bold text-slate-500 uppercase">Cây Giống Đã Bán</p>
-        <p class="font-heading font-extrabold text-xl text-brand-700">${(report.tongSoLuongDaBan || 0).toLocaleString('vi-VN')} cây</p>
-        <p class="text-[11px] text-slate-500">Tính trên ${report.tongDonHang - report.donDaHuy} đơn hợp lệ</p>
-        <p class="text-[10px] text-rose-600">Đơn đã hủy: ${formatVND(report.doanhThuDaHuy || 0)}</p>
+
+      <div class="ws-kpi-card is-brand">
+        <div class="ws-kpi-label">Cây Giống Đã Bán</div>
+        <div class="ws-kpi-val text-brand-700">${(report.tongSoLuongDaBan || 0).toLocaleString('vi-VN')} bầu</div>
+        <div class="ws-kpi-sub">Trên ${report.tongDonHang - report.donDaHuy} đơn hợp lệ • Hủy: ${formatVND(report.doanhThuDaHuy || 0)}</div>
       </div>
-      <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm space-y-1">
-        <p class="text-[11px] font-bold text-slate-500 uppercase">Khách Hàng Hệ Thống</p>
-        <p class="font-heading font-extrabold text-xl text-sky-700">${report.tongKhachHang} khách</p>
-        <p class="text-[11px] text-slate-500">Tổng tài khoản: <strong class="text-slate-700">${report.tongNguoiDung || USERS.length}</strong></p>
-        <p class="text-[10px] text-slate-400">Dữ liệu đồng bộ từ MySQL</p>
+
+      <div class="ws-kpi-card is-sky">
+        <div class="ws-kpi-label">Khách Hàng Hệ Thống</div>
+        <div class="ws-kpi-val text-sky-700">${report.tongKhachHang} khách</div>
+        <div class="ws-kpi-sub">Tổng tài khoản: <strong class="text-slate-700">${report.tongNguoiDung || USERS.length}</strong></div>
       </div>
     `;
   }
@@ -1403,9 +1464,9 @@ async function renderAdminRevenue(showFeedback = false) {
       statusBreakEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có dữ liệu đơn hàng.</p>`;
     } else {
       statusBreakEl.innerHTML = sb.map(item => `
-        <div class="flex items-center justify-between p-2.5 rounded bg-slate-50 border border-slate-100 text-xs">
+        <div class="flex items-center justify-between px-3 py-2 rounded bg-slate-50 border border-slate-300 text-xs">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${_getOrderStatusBadgeClass(item.trangThai)}">${escGuideHtml(item.trangThai)}</span>
+            <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${_getOrderStatusBadgeClass(item.trangThai)}">${escGuideHtml(item.trangThai)}</span>
             <span class="font-bold text-slate-700">${item.soDon} đơn</span>
           </div>
           <span class="font-extrabold ${item.trangThai === 'Đã hủy' ? 'text-rose-600 line-through' : 'text-slate-900'}">${formatVND(item.doanhThu)}</span>
@@ -1424,13 +1485,13 @@ async function renderAdminRevenue(showFeedback = false) {
         const pct = Math.round(((item.doanhThu || 0) / totalPmRev) * 100);
         const isQr = (item.phuongThuc || '').includes('VietQR');
         return `
-          <div class="p-3 rounded bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+          <div class="p-2.5 rounded bg-slate-50 border border-slate-300 space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-slate-800">${escGuideHtml(item.phuongThuc)}</span>
-              <span class="font-extrabold text-brand-700">${formatVND(item.doanhThu)} <span class="text-slate-400 font-semibold">(${item.soDon} đơn • ${pct}%)</span></span>
+              <span class="font-extrabold text-brand-700">${formatVND(item.doanhThu)} <span class="text-slate-500 font-semibold">(${item.soDon} đơn • ${pct}%)</span></span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-              <div class="h-1.5 rounded-full ${isQr ? 'bg-sky-600' : 'bg-emerald-600'}" style="width: ${pct}%"></div>
+              <div class="h-1.5 rounded-full ${isQr ? 'bg-sky-600' : 'bg-brand-600'}" style="width: ${pct}%"></div>
             </div>
           </div>
         `;
@@ -1445,30 +1506,30 @@ async function renderAdminRevenue(showFeedback = false) {
     } else {
       const maxSold = Math.max(...topList.map(p => p.soLuongBan || 0), 1);
       topProdContainer.innerHTML = `
-        <div class="overflow-x-auto border border-slate-100 rounded">
+        <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-[10.5px] uppercase text-slate-500 font-bold border-b border-slate-100">
+            <thead class="whitespace-nowrap">
               <tr>
-                <th class="px-2.5 py-2">#</th>
-                <th class="px-2.5 py-2">Giống cây</th>
-                <th class="px-2.5 py-2 text-right">Đã bán</th>
-                <th class="px-2.5 py-2 text-right">Doanh thu</th>
+                <th class="px-2.5 py-1.5 w-[36px]">#</th>
+                <th class="px-2.5 py-1.5">Giống cây</th>
+                <th class="px-2.5 py-1.5 w-[80px]">Đã bán</th>
+                <th class="px-2.5 py-1.5 w-[105px]">Doanh thu</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
               ${topList.map((p, idx) => {
                 const pct = Math.round(((p.soLuongBan || 0) / maxSold) * 100);
                 return `
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-2.5 py-2 font-mono font-bold text-slate-400">${idx + 1}</td>
-                    <td class="px-2.5 py-2">
+                  <tr>
+                    <td class="px-2.5 py-1.5 font-mono font-bold text-slate-500">${idx + 1}</td>
+                    <td class="px-2.5 py-1.5">
                       <div class="font-bold text-slate-800 truncate max-w-[200px]">${escGuideHtml(p.tenGiongCay)}</div>
-                      <div class="w-full h-1 rounded-full bg-slate-100 overflow-hidden mt-1">
+                      <div class="w-full h-1 rounded-full bg-slate-200 overflow-hidden mt-1">
                         <div class="h-1 rounded-full bg-brand-600" style="width: ${pct}%"></div>
                       </div>
                     </td>
-                    <td class="px-2.5 py-2 text-right font-bold text-slate-700 whitespace-nowrap">${p.soLuongBan} bầu</td>
-                    <td class="px-2.5 py-2 text-right font-extrabold text-brand-700 whitespace-nowrap">${formatVND(p.doanhThu)}</td>
+                    <td class="px-2.5 py-1.5 font-bold text-slate-700 whitespace-nowrap">${p.soLuongBan} bầu</td>
+                    <td class="px-2.5 py-1.5 font-extrabold text-brand-700 whitespace-nowrap">${formatVND(p.doanhThu)}</td>
                   </tr>
                 `;
               }).join('')}
@@ -1485,17 +1546,17 @@ async function renderAdminRevenue(showFeedback = false) {
       recentOrdersContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Chưa có đơn hàng nào.</p>`;
     } else {
       recentOrdersContainer.innerHTML = `
-        <div class="overflow-x-auto border border-slate-100 rounded">
+        <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-[10.5px] uppercase text-slate-500 font-bold border-b border-slate-100">
+            <thead class="whitespace-nowrap">
               <tr>
-                <th class="px-2.5 py-2">Mã đơn</th>
-                <th class="px-2.5 py-2">Khách hàng</th>
-                <th class="px-2.5 py-2 text-right">Tổng tiền</th>
-                <th class="px-2.5 py-2 text-right">Trạng thái</th>
+                <th class="px-2.5 py-1.5 w-[80px]">Mã đơn</th>
+                <th class="px-2.5 py-1.5">Khách hàng</th>
+                <th class="px-2.5 py-1.5 w-[95px]">Tổng tiền</th>
+                <th class="px-2.5 py-1.5 w-[125px]">Trạng thái</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
               ${recent.map(o => `
                 <tr class="hover:bg-slate-50/70">
                   <td class="px-2.5 py-2 whitespace-nowrap">
@@ -1558,7 +1619,7 @@ async function loadAdminSepayTransactions(showFeedback = false) {
 
     if (data.daKetNoi) {
       if (badgeEl) {
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200';
         badgeEl.innerText = '✓ Đã kết nối SePay Live';
       }
       renderAdminSepayTransactions();
@@ -1616,7 +1677,7 @@ function renderAdminSepayPendingOrders() {
             <button type="button" onclick="const el=document.getElementById('adminSepaySearch'); if(el){el.value='${o.maDonHang.replace('-', '')}'; renderAdminSepayTransactions();}" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
               Tìm trên SePay
             </button>
-            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${o.maDonHang}')" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-2xs">
+            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${o.maDonHang}')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition shadow-2xs">
               ✓ Xác nhận đã nhận tiền
             </button>
           </div>
@@ -1657,9 +1718,9 @@ function renderAdminSepayTransactions() {
         <p class="text-[10px] font-bold text-slate-500 uppercase">Số Giao Dịch</p>
         <p class="font-heading font-extrabold text-lg text-slate-900 mt-0.5">${filtered.length}</p>
       </div>
-      <div class="bg-emerald-50 p-3.5 rounded-md border border-emerald-200 text-center">
-        <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Tiền Vào (+)</p>
-        <p class="font-heading font-extrabold text-lg text-emerald-800 mt-0.5">+${formatVND(totalIn)}</p>
+      <div class="bg-brand-50 p-3.5 rounded-md border border-brand-200 text-center">
+        <p class="text-[10px] font-bold text-brand-700 uppercase">Tổng Tiền Vào (+)</p>
+        <p class="font-heading font-extrabold text-lg text-brand-800 mt-0.5">+${formatVND(totalIn)}</p>
       </div>
       <div class="bg-rose-50 p-3.5 rounded-md border border-rose-200 text-center">
         <p class="text-[10px] font-bold text-rose-700 uppercase">Tổng Tiền Ra (-)</p>
@@ -1680,7 +1741,7 @@ function renderAdminSepayTransactions() {
   tbody.innerHTML = filtered.map(tx => {
     const isIn = tx.loaiGiaoDich === 'in';
     const amountHtml = isIn
-      ? `<span class="font-extrabold text-emerald-700">+${formatVND(tx.soTienVao)}</span>`
+      ? `<span class="font-extrabold text-brand-700">+${formatVND(tx.soTienVao)}</span>`
       : `<span class="font-extrabold text-rose-600">-${formatVND(tx.soTienRa)}</span>`;
 
     let matchHtml = `<span class="text-[11px] text-slate-400 italic">Giao dịch khác</span>`;
@@ -1691,7 +1752,7 @@ function renderAdminSepayTransactions() {
         matchHtml = `
           <div class="flex flex-col items-center gap-1">
             <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded w-fit">${tx.maDonKhop} (Chờ đối soát QR)</span>
-            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${tx.maDonKhop}', '${safeRef}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition w-fit">
+            <button type="button" onclick="handleAdminConfirmOrderFromSepay('${tx.maDonKhop}', '${safeRef}')" class="px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-700 text-white text-[10px] font-bold transition w-fit">
               ✓ Admin xác nhận đã nhận tiền
             </button>
           </div>
@@ -1702,7 +1763,7 @@ function renderAdminSepayTransactions() {
           : (tx.trangThaiDonKhop || '');
         matchHtml = `
           <div class="space-y-0.5">
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded">
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-brand-800 bg-brand-100 border border-brand-200 px-2 py-0.5 rounded">
               ${tx.maDonKhop}
             </span>
             <p class="text-[10px] text-slate-500">${displayMatchStatus} • ${tx.tenKhachDonKhop || ''}</p>

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.models import (
@@ -11,7 +11,7 @@ from backend.models import (
     ReviewReply
 )
 from backend.database import db
-from backend.dependencies import require_roles
+from backend.dependencies import get_current_user, require_roles
 
 router = APIRouter(
     prefix="/api/sales",
@@ -94,6 +94,19 @@ def toggle_coupon(code: str):
     }
 
 
+@router.delete("/coupons/{code}", dependencies=[_sales_guard], summary="Xóa vĩnh viễn thẻ giảm giá khỏi bảng TheGiamGia")
+def delete_coupon(code: str):
+    res = db.delete_coupon(code)
+    if not res:
+        raise HTTPException(status_code=404, detail="Mã giảm giá không tồn tại để xóa")
+    extra = f" (đã gỡ liên kết khỏi {res['soDonHangDaGoLienKet']} đơn lịch sử)" if res.get("soDonHangDaGoLienKet") else ""
+    return {
+        "success": True,
+        "maGiamGia": res["maGiamGia"],
+        "message": f"Đã xóa thẻ giảm giá {res['maGiamGia']}{extra}!",
+    }
+
+
 @router.get("/flash-sale", dependencies=[_sales_guard], summary="Lấy cấu hình và danh sách sản phẩm Ưu đãi mùa giống")
 def get_sales_flash_sale():
     return db.get_flash_sale_campaign(include_inactive=True)
@@ -135,15 +148,21 @@ def delete_sales_flash_sale_item(product_id: int):
     }
 
 
-@router.post("/reviews/{review_id}/reply", dependencies=[_sales_guard], summary="Gửi câu trả lời cho đánh giá của khách hàng")
-def reply_to_review(review_id: int, payload: ReviewReply, staff_name: str = Query("Lê Văn Bán Hàng", description="Tên nhân viên phản hồi")):
-    ok = db.reply_review(review_id, payload.phanHoi, staff_name)
+@router.post("/reviews/{review_id}/reply", dependencies=[_sales_guard], summary="Gửi hoặc cập nhật câu trả lời cho đánh giá của khách hàng")
+def reply_to_review(
+    review_id: int,
+    payload: ReviewReply,
+    staff_name: Optional[str] = Query(None, description="Tên nhân viên phản hồi (mặc định lấy từ JWT)"),
+    current_user: dict = Depends(get_current_user),
+):
+    resolved_staff = (staff_name or "").strip() or (current_user.get("hoTen") or "Nhân viên bán hàng")
+    ok = db.reply_review(review_id, payload.phanHoi, resolved_staff)
     if not ok:
         raise HTTPException(status_code=404, detail="Không tìm thấy đánh giá với ID này")
     return {
         "success": True,
         "maDanhGia": review_id,
         "phanHoi": payload.phanHoi,
-        "nguoiPhanHoi": staff_name,
-        "message": "Đã gửi phản hồi đánh giá thành công!"
+        "nguoiPhanHoi": resolved_staff,
+        "message": "Đã lưu phản hồi đánh giá thành công!"
     }

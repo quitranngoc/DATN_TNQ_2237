@@ -167,8 +167,8 @@ function updateAuthUI() {
     const rolePills = {
       admin: "bg-amber-500 text-slate-950",
       customer: "bg-brand-600 text-white",
-      sales: "bg-blue-600 text-white",
-      guide: "bg-emerald-600 text-white"
+      sales: "bg-sky-600 text-white",
+      guide: "bg-brand-600 text-white"
     };
     const ACTOR_AVATAR_URL = '/static/images/actor-avatar.png';
     const roleActionLabels = {
@@ -194,7 +194,7 @@ function updateAuthUI() {
             ${currentAction.label}
           </button>
           <button onclick="openAccountProfileModal()" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Cập nhật thông tin cá nhân">
-            <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden sm:inline">Thông tin cá nhân</span>
+            <i class="fa-solid fa-user-pen text-brand-400"></i> <span class="hidden sm:inline">Thông tin cá nhân</span>
           </button>
           <button onclick="handleLogout()" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Đăng Xuất">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Đăng Xuất</span>
@@ -215,10 +215,10 @@ function updateAuthUI() {
             <span class="sm:hidden">${currentAction.shortLabel}</span><span class="hidden sm:inline">${currentAction.label}</span>
           </button>
           <button onclick="openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Xem đơn hàng cá nhân của bạn">
-            <i class="fa-solid fa-bag-shopping text-emerald-400"></i> <span class="hidden sm:inline">Đơn của tôi</span>
+            <i class="fa-solid fa-bag-shopping text-brand-400"></i> <span class="hidden sm:inline">Đơn của tôi</span>
           </button>
           <button onclick="openAccountProfileModal()" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Cập nhật thông tin cá nhân">
-            <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden md:inline">Thông tin cá nhân</span>
+            <i class="fa-solid fa-user-pen text-brand-400"></i> <span class="hidden md:inline">Thông tin cá nhân</span>
           </button>
           <button onclick="handleLogout()" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Đăng Xuất">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Đăng Xuất</span>
@@ -237,7 +237,7 @@ function updateAuthUI() {
         <button onclick="toggleMobileMenu(); openRoleModal('${currentUser.vaiTro}');" class="w-full text-center py-2.5 rounded bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2">
           ${currentAction.label}
         </button>
-        <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded bg-emerald-50 text-brand-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
+        <button onclick="toggleMobileMenu(); openAccountProfileModal();" class="w-full text-center py-2.5 rounded bg-brand-50 text-brand-800 border border-brand-200 font-bold text-xs flex items-center justify-center gap-2">
           <i class="fa-solid fa-user-pen"></i> Thông tin cá nhân
         </button>
         <button onclick="toggleMobileMenu(); handleLogout();" class="w-full text-center py-2.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-2">
@@ -297,7 +297,7 @@ function evaluatePasswordStrength(password) {
     return { percent: 50, label: 'Trung bình', barClass: 'bg-amber-500', textClass: 'text-amber-600' };
   }
   if (score === 3) {
-    return { percent: 75, label: 'Khá mạnh', barClass: 'bg-emerald-500', textClass: 'text-emerald-600' };
+    return { percent: 75, label: 'Khá mạnh', barClass: 'bg-brand-500', textClass: 'text-brand-600' };
   }
   return { percent: 100, label: 'Rất mạnh', barClass: 'bg-brand-600', textClass: 'text-brand-700' };
 }
@@ -1008,8 +1008,6 @@ async function handleSaveAccountProfile() {
   persistCurrentUserProfile(currentUser);
 
   updateAuthUI();
-  const topUserEl = document.getElementById('workspaceTopUserName');
-  if (topUserEl) topUserEl.innerText = `${currentUser.hoTen} (@${currentUser.tenDangNhap})`;
   if (typeof renderAdminUsers === 'function') renderAdminUsers();
 
   closeAccountProfileModal();

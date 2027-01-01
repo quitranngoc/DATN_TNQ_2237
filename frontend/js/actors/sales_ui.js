@@ -59,7 +59,7 @@ function renderSalesOrders() {
   }
 
   if (filteredOrders.length === 0) {
-    listEl.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">Không tìm thấy đơn hàng nào khớp bộ lọc đang chọn.</td></tr>`;
+    listEl.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-xs text-slate-400">Không tìm thấy đơn hàng nào khớp bộ lọc đang chọn.</td></tr>`;
     return;
   }
 
@@ -92,7 +92,7 @@ function renderSalesOrders() {
   });
 
   const _pill = (label, dotCls, boxCls) =>
-    `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${boxCls}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span>${label}</span>`;
+    `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${boxCls}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span>${label}</span>`;
 
   listEl.innerHTML = sortedOrders.map(o => {
     const normStatus = normalizeOrderStatus(o.trangThai);
@@ -129,17 +129,17 @@ function renderSalesOrders() {
     } else if (isCancelled) {
       statusPill = _pill('Đã hủy', 'bg-rose-400', 'bg-rose-50 text-rose-700 border-rose-200');
     } else if (isDelivered && isConfirmedReceived) {
-      statusPill = _pill('Hoàn tất', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+      statusPill = _pill('Hoàn tất', 'bg-brand-500', 'bg-brand-50 text-brand-700 border-brand-200');
     } else if (isDelivered) {
       statusPill = _pill('Đã giao • Chờ nhận', 'bg-sky-500', 'bg-sky-50 text-sky-700 border-sky-200');
     } else if (isCodReadyToComplete) {
-      statusPill = _pill('Đã thu COD', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+      statusPill = _pill('Đã thu COD', 'bg-brand-500', 'bg-brand-50 text-brand-700 border-brand-200');
     } else if (isPendingQr) {
       statusPill = _pill('Chờ thanh toán QR', 'bg-amber-500', 'bg-amber-50 text-amber-800 border-amber-200');
     } else if (isPendingCod) {
       statusPill = _pill('Chờ thu COD', 'bg-amber-500', 'bg-amber-50 text-amber-800 border-amber-200');
     } else if (normStatus === 'Chờ xử lý') {
-      statusPill = _pill('Đã TT • Chờ xử lý', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+      statusPill = _pill('Đã TT • Chờ xử lý', 'bg-brand-500', 'bg-brand-50 text-brand-700 border-brand-200');
     } else {
       statusPill = _pill(escGuideHtml(normStatus), 'bg-sky-500', 'bg-sky-50 text-sky-700 border-sky-200');
     }
@@ -163,7 +163,7 @@ function renderSalesOrders() {
             <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', null, 'ChuaHoan')" class="h-7 px-1.5 rounded text-[10.5px] font-bold border transition ${refundStatus === 'ChuaHoan' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
               Chưa hoàn
             </button>
-            <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', null, 'DaHoan')" class="h-7 px-1.5 rounded text-[10.5px] font-bold border transition ${refundStatus === 'DaHoan' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'}">
+            <button type="button" onclick="handleSalesUpdateReturnStatus('${o.maDonHang}', null, 'DaHoan')" class="h-7 px-1.5 rounded text-[10.5px] font-bold border transition ${refundStatus === 'DaHoan' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-brand-50'}">
               Đã hoàn tiền
             </button>
           </div>
@@ -199,34 +199,36 @@ function renderSalesOrders() {
 
     return `
       <tr class="transition align-middle">
-        <td class="px-3 py-2.5 whitespace-nowrap">
+        <td class="px-2.5 py-2 whitespace-nowrap w-[130px]">
           <div class="font-mono font-extrabold text-brand-800">#${escGuideHtml(o.maDonHang)}</div>
           <div class="text-[10.5px] text-slate-400">${escGuideHtml(o.ngayDat || '')}</div>
         </td>
-        <td class="px-3 py-2.5 max-w-[230px]">
-          <div class="flex items-center gap-1.5 flex-wrap">
+        <td class="px-2.5 py-2 min-w-[190px]">
+          <div class="flex items-center gap-1 flex-wrap">
             <span class="font-bold text-slate-900">${escGuideHtml(o.tenNguoiNhan)}</span>
             <span class="text-[11px] text-slate-500">(${escGuideHtml(o.soDienThoai)})</span>
-            ${o.maNguoiDung ? `
-              <button type="button" onclick="openSalesChatWithCustomer(${o.maNguoiDung}, '${o.maDonHang}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-brand-600 text-slate-600 hover:text-white border border-slate-200 text-[10px] font-bold transition inline-flex items-center gap-1" title="Nhắn tin với khách">
-                <i class="fa-solid fa-comments text-[9px]"></i>Chat
-              </button>
-            ` : ''}
           </div>
           <p class="text-[11px] text-slate-500 truncate mt-0.5" title="${escGuideHtml(o.diaChi || '')}">${escGuideHtml(o.diaChi || '')}</p>
         </td>
-        <td class="px-3 py-2.5 max-w-[220px]">
+        <td class="px-2.5 py-2 min-w-[170px]">
           <p class="text-[11px] text-slate-700 line-clamp-2" title="${escGuideHtml(itemsSummary)}">${escGuideHtml(itemsSummary)}</p>
         </td>
-        <td class="px-3 py-2.5 whitespace-nowrap">
+        <td class="px-2.5 py-2 whitespace-nowrap w-[110px]">
           <div class="font-extrabold text-brand-700">${formatVND(o.tongTien)}</div>
           <span class="inline-block text-[10px] font-semibold text-slate-500 mt-0.5">${escGuideHtml(pmLabel)}</span>
         </td>
-        <td class="px-3 py-2.5 max-w-[210px]">
+        <td class="px-2.5 py-2 whitespace-nowrap w-[150px]">
           ${statusPill}
-          ${hasReturnRequest && returnReason ? `<p class="text-[10.5px] text-slate-500 line-clamp-1 mt-1" title="${escGuideHtml(returnReason)}">Lý do: ${escGuideHtml(returnReason)}</p>` : ''}
+          ${hasReturnRequest && returnReason ? `<p class="text-[10.5px] text-slate-500 line-clamp-1 mt-1 whitespace-normal" title="${escGuideHtml(returnReason)}">Lý do: ${escGuideHtml(returnReason)}</p>` : ''}
         </td>
-        <td class="px-3 py-2.5 min-w-[195px]">
+        <td class="px-2 py-2 whitespace-nowrap w-[72px] !text-center">
+          ${o.maNguoiDung ? `
+            <button type="button" onclick="openSalesChatWithCustomer(${o.maNguoiDung}, '${o.maDonHang}')" class="px-2 py-1 rounded bg-slate-100 hover:bg-brand-600 text-slate-700 hover:text-white border border-slate-300 text-[11px] font-bold transition inline-flex items-center justify-center gap-1" title="Nhắn tin với khách">
+              <i class="fa-solid fa-comments text-[10px]"></i>Chat
+            </button>
+          ` : `<span class="text-slate-300">—</span>`}
+        </td>
+        <td class="px-2.5 py-2 w-[175px]">
           ${actionCellHtml}
         </td>
       </tr>
@@ -528,7 +530,7 @@ function renderSalesCoupons() {
         <td class="px-3 py-2.5 text-center font-bold text-slate-700 whitespace-nowrap">${qtyVal}</td>
         <td class="px-3 py-2.5">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isActive ? 'bg-brand-100 text-brand-800' : 'bg-rose-100 text-rose-800'}">
               ${isActive ? '● Đang bật' : 'Tạm tắt'}
             </span>
             <span class="text-xs text-slate-600 line-clamp-1">${escGuideHtml(c.moTa || discountText)}</span>
@@ -539,8 +541,11 @@ function renderSalesCoupons() {
             <button type="button" onclick="editSalesCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
               <i class="fa-solid fa-pen-to-square mr-1"></i>Sửa
             </button>
-            <button type="button" onclick="handleToggleCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${isActive ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition">
+            <button type="button" onclick="handleToggleCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${isActive ? 'bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200' : 'bg-brand-600 text-white hover:bg-brand-700'} transition">
               ${isActive ? 'Tắt mã' : 'Bật mã'}
+            </button>
+            <button type="button" onclick="handleDeleteCoupon('${c.maGiamGia}')" class="px-2 py-1 rounded text-[11px] font-bold bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 transition" title="Xóa thẻ giảm giá">
+              <i class="fa-solid fa-trash-can mr-1"></i>Xóa
             </button>
           </div>
         </td>
@@ -568,6 +573,47 @@ async function handleToggleCoupon(code) {
     renderSalesCoupons();
     showToast(`Đã cập nhật trạng thái voucher ${code}`, 'info');
   }
+}
+
+async function handleDeleteCoupon(code) {
+  const c = COUPONS[code];
+  if (!c) return;
+  const confirmed = await showDeleteConfirmModal({
+    title: 'Xác nhận xóa thẻ giảm giá?',
+    targetLabel: `Mã voucher: ${c.maGiamGia}`,
+    targetMeta: c.moTa || (c.phanTramGiam > 0 ? `Giảm ${c.phanTramGiam}%` : `Giảm ${formatVND(c.khuyenMai || c.giamToiDa || 0)}`),
+    warnings: [
+      'Mã giảm giá này sẽ bị xóa vĩnh viễn khỏi bảng TheGiamGia trong MySQL và khách hàng không thể tiếp tục áp dụng.',
+      'Nếu mã từng được sử dụng ở các đơn hàng trước đây, hệ thống sẽ tự gỡ liên kết mã mà vẫn giữ nguyên tổng tiền & lịch sử đơn hàng.'
+    ],
+    confirmText: 'Xóa mã giảm giá'
+  });
+  if (!confirmed) return;
+
+  if (isApiConnected) {
+    try {
+      const res = await fetch(`${API_BASE}/api/sales/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.detail || 'Không thể xóa thẻ giảm giá!', 'error');
+        return;
+      }
+      delete COUPONS[code];
+      if ((document.getElementById('salesCouponCode')?.value || '').trim().toUpperCase() === code) {
+        resetSalesCouponForm(true);
+      }
+      renderSalesCoupons();
+      showToast(data.message || `Đã xóa thẻ giảm giá ${code}!`, 'success');
+      return;
+    } catch (e) {
+      showToast('Lỗi kết nối máy chủ khi xóa thẻ giảm giá!', 'error');
+      return;
+    }
+  }
+
+  delete COUPONS[code];
+  renderSalesCoupons();
+  showToast(`Đã xóa thẻ giảm giá ${code}!`, 'success');
 }
 
 async function handleSalesSaveCoupon() {
@@ -631,7 +677,150 @@ function resetSalesReviewFilters() {
   renderSalesReviews();
 }
 
+function quickFilterSalesReviews(mode) {
+  resetSalesReviewFilters();
+  if (mode === 'unreplied') {
+    const el = document.getElementById('salesReviewReplyFilter');
+    if (el) el.value = 'unreplied';
+  } else if (mode === 'low') {
+    const el = document.getElementById('salesReviewRatingFilter');
+    if (el) el.value = 'low';
+  }
+  renderSalesReviews();
+}
+
+function renderSalesReviewAnalytics() {
+  const kpiEl = document.getElementById('salesReviewKpiCards');
+  const topBody = document.getElementById('salesTopSellingBody');
+  const lowBody = document.getElementById('salesLowRatedBody');
+  if (!kpiEl && !topBody && !lowBody) return;
+
+  const reviews = Array.isArray(REVIEWS) ? REVIEWS : [];
+  const orders = Array.isArray(ORDERS) ? ORDERS : [];
+
+  const totalRev = reviews.length;
+  const avgRating = totalRev > 0
+    ? (reviews.reduce((s, r) => s + (Number(r.soSao) || 5), 0) / totalRev).toFixed(1)
+    : '0.0';
+  const unrepliedCnt = reviews.filter(r => !String(r.phanHoi || '').trim()).length;
+  const lowRevCnt = reviews.filter(r => (Number(r.soSao) || 5) <= 3).length;
+
+  // Gom thống kê đánh giá theo tên giống cây
+  const revByPlant = {};
+  reviews.forEach(r => {
+    const name = String(r.tenGiongCay || 'Khác').trim();
+    if (!revByPlant[name]) revByPlant[name] = { name, sum: 0, count: 0, low: 0 };
+    const star = Number(r.soSao) || 5;
+    revByPlant[name].sum += star;
+    revByPlant[name].count += 1;
+    if (star <= 3) revByPlant[name].low += 1;
+  });
+
+  // Gom thống kê bán chạy từ các đơn hợp lệ (không tính đơn đã hủy)
+  let validOrderCnt = 0;
+  let totalQtySold = 0;
+  const salesByPlant = {};
+  orders.forEach(o => {
+    const st = typeof normalizeOrderStatus === 'function' ? normalizeOrderStatus(o.trangThai) : String(o.trangThai || '');
+    if (st === 'Đã hủy') return;
+    validOrderCnt += 1;
+    const items = Array.isArray(o.chiTietDonHang) ? o.chiTietDonHang : [];
+    items.forEach(it => {
+      const name = String(it.tenGiongCay || 'Khác').trim();
+      const qty = Math.max(0, Number(it.soLuong) || 0);
+      const rev = qty * Math.max(0, Number(it.donGia) || 0);
+      totalQtySold += qty;
+      if (!salesByPlant[name]) salesByPlant[name] = { name, qty: 0, revenue: 0 };
+      salesByPlant[name].qty += qty;
+      salesByPlant[name].revenue += rev;
+    });
+  });
+
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <button type="button" onclick="quickFilterSalesReviews('all')" class="ws-kpi-card is-amber">
+        <div class="ws-kpi-label">Điểm TB Toàn Shop</div>
+        <div class="ws-kpi-val text-amber-600">${avgRating} ★</div>
+        <div class="ws-kpi-sub">Tổng cộng <strong class="text-slate-700">${totalRev}</strong> lượt đánh giá</div>
+      </button>
+
+      <button type="button" onclick="quickFilterSalesReviews('unreplied')" class="ws-kpi-card is-sky" title="Bấm để lọc đánh giá chưa phản hồi">
+        <div class="ws-kpi-label">Chờ Shop Phản Hồi</div>
+        <div class="ws-kpi-val text-sky-700">${unrepliedCnt} đánh giá</div>
+        <div class="ws-kpi-sub">Bấm để lọc nhanh các lượt chưa trả lời</div>
+      </button>
+
+      <button type="button" onclick="quickFilterSalesReviews('low')" class="ws-kpi-card is-rose" title="Bấm để lọc đánh giá ≤ 3 sao">
+        <div class="ws-kpi-label">Đánh Giá Thấp (≤ 3★)</div>
+        <div class="ws-kpi-val text-rose-700">${lowRevCnt} lượt</div>
+        <div class="ws-kpi-sub">Bấm để xem &amp; chăm sóc khách hàng</div>
+      </button>
+
+      <div class="ws-kpi-card is-brand">
+        <div class="ws-kpi-label">Tổng Lượng Bán</div>
+        <div class="ws-kpi-val text-brand-800">${totalQtySold.toLocaleString('vi-VN')} bầu</div>
+        <div class="ws-kpi-sub">Trên <strong class="text-slate-700">${validOrderCnt}</strong> đơn hàng hợp lệ</div>
+      </div>
+    `;
+  }
+
+  const topSelling = Object.values(salesByPlant).sort((a, b) => b.qty - a.qty).slice(0, 5);
+  const topCountEl = document.getElementById('salesTopSellingCount');
+  if (topCountEl) topCountEl.textContent = `${topSelling.length} giống`;
+  if (topBody) {
+    if (topSelling.length === 0) {
+      topBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-xs text-slate-400">Chưa có dữ liệu đơn bán.</td></tr>`;
+    } else {
+      topBody.innerHTML = topSelling.map((it, idx) => {
+        const rv = revByPlant[it.name];
+        const starText = rv ? `<span class="font-bold text-amber-600">${(rv.sum / rv.count).toFixed(1)}★</span>` : `<span class="text-slate-400">—</span>`;
+        return `
+          <tr class="align-middle">
+            <td class="px-2.5 py-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-mono text-[10px] font-bold px-1 py-0.5 rounded bg-brand-100 text-brand-800 shrink-0">#${idx + 1}</span>
+                <span class="font-bold text-slate-900 truncate">${escGuideHtml(it.name)}</span>
+              </div>
+            </td>
+            <td class="px-2.5 py-1.5 font-extrabold text-brand-700 whitespace-nowrap">${it.qty.toLocaleString('vi-VN')} bầu</td>
+            <td class="px-2.5 py-1.5 font-semibold text-slate-700 whitespace-nowrap">${formatVND(it.revenue)}</td>
+            <td class="px-2.5 py-1.5 whitespace-nowrap">${starText}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  const lowRated = Object.values(revByPlant)
+    .map(p => ({ ...p, avg: p.sum / p.count }))
+    .filter(p => p.avg <= 3.5 || p.low > 0)
+    .sort((a, b) => a.avg - b.avg || b.low - a.low)
+    .slice(0, 5);
+  const lowCountEl = document.getElementById('salesLowRatedCount');
+  if (lowCountEl) lowCountEl.textContent = `${lowRated.length} giống`;
+  const lowOk = document.getElementById('salesLowRatedOkBanner');
+  const lowWrap = document.getElementById('salesLowRatedTableWrap');
+  if (lowRated.length === 0) {
+    lowOk?.classList.remove('hidden');
+    lowWrap?.classList.add('hidden');
+  } else {
+    lowOk?.classList.add('hidden');
+    lowWrap?.classList.remove('hidden');
+    if (lowBody) {
+      lowBody.innerHTML = lowRated.map(p => `
+        <tr class="align-middle">
+          <td class="px-2.5 py-1.5 font-bold text-slate-900 truncate">${escGuideHtml(p.name)}</td>
+          <td class="px-2.5 py-1.5 font-extrabold ${p.avg <= 3 ? 'text-rose-700' : 'text-amber-700'} whitespace-nowrap">${p.avg.toFixed(1)} ★</td>
+          <td class="px-2.5 py-1.5 font-bold text-rose-700 whitespace-nowrap">${p.low} lượt</td>
+          <td class="px-2.5 py-1.5 font-semibold text-slate-600 whitespace-nowrap">${p.count}</td>
+        </tr>
+      `).join('');
+    }
+  }
+}
+
 function renderSalesReviews() {
+  renderSalesReviewAnalytics();
   const listEl = document.getElementById('salesReviewsManageList');
   if (!listEl) return;
 
@@ -651,7 +840,9 @@ function renderSalesReviews() {
     if (replyFilter === 'unreplied' && hasReply) return false;
     if (replyFilter === 'replied' && !hasReply) return false;
 
-    if (ratingFilter !== 'all' && Math.round(Number(r.soSao) || 0) !== Number(ratingFilter)) return false;
+    const starNum = Math.round(Number(r.soSao) || 0);
+    if (ratingFilter === 'low' && starNum > 3) return false;
+    if (ratingFilter !== 'all' && ratingFilter !== 'low' && starNum !== Number(ratingFilter)) return false;
 
     const hasMedia = Array.isArray(r.hinhAnhVideo) && r.hinhAnhVideo.length > 0;
     if (mediaFilter === 'media' && !hasMedia) return false;
@@ -690,20 +881,25 @@ function renderSalesReviews() {
           ${renderReviewMediaHtml(r.hinhAnhVideo)}
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap">
-          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded ${hasReply ? 'bg-brand-100 text-brand-800' : 'bg-amber-100 text-amber-800'}">
             ${hasReply ? '✓ Đã phản hồi' : 'Chờ phản hồi'}
           </span>
         </td>
-        <td class="px-3 py-2.5 min-w-[260px]">
+        <td class="px-3 py-2.5 min-w-[260px]" id="salesReplyCell_${r.maDanhGia}">
           ${hasReply ? `
-            <div class="p-2 rounded bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
-              <p><strong>${escGuideHtml(r.nguoiPhanHoi || 'NV Bán hàng')}:</strong> ${escGuideHtml(r.phanHoi)}</p>
-              ${r.ngayPhanHoi ? `<span class="text-[10px] text-blue-400">${escGuideHtml(r.ngayPhanHoi)}</span>` : ''}
+            <div class="p-2 rounded bg-sky-50/80 border border-sky-200 text-xs text-sky-900 flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p><strong>${escGuideHtml(r.nguoiPhanHoi || 'NV Bán hàng')}:</strong> ${escGuideHtml(r.phanHoi)}</p>
+                ${r.ngayPhanHoi ? `<span class="text-[10px] text-sky-600">${escGuideHtml(r.ngayPhanHoi)}</span>` : ''}
+              </div>
+              <button type="button" onclick="openEditSalesReviewReply(${r.maDanhGia})" class="px-2 py-0.5 rounded bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold transition shrink-0" title="Chỉnh sửa phản hồi của shop">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
             </div>
           ` : `
             <div class="flex items-center gap-1.5">
-              <input type="text" id="salesReplyInput_${r.maDanhGia}" placeholder="Soạn phản hồi khách hàng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-              <button type="button" onclick="handleReplyReview(${r.maDanhGia})" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded transition whitespace-nowrap">
+              <input type="text" id="salesReplyInput_${r.maDanhGia}" placeholder="Soạn phản hồi khách hàng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              <button type="button" onclick="handleReplyReview(${r.maDanhGia})" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold rounded transition whitespace-nowrap">
                 Gửi
               </button>
             </div>
@@ -712,6 +908,21 @@ function renderSalesReviews() {
       </tr>
     `;
   }).join('');
+}
+
+function openEditSalesReviewReply(reviewId) {
+  const rev = REVIEWS.find(r => Number(r.maDanhGia) === Number(reviewId));
+  const cell = document.getElementById(`salesReplyCell_${reviewId}`);
+  if (!rev || !cell) return;
+  cell.innerHTML = `
+    <div class="flex items-center gap-1.5">
+      <input type="text" id="salesReplyInput_${reviewId}" value="${escGuideHtml(rev.phanHoi || '')}" placeholder="Cập nhật phản hồi khách hàng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+      <button type="button" onclick="handleReplyReview(${reviewId})" class="px-2.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold rounded transition whitespace-nowrap">Lưu</button>
+      <button type="button" onclick="renderSalesReviews()" class="px-2 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold rounded transition whitespace-nowrap">Hủy</button>
+    </div>
+  `;
+  const inp = document.getElementById(`salesReplyInput_${reviewId}`);
+  if (inp) { inp.focus(); inp.select(); }
 }
 
 async function handleReplyReview(reviewId) {
@@ -725,7 +936,7 @@ async function handleReplyReview(reviewId) {
 
   const rev = REVIEWS.find(r => r.maDanhGia === reviewId);
   if (rev) {
-    const staffName = currentUser?.hoTen || "Lê Văn Bán Hàng";
+    const staffName = currentUser?.hoTen || "Nhân viên bán hàng";
     rev.phanHoi = phanHoi;
     rev.nguoiPhanHoi = staffName;
     rev.ngayPhanHoi = new Date().toLocaleDateString('vi-VN') + " " + new Date().toLocaleTimeString('vi-VN');
@@ -831,7 +1042,7 @@ function renderSalesFlashSale() {
   const toggleBtn = document.getElementById('salesFlashSaleQuickToggleBtn');
   if (pillEl) {
     if (data.dangHoatDong) {
-      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200';
+      pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200';
       pillEl.innerText = 'Đang diễn ra';
     } else if (data.trangThai === 'TamDung') {
       pillEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200';
@@ -852,7 +1063,7 @@ function renderSalesFlashSale() {
     toggleBtn.innerText = isRunning ? 'Tạm dừng' : 'Kích hoạt';
     toggleBtn.className = isRunning
       ? 'px-2.5 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition whitespace-nowrap'
-      : 'px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition whitespace-nowrap';
+      : 'px-2.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-2xs transition whitespace-nowrap';
   }
 
   const titleEl = document.getElementById('salesFsTitle');
@@ -931,7 +1142,7 @@ function renderSalesFlashSaleItems() {
           </div>
         </td>
         <td class="px-3 py-2.5 text-center whitespace-nowrap">
-          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded ${stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded ${stock > 0 ? 'bg-brand-100 text-brand-800' : 'bg-amber-100 text-amber-800'}">
             ${stock > 0 ? `${stock} bầu` : 'Hết đợt'}
           </span>
         </td>
