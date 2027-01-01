@@ -8,9 +8,10 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from backend.database import db
+from backend.dependencies import require_roles
 from backend.models import OrderCreate
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -31,12 +32,12 @@ def _get_payment_config() -> Dict[str, Any]:
     account_name = os.getenv("VIETQR_ACCOUNT_NAME", "TRAN NGOC QUI").strip()
     api_token = os.getenv("SEPAY_API_TOKEN", "").strip()
     return {
-        "bankId": bank_id,
-        "bankName": bank_name,
-        "accountNo": account_no,
-        "accountName": account_name,
-        "apiToken": api_token,
-        "sepayConfigured": bool(api_token),
+        "maNganHang": bank_id,
+        "tenNganHang": bank_name,
+        "soTaiKhoan": account_no,
+        "tenChuTaiKhoan": account_name,
+        "maTokenSepay": api_token,
+        "daCauHinhSepay": bool(api_token),
     }
 
 
@@ -56,15 +57,15 @@ def _parse_datetime_safe(val: Optional[str]) -> Optional[datetime]:
     return None
 
 
-def _matches_order_transfer_content(tx_content: str, order_id: str) -> bool:
-    """So khớp chính xác mã đơn trong nội dung chuyển khoản (tránh DH1 khớp nhầm DH12)."""
-    digits = re.sub(r"\D", "", str(order_id))
+def _matches_order_transfer_content(tx_content: str, order_id: str, order_db_id: Optional[int] = None) -> bool:
+    """So khớp chính xác mã đơn số nguyên cấu trúc (VD: HOANONG DH261223002), tránh khớp nhầm tiền tố."""
+    digits = str(order_db_id) if order_db_id is not None else re.sub(r"\D", "", str(order_id or ""))
     content_up = (tx_content or "").upper()
     if digits:
         pattern = rf"HOANONG[\s\-_]*DH[\s\-_]*0*{int(digits)}(?!\d)"
         return re.search(pattern, content_up) is not None
     expected_norm = _normalize_code(_build_transfer_content(order_id))
-    return expected_norm in _normalize_code(content_up)
+    return bool(expected_norm and expected_norm in _normalize_code(content_up))
 
 
 def _is_tx_after_order(tx_date_str: Optional[str], order_created_raw: Optional[str], tolerance_minutes: int = 5) -> bool:
@@ -79,7 +80,7 @@ def _is_tx_after_order(tx_date_str: Optional[str], order_created_raw: Optional[s
 
 
 def _build_transfer_content(order_id: str) -> str:
-    digits = re.sub(r"\D", "", str(order_id))
+    digits = re.sub(r"\D", "", str(order_id or ""))
     return f"HOANONG DH{digits}" if digits else f"HOANONG {order_id}"
 
 
@@ -87,17 +88,17 @@ def _build_vietqr_url(cfg: Dict[str, Any], amount: int, transfer_content: str) -
     params = urllib.parse.urlencode({
         "amount": max(0, int(amount)),
         "addInfo": transfer_content,
-        "accountName": cfg["accountName"],
+        "accountName": cfg["tenChuTaiKhoan"],
     })
-    return f"https://img.vietqr.io/image/{cfg['bankId']}-{cfg['accountNo']}-compact2.png?{params}"
+    return f"https://img.vietqr.io/image/{cfg['maNganHang']}-{cfg['soTaiKhoan']}-compact2.png?{params}"
 
 
 def _fetch_sepay_transactions(cfg: Dict[str, Any], limit: int = 20) -> List[Dict[str, Any]]:
-    token = cfg.get("apiToken") or ""
+    token = cfg.get("maTokenSepay") or ""
     if not token:
         return []
     query = urllib.parse.urlencode({
-        "account_number": cfg["accountNo"],
+        "account_number": cfg["soTaiKhoan"],
         "limit": limit,
     })
     url = f"https://my.sepay.vn/userapi/transactions/list?{query}"
@@ -123,15 +124,15 @@ def _fetch_sepay_transactions(cfg: Dict[str, Any], limit: int = 20) -> List[Dict
 def get_public_payment_config():
     cfg = _get_payment_config()
     return {
-        "bankId": cfg["bankId"],
-        "bankName": cfg["bankName"],
-        "accountNo": cfg["accountNo"],
-        "accountName": cfg["accountName"],
-        "sepayConfigured": cfg["sepayConfigured"],
+        "maNganHang": cfg["maNganHang"],
+        "tenNganHang": cfg["tenNganHang"],
+        "soTaiKhoan": cfg["soTaiKhoan"],
+        "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+        "daCauHinhSepay": cfg["daCauHinhSepay"],
     }
 
 
-@router.get("/sepay-transactions", summary="Lấy lịch sử giao dịch SePay & đối soát đơn hàng cho Admin")
+@router.get("/sepay-transactions", dependencies=[Depends(require_roles("admin"))], summary="Lấy lịch sử giao dịch SePay & đối soát đơn hàng cho Admin")
 def get_sepay_transactions_for_admin(
     limit: int = 50,
     tx_type: str = "all",
@@ -142,15 +143,16 @@ def get_sepay_transactions_for_admin(
     và tự động đối soát với bảng DonHang trong MySQL.
     """
     cfg = _get_payment_config()
-    if not cfg["sepayConfigured"]:
+    if not cfg["daCauHinhSepay"]:
         return {
-            "connected": False,
-            "bankName": cfg["bankName"],
-            "accountNo": cfg["accountNo"],
-            "accountName": cfg["accountName"],
-            "error": "Chưa cấu hình SEPAY_API_TOKEN trong file .env",
-            "summary": {"totalCount": 0, "totalIn": 0, "totalOut": 0, "matchedCount": 0},
-            "transactions": [],
+            "daKetNoi": False,
+            "tenNganHang": cfg["tenNganHang"],
+            "soTaiKhoan": cfg["soTaiKhoan"],
+            "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+            "loi": "Chưa cấu hình SEPAY_API_TOKEN trong file .env",
+            "tongQuan": {"tongSoGiaoDich": 0, "tongTienVao": 0, "tongTienRa": 0, "soDonKhop": 0, "soDonChoQr": 0},
+            "donChoQr": [],
+            "giaoDich": [],
         }
 
     safe_limit = max(1, min(int(limit or 50), 100))
@@ -158,28 +160,31 @@ def get_sepay_transactions_for_admin(
         raw_txs = _fetch_sepay_transactions(cfg, limit=safe_limit)
     except urllib.error.HTTPError as http_err:
         return {
-            "connected": False,
-            "bankName": cfg["bankName"],
-            "accountNo": cfg["accountNo"],
-            "accountName": cfg["accountName"],
-            "error": f"SePay API trả về lỗi HTTP {http_err.code}",
-            "summary": {"totalCount": 0, "totalIn": 0, "totalOut": 0, "matchedCount": 0},
-            "transactions": [],
+            "daKetNoi": False,
+            "tenNganHang": cfg["tenNganHang"],
+            "soTaiKhoan": cfg["soTaiKhoan"],
+            "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+            "loi": f"SePay API trả về lỗi HTTP {http_err.code}",
+            "tongQuan": {"tongSoGiaoDich": 0, "tongTienVao": 0, "tongTienRa": 0, "soDonKhop": 0, "soDonChoQr": 0},
+            "donChoQr": [],
+            "giaoDich": [],
         }
     except Exception as exc:
         return {
-            "connected": False,
-            "bankName": cfg["bankName"],
-            "accountNo": cfg["accountNo"],
-            "accountName": cfg["accountName"],
-            "error": f"Không thể kết nối SePay API: {str(exc)}",
-            "summary": {"totalCount": 0, "totalIn": 0, "totalOut": 0, "matchedCount": 0},
-            "transactions": [],
+            "daKetNoi": False,
+            "tenNganHang": cfg["tenNganHang"],
+            "soTaiKhoan": cfg["soTaiKhoan"],
+            "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+            "loi": f"Không thể kết nối SePay API: {str(exc)}",
+            "tongQuan": {"tongSoGiaoDich": 0, "tongTienVao": 0, "tongTienRa": 0, "soDonKhop": 0, "soDonChoQr": 0},
+            "donChoQr": [],
+            "giaoDich": [],
         }
 
-    # Lấy toàn bộ đơn hàng trong MySQL để tự động đối soát theo mã DH...
     all_orders = db.get_all_orders()
-    orders_by_id = {str(o["maDonHang"]).upper(): o for o in all_orders}
+    orders_by_code = {str(o["maDonHang"]).upper(): o for o in all_orders}
+    orders_by_compact = {_normalize_code(o["maDonHang"]): o for o in all_orders}
+    orders_by_num = {int(o["maDonHangSo"]): o for o in all_orders if o.get("maDonHangSo") is not None}
 
     items: List[Dict[str, Any]] = []
     total_in = 0
@@ -207,12 +212,11 @@ def get_sepay_transactions_for_admin(
             if search_clean not in haystack:
                 continue
 
-        # Tự động đối soát xem nội dung chuyển khoản có chứa mã đơn DH<số>
         matched_order = None
-        m = re.search(r"DH[\s\-]?(\d+)", content, flags=re.IGNORECASE)
+        m = re.search(r"DH[\s\-]?(\d+)(?!\d)", content, flags=re.IGNORECASE)
         if m:
-            candidate_id = f"DH-{int(m.group(1))}"
-            matched_order = orders_by_id.get(candidate_id)
+            raw_digits = m.group(1)
+            matched_order = orders_by_num.get(int(raw_digits)) or orders_by_code.get(f"DH-{raw_digits}")
 
         if is_in:
             total_in += amount_in
@@ -222,21 +226,21 @@ def get_sepay_transactions_for_admin(
             matched_count += 1
 
         items.append({
-            "id": tx.get("id"),
-            "bankBrandName": tx.get("bank_brand_name") or cfg["bankName"],
-            "accountNumber": tx.get("account_number") or cfg["accountNo"],
-            "transactionDate": tx_date,
-            "amountIn": amount_in,
-            "amountOut": amount_out,
-            "direction": tx_dir,
-            "content": content,
-            "referenceNumber": ref_no,
-            "accumulated": int(float(tx.get("accumulated") or 0)) if tx.get("accumulated") is not None else None,
-            "matchedOrderId": matched_order["maDonHang"] if matched_order else None,
-            "matchedOrderStatus": matched_order["trangThai"] if matched_order else None,
-            "matchedOrderPaid": bool(matched_order.get("daXacNhanThanhToan")) if matched_order else False,
-            "matchedOrderTotal": matched_order["tongTien"] if matched_order else None,
-            "matchedCustomerName": matched_order["tenNguoiNhan"] if matched_order else None,
+            "maGiaoDich": tx.get("id"),
+            "tenNganHang": tx.get("bank_brand_name") or cfg["tenNganHang"],
+            "soTaiKhoan": tx.get("account_number") or cfg["soTaiKhoan"],
+            "ngayGiaoDich": tx_date,
+            "soTienVao": amount_in,
+            "soTienRa": amount_out,
+            "loaiGiaoDich": tx_dir,
+            "noiDung": content,
+            "maThamChieu": ref_no,
+            "soDuLuyKe": int(float(tx.get("accumulated") or 0)) if tx.get("accumulated") is not None else None,
+            "maDonKhop": matched_order["maDonHang"] if matched_order else None,
+            "trangThaiDonKhop": matched_order["trangThai"] if matched_order else None,
+            "daThanhToanDonKhop": bool(matched_order.get("daXacNhanThanhToan")) if matched_order else False,
+            "tongTienDonKhop": matched_order["tongTien"] if matched_order else None,
+            "tenKhachDonKhop": matched_order["tenNguoiNhan"] if matched_order else None,
         })
 
     pending_qr_orders = [
@@ -256,19 +260,19 @@ def get_sepay_transactions_for_admin(
     ]
 
     return {
-        "connected": True,
-        "bankName": cfg["bankName"],
-        "accountNo": cfg["accountNo"],
-        "accountName": cfg["accountName"],
-        "summary": {
-            "totalCount": len(items),
-            "totalIn": total_in,
-            "totalOut": total_out,
-            "matchedCount": matched_count,
-            "pendingQrCount": len(pending_qr_orders),
+        "daKetNoi": True,
+        "tenNganHang": cfg["tenNganHang"],
+        "soTaiKhoan": cfg["soTaiKhoan"],
+        "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+        "tongQuan": {
+            "tongSoGiaoDich": len(items),
+            "tongTienVao": total_in,
+            "tongTienRa": total_out,
+            "soDonKhop": matched_count,
+            "soDonChoQr": len(pending_qr_orders),
         },
-        "pendingQrOrders": pending_qr_orders,
-        "transactions": items,
+        "donChoQr": pending_qr_orders,
+        "giaoDich": items,
     }
 
 
@@ -289,17 +293,17 @@ def create_vietqr_order(order_data: OrderCreate):
     qr_url = _build_vietqr_url(cfg, order.tongTien, transfer_content)
 
     return {
-        "order": order.model_dump(),
-        "payment": {
+        "donHang": order.model_dump(),
+        "thanhToan": {
             "maDonHang": order.maDonHang,
             "soTien": order.tongTien,
             "noiDungChuyenKhoan": transfer_content,
-            "bankId": cfg["bankId"],
-            "bankName": cfg["bankName"],
-            "accountNo": cfg["accountNo"],
-            "accountName": cfg["accountName"],
-            "qrUrl": qr_url,
-            "sepayConfigured": cfg["sepayConfigured"],
+            "maNganHang": cfg["maNganHang"],
+            "tenNganHang": cfg["tenNganHang"],
+            "soTaiKhoan": cfg["soTaiKhoan"],
+            "tenChuTaiKhoan": cfg["tenChuTaiKhoan"],
+            "duongDanQr": qr_url,
+            "daCauHinhSepay": cfg["daCauHinhSepay"],
         },
     }
 
@@ -308,7 +312,7 @@ def create_vietqr_order(order_data: OrderCreate):
 def check_payment_status(order_id: str):
     """
     Kiểm tra xem đơn hàng đã được thanh toán chưa:
-    1. Nếu MySQL đã ở trạng thái đã thanh toán -> trả về paid=True ngay.
+    1. Nếu MySQL đã ở trạng thái đã thanh toán -> trả về daThanhToan=True ngay.
     2. Nếu đang Chờ thanh toán -> gọi SePay API tra cứu giao dịch nhận tiền khớp số tiền & nội dung.
     """
     order = db.get_order(order_id)
@@ -317,26 +321,26 @@ def check_payment_status(order_id: str):
 
     if order["trangThai"] == "Đã hủy":
         return {
-            "paid": False,
-            "cancelled": True,
-            "order": order,
+            "daThanhToan": False,
+            "daHuy": True,
+            "donHang": order,
             "message": "Đơn hàng đã bị hủy.",
         }
 
     if order.get("daXacNhanThanhToan"):
         return {
-            "paid": True,
-            "order": order,
-            "source": "database",
+            "daThanhToan": True,
+            "donHang": order,
+            "nguonXacNhan": "database",
             "message": "Đơn hàng đã được thanh toán thành công!",
         }
 
     cfg = _get_payment_config()
-    if not cfg["sepayConfigured"]:
+    if not cfg["daCauHinhSepay"]:
         return {
-            "paid": False,
-            "order": order,
-            "sepayConfigured": False,
+            "daThanhToan": False,
+            "donHang": order,
+            "daCauHinhSepay": False,
             "message": "Chưa cấu hình SEPAY_API_TOKEN trong file .env",
         }
 
@@ -349,16 +353,16 @@ def check_payment_status(order_id: str):
         transactions = _fetch_sepay_transactions(cfg, limit=50)
     except urllib.error.HTTPError as http_err:
         return {
-            "paid": False,
-            "order": order,
-            "sepayError": f"SePay HTTP {http_err.code}",
+            "daThanhToan": False,
+            "donHang": order,
+            "loiSepay": f"SePay HTTP {http_err.code}",
             "message": "Đang kết nối lại tới SePay để kiểm tra giao dịch...",
         }
     except Exception as exc:
         return {
-            "paid": False,
-            "order": order,
-            "sepayError": str(exc),
+            "daThanhToan": False,
+            "donHang": order,
+            "loiSepay": str(exc),
             "message": "Tạm thời chưa gọi được SePay, hệ thống sẽ tự thử lại...",
         }
 
@@ -370,7 +374,7 @@ def check_payment_status(order_id: str):
 
         if amount_in < expected_amount:
             continue
-        if not _matches_order_transfer_content(tx_content, order["maDonHang"]):
+        if not _matches_order_transfer_content(tx_content, order["maDonHang"], order_db_id=order_db_id):
             continue
         # Bắt buộc giao dịch phải xảy ra SAU khi tạo đơn hàng (chặn khớp nhầm giao dịch cũ từ ngày trước / DB cũ)
         if not _is_tx_after_order(tx_date, order_created_raw):
@@ -381,25 +385,25 @@ def check_payment_status(order_id: str):
 
         updated = db.mark_order_paid(order["maDonHang"], tx_ref=tx_ref, amount=int(amount_in))
         return {
-            "paid": True,
-            "order": updated or order,
-            "source": "sepay",
-            "transaction": {
-                "id": tx.get("id"),
-                "referenceNumber": tx_ref,
-                "amountIn": int(amount_in),
-                "content": tx_content,
-                "transactionDate": tx_date,
+            "daThanhToan": True,
+            "donHang": updated or order,
+            "nguonXacNhan": "sepay",
+            "giaoDich": {
+                "maGiaoDich": tx.get("id"),
+                "maThamChieu": tx_ref,
+                "soTienVao": int(amount_in),
+                "noiDung": tx_content,
+                "ngayGiaoDich": tx_date,
             },
-            "message": f"Đã nhận {int(amount_in):,}đ qua {cfg['bankName']}! Thanh toán thành công.",
+            "message": f"Đã nhận {int(amount_in):,}đ qua {cfg['tenNganHang']}! Thanh toán thành công.",
         }
 
     return {
-        "paid": False,
-        "order": order,
-        "checkedCount": len(transactions),
-        "expectedContent": expected_content,
-        "expectedAmount": expected_amount,
+        "daThanhToan": False,
+        "donHang": order,
+        "soGiaoDichDaKiemTra": len(transactions),
+        "noiDungCanKhop": expected_content,
+        "soTienCanKhop": expected_amount,
         "message": "Đang chờ nhận tiền từ TPBank / MoMo...",
     }
 
@@ -410,7 +414,7 @@ async def sepay_webhook(request: Request):
     body = await request.json()
     transfer_type = str(body.get("transferType") or "in").lower()
     if transfer_type != "in":
-        return {"success": True, "ignored": True}
+        return {"success": True, "boQua": True}
 
     amount = int(float(body.get("transferAmount") or 0))
     content = str(body.get("content") or "")
@@ -419,34 +423,34 @@ async def sepay_webhook(request: Request):
 
     match = re.search(r"DH[\s\-]?(\d+)(?!\d)", content, flags=re.IGNORECASE)
     if not match:
-        return {"success": True, "matched": False, "message": "Không tìm thấy mã đơn hàng trong nội dung"}
-
+        return {"success": True, "daKhop": False, "message": "Không tìm thấy mã đơn hàng trong nội dung"}
     order_id = f"DH-{int(match.group(1))}"
     order = db.get_order(order_id)
     if not order:
-        return {"success": True, "matched": False, "message": f"Không tìm thấy đơn {order_id}"}
+        return {"success": True, "daKhop": False, "message": f"Không tìm thấy đơn {order_id}"}
 
     if order.get("trangThai") == "Đã hủy":
-        return {"success": True, "matched": False, "message": f"Đơn {order_id} đã bị hủy"}
+        return {"success": True, "daKhop": False, "message": f"Đơn {order_id} đã bị hủy"}
 
     if tx_date and not _is_tx_after_order(tx_date, order.get("ngayDatGoc") or order.get("ngayDat")):
-        return {"success": True, "matched": False, "message": "Giao dịch diễn ra trước thời điểm tạo đơn hàng"}
+        return {"success": True, "daKhop": False, "message": "Giao dịch diễn ra trước thời điểm tạo đơn hàng"}
 
     if ref_code and db.is_tx_ref_used(ref_code, exclude_order_id=order.get("maDonHangSo")):
-        return {"success": True, "matched": False, "message": "Mã tham chiếu giao dịch đã được sử dụng cho đơn khác"}
+        return {"success": True, "daKhop": False, "message": "Mã tham chiếu giao dịch đã được sử dụng cho đơn khác"}
 
     if amount >= int(order["tongTien"]):
         updated = db.mark_order_paid(order_id, tx_ref=ref_code, amount=amount)
-        return {"success": True, "matched": True, "maDonHang": order_id, "order": updated}
+        return {"success": True, "daKhop": True, "maDonHang": order_id, "donHang": updated}
 
-    return {"success": True, "matched": False, "message": "Số tiền chuyển nhỏ hơn tổng đơn hàng"}
+    return {"success": True, "daKhop": False, "message": "Số tiền chuyển nhỏ hơn tổng đơn hàng"}
 
 
 @router.post("/{order_id}/confirm-manual", summary="Xác nhận nhận tiền: COD (NV Bán hàng/Admin) hoặc đối soát QR SePay (chỉ Admin)")
 def confirm_payment_manual(
     order_id: str,
-    actor_id: Optional[int] = Query(None, description="ID tài khoản thực hiện xác nhận"),
+    actor_id: Optional[int] = Query(None, description="(Không còn dùng trực tiếp, ưu tiên JWT hiện tại)"),
     tx_ref: Optional[str] = Query(None, description="Mã tham chiếu giao dịch SePay (nếu Admin đối soát)"),
+    current_user: dict = Depends(require_roles("sales", "admin")),
 ):
     order = db.get_order(order_id)
     if not order:
@@ -455,21 +459,13 @@ def confirm_payment_manual(
         raise HTTPException(status_code=400, detail="Đơn hàng đã bị hủy, không thể xác nhận thanh toán!")
 
     is_cod = (order.get("phuongThucThanhToan") or "COD").strip().upper() == "COD"
-    actor = db.get_user_by_id(actor_id) if actor_id is not None else None
-    actor_role = (actor.get("vaiTro") if actor else "") or ""
+    actor_role = str(current_user.get("vaiTro") or "")
 
-    if not is_cod:
-        if actor_role != "admin":
-            raise HTTPException(
-                status_code=403,
-                detail="Nhân viên bán hàng không được phép xác nhận thủ công đơn chuyển khoản QR! Vui lòng chờ SePay tự động xác nhận hoặc liên hệ Quản trị viên đối soát trên lịch sử giao dịch SePay.",
-            )
-    else:
-        if actor is not None and actor_role not in ("admin", "sales"):
-            raise HTTPException(
-                status_code=403,
-                detail="Chỉ Nhân viên bán hàng hoặc Quản trị viên mới có quyền xác nhận đã nhận tiền COD!",
-            )
+    if not is_cod and actor_role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Nhân viên bán hàng không được phép xác nhận thủ công đơn chuyển khoản QR! Vui lòng chờ SePay tự động xác nhận hoặc liên hệ Quản trị viên đối soát trên lịch sử giao dịch SePay.",
+        )
 
     clean_ref = (tx_ref or "").strip()
     ref_to_save = "COD_CONFIRMED" if is_cod else (clean_ref or "ADMIN_SEPAY")
@@ -480,9 +476,9 @@ def confirm_payment_manual(
         else f"Quản trị viên đã đối soát SePay và chuyển đơn #{order['maDonHang']} sang 'Đã thanh toán - Chờ xử lý'!"
     )
     return {
-        "paid": True,
-        "order": updated,
-        "source": "manual_cod" if is_cod else "admin_sepay_reconcile",
+        "daThanhToan": True,
+        "donHang": updated,
+        "nguonXacNhan": "manual_cod" if is_cod else "admin_sepay_reconcile",
         "message": msg,
     }
 
@@ -493,10 +489,10 @@ def cancel_pending_qr_order(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
     if order.get("daXacNhanThanhToan") or order["trangThai"] not in ("Chờ xử lý", "Chờ thanh toán", "ChoThanhToan", "ChoXacNhan"):
-        return {"cancelled": False, "order": order, "message": "Đơn hàng không còn ở trạng thái chờ thanh toán"}
+        return {"daHuy": False, "donHang": order, "message": "Đơn hàng không còn ở trạng thái chờ thanh toán"}
     updated = db.cancel_pending_payment_order(order["maDonHang"])
     return {
-        "cancelled": True,
-        "order": updated,
+        "daHuy": True,
+        "donHang": updated,
         "message": f"Đã hủy giao dịch đơn #{order['maDonHang']} và giữ nguyên giỏ hàng của bạn.",
     }

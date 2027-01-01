@@ -4,7 +4,6 @@ from backend.repositories.base_repository import *  # noqa: F401, F403
 class ContentRepository:
     """Truy vấn BaiViet và DanhGia."""
 
-    # ================= BÀI VIẾT & TIN TỨC (BaiViet — 1-1 Tiếng Việt) =================
     def _attach_related_products(self, articles: List[Dict]) -> List[Dict]:
         all_ids = set()
         for a in articles:
@@ -98,19 +97,26 @@ class ContentRepository:
         art = self._row_to_article(row, article_id)
         return self._attach_related_products([art])[0]
 
-    def create_article(self, payload: Any, author_id: int = 1) -> Dict:
+    def create_article(self, payload: Any, author_id: Optional[int] = None) -> Dict:
         full_content = (payload.noiDung or "").strip()
         summary = (payload.moTaTomTat or "").strip()
         if summary and summary not in full_content:
             full_content = f"{summary}\n\n{full_content}" if full_content else summary
         with db_cursor(commit=True) as cur:
+            resolved_author = author_id
+            if resolved_author:
+                cur.execute("SELECT maNguoiDung FROM NguoiDung WHERE maNguoiDung = %s", (resolved_author,))
+                if not cur.fetchone():
+                    resolved_author = _resolve_default_user_id(cur, "QuanTriVien")
+            else:
+                resolved_author = _resolve_default_user_id(cur, "QuanTriVien")
             cur.execute(
                 """
                 INSERT INTO BaiViet (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang, trangThai, moTaTomTat)
                 VALUES (%s, %s, %s, %s, %s, NOW(), 'HienThi', %s)
                 """,
                 (
-                    author_id,
+                    resolved_author,
                     payload.tieuDe.strip(),
                     full_content,
                     (payload.hinhAnh or "").strip() or DEFAULT_PLANT_PLACEHOLDER,
@@ -174,7 +180,6 @@ class ContentRepository:
             return row["tieuDe"]
 
 
-    # ================= ĐÁNH GIÁ (FK -> GiongTrong.maGiongTrong) =================
     @staticmethod
     def _encode_review_content(comment: str, media: Optional[List[Any]] = None) -> str:
         clean_comment = (comment or "").strip()
@@ -259,7 +264,6 @@ class ContentRepository:
 
     def create_review(self, payload: Any, customer_id: int) -> Dict:
         with db_cursor(commit=True) as cur:
-            # Ưu tiên lấy đúng maGiongTrong mà khách đã mua trong đơn Giao thành công
             cur.execute(
                 """
                 SELECT ct.maGiongTrong

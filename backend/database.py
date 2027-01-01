@@ -1,12 +1,13 @@
 """
 Lớp tổng hợp truy vấn CSDL MySQL (hoanong_erd_2 — chuẩn 1-1 Tiếng Việt ERD).
-Toàn bộ câu SQL đã được tách gọn theo từng nhóm bảng trong thư mục backend/repositories/:
-  - user_repository.py      : NguoiDung
-  - plant_repository.py     : DanhMucGiongCay, GiongCay, GiongTrong, CamNang, ChiTietCamNang
-  - promotion_repository.py : UuDaiMuaGiong, ChiTietUuDaiMuaGiong, TheGiamGia
-  - content_repository.py   : BaiViet, DanhGia
-  - order_repository.py     : DonHang, ChiTietDonHang, DiaChiGiaoHang
-  - report_repository.py    : Báo cáo doanh thu & tồn kho
+Các truy vấn được tách gọn theo nhóm bảng trong backend/repositories/:
+  - user_repository.py           : NguoiDung
+  - plant_repository.py          : DanhMucGiongCay, GiongCay, GiongTrong, CamNang, ChiTietCamNang
+  - promotion_repository.py      : UuDaiMuaGiong, ChiTietUuDaiMuaGiong, TheGiamGia
+  - article_review_repository.py : BaiViet, DanhGia
+  - order_repository.py          : DonHang, ChiTietDonHang, DiaChiGiaoHang
+  - chat_repository.py           : TinNhanHoTro
+  - report_repository.py         : Báo cáo doanh thu & tồn kho
 """
 
 from typing import Dict
@@ -19,6 +20,7 @@ from backend.repositories import (
     ContentRepository,
     OrderRepository,
     ReportRepository,
+    ChatRepository,
 )
 
 
@@ -29,11 +31,11 @@ class MySQLDatabase(
     ContentRepository,
     OrderRepository,
     ReportRepository,
+    ChatRepository,
 ):
-    """Lớp truy vấn dữ liệu tổng hợp từ MySQL (kế thừa 6 Repository theo từng nhóm nghiệp vụ)."""
+    """Lớp truy vấn dữ liệu tổng hợp từ MySQL (kế thừa 7 Repository theo từng nhóm nghiệp vụ)."""
 
     def __init__(self):
-        # Bộ đệm nhẹ lưu phản hồi đánh giá và lượt xem bài viết (cột mở rộng nhẹ không ảnh hưởng ERD)
         self._review_replies: Dict[int, Dict[str, str]] = {}
         self._article_views: Dict[int, int] = {}
 

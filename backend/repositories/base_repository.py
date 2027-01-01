@@ -1,13 +1,13 @@
 import calendar
 import json
 import re
+import unicodedata
 from typing import List, Dict, Optional, Any
 from datetime import datetime, date, timedelta
 import pymysql
 from backend.db_mysql import db_cursor
 from backend.models import Product, OrderResponse, OrderCreate, OrderItem
 
-# Ảnh logo đại diện tạm của HOA NÔNG SEEDLINGS khi bản ghi chưa có ảnh thật
 DEFAULT_PLANT_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
 SELLABLE_BATCH_STATUSES = ("DangBan", "DaThuHoach")
 ALLOWED_BATCH_STATUSES = {"DangGieo", "DangBan", "HetHang", "HetHan", "DangChamSoc", "DaThuHoach", "DaHuy"}
@@ -64,6 +64,11 @@ UI_TO_DB_ORDER_STATUS: Dict[str, str] = {
 LARAVEL_DEMO_BCRYPT = "$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
 
 
+def _strip_vn_accents(s: str) -> str:
+    nfd = unicodedata.normalize("NFD", str(s or "").strip().lower().replace("đ", "d"))
+    return re.sub(r"\s+", " ", "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn"))
+
+
 def _resolve_image(url: Optional[str], fallback: str) -> str:
     if not url or "hoanongfarm.vn" in url:
         return fallback
@@ -94,11 +99,25 @@ def _map_db_role_to_app(vai_tro: str, email: str = "") -> str:
 
 
 def _parse_order_id(order_id: str) -> Optional[int]:
-    s = str(order_id).strip().upper()
-    for prefix in ("DH-", "HN-", "NQ-", "#"):
+    s = str(order_id or "").strip().upper().lstrip("#")
+    for prefix in ("DH-", "HN-", "NQ-", "DH", "HN", "NQ"):
         if s.startswith(prefix):
             s = s[len(prefix):]
+            break
     return int(s) if s.isdigit() else None
+
+
+def _resolve_default_user_id(cur: Any, preferred_role: str = "QuanTriVien") -> int:
+    cur.execute(
+        "SELECT maNguoiDung FROM NguoiDung WHERE vaiTro = %s ORDER BY maNguoiDung ASC LIMIT 1",
+        (preferred_role,),
+    )
+    row = cur.fetchone()
+    if row:
+        return int(row["maNguoiDung"])
+    cur.execute("SELECT maNguoiDung FROM NguoiDung ORDER BY maNguoiDung ASC LIMIT 1")
+    row = cur.fetchone()
+    return int(row["maNguoiDung"]) if row else 1
 
 
 def _format_date_raw(val: Any) -> Optional[str]:
@@ -146,6 +165,7 @@ __all__ = [
     "calendar",
     "json",
     "re",
+    "unicodedata",
     "List",
     "Dict",
     "Optional",
@@ -167,11 +187,13 @@ __all__ = [
     "DB_TO_UI_ORDER_STATUS",
     "UI_TO_DB_ORDER_STATUS",
     "LARAVEL_DEMO_BCRYPT",
+    "_strip_vn_accents",
     "_normalize_batch_status",
     "_resolve_image",
     "_format_dt",
     "_map_db_role_to_app",
     "_parse_order_id",
+    "_resolve_default_user_id",
     "_format_date_raw",
     "_format_date_vn",
     "_add_one_month",

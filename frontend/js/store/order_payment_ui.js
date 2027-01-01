@@ -1,13 +1,6 @@
-// ============================================================================
-// ORDER CHECKOUT: Mã giảm giá, Thanh toán, Đặt hàng, Đặt lại đơn hủy & VietQR SePay
-// ============================================================================
-
-// ================= TRẠNG THÁI ĐẶT LẠI ĐƠN ĐÃ HỦY (TÁCH RIÊNG GIỎ HÀNG) =================
 let checkoutOverrideItems = null;
 let checkoutReorderOrderId = null;
 
-
-// ================= COUPON HANDLER (DÙNG CHUNG CHO GIỎ HÀNG & TRANG THANH TOÁN) =================
 async function applyCouponByCode(rawCode, source = 'cart') {
   const code = String(rawCode || '').trim().toUpperCase();
   const cartMsg = document.getElementById('couponMessage');
@@ -42,7 +35,7 @@ async function applyCouponByCode(rawCode, source = 'cart') {
 
   if (isApiConnected) {
     try {
-      const res = await fetch(`${API_BASE}/api/coupons/apply`, {
+      const res = await fetch(`${API_BASE}/api/orders/coupons/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ maGiamGia: code, tamTinh: subtotal })
@@ -111,6 +104,18 @@ function removeAppliedCoupon() {
   showToast('Đã gỡ mã ưu đãi khỏi đơn hàng', 'info');
 }
 
+function _estimateCheckoutCouponSavings(c, subtotal) {
+  const baseSub = Math.max(0, Number(subtotal || 0));
+  if (!c || baseSub <= 0) return 0;
+  const pct = Number(c.phanTramGiam || 0);
+  const directDiscount = pct > 0
+    ? Math.min(Math.round(baseSub * pct / 100), Number(c.giamToiDa || 0) || baseSub)
+    : Math.min(Number(c.khuyenMai || c.giamToiDa || 0), baseSub);
+  const codeUp = String(c.maGiamGia || '').toUpperCase();
+  const freeshipBonus = (baseSub < 300000 && codeUp.includes('FREESHIP')) ? 30000 : 0;
+  return Math.max(0, directDiscount + freeshipBonus);
+}
+
 function renderCheckoutCoupons(subtotalVal = null) {
   const box = document.getElementById('checkoutAvailableCoupons');
   if (!box) return;
@@ -124,33 +129,54 @@ function renderCheckoutCoupons(subtotalVal = null) {
     return;
   }
 
-  // Sắp xếp mã đủ điều kiện lên trước
-  activeList.sort((a, b) => {
-    const aOk = subtotal >= Math.max(0, Number(a.donToiThieu || 0)) ? 0 : 1;
-    const bOk = subtotal >= Math.max(0, Number(b.donToiThieu || 0)) ? 0 : 1;
-    if (aOk !== bOk) return aOk - bOk;
-    return Number(a.donToiThieu || 0) - Number(b.donToiThieu || 0);
-  });
-
-  box.innerHTML = activeList.map(c => {
+  const enriched = activeList.map(c => {
     const minReq = Math.max(0, Number(c.donToiThieu || 0));
     const eligible = subtotal > 0 && subtotal >= minReq;
-    const isApplied = appliedCoupon && appliedCoupon.toUpperCase() === String(c.maGiamGia || '').toUpperCase();
+    const savings = eligible ? _estimateCheckoutCouponSavings(c, subtotal) : 0;
+    const potentialSavings = _estimateCheckoutCouponSavings(c, Math.max(subtotal, minReq));
+    const missing = Math.max(0, minReq - subtotal);
+    return { c, minReq, eligible, savings, potentialSavings, missing };
+  });
+
+  // Ưu tiên voucher đủ điều kiện có mức tiết kiệm thực tế cao nhất lên trên cùng
+  enriched.sort((a, b) => {
+    if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+    if (a.eligible) {
+      if (b.savings !== a.savings) return b.savings - a.savings;
+      if (a.minReq !== b.minReq) return a.minReq - b.minReq;
+    } else {
+      if (a.missing !== b.missing) return a.missing - b.missing;
+      if (b.potentialSavings !== a.potentialSavings) return b.potentialSavings - a.potentialSavings;
+    }
+    return String(a.c.maGiamGia || '').localeCompare(String(b.c.maGiamGia || ''));
+  });
+
+  const bestEligibleCode = (enriched[0] && enriched[0].eligible && enriched[0].savings > 0)
+    ? String(enriched[0].c.maGiamGia || '').toUpperCase()
+    : null;
+
+  box.innerHTML = enriched.map(({ c, minReq, eligible, savings, missing }) => {
+    const codeUp = String(c.maGiamGia || '').toUpperCase();
+    const isApplied = appliedCoupon && appliedCoupon.toUpperCase() === codeUp;
+    const isBest = Boolean(bestEligibleCode && codeUp === bestEligibleCode);
     const discountText = Number(c.phanTramGiam || 0) > 0
       ? `Giảm ${c.phanTramGiam}%`
       : `Giảm ${formatVND(c.khuyenMai || c.giamToiDa || 0)}`;
-    const missing = Math.max(0, minReq - subtotal);
 
     return `
       <div class="p-2.5 rounded border flex items-center justify-between gap-2 transition ${
         isApplied
           ? 'bg-emerald-50 border-brand-500 ring-1 ring-brand-400'
-          : (eligible ? 'bg-white border-slate-200 hover:border-brand-400 hover:bg-emerald-50/30' : 'bg-slate-50 border-slate-200/80 opacity-75')
+          : (isBest
+            ? 'bg-emerald-50/50 border-brand-400 hover:border-brand-500 hover:bg-emerald-50'
+            : (eligible ? 'bg-white border-slate-200 hover:border-brand-400 hover:bg-emerald-50/30' : 'bg-slate-50 border-slate-200/80 opacity-75'))
       }">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono font-extrabold text-xs text-brand-700">${c.maGiamGia}</span>
+            ${isBest ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-brand-600 text-white">Tốt nhất</span>` : ''}
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${discountText}</span>
+            ${eligible && !isBest && savings > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/80">-${formatVND(savings)}</span>` : ''}
             <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${minReq > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : 'bg-slate-100 text-slate-600'}">
               ${minReq > 0 ? `Đơn từ ${formatVND(minReq)}` : 'Mọi đơn'}
             </span>
@@ -163,7 +189,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
             Đang dùng
           </span>
         ` : (eligible ? `
-          <button type="button" onclick="applyCheckoutCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600 text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
+          <button type="button" onclick="applyCheckoutCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded ${isBest ? 'bg-brand-600 hover:bg-brand-700 text-white border border-brand-600' : 'bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600'} text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
             Chọn mã
           </button>
         ` : `
@@ -176,8 +202,6 @@ function renderCheckoutCoupons(subtotalVal = null) {
   }).join('');
 }
 
-
-// ================= CHECKOUT MODAL & ĐẶT LẠI ĐƠN ĐÃ HỦY =================
 function getActiveCheckoutItems() {
   if (Array.isArray(checkoutOverrideItems)) {
     return checkoutOverrideItems;
@@ -311,7 +335,6 @@ function reorderCancelledOrder(orderId) {
   openCheckoutModal({ reorderOrder: order, items: validItems });
 }
 
-// Checkout Modal
 function openCheckoutModal(options = null) {
   if (!currentUser) {
     showToast('Vui lòng Đăng nhập tài khoản Khách Hàng để thanh toán đơn hàng!', 'error');
@@ -352,10 +375,8 @@ function openCheckoutModal(options = null) {
     }
   }
 
-  // Hiển thị danh sách các sản phẩm cần đặt
   renderCheckoutItemsPreview();
 
-  // Cập nhật thông tin địa chỉ mặc định của tài khoản đang đăng nhập
   const defName = (currentUser.hoTen || '').trim();
   const defPhone = (currentUser.soDienThoai || '').trim();
   const defAddr = (currentUser.diaChi || '').trim();
@@ -367,7 +388,6 @@ function openCheckoutModal(options = null) {
   if (defPhoneEl) defPhoneEl.innerText = defPhone || 'Chưa có SĐT';
   if (defAddrEl) defAddrEl.innerText = defAddr || 'Chưa có địa chỉ mặc định trong tài khoản';
 
-  // Gợi ý nhanh các địa chỉ giao hàng khác từng đặt của tài khoản này
   renderSavedOtherAddresses();
 
   const defaultRadio = document.getElementById('addrModeDefault');
@@ -405,7 +425,6 @@ function openCheckoutModal(options = null) {
     if (pmRadio) pmRadio.checked = true;
     toggleQRPreview(oldIsOnline);
   } else {
-    // Nếu tài khoản đủ tên, SĐT, địa chỉ mặc định -> mặc định chọn 'default'; ngược lại chuyển sang 'other' để nhập
     const hasCompleteDefault = defName.length >= 2 && defPhone.length >= 9 && defAddr.length >= 5;
     if (hasCompleteDefault) {
       if (defaultRadio) defaultRadio.checked = true;
@@ -419,7 +438,6 @@ function openCheckoutModal(options = null) {
     toggleQRPreview(false);
   }
 
-  // Đóng giỏ hàng nếu đang mở, đóng các trang toàn màn hình khác & mở Trang Thanh Toán toàn màn hình
   const drawer = document.getElementById('cartDrawer');
   const drawerBackdrop = document.getElementById('cartDrawerBackdrop');
   if (drawer && !drawer.classList.contains('translate-x-full')) {
@@ -487,6 +505,156 @@ function applySavedOtherAddress(idx) {
   if (addrEl) addrEl.value = btn.getAttribute('data-address') || '';
 }
 
+const VN_PROVINCES_API_BASE = 'https://provinces.open-api.vn/api';
+let _vnProvincesCache = null;
+const _vnDistrictsCache = {};
+const _vnWardsCache = {};
+
+function _getVnAddressIds(prefix) {
+  return {
+    prov: `${prefix}Province`,
+    dist: `${prefix}District`,
+    ward: `${prefix}Ward`,
+    street: `${prefix}Street`,
+    full: prefix === 'profile' ? 'accountProfileAddress' : (prefix === 'reg' ? 'regAddress' : 'orderAddress')
+  };
+}
+
+async function initVnAddressPicker(prefix = 'order') {
+  const ids = _getVnAddressIds(prefix);
+  const provEl = document.getElementById(ids.prov);
+  const distEl = document.getElementById(ids.dist);
+  const wardEl = document.getElementById(ids.ward);
+  const streetEl = document.getElementById(ids.street);
+  if (!provEl) return;
+
+  if (streetEl) streetEl.value = '';
+  if (distEl) {
+    distEl.innerHTML = '<option value="">-- Quận / Huyện --</option>';
+    distEl.disabled = true;
+  }
+  if (wardEl) {
+    wardEl.innerHTML = '<option value="">-- Phường / Xã --</option>';
+    wardEl.disabled = true;
+  }
+
+  if (!_vnProvincesCache) {
+    provEl.innerHTML = '<option value="">Đang tải 63 Tỉnh/Thành...</option>';
+    try {
+      const res = await fetch(`${VN_PROVINCES_API_BASE}/p/`);
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) _vnProvincesCache = list;
+      }
+    } catch (e) {
+      console.warn('Không thể tải API Tỉnh/Thành VN:', e);
+    }
+  }
+
+  if (Array.isArray(_vnProvincesCache) && _vnProvincesCache.length > 0) {
+    provEl.innerHTML = '<option value="">-- Tỉnh / Thành phố --</option>' +
+      _vnProvincesCache.map(p => `<option value="${p.code}">${p.name}</option>`).join('');
+  } else {
+    provEl.innerHTML = '<option value="">Không tải được API (nhập tay bên dưới)</option>';
+  }
+}
+
+async function onVnProvinceChange(prefix = 'order') {
+  const ids = _getVnAddressIds(prefix);
+  const provEl = document.getElementById(ids.prov);
+  const distEl = document.getElementById(ids.dist);
+  const wardEl = document.getElementById(ids.ward);
+  if (!provEl || !distEl || !wardEl) return;
+
+  const provCode = provEl.value;
+  wardEl.innerHTML = '<option value="">-- Phường / Xã --</option>';
+  wardEl.disabled = true;
+
+  if (!provCode) {
+    distEl.innerHTML = '<option value="">-- Quận / Huyện --</option>';
+    distEl.disabled = true;
+    syncVnComposedAddress(prefix);
+    return;
+  }
+
+  let districts = _vnDistrictsCache[provCode];
+  if (!districts) {
+    distEl.disabled = true;
+    distEl.innerHTML = '<option value="">Đang tải Quận/Huyện...</option>';
+    try {
+      const res = await fetch(`${VN_PROVINCES_API_BASE}/p/${encodeURIComponent(provCode)}?depth=2`);
+      if (res.ok) {
+        const data = await res.json();
+        districts = Array.isArray(data?.districts) ? data.districts : [];
+        _vnDistrictsCache[provCode] = districts;
+      }
+    } catch (e) {
+      districts = [];
+    }
+  }
+
+  distEl.innerHTML = '<option value="">-- Quận / Huyện --</option>' +
+    (districts || []).map(d => `<option value="${d.code}">${d.name}</option>`).join('');
+  distEl.disabled = !(districts && districts.length > 0);
+  syncVnComposedAddress(prefix);
+}
+
+async function onVnDistrictChange(prefix = 'order') {
+  const ids = _getVnAddressIds(prefix);
+  const distEl = document.getElementById(ids.dist);
+  const wardEl = document.getElementById(ids.ward);
+  if (!distEl || !wardEl) return;
+
+  const distCode = distEl.value;
+  if (!distCode) {
+    wardEl.innerHTML = '<option value="">-- Phường / Xã --</option>';
+    wardEl.disabled = true;
+    syncVnComposedAddress(prefix);
+    return;
+  }
+
+  let wards = _vnWardsCache[distCode];
+  if (!wards) {
+    wardEl.disabled = true;
+    wardEl.innerHTML = '<option value="">Đang tải Phường/Xã...</option>';
+    try {
+      const res = await fetch(`${VN_PROVINCES_API_BASE}/d/${encodeURIComponent(distCode)}?depth=2`);
+      if (res.ok) {
+        const data = await res.json();
+        wards = Array.isArray(data?.wards) ? data.wards : [];
+        _vnWardsCache[distCode] = wards;
+      }
+    } catch (e) {
+      wards = [];
+    }
+  }
+
+  wardEl.innerHTML = '<option value="">-- Phường / Xã --</option>' +
+    (wards || []).map(w => `<option value="${w.code}">${w.name}</option>`).join('');
+  wardEl.disabled = !(wards && wards.length > 0);
+  syncVnComposedAddress(prefix);
+}
+
+function syncVnComposedAddress(prefix = 'order') {
+  const ids = _getVnAddressIds(prefix);
+  const provEl = document.getElementById(ids.prov);
+  const distEl = document.getElementById(ids.dist);
+  const wardEl = document.getElementById(ids.ward);
+  const streetEl = document.getElementById(ids.street);
+  const fullEl = document.getElementById(ids.full);
+  if (!fullEl) return;
+
+  const street = (streetEl?.value || '').trim();
+  const wardName = wardEl?.value ? (wardEl.options[wardEl.selectedIndex]?.text || '').trim() : '';
+  const distName = distEl?.value ? (distEl.options[distEl.selectedIndex]?.text || '').trim() : '';
+  const provName = provEl?.value ? (provEl.options[provEl.selectedIndex]?.text || '').trim() : '';
+
+  const parts = [street, wardName, distName, provName].filter(Boolean);
+  if (parts.length > 0) {
+    fullEl.value = parts.join(', ');
+  }
+}
+
 function toggleCheckoutAddressMode(mode, prefill = null) {
   const defaultBox = document.getElementById('defaultAddressPreviewBox');
   const otherBox = document.getElementById('otherAddressFormBox');
@@ -497,6 +665,7 @@ function toggleCheckoutAddressMode(mode, prefill = null) {
   if (mode === 'other') {
     defaultBox?.classList.add('hidden');
     otherBox?.classList.remove('hidden');
+    initVnAddressPicker('order');
     if (nameEl) { nameEl.required = true; nameEl.value = prefill ? (prefill.name || '') : ''; }
     if (phoneEl) { phoneEl.required = true; phoneEl.value = prefill ? (prefill.phone || '') : ''; }
     if (addrEl) { addrEl.required = true; addrEl.value = prefill ? (prefill.address || '') : ''; }
@@ -532,7 +701,6 @@ function toggleQRPreview(show) {
   }
 }
 
-// ================= VIETQR + SEPAY LIVE PAYMENT FLOW =================
 let activeVietQrSession = null;
 let vietQrPollInterval = null;
 let vietQrCountdownInterval = null;
@@ -578,9 +746,9 @@ async function cancelVietQrAndReturnToCart() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.order) {
-          const idx = ORDERS.findIndex(o => o.maDonHang === data.order.maDonHang);
-          if (idx > -1) ORDERS[idx] = data.order;
+        if (data.donHang) {
+          const idx = ORDERS.findIndex(o => o.maDonHang === data.donHang.maDonHang);
+          if (idx > -1) ORDERS[idx] = data.donHang;
         }
         loadProductsFromApi();
         renderCustomerOrders();
@@ -599,7 +767,7 @@ async function cancelVietQrAndReturnToCart() {
 async function reopenOrderQrPayment(orderId) {
   const order = ORDERS.find(o => o.maDonHang === orderId);
   if (!order) return;
-  let bankCfg = { bankId: 'TPB', bankName: 'TPBank', accountNo: '93171828888', accountName: 'TRAN NGOC QUI', sepayConfigured: true };
+  let bankCfg = { maNganHang: 'TPB', tenNganHang: 'TPBank', soTaiKhoan: '93171828888', tenChuTaiKhoan: 'TRAN NGOC QUI', daCauHinhSepay: true };
   if (isApiConnected) {
     try {
       const res = await fetch(`${API_BASE}/api/payments/config`);
@@ -608,18 +776,18 @@ async function reopenOrderQrPayment(orderId) {
   }
   const digits = String(order.maDonHang).replace(/\D/g, '');
   const transferContent = digits ? `HOANONG DH${digits}` : `HOANONG ${order.maDonHang}`;
-  const qrUrl = `https://img.vietqr.io/image/${bankCfg.bankId}-${bankCfg.accountNo}-compact2.png?amount=${Math.max(0, Number(order.tongTien || 0))}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(bankCfg.accountName)}`;
+  const qrUrl = `https://img.vietqr.io/image/${bankCfg.maNganHang}-${bankCfg.soTaiKhoan}-compact2.png?amount=${Math.max(0, Number(order.tongTien || 0))}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(bankCfg.tenChuTaiKhoan)}`;
   closeRoleModal();
   openVietQrPaymentModal(order, {
     maDonHang: order.maDonHang,
     soTien: order.tongTien,
     noiDungChuyenKhoan: transferContent,
-    bankId: bankCfg.bankId,
-    bankName: bankCfg.bankName,
-    accountNo: bankCfg.accountNo,
-    accountName: bankCfg.accountName,
-    qrUrl,
-    sepayConfigured: bankCfg.sepayConfigured
+    maNganHang: bankCfg.maNganHang,
+    tenNganHang: bankCfg.tenNganHang,
+    soTaiKhoan: bankCfg.soTaiKhoan,
+    tenChuTaiKhoan: bankCfg.tenChuTaiKhoan,
+    duongDanQr: qrUrl,
+    daCauHinhSepay: bankCfg.daCauHinhSepay
   }, order.chiTietDonHang || []);
 }
 
@@ -635,10 +803,10 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) 
   };
 
   document.getElementById('vietqrOrderId').innerText = '#' + paymentInfo.maDonHang;
-  document.getElementById('vietqrModalImg').src = paymentInfo.qrUrl;
-  document.getElementById('vietqrBankName').innerText = paymentInfo.bankName || 'TPBank';
-  document.getElementById('vietqrAccountNo').innerText = paymentInfo.accountNo;
-  document.getElementById('vietqrAccountName').innerText = paymentInfo.accountName;
+  document.getElementById('vietqrModalImg').src = paymentInfo.duongDanQr;
+  document.getElementById('vietqrBankName').innerText = paymentInfo.tenNganHang || 'TPBank';
+  document.getElementById('vietqrAccountNo').innerText = paymentInfo.soTaiKhoan;
+  document.getElementById('vietqrAccountName').innerText = paymentInfo.tenChuTaiKhoan;
   document.getElementById('vietqrAmountText').innerText = formatVND(paymentInfo.soTien);
   document.getElementById('vietqrTransferContent').innerText = paymentInfo.noiDungChuyenKhoan;
   document.getElementById('vietqrCountdown').innerText = '10:00';
@@ -646,12 +814,11 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) 
   const statusBanner = document.getElementById('vietqrStatusBanner');
   if (statusBanner) {
     statusBanner.className = 'mt-4 p-3 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-center gap-2.5 font-semibold';
-    statusBanner.innerHTML = `<span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ ${paymentInfo.bankName} / MoMo...</span>`;
+    statusBanner.innerHTML = `<span id="vietqrStatusText">Đang tự động kiểm tra giao dịch từ ${paymentInfo.tenNganHang} / MoMo...</span>`;
   }
 
   document.getElementById('vietqrPaymentModalBackdrop').classList.remove('hidden');
 
-  // Đồng hồ đếm ngược 10 phút
   vietQrCountdownInterval = setInterval(() => {
     if (!activeVietQrSession) {
       stopVietQrTimers();
@@ -671,7 +838,6 @@ function openVietQrPaymentModal(orderObj, paymentInfo, orderedItems, opts = {}) 
     }
   }, 1000);
 
-  // Tự động gọi SePay kiểm tra tiền về mỗi 4 giây
   vietQrPollInterval = setInterval(() => {
     checkVietQrPaymentNow(false);
   }, 4000);
@@ -694,13 +860,12 @@ async function checkVietQrPaymentNow(isManualClick = false) {
     // Nếu người dùng đã đóng hoặc hủy modal QR trong lúc chờ phản hồi thì bỏ qua
     if (!activeVietQrSession || activeVietQrSession.payment.maDonHang !== orderId) return;
 
-    if (data.paid) {
+    if (data.daThanhToan) {
       stopVietQrTimers();
-      const paidOrder = data.order || activeVietQrSession.order;
+      const paidOrder = data.donHang || activeVietQrSession.order;
       const orderedItems = activeVietQrSession.orderedItems;
-      const txInfo = data.transaction || null;
+      const txInfo = data.giaoDich || null;
 
-      // Cập nhật trạng thái đơn trong mảng ORDERS
       const idx = ORDERS.findIndex(o => o.maDonHang === paidOrder.maDonHang);
       if (idx > -1) {
         ORDERS[idx] = paidOrder;
@@ -713,7 +878,6 @@ async function checkVietQrPaymentNow(isManualClick = false) {
         removePurchasedItemsFromCart(orderedItems);
       }
 
-      // Hiệu ứng đã nhận tiền trong modal QR trước khi chuyển sang Success Modal
       const banner = document.getElementById('vietqrStatusBanner');
       if (banner) {
         banner.className = 'mt-4 p-3 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs flex items-center justify-center gap-2 font-bold';
@@ -758,7 +922,7 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
     if (titleEl) titleEl.innerText = 'Thanh Toán Thành Công!';
     if (paidBadge) paidBadge.classList.remove('hidden');
     if (paidText) {
-      const amountLabel = txInfo?.amountIn ? formatVND(txInfo.amountIn) : formatVND(orderObj.tongTien);
+      const amountLabel = txInfo?.soTienVao ? formatVND(txInfo.soTienVao) : formatVND(orderObj.tongTien);
       paidText.innerText = `Đã nhận ${amountLabel} qua VietQR / TPBank`;
     }
   } else {
@@ -808,7 +972,6 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
   document.getElementById('successModalBackdrop').classList.remove('hidden');
 }
 
-// Handle Order Submission
 async function handlePlaceOrder(e) {
   e.preventDefault();
 
@@ -877,7 +1040,6 @@ async function handlePlaceOrder(e) {
     }))
   };
 
-  // ===== LUỒNG THANH TOÁN CHUYỂN KHOẢN VIETQR + SEPAY TỰ ĐỘNG =====
   if (paymentMethod === 'BANK_QR' && isApiConnected) {
     try {
       const res = await fetch(`${API_BASE}/api/payments/create-qr`, {
@@ -893,8 +1055,8 @@ async function handlePlaceOrder(e) {
       }
 
       const data = await res.json();
-      const createdOrder = data.order;
-      const paymentInfo = data.payment;
+      const createdOrder = data.donHang;
+      const paymentInfo = data.thanhToan;
 
       ORDERS.unshift(createdOrder);
 
@@ -912,7 +1074,6 @@ async function handlePlaceOrder(e) {
     }
   }
 
-  // ===== LUỒNG THANH TOÁN COD =====
   let serverOrder = null;
   if (isApiConnected) {
     try {
@@ -925,7 +1086,6 @@ async function handlePlaceOrder(e) {
       if (res.ok) {
         serverOrder = await res.json();
         finalOrderId = serverOrder.maDonHang;
-        console.log("Order saved successfully on MySQL backend:", serverOrder);
       } else {
         const errData = await res.json().catch(() => ({}));
         showToast(errData.detail || 'Không thể đặt hàng, vui lòng kiểm tra lại thông tin người nhận!', 'error');

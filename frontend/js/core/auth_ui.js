@@ -1,8 +1,3 @@
-// ============================================================================
-// AUTH & ACCOUNT: Đăng nhập, Đăng ký, Google OAuth, Quên mật khẩu OTP & Hồ sơ
-// ============================================================================
-
-// ================= AUTHENTICATION & ROLE MANAGEMENT SYSTEM =================
 const AUTH_STORAGE_USER_KEY = 'hoanong_current_user';
 const AUTH_STORAGE_TOKEN_KEY = 'hoanong_access_token';
 const AUTH_STORAGE_EXP_KEY = 'hoanong_token_expires_at';
@@ -126,13 +121,11 @@ function initAuth() {
 function updateAuthUI() {
   const iconEl = document.getElementById('userAuthRoleIcon');
   const nameEl = document.getElementById('userAuthName');
-  const pillEl = document.getElementById('userAuthRolePill');
   const statusContainer = document.getElementById('userAuthStatusContainer');
   const actionGroup = document.getElementById('authActionGroup');
   const headerAuth = document.getElementById('headerAuthContainer');
 
   if (!currentUser) {
-    // Guest state: Hide account status completely from UI, align Login / Register to far right
     if (statusContainer) {
       statusContainer.classList.add('hidden');
       statusContainer.classList.remove('flex');
@@ -140,10 +133,10 @@ function updateAuthUI() {
 
     if (actionGroup) {
       actionGroup.innerHTML = `
-        <button onclick="openLoginModal()" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
+        <button onclick="openLoginModal()" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition shadow-sm whitespace-nowrap shrink-0">
           <i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập
         </button>
-        <button onclick="openGuestRegisterModal()" class="px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition">
+        <button onclick="openGuestRegisterModal()" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0">
           <i class="fa-solid fa-user-plus"></i> Đăng Ký
         </button>
       `;
@@ -159,7 +152,6 @@ function updateAuthUI() {
       `;
     }
   } else {
-    // Authenticated user state
     const roleIcons = {
       admin: '',
       customer: '',
@@ -180,14 +172,13 @@ function updateAuthUI() {
     };
     const ACTOR_AVATAR_URL = '/static/images/actor-avatar.png';
     const roleActionLabels = {
-      admin: { label: "Quản Lý Hệ Thống" },
-      customer: { label: "Đơn Hàng" },
-      sales: { label: "Bán Hàng" },
-      guide: { label: "Canh Tác & Cẩm Nang" }
+      admin: { label: "Quản Lý Hệ Thống", shortLabel: "Quản Trị" },
+      customer: { label: "Đơn Hàng", shortLabel: "Đơn Hàng" },
+      sales: { label: "Bán Hàng", shortLabel: "Bán Hàng" },
+      guide: { label: "Canh Tác & Cẩm Nang", shortLabel: "Canh Tác" }
     };
-    const currentAction = roleActionLabels[currentUser.vaiTro] || { label: "Quản Lý" };
+    const currentAction = roleActionLabels[currentUser.vaiTro] || { label: "Quản Lý", shortLabel: "Quản Lý" };
 
-    // For regular customers (user interface): Hide internal status badge to keep interface clean
     if (currentUser.vaiTro === 'customer') {
       if (statusContainer) {
         statusContainer.classList.add('hidden');
@@ -195,58 +186,51 @@ function updateAuthUI() {
       }
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <span class="text-xs text-slate-300 mr-1 hidden sm:inline-flex items-center gap-1.5">
+          <span class="text-xs text-slate-300 mr-1 hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
             <img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">
             <span>Xin chào, <strong class="text-white">${currentUser.hoTen}</strong></span>
           </span>
-          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition shadow-sm whitespace-nowrap shrink-0" title="${currentAction.label}">
             ${currentAction.label}
           </button>
-          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
+          <button onclick="openAccountProfileModal()" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Cập nhật thông tin cá nhân">
             <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden sm:inline">Thông tin cá nhân</span>
           </button>
-          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất
+          <button onclick="handleLogout()" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Đăng Xuất">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Đăng Xuất</span>
           </button>
         `;
       }
     } else {
-      // For staff/admin: Show their administrative badge on the left with actor avatar
       if (statusContainer) {
         statusContainer.classList.remove('hidden');
         statusContainer.classList.add('flex');
       }
       if (iconEl) iconEl.innerHTML = `<img src="${ACTOR_AVATAR_URL}" alt="Avatar" class="w-5 h-5 rounded-full object-cover shrink-0">`;
-      if (nameEl) nameEl.innerHTML = `<span class="text-amber-300">${roleLabels[currentUser.vaiTro]}:</span> <strong>${currentUser.hoTen}</strong> (@${currentUser.tenDangNhap})`;
-      if (pillEl) {
-        pillEl.className = `${rolePills[currentUser.vaiTro] || 'bg-slate-700 text-white'} text-[10px] font-bold px-2 py-0.5 rounded uppercase`;
-        pillEl.innerText = currentUser.vaiTro.toUpperCase();
-      }
+      if (nameEl) nameEl.innerHTML = `<span class="hidden sm:inline text-white">${roleLabels[currentUser.vaiTro]}:</span> <strong class="text-white truncate max-w-[92px] sm:max-w-none inline-block align-bottom">${currentUser.hoTen}</strong>`;
 
       if (actionGroup) {
         actionGroup.innerHTML = `
-          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-3.5 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" title="${currentAction.label}">
-            ${currentAction.label}
+          <button onclick="openRoleModal('${currentUser.vaiTro}')" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1 transition shadow-sm whitespace-nowrap shrink-0" title="${currentAction.label}">
+            <span class="sm:hidden">${currentAction.shortLabel}</span><span class="hidden sm:inline">${currentAction.label}</span>
           </button>
-          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Xem đơn hàng cá nhân của bạn">
-            <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Đơn của tôi
+          <button onclick="openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Xem đơn hàng cá nhân của bạn">
+            <i class="fa-solid fa-bag-shopping text-emerald-400"></i> <span class="hidden sm:inline">Đơn của tôi</span>
           </button>
-          <button onclick="openAccountProfileModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition" title="Cập nhật thông tin cá nhân">
+          <button onclick="openAccountProfileModal()" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Cập nhật thông tin cá nhân">
             <i class="fa-solid fa-user-pen text-emerald-400"></i> <span class="hidden md:inline">Thông tin cá nhân</span>
           </button>
-          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng Xuất
+          <button onclick="handleLogout()" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded bg-rose-600/90 hover:bg-rose-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0" title="Đăng Xuất">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Đăng Xuất</span>
           </button>
         `;
       }
     }
 
-    // Header Navbar (to the right of "Liên hệ"): Kept clean
     if (headerAuth) {
       headerAuth.innerHTML = '';
     }
 
-    // Mobile drawer auth actions
     const mobileAuth = document.getElementById('mobileAuthRow');
     if (mobileAuth) {
       mobileAuth.innerHTML = `
@@ -261,6 +245,12 @@ function updateAuthUI() {
         </button>
       `;
     }
+  }
+  if (typeof syncChatFloatingVisibility === 'function') {
+    syncChatFloatingVisibility();
+  }
+  if (typeof syncSiteTopShellOffset === 'function') {
+    syncSiteTopShellOffset();
   }
 }
 
@@ -378,7 +368,6 @@ function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '',
   currentActiveRole = user.vaiTro;
   saveAuthSession(user, accessToken, rememberMe, expiresAt);
 
-  // Đồng bộ vào danh sách USERS trong bộ nhớ nếu là tài khoản mới
   if (Array.isArray(USERS)) {
     const existingIdx = USERS.findIndex(u => Number(u.maNguoiDung) === Number(user.maNguoiDung));
     if (existingIdx >= 0) {
@@ -391,6 +380,9 @@ function completeUserLogin(user, accessToken, rememberMe = true, expiresAt = '',
   loadUserWishlist();
   loadUserCart();
   updateAuthUI();
+  if (isApiConnected && typeof syncActorsDataFromApi === 'function') {
+    syncActorsDataFromApi();
+  }
   if (typeof renderCustomerOrders === 'function') renderCustomerOrders();
   if (typeof renderProducts === 'function') renderProducts();
   closeLoginModal();
@@ -547,7 +539,6 @@ async function handleConfirmPasswordReset(e) {
   }
 }
 
-// ================= GOOGLE IDENTITY SERVICES (OAUTH 2.0 SIGN-IN) =================
 async function loadAuthPublicConfig() {
   try {
     const res = await fetch(`${API_BASE}/api/auth/config`);
@@ -703,14 +694,15 @@ async function verifyAuthSessionWithServer() {
 }
 
 function handleLogout(silent = false) {
+  if (typeof _stopChatPolls === 'function') _stopChatPolls();
   currentUser = null;
   currentActiveRole = 'guest';
   isWishlistFilterActive = false;
   wishlist = [];
   cart = [];
+  ORDERS = [];
   appliedCoupon = null;
 
-  // Đóng giỏ hàng và xóa dữ liệu form đặt hàng cũ khi đăng xuất
   const drawer = document.getElementById('cartDrawer');
   const backdrop = document.getElementById('cartDrawerBackdrop');
   if (drawer && !drawer.classList.contains('translate-x-full')) {
@@ -734,13 +726,12 @@ function handleLogout(silent = false) {
   }
 }
 
-
-// ================= 5. ĐĂNG KÝ TÀI KHOẢN KHÁCH HÀNG =================
 function openGuestRegisterModal() {
   closeRoleModal();
   document.getElementById('guestRegisterForm')?.reset();
   if (typeof setInlineFormAlert === 'function') setInlineFormAlert('registerErrorBox', '');
   updateRegisterPasswordStrength();
+  if (typeof initVnAddressPicker === 'function') initVnAddressPicker('reg');
   document.getElementById('guestRegisterModalBackdrop')?.classList.remove('hidden');
   if (typeof renderGoogleSignInButtons === 'function') renderGoogleSignInButtons();
   setTimeout(() => document.getElementById('regFullName')?.focus(), 60);
@@ -827,8 +818,6 @@ async function handleGuestRegister(e) {
   }
 }
 
-
-// ================= CẬP NHẬT THÔNG TIN CÁ NHÂN (DÙNG CHUNG CHO TẤT CẢ TÀI KHOẢN) =================
 function openAccountProfileModal() {
   if (!currentUser) {
     showToast('Vui lòng đăng nhập để cập nhật thông tin cá nhân!', 'info');
@@ -850,8 +839,8 @@ function openAccountProfileModal() {
   document.getElementById('accountProfilePhone').value = currentUser.soDienThoai || '';
   document.getElementById('accountProfileEmail').value = currentUser.email || '';
   document.getElementById('accountProfileAddress').value = currentUser.diaChi || '';
+  if (typeof initVnAddressPicker === 'function') initVnAddressPicker('profile');
 
-  // Reset tab mật khẩu về trạng thái sạch
   document.getElementById('accountProfilePasswordPanel')?.reset();
   setInlineFormAlert('changePwErrorBox', '');
   updateChangePasswordStrength();
@@ -1009,7 +998,6 @@ async function handleSaveAccountProfile() {
     currentUser.diaChi = address;
   }
 
-  // Đồng bộ bộ nhớ & localStorage & UI
   const userInList = USERS.find(u => Number(u.maNguoiDung) === Number(currentUser.maNguoiDung));
   if (userInList) {
     userInList.hoTen = currentUser.hoTen;

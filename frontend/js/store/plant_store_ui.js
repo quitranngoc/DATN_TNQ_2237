@@ -1,8 +1,3 @@
-// ============================================================================
-// PRODUCT STORE: Gian hàng, Bộ lọc, Tìm kiếm, Ưu đãi mùa giống, Yêu thích & Chi tiết
-// ============================================================================
-
-// ================= SIDEBAR FILTER (TRẠNG THÁI + DANH MỤC ĐA CHỌN) =================
 function _getProductAvailStock(product) {
   return Number(product.soLuongTon ?? INVENTORY[product.maGiongCay] ?? 0);
 }
@@ -46,86 +41,56 @@ function renderCatalogSidebarFilters(filteredCount = null) {
   const summaryEl = document.getElementById('catalogResultSummary');
   const mobileBadgeEl = document.getElementById('mobileFilterActiveCount');
 
-  // Lọc nền theo wishlist + search (để đếm số lượng chính xác cho từng nhóm lọc)
   const baseBySearchWishlist = PRODUCTS.filter(p => {
     const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.maGiongCay));
     const matchesSearch = currentSearchTerm === '' ||
       p.tenGiongCay.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      String(p.maGiongCay).includes(currentSearchTerm.replace(/\D/g, '') || '__none__') ||
       (p.moTa || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
       (p.tenDanhMuc || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
     return matchesWishlist && matchesSearch;
   });
 
-  // Đếm theo trạng thái (có tính các danh mục đang chọn)
+  const _isOnSale = (p) => _getProductAvailStock(p) > 0 && Number(p.donGia || 0) > 0 && Number(p.giaGoc || 0) > Number(p.donGia || 0);
   const forStatusCounts = baseBySearchWishlist.filter(p =>
     selectedCategories.length === 0 || selectedCategories.includes(String(p.maDanhMuc))
   );
   const totalAll = forStatusCounts.length;
   const totalInStock = forStatusCounts.filter(p => _getProductAvailStock(p) > 0).length;
+  const totalOnSale = forStatusCounts.filter(p => _isOnSale(p)).length;
   const totalOutStock = forStatusCounts.filter(p => _getProductAvailStock(p) <= 0).length;
 
   if (statusEl) {
-    const statusOptions = [
-      { key: 'all', label: 'Tất cả cây giống', count: totalAll, dot: 'bg-slate-400' },
-      { key: 'in_stock', label: 'Đang bán', count: totalInStock, dot: 'bg-emerald-500' },
-      { key: 'out_of_stock', label: 'Tạm hết đợt', count: totalOutStock, dot: 'bg-amber-500' }
-    ];
-    statusEl.innerHTML = statusOptions.map(opt => {
-      const checked = currentStatusFilter === opt.key;
-      const rowCls = checked
-        ? 'bg-emerald-50/80 border-brand-300 text-brand-900 font-bold'
-        : 'bg-white hover:bg-slate-50 border-transparent text-slate-700 font-medium';
-      return `
-        <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded border cursor-pointer text-xs transition ${rowCls}">
-          <span class="flex items-center gap-2 min-w-0">
-            <input type="radio" name="catalogStatusRadio" ${checked ? 'checked' : ''} class="catalog-filter-checkbox w-3.5 h-3.5 cursor-pointer" onchange="setCatalogStatusFilter('${opt.key}')">
-            <span class="w-2 h-2 rounded-full ${opt.dot} shrink-0"></span>
-            <span class="truncate">${opt.label}</span>
-          </span>
-          <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${checked ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'}">${opt.count}</span>
-        </label>
-      `;
-    }).join('');
+    statusEl.innerHTML = `
+      <option value="all">Tất cả cây giống (${totalAll})</option>
+      <option value="in_stock">Đang bán (${totalInStock})</option>
+      <option value="on_sale">Đang ưu đãi (${totalOnSale})</option>
+      <option value="out_of_stock">Tạm hết đợt (${totalOutStock})</option>
+    `;
+    statusEl.value = currentStatusFilter;
   }
 
-  // Đếm theo danh mục (có tính trạng thái đang chọn)
   const forCatCounts = baseBySearchWishlist.filter(p => {
     const stock = _getProductAvailStock(p);
     if (currentStatusFilter === 'in_stock') return stock > 0;
+    if (currentStatusFilter === 'on_sale') return _isOnSale(p);
     if (currentStatusFilter === 'out_of_stock') return stock <= 0;
     return true;
   });
 
   if (catEl) {
     const realCats = (Array.isArray(CATEGORIES) ? CATEGORIES : []).filter(c => String(c.maDanhMuc) !== 'all');
-    const visibleCats = realCats.filter(c =>
-      !catalogCategorySearchTerm || (c.tenDanhMuc || '').toLowerCase().includes(catalogCategorySearchTerm)
-    );
-
-    if (visibleCats.length === 0) {
-      catEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">Không tìm thấy danh mục phù hợp.</p>`;
-    } else {
-      catEl.innerHTML = visibleCats.map(cat => {
+    const activeCatVal = selectedCategories.length > 0 ? String(selectedCategories[0]) : 'all';
+    catEl.innerHTML =
+      `<option value="all">Tất cả danh mục (${forCatCounts.length})</option>` +
+      realCats.map(cat => {
         const idStr = String(cat.maDanhMuc);
-        const checked = selectedCategories.includes(idStr);
         const cnt = forCatCounts.filter(p => String(p.maDanhMuc) === idStr).length;
-        const rowCls = checked
-          ? 'bg-emerald-50/80 border-brand-300 text-brand-900 font-bold'
-          : 'bg-white hover:bg-slate-50 border-transparent text-slate-700 font-medium';
-        return `
-          <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border cursor-pointer text-xs transition ${rowCls}">
-            <span class="flex items-center gap-2 min-w-0">
-              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCatalogCategoryFilter('${idStr}')" class="catalog-filter-checkbox w-3.5 h-3.5 rounded cursor-pointer shrink-0">
-              <span class="truncate">${escGuideHtml(cat.tenDanhMuc)}</span>
-            </span>
-            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${checked ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'} shrink-0">${cnt}</span>
-          </label>
-        `;
+        return `<option value="${escGuideHtml(idStr)}">${escGuideHtml(cat.tenDanhMuc)} (${cnt})</option>`;
       }).join('');
-    }
+    catEl.value = realCats.some(c => String(c.maDanhMuc) === activeCatVal) ? activeCatVal : 'all';
   }
 
-  // Active filter count + Reset button + Chips
   const activeCount = (currentStatusFilter !== 'all' ? 1 : 0) + selectedCategories.length + (currentSearchTerm ? 1 : 0) + (isWishlistFilterActive ? 1 : 0);
   if (resetBtn) resetBtn.classList.toggle('hidden', activeCount === 0);
   if (mobileBadgeEl) {
@@ -156,12 +121,10 @@ function renderCatalogSidebarFilters(filteredCount = null) {
   }
 }
 
-// ================= RENDER PRODUCTS =================
 function renderProducts() {
   const container = document.getElementById('productsGrid');
   const emptyState = document.getElementById('emptyState');
 
-  // Đồng bộ nếu filterByCategory bên ngoài set currentCategory
   if (currentCategory !== 'all' && selectedCategories.length === 0) {
     selectedCategories = [String(currentCategory)];
   }
@@ -169,29 +132,38 @@ function renderProducts() {
   let filtered = PRODUCTS.filter(p => {
     const stock = _getProductAvailStock(p);
     const matchesWishlist = !isWishlistFilterActive || wishlist.some(id => String(id) === String(p.maGiongCay));
+    const isOnSale = stock > 0 && Number(p.donGia || 0) > 0 && Number(p.giaGoc || 0) > Number(p.donGia || 0);
     const matchesStatus = currentStatusFilter === 'all'
       || (currentStatusFilter === 'in_stock' && stock > 0)
+      || (currentStatusFilter === 'on_sale' && isOnSale)
       || (currentStatusFilter === 'out_of_stock' && stock <= 0);
     const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(String(p.maDanhMuc));
     const matchesSearch = currentSearchTerm === '' ||
       p.tenGiongCay.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+      String(p.maGiongCay).includes(currentSearchTerm.replace(/\D/g, '') || '__none__') ||
       (p.moTa || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
       (p.tenDanhMuc || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
     return matchesWishlist && matchesStatus && matchesCategory && matchesSearch;
   });
 
-  // Sorting
   if (currentSort === 'price-asc') {
     filtered.sort((a, b) => a.donGia - b.donGia);
   } else if (currentSort === 'price-desc') {
     filtered.sort((a, b) => b.donGia - a.donGia);
   } else if (currentSort === 'name') {
     filtered.sort((a, b) => a.tenGiongCay.localeCompare(b.tenGiongCay));
+  } else {
+    const _rank = (p) => {
+      const st = _getProductAvailStock(p);
+      if (st > 0 && Number(p.donGia || 0) > 0 && Number(p.giaGoc || 0) > Number(p.donGia || 0)) return 0;
+      if (st > 0) return 1;
+      return 2;
+    };
+    filtered.sort((a, b) => _rank(a) - _rank(b));
   }
 
   renderCatalogSidebarFilters(filtered.length);
 
-  // Update Active Search / Wishlist Filter Banner
   const searchBanner = document.getElementById('activeSearchBanner');
   if (searchBanner) {
     if (isWishlistFilterActive) {
@@ -251,40 +223,10 @@ function renderProducts() {
     const isOutOfBatch = availStock <= 0;
 
     return `
-      <div class="seedling-card bg-white rounded-md border border-emerald-200/85 hover:border-brand-500 overflow-hidden shadow-[0_3px_14px_-4px_rgba(15,23,42,0.08)] flex flex-col group relative">
+      <div class="seedling-card bg-white rounded-md overflow-hidden shadow-md flex flex-col group relative">
 
-        <!-- Product Image + Ninseeds-Style Hover Actions -->
-        <div class="relative overflow-hidden aspect-[4/3] bg-slate-100 border-b border-emerald-100/80">
-          <!-- Top-Left Status / Discount Badges -->
-          <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start pointer-events-none">
-            ${isOutOfBatch
-              ? `<span class="bg-slate-900/85 text-amber-300 font-bold text-[10px] px-2 py-0.5 rounded uppercase tracking-wider shadow-xs">Tạm hết đợt</span>`
-              : `<span class="bg-brand-600/95 text-white font-bold text-[10px] px-2 py-0.5 rounded uppercase tracking-wider shadow-xs">Đang bán</span>`
-            }
-            ${!isOutOfBatch && discountPercent > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded shadow-xs">-${discountPercent}%</span>` : ''}
-          </div>
-
-          <!-- Top-Right Hover Stack (Yêu thích + Xem nhanh chi tiết — cặp 2 nút gọn chuẩn Ninseeds) -->
-          <div class="seedling-hover-tools absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
-            <button
-              type="button"
-              onclick="event.stopPropagation(); toggleWishlist(${product.maGiongCay});"
-              class="seedling-tool-btn ${isWished ? 'is-pinned bg-rose-50 text-rose-500 border-rose-200' : 'bg-white/95 text-slate-600 hover:bg-brand-600 hover:text-white border-slate-200/90 hover:border-brand-600'} w-8 h-8 rounded shadow-sm border flex items-center justify-center"
-              title="${isWished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}"
-            >
-              <i class="${isWished ? 'fa-solid fa-heart text-xs' : 'fa-regular fa-heart text-xs'}"></i>
-            </button>
-            <button
-              type="button"
-              onclick="event.stopPropagation(); openQuickView(${product.maGiongCay});"
-              class="seedling-tool-btn bg-white/95 text-slate-700 hover:bg-brand-600 hover:text-white border border-slate-200/90 hover:border-brand-600 w-8 h-8 rounded shadow-sm flex items-center justify-center"
-              title="Xem nhanh chi tiết cây giống"
-            >
-              <i class="fa-regular fa-eye text-xs"></i>
-            </button>
-          </div>
-
-          <!-- Clickable Image with Smooth Zoom -->
+        <div class="relative overflow-hidden aspect-square bg-slate-100">
+          ${!isOutOfBatch && discountPercent > 0 ? `<span class="absolute top-0 right-0 z-10 bg-rose-500 text-white font-extrabold text-[11px] px-2 py-0.5 rounded-bl-md shadow-xs">-${discountPercent}%</span>` : ''}
           <img
             onclick="openQuickView(${product.maGiongCay})"
             src="${product.hinhAnh}"
@@ -293,87 +235,76 @@ function renderProducts() {
             loading="lazy"
             onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';"
           >
-
-          <!-- Subtle Hover Overlay -->
-          <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/10 transition-colors duration-300 pointer-events-none"></div>
         </div>
 
-        <!-- Product Body -->
-        <div class="p-4 flex-1 flex flex-col justify-between">
-          <div>
-            <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200/70 text-[10px] font-bold uppercase tracking-wide mb-1.5">
-              ${escGuideHtml(product.tenDanhMuc)}
-            </span>
+        <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200/70 text-[10.5px] font-bold uppercase tracking-wide truncate">
+                ${escGuideHtml(product.tenDanhMuc)}
+              </span>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); toggleWishlist(${product.maGiongCay});"
+                class="p-0.5 leading-none bg-transparent border-0 ${isWished ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'} transition shrink-0"
+                title="${isWished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}"
+              >
+                <i class="${isWished ? 'fa-solid fa-heart text-[15px]' : 'fa-regular fa-heart text-[15px]'}"></i>
+              </button>
+            </div>
 
             <h3
               onclick="openQuickView(${product.maGiongCay})"
-              class="font-heading font-extrabold text-slate-900 text-[15px] group-hover:text-brand-700 transition cursor-pointer line-clamp-2 leading-snug"
+              class="font-heading font-extrabold text-slate-900 text-[15px] group-hover:text-brand-700 transition cursor-pointer line-clamp-1 leading-snug"
+              title="${escGuideHtml(product.tenGiongCay)}"
             >
               ${escGuideHtml(product.tenGiongCay)}
             </h3>
 
-            <!-- Rating -->
-            <div onclick="openQuickView(${product.maGiongCay}, true)" class="flex items-center gap-1 mt-1.5 cursor-pointer group/rate" title="Xem chi tiết đánh giá khách hàng">
-              ${displayCount > 0 ? `
-                <div class="flex items-center gap-0.5 text-[10px]">
-                  ${renderStarsHtml(displayAvg, 'text-[10px]')}
-                </div>
-                <span class="text-[11px] font-bold text-slate-800 group-hover/rate:text-brand-700">${displayAvg.toFixed(1)}</span>
-                <span class="text-[10px] text-slate-400">(${displayCount})</span>
-              ` : `
-                <div class="flex items-center gap-0.5 text-[10px]">
-                  ${renderStarsHtml(0, 'text-[10px]')}
-                </div>
-                <span class="text-[10px] text-slate-400">Chưa có đánh giá</span>
-              `}
+            <div class="flex items-center justify-between gap-1 text-[11.5px]">
+              <div onclick="openQuickView(${product.maGiongCay}, true)" class="flex items-center gap-1 cursor-pointer group/rate min-w-0 truncate" title="Xem chi tiết đánh giá khách hàng">
+                ${displayCount > 0 ? `
+                  <span class="text-amber-400">★</span>
+                  <span class="font-bold text-slate-800 group-hover/rate:text-brand-700">${displayAvg.toFixed(1)}</span>
+                  <span class="text-slate-400">(${displayCount})</span>
+                ` : `
+                  <span class="text-slate-400">Chưa đánh giá</span>
+                `}
+              </div>
+              <span class="font-medium whitespace-nowrap shrink-0">
+                ${isOutOfBatch
+                  ? `<span class="text-amber-700 font-semibold">Hết đợt</span>`
+                  : `<span class="text-slate-500">Còn <strong class="text-emerald-700">${availStock}</strong></span>`
+                }
+              </span>
             </div>
           </div>
 
-          <!-- Quà tặng cẩm nang -->
-          <div class="mt-2.5 pt-2 border-t border-dashed border-emerald-100">
-            <p style="background: linear-gradient(90deg, #F6573D 0%, #F54950 100%);" class="text-[10.5px] text-white font-semibold rounded px-2.5 py-1.5 leading-snug shadow-sm">
-              <span class="inline-block bg-white text-[#E8433D] font-extrabold text-[9.5px] px-1.5 py-0.5 rounded mr-1.5 uppercase tracking-wide align-middle">Quà tặng</span><span class="align-middle">Tặng kèm cẩm nang gieo trồng chuẩn kỹ sư.</span>
-            </p>
-          </div>
-
-          <!-- Price & CTA -->
-          <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 sm:gap-1.5">
             <div class="min-w-0">
-              <div class="flex items-baseline gap-1.5 whitespace-nowrap">
-                <span class="font-heading font-extrabold text-brand-700 text-lg leading-none">
-                  ${product.donGia > 0 ? formatVND(product.donGia) : 'Liên hệ'}
-                </span>
-                ${product.giaGoc > product.donGia && product.donGia > 0 ? `
-                  <span class="text-slate-400 text-[11px] line-through">
-                    ${formatVND(product.giaGoc)}
-                  </span>
-                ` : ''}
+              <div class="font-heading font-extrabold text-brand-700 text-[13.5px] sm:text-[16px] leading-none whitespace-nowrap">
+                ${product.donGia > 0 ? formatVND(product.donGia) : 'Liên hệ'}
               </div>
-              <span class="text-[11px] font-medium block mt-1 whitespace-nowrap truncate">
-                ${isOutOfBatch
-                  ? `<span class="text-amber-700 font-semibold">Tạm hết đợt</span>`
-                  : `<span class="text-slate-500">Còn <strong class="text-emerald-700">${availStock}</strong> bầu</span>`
-                }
-              </span>
             </div>
 
             ${isOutOfBatch ? `
               <button
                 type="button"
                 onclick="openQuickView(${product.maGiongCay})"
-                class="h-9 px-3 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition"
+                class="h-7 sm:h-8 px-2 sm:px-2.5 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-emerald-300 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition"
                 title="Xem thông số & cẩm nang giống cây"
               >
-                <i class="fa-regular fa-eye text-[11px]"></i> Xem chi tiết
+                <i class="fa-regular fa-eye text-[11px]"></i> Xem
               </button>
             ` : `
               <button
                 onclick="addToCart(${product.maGiongCay})"
-                class="h-9 px-3 rounded bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-sm hover:scale-[1.03] active:scale-95 transition whitespace-nowrap shrink-0"
+                class="h-7 sm:h-8 px-2 sm:px-2.5 rounded bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 shadow-xs hover:scale-[1.03] active:scale-95 transition whitespace-nowrap shrink-0"
                 title="Thêm vào giỏ hàng"
               >
-                <i class="fa-solid fa-cart-plus text-xs"></i>
-                <span>Thêm giỏ</span>
+                <i class="fa-solid fa-cart-plus text-[11px]"></i>
+                <span class="sm:hidden">Giỏ</span>
+                <span class="hidden sm:inline">Thêm giỏ</span>
               </button>
             `}
           </div>
@@ -383,14 +314,12 @@ function renderProducts() {
   }).join('');
 }
 
-// ================= RENDER FLASH SALE (ƯU ĐÃI MÙA GIỐNG THỰC TỪ MYSQL) =================
 let _flashSaleCountdownInterval = null;
 let _flashSaleExpiredReloaded = false;
 
 function renderFlashSale() {
   const section = document.getElementById('flashSaleSection');
-  const container = document.getElementById('flashSaleContainer');
-  if (!container) return;
+  if (!section) return;
 
   const camp = FLASH_SALE_CAMPAIGN;
   const titleEl = document.getElementById('flashSaleTitle');
@@ -401,97 +330,22 @@ function renderFlashSale() {
     descEl.innerText = camp.moTa || 'Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn';
   }
 
-  let flashItems = [];
+  let hasActiveDeals = false;
   if (camp) {
-    if (!camp.dangHoatDong || !Array.isArray(camp.danhSachSanPham) || camp.danhSachSanPham.length === 0) {
-      if (section) section.classList.add('hidden');
-      container.innerHTML = '';
-      return;
-    }
-    flashItems = camp.danhSachSanPham;
+    hasActiveDeals = Boolean(camp.dangHoatDong && Array.isArray(camp.danhSachSanPham) && camp.danhSachSanPham.length > 0);
   } else {
-    flashItems = PRODUCTS.filter(p => p.dangUuDai);
-    if (flashItems.length === 0) {
-      if (section) section.classList.add('hidden');
-      container.innerHTML = '';
-      return;
-    }
+    hasActiveDeals = PRODUCTS.some(p => p.dangUuDai);
   }
 
-  if (section) section.classList.remove('hidden');
+  if (!hasActiveDeals) {
+    section.classList.add('hidden');
+    return;
+  }
 
-  container.innerHTML = flashItems.map(item => {
-    const itemId = item.maGiongCay;
-    const itemName = item.tenGiongCay;
-    const itemImg = item.hinhAnh;
-    const liveProd = PRODUCTS.find(p => Number(p.maGiongCay) === Number(itemId));
-    const itemStock = Number(liveProd?.soLuongTon ?? item.soLuongTon ?? INVENTORY[itemId] ?? 0);
-    const quota = Math.max(1, Number(item.soLuongUuDai ?? 50));
-    const sold = Math.min(quota, Math.max(0, Number(item.soLuongDaBan ?? item.soLuongUuDaiDaBan ?? 0)));
-    const quotaRemaining = Math.max(0, quota - sold);
-    const discountPct = Number(item.phanTramGiam ?? 0);
-    const salePrice = Number(item.giaUuDai ?? item.donGia ?? 0);
-    const basePrice = Number(item.giaGoc ?? salePrice);
-    const isOutOfBatch = itemStock <= 0;
-    const isQuotaSoldOut = !isOutOfBatch && quotaRemaining <= 0;
-    const percentSold = Math.min(100, Math.round((sold / quota) * 100));
-
-    return `
-      <div class="bg-white rounded-md p-3 text-slate-800 shadow-lg relative overflow-hidden group flex flex-col justify-between">
-        <div>
-          <div onclick="openQuickView(${itemId})" class="relative rounded overflow-hidden aspect-[4/3] mb-2.5 cursor-pointer bg-slate-100">
-            <img src="${itemImg}" alt="${itemName}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
-            <span class="absolute top-2 left-2 ${isOutOfBatch ? 'bg-slate-900/90 text-amber-300' : (isQuotaSoldOut ? 'bg-slate-700 text-white' : 'bg-rose-600 text-white')} text-[10px] font-extrabold px-2 py-0.5 rounded uppercase shadow-xs">
-              ${isOutOfBatch ? 'Chờ đợt mới' : (isQuotaSoldOut ? 'Hết suất ưu đãi' : (discountPct > 0 ? `Giảm -${discountPct}%` : 'Ưu đãi mùa giống'))}
-            </span>
-          </div>
-
-          <h4 onclick="openQuickView(${itemId})" class="font-heading font-bold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition cursor-pointer">
-            ${itemName}
-          </h4>
-
-          <div class="flex items-baseline gap-1.5 mt-0.5">
-            <span class="font-heading font-extrabold text-rose-600 text-sm sm:text-base">${formatVND(isQuotaSoldOut ? basePrice : salePrice)}</span>
-            ${!isQuotaSoldOut && basePrice > salePrice ? `<span class="text-[11px] text-slate-400 line-through">${formatVND(basePrice)}</span>` : ''}
-          </div>
-
-          <!-- Progress Bar thực theo suất ưu đãi MySQL -->
-          <div class="mt-2">
-            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-              <span>${isOutOfBatch ? 'Tạm hết đợt hiện tại' : (isQuotaSoldOut ? 'Đã hết suất giảm giá' : `Đã bán ${sold}/${quota} suất`)}</span>
-              <span class="text-rose-600">${isOutOfBatch ? '0 bầu' : (isQuotaSoldOut ? '100%' : `Còn ${Math.min(itemStock, quotaRemaining)}`)}</span>
-            </div>
-            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-              <div class="bg-gradient-to-r from-amber-500 to-rose-500 h-1.5 rounded-full transition-all duration-300" style="width: ${(isOutOfBatch || isQuotaSoldOut) ? 100 : Math.max(percentSold, sold > 0 ? 8 : 0)}%"></div>
-            </div>
-          </div>
-        </div>
-
-        ${isOutOfBatch ? `
-          <button type="button" onclick="openQuickView(${itemId})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-regular fa-eye text-[11px]"></i> Xem chi tiết giống
-          </button>
-        ` : isQuotaSoldOut ? `
-          <button type="button" onclick="addToCart(${itemId})" class="w-full mt-2.5 py-1.5 px-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-cart-plus text-[11px]"></i> Mua giá gốc (${formatVND(basePrice)})
-          </button>
-        ` : `
-          <button
-            type="button"
-            onclick="addToCart(${itemId})"
-            class="w-full mt-2.5 py-1.5 rounded text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow flash-cta-blink"
-          >
-            <i class="fa-solid fa-cart-plus text-[11px]"></i> Chớp Lấy Giá Sốc
-          </button>
-        `}
-      </div>
-    `;
-  }).join('');
-
+  section.classList.remove('hidden');
   startCountdownTimer();
 }
 
-// ================= FLASH SALE TIMER (ĐỒNG HỒ THỰC THEO MYSQL ngayKetThucIso) =================
 function startCountdownTimer() {
   if (_flashSaleCountdownInterval) {
     clearInterval(_flashSaleCountdownInterval);
@@ -548,7 +402,6 @@ function startCountdownTimer() {
   _flashSaleCountdownInterval = setInterval(renderTick, 1000);
 }
 
-// ================= CATEGORY FILTER & SEARCH =================
 function filterByCategory(cat) {
   isWishlistFilterActive = false;
   const catStr = String(cat || 'all');
@@ -573,6 +426,8 @@ function showLiveDropdown(term) {
 
   const matches = PRODUCTS.filter(p => 
     p.tenGiongCay.toLowerCase().includes(cleanTerm) ||
+    `gc-${p.maGiongCay}`.includes(cleanTerm) ||
+    String(p.maGiongCay).includes(cleanTerm) ||
     (p.moTa || '').toLowerCase().includes(cleanTerm) ||
     (p.tenDanhMuc || '').toLowerCase().includes(cleanTerm)
   ).slice(0, 5);
@@ -607,7 +462,6 @@ function showLiveDropdown(term) {
   dropdown.classList.remove('hidden');
 }
 
-// Close live search dropdown when clicking outside
 document.addEventListener('click', function(e) {
   const searchBox = document.getElementById('desktopSearchInput');
   const dropdown = document.getElementById('searchLiveResults');
@@ -621,7 +475,6 @@ function handleSearch(term) {
     isWishlistFilterActive = false;
   }
   currentSearchTerm = term.trim();
-  // Synchronize desktop & mobile input values
   const dInput = document.getElementById('desktopSearchInput');
   const mInput = document.getElementById('mobileSearchInput');
   if (dInput && dInput.value !== term) dInput.value = term;
@@ -629,7 +482,6 @@ function handleSearch(term) {
   showLiveDropdown(term);
   renderProducts();
 }
-
 
 function handleSearchSubmit(e) {
   if (e) e.preventDefault();
@@ -675,8 +527,6 @@ function resetFilters() {
   renderProducts();
 }
 
-
-// ================= WISHLIST =================
 function loadUserWishlist() {
   if (!currentUser) {
     wishlist = [];
@@ -756,7 +606,6 @@ function toggleWishlistModal() {
     return;
   }
 
-  // Kích hoạt chế độ chỉ hiển thị sản phẩm yêu thích
   closeAllFullPageViews();
   isWishlistFilterActive = true;
   currentCategory = 'all';
@@ -787,8 +636,6 @@ function clearWishlistFilter() {
   renderProducts();
 }
 
-
-// Quick View Modal (Chi tiết sản phẩm + Điểm sao trung bình & Đánh giá khách hàng)
 let quickReviewRating = 5;
 let quickReviewUploadedMedia = [];
 
@@ -898,12 +745,12 @@ async function handleSubmitQuickViewReview(productId) {
     return;
   }
   const quota = getCurrentUserProductReviewQuota(productId);
-  if (quota.purchasedCount <= 0) {
+  if (quota.soLuotDaMua <= 0) {
     showToast('Bạn chỉ có thể đánh giá sau khi đơn hàng giao thành công và bạn đã bấm "Xác nhận đã nhận hàng"!', 'warning');
     return;
   }
-  if (quota.remainingCount <= 0) {
-    showToast(`Mỗi lượt mua chỉ được đánh giá 1 lần! Bạn đã đánh giá đủ ${quota.reviewedCount}/${quota.purchasedCount} lượt mua cho giống cây này.`, 'warning');
+  if (quota.soLuotConLai <= 0) {
+    showToast(`Mỗi lượt mua chỉ được đánh giá 1 lần! Bạn đã đánh giá đủ ${quota.soLuotDaDanhGia}/${quota.soLuotDaMua} lượt mua cho giống cây này.`, 'warning');
     return;
   }
 
@@ -1069,41 +916,45 @@ function _renderRecommendedSeedlingCard(item, badgeHtml = '') {
   const itemCount = itemRevStats.count > 0 ? itemRevStats.count : Number(item.soLuotDanhGia || 0);
   const itemSold = Number(item.soLuongDaBan || 0);
   const disc = item.giaGoc > item.donGia ? Math.round(((item.giaGoc - item.donGia) / item.giaGoc) * 100) : 0;
+  const isWished = wishlist.some(id => String(id) === String(item.maGiongCay));
 
   return `
-    <div onclick="openQuickView(${item.maGiongCay})" class="bg-white rounded-md border border-emerald-100 overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer group">
-      <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-        <img src="${item.hinhAnh}" alt="${escGuideHtml(item.tenGiongCay)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
-        <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
-          ${badgeHtml}
-          ${!outOfBatch && disc > 0 ? `<span class="bg-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded shadow-xs">-${disc}%</span>` : ''}
-        </div>
-        ${outOfBatch ? `
-          <span class="absolute bottom-2 left-2 bg-slate-900/85 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded">Chờ đợt mới</span>
-        ` : ''}
+    <div onclick="openQuickView(${item.maGiongCay})" class="seedling-card bg-white rounded-md overflow-hidden shadow-[0_2px_12px_-3px_rgba(15,23,42,0.12)] flex flex-col cursor-pointer group">
+      <div class="relative aspect-square bg-slate-100 overflow-hidden">
+        ${!outOfBatch && disc > 0 ? `<span class="absolute top-0 right-0 z-10 bg-rose-500 text-white font-extrabold text-[11px] px-2 py-0.5 rounded-bl-md shadow-xs">-${disc}%</span>` : ''}
+        <img src="${item.hinhAnh}" alt="${escGuideHtml(item.tenGiongCay)}" class="seedling-card-img w-full h-full object-cover" loading="lazy" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
       </div>
 
-      <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
-        <div>
-          <span class="text-[10px] font-bold text-brand-700 uppercase tracking-wider block">${escGuideHtml(item.tenDanhMuc || 'Giống cây F1')}</span>
-          <h5 class="font-heading font-bold text-sm text-slate-900 group-hover:text-brand-700 transition line-clamp-2 leading-snug mt-0.5">${escGuideHtml(item.tenGiongCay)}</h5>
-          <div class="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-slate-500">
+      <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200/70 text-[10.5px] font-bold uppercase tracking-wide truncate">${escGuideHtml(item.tenDanhMuc || 'Giống cây F1')}</span>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); toggleWishlist(${item.maGiongCay}); openQuickView(currentQuickViewProductId);"
+              class="p-0.5 leading-none bg-transparent border-0 ${isWished ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'} transition shrink-0"
+              title="${isWished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}"
+            >
+              <i class="${isWished ? 'fa-solid fa-heart text-[15px]' : 'fa-regular fa-heart text-[15px]'}"></i>
+            </button>
+          </div>
+          <h5 class="font-heading font-extrabold text-[15px] text-slate-900 group-hover:text-brand-700 transition line-clamp-1 leading-snug" title="${escGuideHtml(item.tenGiongCay)}">${escGuideHtml(item.tenGiongCay)}</h5>
+          <div class="flex items-center justify-between gap-1 text-[11.5px] text-slate-500">
             <span class="flex items-center gap-1">
-              ${renderStarsHtml(itemAvg, 'text-[10px]')}
-              <span class="font-semibold text-slate-700">${itemCount > 0 ? itemAvg.toFixed(1) : 'Mới'}</span>
+              ${itemCount > 0 ? `<span class="text-amber-400">★</span><span class="font-bold text-slate-800">${itemAvg.toFixed(1)}</span><span class="text-slate-400">(${itemCount})</span>` : `<span class="text-slate-400">Chưa đánh giá</span>`}
             </span>
-            ${itemSold > 0 ? `<span class="text-[10px] font-semibold text-orange-600">Đã bán ${itemSold}</span>` : ''}
+            ${outOfBatch
+              ? `<span class="text-amber-700 font-semibold whitespace-nowrap">Hết đợt</span>`
+              : (itemSold > 0 ? `<span class="text-emerald-700 font-semibold whitespace-nowrap">Đã bán ${itemSold}</span>` : `<span class="text-slate-500 whitespace-nowrap">Còn <strong class="text-emerald-700">${itemStock}</strong></span>`)
+            }
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-          <div>
-            <span class="font-heading font-extrabold text-brand-700 text-base">${formatVND(item.donGia)}</span>
-            ${item.giaGoc > item.donGia ? `<span class="text-[11px] text-slate-400 line-through ml-1">${formatVND(item.giaGoc)}</span>` : ''}
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+          <div class="min-w-0">
+            <div class="font-heading font-extrabold text-brand-700 text-[16px] leading-none whitespace-nowrap">${item.donGia > 0 ? formatVND(item.donGia) : 'Liên hệ'}</div>
           </div>
-          <span class="text-[11px] font-bold text-brand-700 group-hover:translate-x-0.5 transition flex items-center gap-1">
-            Xem 
-          </span>
+          <span class="text-xs font-bold text-brand-700 group-hover:translate-x-0.5 transition shrink-0">Xem</span>
         </div>
       </div>
     </div>
@@ -1123,7 +974,7 @@ function openQuickView(productId, scrollToReviews = false) {
   quickReviewUploadedMedia = [];
   const revStats = getProductReviewStats(product.maGiongCay);
   const reviewQuota = getCurrentUserProductReviewQuota(product.maGiongCay);
-  const canReview = reviewQuota.canReview;
+  const canReview = reviewQuota.coTheDanhGia;
   const availStock = Number(product.soLuongTon ?? INVENTORY[product.maGiongCay] ?? 0);
   const isOutOfBatch = availStock <= 0;
   const isWished = wishlist.some(id => String(id) === String(product.maGiongCay));
@@ -1132,7 +983,6 @@ function openQuickView(productId, scrollToReviews = false) {
     : 0;
   const soldTotal = Number(product.soLuongDaBan || 0);
 
-  // Update top sticky bar breadcrumb
   const bcEl = document.getElementById('quickViewBreadcrumb');
   if (bcEl) {
     bcEl.innerHTML = `
@@ -1144,11 +994,10 @@ function openQuickView(productId, scrollToReviews = false) {
     `;
   }
 
-  // Compute Related Seedlings (same category, up to 4) & Best-Selling Seedlings (sorted by real soLuongDaBan + reviews, up to 4)
   const otherProducts = PRODUCTS.filter(p => Number(p.maGiongCay) !== Number(product.maGiongCay));
   const sameCategory = otherProducts.filter(p => String(p.maDanhMuc) === String(product.maDanhMuc));
   const fallbackRelated = otherProducts.filter(p => String(p.maDanhMuc) !== String(product.maDanhMuc));
-  const relatedProducts = [...sameCategory, ...fallbackRelated].slice(0, 4);
+  const relatedProducts = [...sameCategory, ...fallbackRelated].slice(0, 5);
 
   const bestSellingProducts = [...otherProducts]
     .sort((a, b) => {
@@ -1158,7 +1007,7 @@ function openQuickView(productId, scrollToReviews = false) {
       if (revDiff !== 0) return revDiff;
       return Number(b.soSaoTrungBinh || 0) - Number(a.soSaoTrungBinh || 0);
     })
-    .slice(0, 4);
+    .slice(0, 5);
 
   const breakdownHtml = [5, 4, 3, 2, 1].map(star => {
     const cnt = revStats.breakdown[star] || 0;
@@ -1184,7 +1033,7 @@ function openQuickView(productId, scrollToReviews = false) {
               <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Viết đánh giá của bạn
             </h5>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200">
-              Còn ${reviewQuota.remainingCount} lượt (đã dùng ${reviewQuota.reviewedCount}/${reviewQuota.purchasedCount} lượt mua)
+              Còn ${reviewQuota.soLuotConLai} lượt (đã dùng ${reviewQuota.soLuotDaDanhGia}/${reviewQuota.soLuotDaMua} lượt mua)
             </span>
           </div>
           <span id="quickStarRatingValue" class="text-xs font-extrabold text-amber-700">5 / 5 sao</span>
@@ -1209,11 +1058,11 @@ function openQuickView(productId, scrollToReviews = false) {
         </div>
       </div>
     `;
-  } else if (reviewQuota.purchasedCount > 0) {
+  } else if (reviewQuota.soLuotDaMua > 0) {
     writeReviewBoxHtml = `
       <div class="p-3.5 rounded-md bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
         
-        <span>Bạn đã đánh giá đủ <strong>${reviewQuota.reviewedCount}/${reviewQuota.purchasedCount} lượt mua</strong> cho giống cây này. Mỗi lượt mua mới sau khi xác nhận nhận hàng sẽ mở thêm 1 lượt đánh giá.</span>
+        <span>Bạn đã đánh giá đủ <strong>${reviewQuota.soLuotDaDanhGia}/${reviewQuota.soLuotDaMua} lượt mua</strong> cho giống cây này. Mỗi lượt mua mới sau khi xác nhận nhận hàng sẽ mở thêm 1 lượt đánh giá.</span>
       </div>
     `;
   } else {
@@ -1228,53 +1077,54 @@ function openQuickView(productId, scrollToReviews = false) {
   const reviewFilterBarHtml = _buildQuickViewReviewFilterBarHtml(revStats);
   const reviewsListHtml = _buildQuickViewReviewsListHtml(revStats);
 
+  const specRows = [
+    product.nhietDoPhuHop ? ['Nhiệt độ lý tưởng', product.nhietDoPhuHop] : null,
+    (product.muaVuTrong || product.thoiGianSinhTruong) ? [
+      'Mùa vụ & Thu hoạch',
+      [product.muaVuTrong || '', product.thoiGianSinhTruong ? `~${product.thoiGianSinhTruong} ngày` : ''].filter(Boolean).join(' • ')
+    ] : null,
+    product.anhSang ? ['Ánh sáng', product.anhSang] : null,
+    product.nhuCauNuoc ? ['Nhu cầu tưới nước', product.nhuCauNuoc] : null,
+    product.loaiDatPhuHop ? ['Loại đất phù hợp', product.loaiDatPhuHop] : null
+  ].filter(Boolean);
+
   const content = document.getElementById('quickViewContent');
   content.innerHTML = `
-    <!-- KHỐI 1: THÔNG TIN CHÍNH CÂY GIỐNG (2 CỘT RỘNG RÃI) -->
     <div class="bg-white rounded-lg border border-emerald-100 shadow-sm overflow-hidden">
-      <div class="grid lg:grid-cols-12 gap-6 lg:gap-8 p-5 sm:p-7">
-        <!-- Cột trái: Ảnh cây giống & cam kết ngắn -->
-        <div class="lg:col-span-5 space-y-3.5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 p-3.5 sm:p-5 items-start">
+        <div class="lg:col-span-5 min-w-0 space-y-2.5">
           <div class="relative bg-slate-100 rounded-md aspect-[4/3] overflow-hidden border border-emerald-100 shadow-xs">
             <img src="${product.hinhAnh}" alt="${escGuideHtml(product.tenGiongCay)}" class="w-full h-full object-cover block" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
-            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <span class="bg-brand-600 text-white font-bold text-[11px] px-3 py-1 rounded uppercase tracking-wider shadow-sm">
+            <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+              <span class="bg-brand-600 text-white font-bold text-[10.5px] px-2.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
                 ${escGuideHtml(product.tenDanhMuc)}
               </span>
               ${!isOutOfBatch && discountPercent > 0 ? `
-                <span class="bg-rose-500 text-white font-bold text-[11px] px-2.5 py-1 rounded shadow-sm">-${discountPercent}%</span>
+                <span class="bg-rose-500 text-white font-bold text-[10.5px] px-2 py-0.5 rounded shadow-sm">-${discountPercent}%</span>
               ` : ''}
             </div>
-            <button type="button" onclick="toggleWishlist(${product.maGiongCay}); openQuickView(${product.maGiongCay});" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center transition" title="Lưu vào yêu thích">
-              <i class="${isWished ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-500 hover:text-rose-500'}"></i>
+            <button type="button" onclick="toggleWishlist(${product.maGiongCay}); openQuickView(${product.maGiongCay});" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center transition" title="Lưu vào yêu thích">
+              <i class="${isWished ? 'fa-solid fa-heart text-rose-500 text-xs' : 'fa-regular fa-heart text-slate-500 hover:text-rose-500 text-xs'}"></i>
             </button>
           </div>
 
-          <!-- 3 ô cam kết gọn dưới ảnh (đồng bộ tông xanh pastel chuẩn F1) -->
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="p-2.5 rounded bg-emerald-50/70 border border-emerald-100">
-              
-              <p class="text-[11px] font-bold text-slate-800">Chuẩn F1</p>
-              <p class="text-[10px] text-slate-500">Thuần giống 100%</p>
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="px-2 py-1.5 rounded bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[10.5px] font-bold text-slate-800 leading-tight">Chuẩn F1 100%</p>
             </div>
-            <div class="p-2.5 rounded bg-emerald-50/70 border border-emerald-100">
-              
-              <p class="text-[11px] font-bold text-slate-800">Tươi khỏe xuất vườn</p>
-              <p class="text-[10px] text-slate-500">Tỷ lệ sống cao</p>
+            <div class="px-2 py-1.5 rounded bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[10.5px] font-bold text-slate-800 leading-tight">Tươi khỏe xuất vườn</p>
             </div>
-            <div class="p-2.5 rounded bg-emerald-50/70 border border-emerald-100">
-              
-              <p class="text-[11px] font-bold text-slate-800">Tặng cẩm nang</p>
-              <p class="text-[10px] text-slate-500">Chuẩn kỹ sư</p>
+            <div class="px-2 py-1.5 rounded bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[10.5px] font-bold text-slate-800 leading-tight">Tặng cẩm nang</p>
             </div>
           </div>
         </div>
 
-        <!-- Cột phải: Thông tin giá, thông số sinh trưởng & đặt mua -->
-        <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <div class="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs">
-              <div onclick="document.getElementById('quickViewReviewsSection')?.scrollIntoView({ behavior: 'smooth' })" class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition">
+        <div class="lg:col-span-7 min-w-0 space-y-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs">
+              <div onclick="document.getElementById('quickViewReviewsSection')?.scrollIntoView({ behavior: 'smooth' })" class="flex items-center gap-1 cursor-pointer hover:opacity-80 transition">
                 <span class="flex items-center gap-0.5">${renderStarsHtml(revStats.avg, 'text-xs')}</span>
                 ${revStats.count > 0
                   ? `<span class="font-extrabold text-slate-900">${revStats.avg.toFixed(1)}</span><span class="text-slate-500">(${revStats.count} đánh giá)</span>`
@@ -1283,147 +1133,89 @@ function openQuickView(productId, scrollToReviews = false) {
               </div>
               <span class="text-slate-300">|</span>
               <span class="text-slate-600 font-semibold">Đã bán: <strong class="text-slate-900">${soldTotal}</strong></span>
-              <span class="text-slate-300">|</span>
-              <span class="text-slate-600">${escGuideHtml(product.xuatXu)}</span>
+              ${product.xuatXu ? `<span class="text-slate-300">|</span><span class="text-slate-600">${escGuideHtml(product.xuatXu)}</span>` : ''}
             </div>
 
-            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 leading-tight">${escGuideHtml(product.tenGiongCay)}</h1>
+            <h1 class="font-heading font-extrabold text-xl sm:text-2xl text-slate-900 leading-tight">${escGuideHtml(product.tenGiongCay)}</h1>
 
-            ${product.moTa ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escGuideHtml(product.moTa)}</p>` : ''}
+            ${product.moTa ? `<p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escGuideHtml(product.moTa)}</p>` : ''}
+          </div>
 
-            <div class="flex items-baseline gap-2.5 flex-wrap p-3.5 rounded-md bg-gradient-to-r from-emerald-50/80 to-brand-50/50 border border-emerald-100">
-              <span class="font-heading font-extrabold text-2xl sm:text-3xl text-brand-700">${formatVND(product.donGia)}</span>
-              ${product.giaGoc > product.donGia ? `<span class="text-sm text-slate-400 line-through">${formatVND(product.giaGoc)}</span>` : ''}
-              <span class="text-xs text-brand-800 font-semibold bg-white px-2.5 py-0.5 rounded border border-brand-200 ml-auto">Đơn vị: ${escGuideHtml(product.donVi)}</span>
+          <div class="flex items-center justify-between gap-2 flex-wrap px-3 py-2.5 rounded-md bg-gradient-to-r from-emerald-50/90 to-brand-50/50 border border-emerald-200/80">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <span class="font-heading font-extrabold text-2xl text-brand-700 leading-none">${formatVND(product.donGia)}</span>
+              ${product.giaGoc > product.donGia ? `<span class="text-xs text-slate-400 line-through">${formatVND(product.giaGoc)}</span>` : ''}
             </div>
-
-            <!-- Bảng Thông Số Sinh Trưởng Chuẩn Nông Học + Đợt thu hoạch & Bảo quản (gộp gọn 1 khung) -->
-            ${(() => {
-              const pSoil = product.loaiDatPhuHop || '';
-              const pTemp = product.nhietDoPhuHop || '';
-              const pSeason = product.muaVuTrong || '';
-              const pDays = product.thoiGianSinhTruong || '';
-              return `
-                <div class="p-3.5 rounded-md bg-white border border-emerald-200/80 shadow-2xs space-y-2.5">
-                  ${product.tenKhoaHoc ? `
-                    <div class="text-[11px] text-slate-600 flex items-center gap-1.5 bg-emerald-50/50 px-2.5 py-1.5 rounded border border-emerald-100">
-                      <span class="font-bold text-emerald-800">Tên khoa học:</span>
-                      <span class="italic font-serif text-emerald-900 font-semibold">${escGuideHtml(product.tenKhoaHoc)}</span>
-                      ${product.tenTiengAnh ? `<span class="text-slate-500">(${escGuideHtml(product.tenTiengAnh)})</span>` : ''}
-                    </div>
-                  ` : ''}
-                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                    ${product.chuKySong ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Chu kỳ sống</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.chuKySong)}</span>
-                      </div>
-                    ` : ''}
-                    ${product.anhSang ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Ánh sáng</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.anhSang)}</span>
-                      </div>
-                    ` : ''}
-                    ${product.nhuCauNuoc ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Nhu cầu tưới nước</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(product.nhuCauNuoc)}</span>
-                      </div>
-                    ` : ''}
-                    ${(product.doPhDat || pSoil) ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Đất &amp; Độ pH</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml([pSoil, product.doPhDat ? (/^pH/i.test(product.doPhDat) ? product.doPhDat : `pH ${product.doPhDat}`) : ''].filter(Boolean).join(' • '))}</span>
-                      </div>
-                    ` : ''}
-                    ${pTemp ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Nhiệt độ lý tưởng</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml(pTemp)}</span>
-                      </div>
-                    ` : ''}
-                    ${(pSeason || pDays) ? `
-                      <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100">
-                        <span class="text-[10px] font-bold text-emerald-700 block">Mùa vụ &amp; Thu hoạch</span>
-                        <span class="text-slate-800 font-semibold">${escGuideHtml([pSeason, pDays ? `~${pDays} ngày` : ''].filter(Boolean).join(' • '))}</span>
-                      </div>
-                    ` : ''}
-                  </div>
-                  ${product.luuYDocTinh ? `
-                    <div class="p-2.5 rounded bg-emerald-50/60 border border-emerald-100 text-[11px] text-slate-700">
-                      <strong class="text-emerald-800">An toàn với người &amp; vật nuôi:</strong> ${escGuideHtml(product.luuYDocTinh)}
-                    </div>
-                  ` : ''}
-                  <!-- Đợt thu hoạch hiện tại & Bảo quản gieo trồng nằm phía dưới khung thông số -->
-                  <div class="pt-2 border-t border-emerald-100 text-[11px] text-slate-700 space-y-1">
-                    <p><strong>Đợt thu hoạch hiện tại:</strong> ${
-                      isOutOfBatch
-                        ? `<span class="text-rose-600 font-bold">Tạm hết đợt — Vui lòng chờ đợt thu hoạch mới</span>`
-                        : `<strong class="text-emerald-700">Còn ${availStock} sản phẩm</strong>`
-                    }</p>
-                    <p><strong>Bảo quản &amp; Gieo trồng:</strong> Cây giống xuất vườn tươi mới theo từng đợt thu hoạch để đảm bảo sức nảy mầm và tỷ lệ sống cao nhất.</p>
-                  </div>
-                </div>
-              `;
-            })()}
-
-            <!-- Banner kích cầu tặng cẩm nang gieo trồng độc quyền -->
-            <div style="background: linear-gradient(90deg, #F6573D 0%, #F54950 100%);" class="p-3.5 rounded text-xs text-white leading-relaxed shadow-sm">
-              <p class="font-bold text-white text-[11px] uppercase tracking-wide flex items-center gap-1.5">
-                <span class="bg-white text-[#E8433D] text-[9.5px] font-extrabold px-1.5 py-0.5 rounded">QUÀ TẶNG</span>
-                <span>Đặc quyền khi đặt mua giống cây F1</span>
-              </p>
-              <p class="text-[11px] text-white/95 mt-1">
-                Mua ngay để nhận <strong>cẩm nang gieo trồng chuyên sâu</strong> dành cho giống cây của bạn <span class="underline decoration-white/70 font-semibold">(mở xem tại Lịch sử đơn hàng sau khi xác nhận đã nhận hàng)</span>.
-              </p>
+            <div class="flex items-center gap-2 flex-wrap text-[11px]">
+              ${isOutOfBatch
+                ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold border border-rose-200">Tạm hết đợt</span>`
+                : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">Còn ${availStock} bầu</span>`
+              }
+              <span class="px-2 py-0.5 rounded bg-white text-brand-800 font-semibold border border-brand-200">${escGuideHtml(product.donVi)}</span>
             </div>
           </div>
 
-          <!-- Khu vực đặt mua -->
-          <div class="pt-3 border-t border-slate-100">
+          <div>
             ${isOutOfBatch ? `
-              <div class="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2.5">
-                
-                <div class="space-y-0.5">
-                  <p class="font-bold text-rose-800">Tạm ngưng bán — Đang chờ đợt thu hoạch mới</p>
-                  <p class="text-[11px] text-rose-700 leading-relaxed">
-                    Giống cây này hiện đã tạm hết đợt thu hoạch nên chưa thể thêm vào giỏ hàng. Vui lòng quay lại khi nông trại xuất đợt thu hoạch tiếp theo!
-                  </p>
-                </div>
+              <div class="px-3 py-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 text-xs">
+                <strong class="text-rose-800">Tạm ngưng bán:</strong> Giống cây này đang chờ đợt thu hoạch mới từ nông trại.
               </div>
             ` : `
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center border border-slate-200 rounded bg-slate-50 p-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center border border-slate-200 rounded bg-slate-50 p-0.5">
                   <button type="button" onclick="changeModalQty(-1)" class="w-8 h-8 rounded flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">-</button>
-                  <input id="modalQtyInput" type="number" value="1" min="1" max="${availStock}" class="w-12 text-center text-xs font-bold bg-transparent focus:outline-none">
+                  <input id="modalQtyInput" type="number" value="1" min="1" max="${availStock}" class="w-11 text-center text-xs font-bold bg-transparent focus:outline-none">
                   <button type="button" onclick="changeModalQty(1)" class="w-8 h-8 rounded flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold">+</button>
                 </div>
 
                 <button
                   type="button"
                   onclick="addFromModal(${product.maGiongCay})"
-                  class="flex-1 min-w-[160px] py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-brand-800 border-2 border-brand-200 font-bold text-xs sm:text-sm rounded transition flex items-center justify-center gap-2"
+                  class="flex-1 min-w-[120px] sm:min-w-[145px] h-9 px-3 bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-brand-300 font-bold text-xs rounded transition flex items-center justify-center gap-1.5"
                 >
-                  <i class="fa-solid fa-cart-plus"></i> Thêm Vào Giỏ Hàng
+                  <i class="fa-solid fa-cart-plus"></i> Thêm Vào Giỏ
                 </button>
 
                 <button
                   type="button"
                   onclick="buyNowFromModal(${product.maGiongCay})"
-                  class="flex-1 min-w-[160px] py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm rounded shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2"
+                  class="flex-1 min-w-[115px] sm:min-w-[145px] h-9 px-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded shadow-sm transition flex items-center justify-center gap-1.5"
                 >
                   Mua Ngay
                 </button>
               </div>
             `}
           </div>
+
+          ${specRows.length > 0 ? `
+            <div class="rounded-md border border-slate-200 overflow-hidden">
+              <div class="bg-brand-700 text-white px-3 py-1.5 text-[11px]">
+                <span class="font-bold uppercase tracking-wider">Thông số sinh trưởng</span>
+              </div>
+              <div class="overflow-x-auto max-w-full">
+                <table class="w-full text-[11.5px] border-collapse">
+                  <tbody>
+                    ${specRows.map(([label, val], idx) => `
+                      <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} border-t border-slate-200">
+                        <td class="px-2.5 py-1.5 font-bold text-slate-600 w-28 sm:w-36 border-r border-slate-200 break-words align-top">${label}</td>
+                        <td class="px-2.5 py-1.5 text-slate-800 leading-snug break-words">${escGuideHtml(val)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="bg-gradient-to-r from-brand-700 to-brand-600 px-3 py-1.5 rounded text-[11px] text-white flex items-center gap-2 shadow-2xs">
+            <span class="bg-white text-rose-600 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded shrink-0 uppercase">Quà tặng</span>
+            <span class="sm:truncate leading-snug" title="Mua ngay để nhận cẩm nang gieo trồng chuyên sâu (mở xem tại Lịch sử đơn hàng sau khi xác nhận đã nhận hàng)">Tặng kèm <strong>cẩm nang gieo trồng chuyên sâu</strong> (mở tại Lịch sử đơn sau khi nhận hàng).</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- KHỐI 2: ĐÁNH GIÁ CỦA KHÁCH HÀNG -->
-    <div id="quickViewReviewsSection" class="bg-white rounded-lg border border-emerald-100 shadow-sm p-5 sm:p-7 space-y-5">
+    <div id="quickViewReviewsSection" class="bg-white rounded-lg border border-emerald-100 shadow-sm p-4 sm:p-5 space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
         <h3 class="font-heading font-extrabold text-lg text-slate-900 flex items-center gap-2">
           <i class="fa-solid fa-star text-amber-400"></i> Đánh Giá Từ Khách Hàng
@@ -1476,18 +1268,14 @@ function openQuickView(productId, scrollToReviews = false) {
             Xem tất cả danh mục 
           </button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          ${relatedProducts.map(item => _renderRecommendedSeedlingCard(
-            item,
-            `<span class="bg-brand-600/95 text-white font-bold text-[10px] px-2 py-0.5 rounded shadow-xs">Cùng danh mục</span>`
-          )).join('')}
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          ${relatedProducts.map(item => _renderRecommendedSeedlingCard(item)).join('')}
         </div>
       </div>
     ` : ''}
 
-    <!-- KHỐI 4: CÂY GIỐNG ĐƯỢC NHIỀU NGƯỜI MUA NHẤT -->
     ${bestSellingProducts.length > 0 ? `
-      <div class="space-y-4 pb-6">
+      <div class="space-y-3 pb-4">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
@@ -1499,11 +1287,8 @@ function openQuickView(productId, scrollToReviews = false) {
             Khám phá toàn bộ 
           </button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          ${bestSellingProducts.map((item, idx) => _renderRecommendedSeedlingCard(
-            item,
-            `<span class="bg-gradient-to-r from-orange-500 to-rose-500 text-white font-bold text-[10px] px-2 py-0.5 rounded shadow-xs">Top #${idx + 1} Bán chạy</span>`
-          )).join('')}
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          ${bestSellingProducts.map(item => _renderRecommendedSeedlingCard(item)).join('')}
         </div>
       </div>
     ` : ''}
@@ -1561,7 +1346,6 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
-
 
 let showAllHomeReviews = false;
 
@@ -1677,8 +1461,6 @@ function renderDynamicReviews() {
   }
 }
 
-
-// ================= HERO NURSERY SMOOTH SLIDESHOW =================
 const HERO_NURSERY_CAPTIONS = [
   {
     badge: 'Mùa Ươm Giống 2026',

@@ -1,4 +1,3 @@
-# HOA NÔNG SEEDLINGS API Routers Package (chuẩn <chuc_nang>_router.py)
 from backend.routers import (
     auth_router,
     plant_router,
@@ -9,4 +8,5 @@ from backend.routers import (
     sales_router,
     cultivation_router,
     admin_router,
+    chat_router,
 )

@@ -1,7 +1,5 @@
 import hashlib
 import html
-import json
-import os
 import re
 import urllib.error
 import urllib.parse
@@ -17,7 +15,6 @@ from backend.services.gemini_ai_service import ai_client
 
 DEFAULT_ARTICLE_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
 
-# Lớp 2 - Danh sách đen (tin không liên quan nông nghiệp)
 BLACKLIST_KEYWORDS: List[str] = [
     "tai nạn giao thông",
     "án mạng",
@@ -45,7 +42,6 @@ BLACKLIST_KEYWORDS: List[str] = [
     "tử vong do tai nạn",
 ]
 
-# Lớp 2 - Từ khóa chuyên ngành nông nghiệp & cây trồng (Whitelist)
 AGRI_WHITELIST_KEYWORDS: List[str] = [
     "nông nghiệp",
     "nông sản",
@@ -110,9 +106,7 @@ def _strip_html(raw_html: str) -> str:
     if not raw_html:
         return ""
     txt = html.unescape(raw_html)
-    # Xóa script/style nếu có
     txt = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", txt, flags=re.S | re.I)
-    # Chuyển br/p thành khoảng trắng
     txt = re.sub(r"<[^>]+>", " ", txt)
     txt = re.sub(r"\s+", " ", txt).strip()
     return txt
@@ -286,102 +280,6 @@ def _is_image_url_reachable(url: Optional[str]) -> bool:
 class RssNewsService:
     """Dịch vụ Luồng 1: Tự động quét RSS -> Lọc 3 lớp -> AI SEO -> Smart Cross-linking -> Xuất bản/Kiểm duyệt."""
 
-    def ensure_schema(self) -> None:
-        """Đảm bảo các cột mở rộng của BaiViet và bảng NguonTinRss, CauHinhTuDong, NhatKyTuDong tồn tại."""
-        with db_cursor(commit=True) as cur:
-            cols = [
-                ("trangThai", "VARCHAR(25) NOT NULL DEFAULT 'HienThi'"),
-                ("maDinhDanhNguon", "VARCHAR(64) NULL"),
-                ("duongDanNguon", "VARCHAR(1000) NULL"),
-                ("tenNguonTin", "VARCHAR(150) NULL"),
-                ("moTaTomTat", "VARCHAR(500) NULL"),
-                ("danhSachMaGiong", "VARCHAR(255) NULL"),
-            ]
-            for col_name, col_def in cols:
-                cur.execute(
-                    """
-                    SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'BaiViet' AND COLUMN_NAME = %s
-                    """,
-                    (col_name,),
-                )
-                if int(cur.fetchone()["cnt"] or 0) == 0:
-                    cur.execute(f"ALTER TABLE BaiViet ADD COLUMN {col_name} {col_def}")
-
-            cur.execute(
-                """
-                SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.STATISTICS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'BaiViet' AND INDEX_NAME = 'uq_baiviet_source_guid'
-                """
-            )
-            if int(cur.fetchone()["cnt"] or 0) == 0:
-                cur.execute("ALTER TABLE BaiViet ADD UNIQUE INDEX uq_baiviet_source_guid (maDinhDanhNguon)")
-
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS NguonTinRss (
-                    maNguon INT AUTO_INCREMENT PRIMARY KEY,
-                    tenNguon VARCHAR(150) NOT NULL,
-                    duongDanRss VARCHAR(500) NOT NULL UNIQUE,
-                    chuyenMuc VARCHAR(100) NOT NULL DEFAULT 'Tin tức trang trại',
-                    dangBat TINYINT(1) NOT NULL DEFAULT 1,
-                    lanQuetCuoi DATETIME NULL,
-                    ngayTao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS CauHinhTuDong (
-                    khoaCauHinh VARCHAR(80) PRIMARY KEY,
-                    giaTriCauHinh VARCHAR(500) NOT NULL,
-                    ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS NhatKyTuDong (
-                    maNhatKy INT AUTO_INCREMENT PRIMARY KEY,
-                    luong VARCHAR(40) NOT NULL,
-                    kichHoat VARCHAR(30) NOT NULL DEFAULT 'ThuCong',
-                    cheDoXuatBan VARCHAR(30) NOT NULL DEFAULT 'ChoDuyet',
-                    trangThai VARCHAR(30) NOT NULL DEFAULT 'ThanhCong',
-                    soLuongQuet INT NOT NULL DEFAULT 0,
-                    soLuongTaoMoi INT NOT NULL DEFAULT 0,
-                    soLuongTrung INT NOT NULL DEFAULT 0,
-                    soLuongLocBo INT NOT NULL DEFAULT 0,
-                    chiTiet TEXT NULL,
-                    thoiGian DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-
-            default_sources = [
-                ("Báo Nông nghiệp VN - Trồng trọt", "https://nongnghiep.vn/trong-trot.rss", "Kỹ thuật canh tác"),
-                ("Báo Nông nghiệp VN - Khuyến nông", "https://nongnghiep.vn/khuyen-nong.rss", "Kỹ thuật giống cây"),
-                ("Báo Nông nghiệp VN - Thị trường nông sản", "https://nongnghiep.vn/thi-truong.rss", "Thị trường nông sản"),
-                ("Báo Dân Việt - Nhà nông", "https://danviet.vn/rss/nha-nong-1009.rss", "Tin tức trang trại"),
-            ]
-            for name, url, cat in default_sources:
-                cur.execute(
-                    "INSERT IGNORE INTO NguonTinRss (tenNguon, duongDanRss, chuyenMuc, dangBat) VALUES (%s, %s, %s, 1)",
-                    (name, url, cat),
-                )
-
-            default_cfgs = [
-                ("tuDongQuetTin", os.getenv("RSS_AUTO_ENABLED", "true")),
-                ("gioQuetTuDong", os.getenv("RSS_SCHEDULE_HOURS", "7,12,17")),
-                ("cheDoXuatBanTin", os.getenv("RSS_DEFAULT_PUBLISH_STATE", "ChoDuyet")),
-                ("soBaiToiDaMoiLuot", "3"),
-            ]
-            for k, v in default_cfgs:
-                cur.execute(
-                    "INSERT IGNORE INTO CauHinhTuDong (khoaCauHinh, giaTriCauHinh) VALUES (%s, %s)",
-                    (k, v),
-                )
-
-    # ================= QUẢN LÝ CẤU HÌNH & NGUỒN RSS =================
     def get_config(self) -> Dict[str, Any]:
         with db_cursor() as cur:
             cur.execute("SELECT khoaCauHinh, giaTriCauHinh FROM CauHinhTuDong")
@@ -411,6 +309,7 @@ class RssNewsService:
         schedule_hours: Optional[List[int]] = None,
         publish_mode: Optional[str] = None,
         max_per_run: Optional[int] = None,
+        updated_by: Optional[int] = None,
     ) -> Dict[str, Any]:
         updates: List[Tuple[str, str]] = []
         if auto_enabled is not None:
@@ -432,11 +331,13 @@ class RssNewsService:
                 for k, v in updates:
                     cur.execute(
                         """
-                        INSERT INTO CauHinhTuDong (khoaCauHinh, giaTriCauHinh)
-                        VALUES (%s, %s)
-                        ON DUPLICATE KEY UPDATE giaTriCauHinh = VALUES(giaTriCauHinh)
+                        INSERT INTO CauHinhTuDong (khoaCauHinh, giaTriCauHinh, maNguoiCapNhat)
+                        VALUES (%s, %s, %s)
+                        ON DUPLICATE KEY UPDATE
+                            giaTriCauHinh = VALUES(giaTriCauHinh),
+                            maNguoiCapNhat = COALESCE(VALUES(maNguoiCapNhat), maNguoiCapNhat)
                         """,
-                        (k, v),
+                        (k, v, updated_by),
                     )
         return self.get_config()
 
@@ -507,7 +408,6 @@ class RssNewsService:
             for r in rows
         ]
 
-    # ================= BƯỚC 1: BÓC TÁCH RSS =================
     def fetch_rss_items(self, rss_url: str, max_items: int = 12) -> List[Dict[str, str]]:
         req = urllib.request.Request(
             rss_url,
@@ -521,7 +421,6 @@ class RssNewsService:
         root = ET.fromstring(raw_xml)
         items_out: List[Dict[str, str]] = []
 
-        # Hỗ trợ RSS 2.0 (<item>) và Atom (<entry>)
         entries = root.findall(".//item")
         is_atom = False
         if not entries:
@@ -532,7 +431,6 @@ class RssNewsService:
             if not is_atom:
                 raw_title = elem.findtext("title") or ""
                 raw_desc = elem.findtext("description") or ""
-                # Một số RSS chứa content:encoded
                 for child in elem:
                     if child.tag.endswith("encoded") and child.text and len(child.text) > len(raw_desc):
                         raw_desc = child.text
@@ -574,7 +472,6 @@ class RssNewsService:
             })
         return items_out
 
-    # ================= BƯỚC 2: BỘ LỌC 3 LỚP =================
     def _exists_guid(self, guid: str) -> bool:
         with db_cursor() as cur:
             cur.execute("SELECT maBaiViet FROM BaiViet WHERE maDinhDanhNguon = %s LIMIT 1", (guid,))
@@ -595,7 +492,6 @@ class RssNewsService:
             return raw_url, False
         return DEFAULT_ARTICLE_PLACEHOLDER, True
 
-    # ================= BƯỚC 4: SMART CROSS-LINKING (100% ĐỘNG TỪ MYSQL) =================
     def find_related_products(self, text: str, max_products: int = 3) -> List[int]:
         hay = (text or "").lower()
         with db_cursor() as cur:
@@ -631,7 +527,6 @@ class RssNewsService:
         scored.sort(key=lambda x: (-x[0], x[1]))
         return [pid for _, pid in scored[:max_products]]
 
-    # ================= CHẠY TOÀN BỘ PIPELINE LUỒNG 1 =================
     def run_rss_pipeline(
         self,
         trigger: str = "ThuCong",
@@ -640,8 +535,8 @@ class RssNewsService:
         source_id_filter: Optional[int] = None,
         custom_items: Optional[List[Dict[str, str]]] = None,
         use_ai: bool = True,
+        actor_user_id: Optional[int] = None,
     ) -> Dict[str, Any]:
-        self.ensure_schema()
         cfg = self.get_config()
         publish_mode = publish_mode_override if publish_mode_override in ("ChoDuyet", "HienThi") else cfg["cheDoXuatBanTin"]
         max_new = max(1, min(15, int(max_articles_override or cfg["soBaiToiDaMoiLuot"] or 3)))
@@ -689,14 +584,12 @@ class RssNewsService:
                     duplicates += 1
                     continue
 
-                # Lớp 2: Lọc đúng chủ đề nông nghiệp & loại blacklist
                 ok_topic, reason = self.check_topic_quality(item["title"], item["summary"])
                 if not ok_topic:
                     filtered_out += 1
                     notes.append(f"Lọc bỏ '{item['title'][:45]}...': {reason}")
                     continue
 
-                # Bóc tách toàn văn & og:image chất lượng cao từ trang gốc (chỉ cho bài đạt Lớp 1 & Lớp 2)
                 full_body_text = ""
                 candidate_thumb = item.get("thumbnail")
                 if custom_items is None:
@@ -706,10 +599,8 @@ class RssNewsService:
                     if og_img:
                         candidate_thumb = og_img
 
-                # Lớp 3: Kiểm tra hình ảnh & gán ảnh fallback nội bộ
                 thumb_url, used_fallback_img = self.resolve_thumbnail(candidate_thumb, category)
 
-                # Bước 3: Biên tập SEO đầy đủ bằng Gemini AI (hoặc fallback nếu tắt/lỗi)
                 if use_ai:
                     edited = ai_client.rewrite_rss_article(
                         raw_title=item["title"],
@@ -730,21 +621,23 @@ class RssNewsService:
                         "model": "no-ai",
                     }
 
-                # Bước 4: Smart Cross-linking sản phẩm liên quan
                 related_ids = self.find_related_products(f"{edited['title']} {edited['content']}", max_products=3)
                 related_str = ",".join(str(pid) for pid in related_ids) if related_ids else None
 
-                # Bước 5: Lưu vào BaiViet theo nhánh xuất bản (ChoDuyet hoặc HienThi)
                 try:
+                    from backend.repositories.base_repository import _resolve_default_user_id
                     with db_cursor(commit=True) as cur:
+                        resolved_actor = actor_user_id or _resolve_default_user_id(cur, "QuanTriVien")
                         cur.execute(
                             """
                             INSERT INTO BaiViet
-                                (maNguoiDung, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang,
+                                (maNguoiDung, maNguon, tieuDe, noiDung, hinhAnh, loaiBaiViet, ngayDang,
                                  trangThai, maDinhDanhNguon, duongDanNguon, tenNguonTin, moTaTomTat, danhSachMaGiong)
-                            VALUES (1, %s, %s, %s, %s, NOW(), %s, %s, %s, %s, %s, %s)
+                            VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s, %s, %s)
                             """,
                             (
+                                resolved_actor,
+                                batch.get("maNguon"),
                                 edited["title"],
                                 edited["content"],
                                 thumb_url,
@@ -787,10 +680,10 @@ class RssNewsService:
             cur.execute(
                 """
                 INSERT INTO NhatKyTuDong
-                    (luong, kichHoat, cheDoXuatBan, trangThai, soLuongQuet, soLuongTaoMoi, soLuongTrung, soLuongLocBo, chiTiet)
-                VALUES ('TinTucRss', %s, %s, 'ThanhCong', %s, %s, %s, %s, %s)
+                    (maNguoiThucHien, luong, kichHoat, cheDoXuatBan, trangThai, soLuongQuet, soLuongTaoMoi, soLuongTrung, soLuongLocBo, chiTiet)
+                VALUES (%s, 'TinTucRss', %s, %s, 'ThanhCong', %s, %s, %s, %s, %s)
                 """,
-                ("TuDong" if trigger in ("scheduled", "TuDong") else "ThuCong", publish_mode, scanned, created, duplicates, filtered_out, detail_msg[:2000]),
+                (actor_user_id, "TuDong" if trigger in ("scheduled", "TuDong") else "ThuCong", publish_mode, scanned, created, duplicates, filtered_out, detail_msg[:2000]),
             )
 
         return {

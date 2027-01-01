@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from backend.models import (
     UserResponse,
@@ -18,11 +18,13 @@ from backend.models import (
     RevenueReport,
 )
 from backend.database import db
+from backend.dependencies import require_roles
 from backend.services.article_rss_service import rss_news_service
 
 router = APIRouter(
     prefix="/api/admin",
-    tags=["A) Quản Trị Viên (Admin)"]
+    tags=["A) Quản Trị Viên (Admin)"],
+    dependencies=[Depends(require_roles("admin"))],
 )
 
 
@@ -129,7 +131,7 @@ def list_admin_articles(
 
 @router.post("/articles", response_model=Article, status_code=status.HTTP_201_CREATED, summary="Đăng tin tức / bài viết vào bảng BaiViet")
 def post_article(payload: ArticleCreate):
-    return db.create_article(payload, author_id=1)
+    return db.create_article(payload, author_id=None)
 
 
 @router.put("/articles/{article_id}", response_model=Article, summary="Chỉnh sửa bài viết tin tức trong bảng BaiViet")
@@ -164,20 +166,20 @@ def delete_article(article_id: int):
     return {"success": True, "message": f"Đã xóa bài viết '{title}' thành công"}
 
 
-# ================= LUỒNG 1: TỰ ĐỘNG CẬP NHẬT TIN TỨC RSS + AI =================
 @router.get("/automation/rss/config", summary="Xem cấu hình lịch tự động & chế độ duyệt bài RSS")
 def get_rss_config():
     return rss_news_service.get_config()
 
 
 @router.put("/automation/rss/config", summary="Cập nhật cấu hình tự động quét RSS & chế độ Tự động / Chờ duyệt")
-def update_rss_config(payload: RssConfigUpdate):
+def update_rss_config(payload: RssConfigUpdate, current_user: dict = Depends(require_roles("admin"))):
     try:
         cfg = rss_news_service.update_config(
             auto_enabled=payload.tuDongQuetTin,
             schedule_hours=payload.gioQuetTuDong,
             publish_mode=payload.cheDoXuatBanTin,
             max_per_run=payload.soBaiToiDaMoiLuot,
+            updated_by=current_user.get("maNguoiDung"),
         )
         return {"success": True, "config": cfg, "message": "Đã lưu cấu hình tự động hóa tin tức RSS!"}
     except ValueError as exc:
@@ -224,12 +226,13 @@ def delete_rss_source(source_id: int):
 
 
 @router.post("/automation/rss/run", summary="Chạy quét tin tức RSS + Gemini AI ngay lập tức")
-def run_rss_now(payload: Optional[RssRunRequest] = None):
+def run_rss_now(payload: Optional[RssRunRequest] = None, current_user: dict = Depends(require_roles("admin"))):
     return rss_news_service.run_rss_pipeline(
         trigger="ThuCong",
         publish_mode_override=payload.cheDoXuatBan if payload else None,
         max_articles_override=payload.soBaiToiDa if payload else None,
         source_id_filter=payload.maNguon if payload else None,
+        actor_user_id=current_user.get("maNguoiDung"),
     )
 
 
