@@ -25,18 +25,14 @@
               50: '#f0fdf4',
               100: '#dcfce7',
               200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
               500: '#22c55e',
               600: '#16a34a',
               700: '#15803d',
               800: '#166534',
               900: '#14532d',
-            },
-            earth: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
+              950: '#052e16',
             }
           },
           fontFamily: {
@@ -80,10 +76,10 @@
           </div>
           <div class="whitespace-nowrap">
             <div class="flex items-center gap-1.5 leading-none">
-              <span class="font-heading font-extrabold text-base sm:text-lg md:text-xl tracking-tight text-white group-hover:text-emerald-100 transition">HOA NÔNG</span>
+              <span class="font-heading font-extrabold text-base sm:text-lg md:text-xl tracking-tight text-white group-hover:text-brand-100 transition">HOA NÔNG</span>
               <span class="text-brand-800 font-extrabold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded bg-white tracking-wider">SEEDLINGS</span>
             </div>
-            <p class="text-[9px] sm:text-[10px] font-semibold text-emerald-100/90 tracking-wider uppercase mt-0.5">Trung tâm giống cây trồng F1</p>
+            <p class="text-[9px] sm:text-[10px] font-semibold text-brand-100/90 tracking-wider uppercase mt-0.5">Trung tâm giống cây trồng F1</p>
           </div>
         </a>
 
@@ -103,15 +99,15 @@
               <i class="fa-solid fa-magnifying-glass text-xs"></i>
             </button>
           </form>
-          <div id="searchLiveResults" class="absolute left-0 right-0 top-full mt-2 bg-white rounded-md shadow-2xl border border-emerald-200 overflow-hidden hidden z-50 max-h-80 overflow-y-auto"></div>
+          <div id="searchLiveResults" class="absolute left-0 right-0 top-full mt-2 bg-white rounded-md shadow-2xl border border-brand-200 overflow-hidden hidden z-50 max-h-80 overflow-y-auto"></div>
         </div>
 
         <nav class="hidden md:flex items-center gap-3 lg:gap-4 text-xs lg:text-[13px] font-semibold text-white/95 whitespace-nowrap">
-          <a href="#hero" onclick="return navigateHomeSection('hero', event)" class="text-white font-bold hover:text-emerald-200 transition">Trang chủ</a>
-          <a href="#productsSection" onclick="return navigateHomeSection('productsSection', event)" class="hover:text-emerald-200 transition">Cây Giống</a>
-          <a href="#articlesSection" onclick="return navigateHomeSection('articlesSection', event)" class="hover:text-emerald-200 transition">Tin tức</a>
-          <a href="#testimonialsSection" onclick="return navigateHomeSection('testimonialsSection', event)" class="hover:text-emerald-200 transition">Đánh giá</a>
-          <a href="#contactSection" onclick="return navigateHomeSection('contactSection', event)" class="hover:text-emerald-200 transition">Liên hệ</a>
+          <a href="#hero" onclick="return navigateHomeSection('hero', event)" class="text-white font-bold hover:text-brand-200 transition">Trang chủ</a>
+          <a href="#productsSection" onclick="return navigateHomeSection('productsSection', event)" class="hover:text-brand-200 transition">Cây Giống</a>
+          <a href="#articlesSection" onclick="return navigateHomeSection('articlesSection', event)" class="hover:text-brand-200 transition">Tin tức</a>
+          <a href="#testimonialsSection" onclick="return navigateHomeSection('testimonialsSection', event)" class="hover:text-brand-200 transition">Đánh giá</a>
+          <a href="#contactSection" onclick="return navigateHomeSection('contactSection', event)" class="hover:text-brand-200 transition">Liên hệ</a>
         </nav>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -156,7 +152,7 @@
 
     </div>
 
-    <div id="mobileMenu" class="hidden md:hidden border-t border-emerald-100 bg-white px-6 py-4 space-y-3 font-semibold text-slate-700 shadow-xl">
+    <div id="mobileMenu" class="hidden md:hidden border-t border-brand-100 bg-white px-6 py-4 space-y-3 font-semibold text-slate-700 shadow-xl">
       <a href="#hero" onclick="toggleMobileMenu(); return navigateHomeSection('hero', event)" class="block py-2 text-brand-700 border-b border-slate-100">Trang chủ</a>
       <a href="#productsSection" onclick="toggleMobileMenu(); return navigateHomeSection('productsSection', event)" class="block py-2 border-b border-slate-100">Cây giống</a>
       <a href="#articlesSection" onclick="toggleMobileMenu(); return navigateHomeSection('articlesSection', event)" class="block py-2 border-b border-slate-100">Tin tức</a>
@@ -171,7 +167,7 @@
 
   <section id="hero" class="relative overflow-hidden py-5 bg-gradient-to-b from-brand-50/70 via-white to-[#fcfdfa]">
     <div class="absolute -top-24 -right-24 w-80 h-80 bg-brand-200/40 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute top-1/2 -left-20 w-72 h-72 bg-earth-100/50 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/2 -left-20 w-72 h-72 bg-amber-100/50 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="max-w-[1320px] mx-auto px-4 sm:px-6 relative z-10">
       <div class="grid lg:grid-cols-12 gap-8 items-center">
@@ -185,7 +181,7 @@
 
           <h1 class="font-heading font-extrabold text-2xl sm:text-3xl lg:text-4xl text-slate-900 tracking-tight leading-[1.2]">
             Cây Giống Chuẩn F1 <br class="hidden sm:inline">
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-600">
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-700 via-brand-600 to-brand-600">
               Khởi Đầu Thịnh Vượng
             </span> <br>
             Cho Mọi Nhà Vườn
@@ -199,17 +195,17 @@
             <a href="#productsSection" class="px-6 py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/30 hover:shadow-brand-600/50 hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2">
               Xem danh mục cây giống
             </a>
-            <a href="#articlesSection" class="px-5 py-2.5 rounded bg-white hover:bg-emerald-50 text-brand-800 border-2 border-brand-200 font-bold text-sm hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2 shadow-sm">
+            <a href="#articlesSection" class="px-5 py-2.5 rounded bg-white hover:bg-brand-50 text-brand-800 border-2 border-brand-200 font-bold text-sm hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2 shadow-sm">
               Tin tức nông nghiệp
             </a>
           </div>
 
-          <div class="pt-4 grid grid-cols-3 gap-4 border-t border-emerald-100">
+          <div class="pt-4 grid grid-cols-3 gap-4 border-t border-brand-100">
             <div class="text-center lg:text-left">
               <p class="font-extrabold text-lg lg:text-xl text-brand-800">50+ Hecta</p>
               <p class="text-[11px] text-slate-500 font-medium">Vườn ươm giống</p>
             </div>
-            <div class="text-center lg:text-left border-x border-emerald-100 px-4">
+            <div class="text-center lg:text-left border-x border-brand-100 px-4">
               <p class="font-extrabold text-lg lg:text-xl text-brand-800">100%</p>
               <p class="text-[11px] text-slate-500 font-medium">Chuẩn giống F1</p>
             </div>
@@ -224,7 +220,7 @@
         <div class="lg:col-span-6 relative">
           <div class="relative mx-auto max-w-md lg:max-w-none">
             
-            <div id="heroNurserySlider" class="group relative rounded-md overflow-hidden shadow-xl border-4 border-white h-[285px] lg:h-[325px] bg-emerald-950 select-none">
+            <div id="heroNurserySlider" class="group relative rounded-md overflow-hidden shadow-xl border-4 border-white h-[285px] lg:h-[325px] bg-brand-950 select-none">
               <img
                 src="/uploads/hero_nursery_f1.jpg"
                 alt="Vườn ươm cây giống đầu dòng F1 Hoa Nông"
@@ -232,25 +228,25 @@
                 data-slide-idx="0"
               >
               <img
-                src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=85"
-                alt="Nhà màng ươm mầm cây giống sạch bệnh"
+                src="/uploads/varieties/xoai_cat_hoa_loc.jpg"
+                alt="Cây giống ăn quả ghép cành đầu dòng khỏe mạnh"
                 class="hero-nursery-slide"
                 data-slide-idx="1"
               >
               <img
-                src="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=85"
-                alt="Khay bầu cây giống rễ khỏe tỷ lệ sống cao"
+                src="/uploads/varieties/dua_luoi_f1.jpg"
+                alt="Bầu cây giống rau quả F1 rễ khỏe trong nhà màng"
                 class="hero-nursery-slide"
                 data-slide-idx="2"
               >
               <img
-                src="https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=85"
+                src="/uploads/varieties/ot_chuong_do_f1.jpg"
                 alt="Khu nhà kính nhân giống công nghệ cao Hoa Nông"
                 class="hero-nursery-slide"
                 data-slide-idx="3"
               >
               <img
-                src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=85"
+                src="/uploads/varieties/hoa_cuc_mam_xoi.jpg"
                 alt="Vườn giống rau hoa quả bốn mùa Hoa Nông"
                 class="hero-nursery-slide"
                 data-slide-idx="4"
@@ -277,9 +273,9 @@
 
               <div class="absolute bottom-4 left-4 right-4 z-[3] text-white">
                 <div id="heroCaptionBox" class="hero-caption-box">
-                  <span id="heroSlideBadge" class="bg-brand-600 text-white font-bold text-[10px] px-2.5 py-0.5 rounded uppercase tracking-wider mb-1.5 inline-block shadow-sm">Mùa Ươm Giống 2026</span>
+                  <span id="heroSlideBadge" class="bg-brand-600 text-white font-bold text-[10px] px-2.5 py-0.5 rounded uppercase tracking-wider mb-1.5 inline-block shadow-sm">Vườn Ươm Chuẩn F1</span>
                   <h3 id="heroSlideTitle" class="font-heading font-bold text-base sm:text-lg">Vườn Ươm Cây Giống Đầu Dòng F1</h3>
-                  <p id="heroSlideSubtitle" class="text-[11px] text-emerald-100">Bầu ươm rễ khỏe, mầm mập, sẵn sàng xuất vườn</p>
+                  <p id="heroSlideSubtitle" class="text-[11px] text-brand-100">Bầu ươm rễ khỏe, mầm mập, sẵn sàng xuất vườn</p>
                 </div>
                 <div id="heroSlideDots" class="flex items-center justify-end gap-1.5 mt-2">
                   <button type="button" onclick="goToHeroNurserySlide(0)" class="hero-dot is-active" aria-label="Slide 1"></button>
@@ -291,9 +287,9 @@
               </div>
             </div>
 
-            <div class="absolute -top-3 -right-3 bg-white px-3 py-2 rounded shadow-lg border border-emerald-100 z-20">
+            <div class="absolute -top-3 -right-3 bg-white px-3 py-2 rounded shadow-lg border border-brand-100 z-20">
               <div>
-                <div class="flex text-earth-500 text-[10px]">
+                <div class="flex text-amber-500 text-[10px]">
                   <i class="fa-solid fa-star"></i>
                   <i class="fa-solid fa-star"></i>
                   <i class="fa-solid fa-star"></i>
@@ -311,14 +307,14 @@
     </div>
   </section>
 
-  <section id="productsSection" class="py-5 bg-gradient-to-r from-brand-900 via-brand-800 to-emerald-700 text-white relative overflow-hidden">
+  <section id="productsSection" class="py-5 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white relative overflow-x-clip">
     <div class="max-w-[1320px] mx-auto px-4 sm:px-6 relative z-10 space-y-4">
       <div id="flashSaleSection" class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 id="flashSaleTitle" class="font-heading font-extrabold text-xl sm:text-2xl uppercase tracking-tight text-white leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)]">
             GIỜ VÀNG CÂY GIỐNG CHUẨN F1
           </h2>
-          <p id="flashSaleDesc" class="text-emerald-50/95 text-xs mt-0.5">Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn</p>
+          <p id="flashSaleDesc" class="text-brand-50/95 text-xs mt-0.5">Ưu đãi mùa giống áp dụng trực tiếp trên giá bán cho các đợt bầu ươm F1 tuyển chọn</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -347,45 +343,49 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)] gap-5 items-start">
-        <aside id="catalogFilterSidebar" class="bg-white text-slate-800 rounded-md shadow-md overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] gap-4 items-start">
+        <aside id="catalogFilterSidebar" class="bg-white text-slate-800 rounded-md border-[1.5px] border-slate-400 overflow-hidden">
           <div class="px-3.5 py-2.5 bg-brand-700 text-white flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5">
-              <i class="fa-solid fa-filter text-[11px] text-emerald-200"></i>
+              <i class="fa-solid fa-sliders text-[11px] text-brand-200"></i>
               Bộ lọc cây giống
             </span>
             <div class="flex items-center gap-1.5">
               <button type="button" id="catalogSidebarResetBtn" onclick="resetFilters()" class="hidden px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold transition whitespace-nowrap">
                 Xóa lọc
               </button>
-              <button type="button" id="catalogFilterMobileToggle" onclick="(function(){var b=document.getElementById('catalogFilterBody');var i=document.getElementById('catalogFilterMobileIcon');var t=document.getElementById('catalogFilterMobileLabel');if(!b)return;var open=b.classList.toggle('hidden');if(i)i.className=open?'fa-solid fa-chevron-down text-[10px]':'fa-solid fa-chevron-up text-[10px]';if(t)t.textContent=open?'Mở lọc':'Thu gọn';})()" class="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold transition whitespace-nowrap">
+              <button type="button" id="catalogFilterMobileToggle" onclick="(function(){var b=document.getElementById('catalogFilterBody');var i=document.getElementById('catalogFilterMobileIcon');var t=document.getElementById('catalogFilterMobileLabel');if(!b)return;var closed=b.classList.toggle('hidden');if(i)i.className=closed?'fa-solid fa-chevron-down text-[10px]':'fa-solid fa-chevron-up text-[10px]';if(t)t.textContent=closed?'Mở lọc':'Thu gọn';})()" class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold transition whitespace-nowrap">
                 <span id="catalogFilterMobileLabel">Mở lọc</span>
+                <span id="mobileFilterActiveCount" class="hidden px-1.5 py-0 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold">0</span>
                 <i id="catalogFilterMobileIcon" class="fa-solid fa-chevron-down text-[10px]"></i>
               </button>
             </div>
           </div>
 
-          <div id="catalogFilterBody" class="hidden sm:grid sm:grid-cols-3 lg:block p-3 sm:p-3.5 gap-2.5 lg:space-y-3.5 space-y-2.5 sm:space-y-0">
-            <div>
-              <label for="catalogStatusFilterList" class="block text-xs font-bold text-slate-700 mb-1.5">Trạng thái</label>
-              <select id="catalogStatusFilterList" onchange="setCatalogStatusFilter(this.value)" class="w-full h-9 text-xs font-semibold px-2.5 rounded bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
-                <option value="all">Tất cả cây giống</option>
-                <option value="in_stock">Đang bán</option>
-                <option value="on_sale">Đang ưu đãi</option>
-                <option value="out_of_stock">Tạm hết đợt</option>
-              </select>
+          <div id="catalogFilterBody" class="hidden lg:block divide-y divide-slate-200">
+            <div class="p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-2">Danh mục thực vật</div>
+              <div id="catalogCategoryFilterList" class="space-y-1"></div>
             </div>
 
-            <div>
-              <label for="catalogCategoryFilterList" class="block text-xs font-bold text-slate-700 mb-1.5">Danh mục</label>
-              <select id="catalogCategoryFilterList" onchange="filterByCategory(this.value)" class="w-full h-9 text-xs font-semibold px-2.5 rounded bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
-                <option value="all">Tất cả danh mục</option>
-              </select>
+            <div class="p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-2">Trạng thái</div>
+              <div id="catalogStatusFilterList" class="grid grid-cols-2 gap-1.5"></div>
             </div>
 
-            <div>
-              <label for="sortSelect" class="block text-xs font-bold text-slate-700 mb-1.5">Sắp xếp theo</label>
-              <select id="sortSelect" onchange="handleSort(this.value)" class="w-full h-9 text-xs font-semibold px-2.5 rounded bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <div class="p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-2">Thời gian sinh trưởng</div>
+              <div id="catalogGrowingDaysFilter" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <div class="p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-2">Khoảng giá bán</div>
+              <div id="catalogPriceFilter" class="space-y-1"></div>
+            </div>
+
+            <div class="p-3">
+              <label for="sortSelect" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">Sắp xếp theo</label>
+              <select id="sortSelect" onchange="handleSort(this.value)" class="w-full h-8 text-xs font-semibold px-2 rounded bg-white text-slate-800 focus:outline-none">
                 <option value="featured">Nổi bật nhất</option>
                 <option value="price-asc">Giá: Thấp đến Cao</option>
                 <option value="price-desc">Giá: Cao đến Thấp</option>
@@ -395,15 +395,20 @@
           </div>
         </aside>
 
-        <div class="flex flex-col gap-4 min-w-0">
+        <div class="flex flex-col gap-3 min-w-0">
 
-          <div id="activeSearchBanner" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-md flex items-center justify-between text-xs font-semibold text-slate-800"></div>
+          <div class="bg-white/95 text-slate-800 px-3 py-2 rounded-md border border-brand-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="catalogResultSummary" class="font-semibold text-slate-700 whitespace-nowrap">Đang tải danh mục cây giống...</span>
+            <div id="catalogActiveFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <div id="activeSearchBanner" class="hidden p-3 bg-brand-50 border border-brand-200 rounded-md flex items-center justify-between text-xs font-semibold text-slate-800"></div>
 
           <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4" id="productsGrid">
           </div>
 
-          <div id="emptyState" class="hidden text-center py-12 bg-white rounded-md border border-dashed border-emerald-200">
-            <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
+          <div id="emptyState" class="hidden text-center py-12 bg-white rounded-md border border-dashed border-brand-200">
+            <div class="w-16 h-16 bg-brand-50 text-brand-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
               <i class="fa-solid fa-leaf"></i>
             </div>
             <h3 class="font-heading font-bold text-lg text-slate-800">Không tìm thấy cây giống phù hợp</h3>
@@ -419,7 +424,7 @@
     </div>
   </section>
 
-  <section id="articlesSection" class="py-6 bg-[#fcfdfa] border-t border-emerald-100">
+  <section id="articlesSection" class="py-6 bg-[#fcfdfa] border-t border-brand-100">
     <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
       
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-3.5 gap-2.5">
@@ -443,7 +448,7 @@
     </div>
   </section>
 
-  <section id="testimonialsSection" class="py-6 bg-white border-t border-emerald-100">
+  <section id="testimonialsSection" class="py-6 bg-white border-t border-brand-100">
     <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-3.5 gap-2.5">
         <div>
@@ -459,7 +464,7 @@
           <button onclick="openRoleModal('customer')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
             Viết đánh giá
           </button>
-          <button onclick="openRoleModal('sales')" class="px-3 py-1.5 rounded bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition flex items-center gap-1.5">
+          <button onclick="openRoleModal('sales')" class="px-3 py-1.5 rounded bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200 text-xs font-bold transition flex items-center gap-1.5">
             Phản hồi đánh giá
           </button>
         </div>
@@ -490,7 +495,6 @@
           </p>
           <div class="space-y-1 text-[11px] text-slate-400 pt-1">
             <p><strong class="text-slate-300">Trang trại:</strong> Thôn Đa Quý, Xã Xuân Thọ, TP. Đà Lạt, Lâm Đồng</p>
-            <p><strong class="text-slate-300">Cửa hàng:</strong> 128 Nguyễn Trãi, P. Bến Thành, Q.1, TP.HCM</p>
             <p><strong class="text-slate-300">Hotline &amp; Zalo:</strong> 0917.923.197 - 028.3888.9999</p>
             <p><strong class="text-slate-300">Email:</strong> lienhe@hoanongseedlings.vn</p>
           </div>
@@ -504,25 +508,22 @@
         <div class="space-y-3">
           <h4 class="font-bold text-white text-sm">Chính Sách Nhà Vườn</h4>
           <ul class="space-y-2">
-            <li><a href="#" class="hover:text-emerald-400 transition">Chính sách bảo đảm cây giống sống 100%</a></li>
-            <li><a href="#" class="hover:text-emerald-400 transition">Chính sách đổi trả cây giống không đúng cam kết</a></li>
-            <li><a href="#" class="hover:text-emerald-400 transition">Cam kết truy xuất nguồn gốc giống</a></li>
-            <li><a href="#" class="hover:text-emerald-400 transition">Chương trình tích điểm Nhà Vườn VIP</a></li>
-            <li><a href="#" class="hover:text-emerald-400 transition">Điều khoản dịch vụ & Bảo mật</a></li>
+            <li><a href="#" class="hover:text-brand-400 transition">Chính sách bảo đảm cây giống sống 100%</a></li>
+            <li><a href="#" class="hover:text-brand-400 transition">Chính sách đổi trả cây giống không đúng cam kết</a></li>
+            <li><a href="#" class="hover:text-brand-400 transition">Cam kết truy xuất nguồn gốc giống</a></li>
+            <li><a href="#" class="hover:text-brand-400 transition">Hỗ trợ cẩm nang kỹ thuật canh tác trọn đời</a></li>
+            <li><a href="#" class="hover:text-brand-400 transition">Điều khoản dịch vụ &amp; Bảo mật</a></li>
           </ul>
         </div>
 
         <div class="space-y-3">
           <h4 class="font-bold text-white text-sm">Phương Thức Thanh Toán</h4>
-          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+          <div class="grid grid-cols-2 gap-2 pt-1 text-center">
             <div class="p-2 bg-slate-900 border border-slate-800 rounded text-xs font-semibold text-slate-300">
-              COD
+              Thanh toán COD
             </div>
             <div class="p-2 bg-slate-900 border border-slate-800 rounded text-xs font-semibold text-slate-300">
-              VietQR
-            </div>
-            <div class="p-2 bg-slate-900 border border-slate-800 rounded text-xs font-semibold text-slate-300">
-              MoMo
+              VietQR (SePay)
             </div>
           </div>
           <p class="text-[11px] text-slate-500 pt-2">
@@ -553,19 +554,19 @@
       </button>
     </div>
 
-    <div class="px-5 py-3 bg-emerald-50/70 border-b border-emerald-100 text-xs text-brand-900">
+    <div class="px-5 py-3 bg-brand-50/70 border-b border-brand-100 text-xs text-brand-900">
       <div class="flex justify-between font-semibold mb-1">
         <span id="freeshipText">Thêm 300.000đ để được Freeship</span>
         <span id="freeshipPercent">0%</span>
       </div>
-      <div class="w-full bg-emerald-200/60 rounded-full h-1.5 overflow-hidden">
+      <div class="w-full bg-brand-200/60 rounded-full h-1.5 overflow-hidden">
         <div id="freeshipBar" class="bg-brand-600 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
       </div>
     </div>
 
     <div id="cartSelectAllBar" class="hidden px-5 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-xs">
       <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-700 select-none">
-        <input type="checkbox" id="cartSelectAllCheckbox" onchange="toggleSelectAllCart(this.checked)" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer">
+        <input type="checkbox" id="cartSelectAllCheckbox" onchange="toggleSelectAllCart(this.checked)" class="w-4 h-4 rounded accent-brand-600 cursor-pointer">
         <span id="cartSelectAllLabel">Chọn tất cả (0/0)</span>
       </label>
       <button type="button" onclick="removeSelectedCartItems()" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline transition">
@@ -624,11 +625,11 @@
 
   </div>
 
-  <div id="quickViewBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-[#f6f9f4] z-[52] hidden flex flex-col overflow-hidden">
-    <div class="bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-2xs shrink-0">
+  <div id="quickViewBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-[#fcfdfa] z-[52] hidden flex flex-col overflow-hidden">
+    <div class="bg-white/95 backdrop-blur-md border-b border-brand-100 shadow-2xs shrink-0">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeQuickView()" class="px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="closeQuickView()" class="px-3 py-1.5 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>
             <span>Quay lại</span>
           </button>
@@ -650,11 +651,11 @@
     </div>
   </div>
 
-  <div id="checkoutBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-[#f6f9f4] z-[54] hidden flex flex-col overflow-hidden">
-    <div class="bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-2xs shrink-0">
+  <div id="checkoutBackdrop" style="top: var(--site-top-offset, 132px);" class="fixed inset-x-0 bottom-0 bg-[#fcfdfa] z-[54] hidden flex flex-col overflow-hidden">
+    <div class="bg-white/95 backdrop-blur-md border-b border-brand-100 shadow-2xs shrink-0">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeCheckoutModal()" class="px-3 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="closeCheckoutModal()" class="px-3 py-1.5 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>
             <span>Quay lại</span>
           </button>
@@ -673,17 +674,17 @@
     <div id="checkoutScrollBox" class="flex-1 overflow-y-auto w-full">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 py-4">
 
-        <div id="checkoutReorderBanner" class="hidden mb-5 p-3.5 rounded-md bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-900">
+        <div id="checkoutReorderBanner" class="hidden mb-5 p-3.5 rounded-md bg-brand-50 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-brand-900">
           <div>
-            <p id="checkoutReorderBannerTitle" class="font-bold text-emerald-950">Đang đặt lại từ đơn hàng đã hủy</p>
-            <p class="text-[11px] text-emerald-800/90 mt-0.5">Thông tin nhận hàng và phương thức thanh toán cũ đã được điền sẵn. Bạn có thể chỉnh sửa mọi thông tin, số lượng hoặc đổi cách thanh toán trước khi đặt lại.</p>
+            <p id="checkoutReorderBannerTitle" class="font-bold text-brand-950">Đang đặt lại từ đơn hàng đã hủy</p>
+            <p class="text-[11px] text-brand-800/90 mt-0.5">Thông tin nhận hàng và phương thức thanh toán cũ đã được điền sẵn. Bạn có thể chỉnh sửa mọi thông tin, số lượng hoặc đổi cách thanh toán trước khi đặt lại.</p>
           </div>
-          <span class="px-2.5 py-1 rounded bg-white border border-emerald-200 text-emerald-800 font-bold text-[11px] shrink-0 w-fit">Không ảnh hưởng giỏ hàng</span>
+          <span class="px-2.5 py-1 rounded bg-white border border-brand-200 text-brand-800 font-bold text-[11px] shrink-0 w-fit">Không ảnh hưởng giỏ hàng</span>
         </div>
 
         <form onsubmit="handlePlaceOrder(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-7 space-y-5">
-            <div class="bg-white rounded-md border border-emerald-200/80 shadow-sm p-5 sm:p-6 space-y-3.5">
+            <div class="bg-white rounded-md border border-brand-200/80 shadow-sm p-5 sm:p-6 space-y-3.5">
               <h4 class="text-xs font-extrabold uppercase text-brand-800 tracking-wider flex items-center gap-2 pb-2.5 border-b border-slate-100">
                 <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center font-bold">1</span>
                 <span>Thông tin người nhận &amp; địa chỉ giao hàng</span>
@@ -700,8 +701,8 @@
                   </div>
                 </label>
 
-                <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-emerald-50/40 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 transition">
-                  <input type="radio" name="checkoutAddressMode" id="addrModeOther" value="other" onchange="toggleCheckoutAddressMode('other')" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
+                <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-brand-50/40 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 transition">
+                  <input type="radio" name="checkoutAddressMode" id="addrModeOther" value="other" onchange="toggleCheckoutAddressMode('other')" class="mt-0.5 text-brand-600 focus:ring-brand-500">
                   <div class="min-w-0">
                     <p class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
                       Giao đến địa chỉ khác
@@ -711,7 +712,7 @@
                 </label>
               </div>
 
-              <div id="defaultAddressPreviewBox" class="p-3.5 rounded-md bg-emerald-50/50 border border-emerald-200/70 text-xs space-y-1">
+              <div id="defaultAddressPreviewBox" class="p-3.5 rounded-md bg-brand-50/50 border border-brand-200/70 text-xs space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-slate-900" id="defaultAddrName">—</span>
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-100 text-brand-800" id="defaultAddrPhone">—</span>
@@ -722,9 +723,9 @@
                 </p>
               </div>
 
-              <div id="otherAddressFormBox" class="hidden p-4 rounded-md bg-emerald-50/40 border border-emerald-200 space-y-3">
+              <div id="otherAddressFormBox" class="hidden p-4 rounded-md bg-brand-50/40 border border-brand-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                  <p class="text-xs font-bold text-brand-900 flex items-center gap-1.5">
                     Nhập thông tin người nhận khác
                   </p>
                 </div>
@@ -737,31 +738,31 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Tên người nhận *</label>
-                    <input type="text" id="orderName" required placeholder="VD: Nguyễn Thị Mai (Nhận hộ)" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="text" id="orderName" required placeholder="VD: Nguyễn Thị Mai (Nhận hộ)" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại người nhận *</label>
-                    <input type="tel" id="orderPhone" required placeholder="09xxxxxxxx" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="tel" id="orderPhone" required placeholder="09xxxxxxxx" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                   </div>
                 </div>
                 <div class="space-y-2">
                   <label class="block text-xs font-semibold text-slate-700">Chọn khu vực giao hàng (Tỉnh/Thành → Quận/Huyện → Phường/Xã)</label>
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <select id="orderProvince" onchange="onVnProvinceChange('order')" class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <select id="orderProvince" onchange="onVnProvinceChange('order')" class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
                       <option value="">-- Tỉnh / Thành phố --</option>
                     </select>
-                    <select id="orderDistrict" onchange="onVnDistrictChange('order')" disabled class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                    <select id="orderDistrict" onchange="onVnDistrictChange('order')" disabled class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400">
                       <option value="">-- Quận / Huyện --</option>
                     </select>
-                    <select id="orderWard" onchange="syncVnComposedAddress('order')" disabled class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                    <select id="orderWard" onchange="syncVnComposedAddress('order')" disabled class="w-full px-2.5 py-2 rounded border border-slate-200 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400">
                       <option value="">-- Phường / Xã --</option>
                     </select>
                   </div>
-                  <input type="text" id="orderStreet" oninput="syncVnComposedAddress('order')" placeholder="Số nhà, tên đường (VD: 55 Ngô Quyền)" class="w-full px-3.5 py-2 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <input type="text" id="orderStreet" oninput="syncVnComposedAddress('order')" placeholder="Số nhà, tên đường (VD: 55 Ngô Quyền)" class="w-full px-3.5 py-2 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ giao hàng đầy đủ (tự ghép hoặc chỉnh sửa trực tiếp) *</label>
-                  <input type="text" id="orderAddress" required placeholder="VD: 55 Ngô Quyền, Phường An Hải Bắc, Quận Sơn Trà, Thành phố Đà Nẵng" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <input type="text" id="orderAddress" required placeholder="VD: 55 Ngô Quyền, Phường An Hải Bắc, Quận Sơn Trà, Thành phố Đà Nẵng" class="w-full px-3.5 py-2.5 rounded border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
               </div>
 
@@ -771,7 +772,7 @@
               </div>
             </div>
 
-            <div class="bg-white rounded-md border border-emerald-200/80 shadow-sm p-5 sm:p-6 space-y-3.5">
+            <div class="bg-white rounded-md border border-brand-200/80 shadow-sm p-5 sm:p-6 space-y-3.5">
               <h4 class="text-xs font-extrabold uppercase text-brand-800 tracking-wider flex items-center gap-2 pb-2.5 border-b border-slate-100">
                 <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center font-bold">2</span>
                 <span>Phương thức thanh toán</span>
@@ -791,7 +792,7 @@
                   </div>
                 </label>
 
-                <label class="flex items-start gap-3 p-3.5 rounded-md border border-emerald-200 bg-gradient-to-r from-emerald-50/40 via-white to-amber-50/40 cursor-pointer hover:bg-brand-50/50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 transition">
+                <label class="flex items-start gap-3 p-3.5 rounded-md border border-brand-200 bg-gradient-to-r from-brand-50/40 via-white to-amber-50/40 cursor-pointer hover:bg-brand-50/50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/40 transition">
                   <input type="radio" name="paymentMethod" value="BANK_QR" class="text-brand-600 focus:ring-brand-500 mt-1" onchange="toggleQRPreview(true)">
                   <div class="w-full space-y-2">
                     <div class="flex items-center gap-2.5">
@@ -799,7 +800,7 @@
                       <div>
                         <p class="font-bold text-xs text-slate-800 flex items-center flex-wrap gap-1.5">
                           <span>Chuyển khoản VietQR / Quét bằng MoMo</span>
-                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">Tự động</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-bold">Tự động</span>
                          
                         </p>
                         <p class="text-[11px] text-slate-500 mt-0.5">Quét mã bằng App MoMo hoặc Ngân hàng — tự động xác nhận sau 3–5 giây</p>
@@ -822,13 +823,13 @@
           </div>
 
           <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
-            <div class="bg-white rounded-md border border-emerald-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="bg-white rounded-md border border-brand-200/80 shadow-sm p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <h4 class="text-xs font-extrabold uppercase text-brand-800 tracking-wider flex items-center gap-2">
                   <i class="fa-solid fa-basket-shopping text-brand-600"></i>
                   <span>Đơn hàng của bạn</span>
                 </h4>
-                <span id="checkoutItemsCountLabel" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200">0 sản phẩm</span>
+                <span id="checkoutItemsCountLabel" class="text-[11px] font-bold px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">0 sản phẩm</span>
               </div>
 
               <div id="checkoutSelectedItemsPreview" class="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -866,10 +867,10 @@
                   <span>Phí giao hàng:</span>
                   <span class="font-bold text-slate-800" id="checkoutShipping">30.000 đ</span>
                 </div>
-                <div class="flex justify-between items-center text-emerald-700">
+                <div class="flex justify-between items-center text-brand-700">
                   <span class="flex items-center gap-1.5">
                     <span>Giảm giá ưu đãi:</span>
-                    <span id="checkoutAppliedCouponTag" class="hidden text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800"></span>
+                    <span id="checkoutAppliedCouponTag" class="hidden text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800"></span>
                   </span>
                   <span class="font-bold" id="checkoutDiscount">-0 đ</span>
                 </div>
@@ -891,19 +892,19 @@
   </div>
 
   <div id="vietqrPaymentModalBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[64] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-md max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 border border-emerald-100">
+    <div class="bg-white rounded-md max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 border border-brand-100">
       <button type="button" onclick="closeVietQrModal()" class="absolute top-3.5 right-4 text-slate-400 hover:text-slate-700 text-lg" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="flex items-center gap-3 pb-3 border-b border-slate-100 pr-7">
-        <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-pink-600 to-purple-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+        <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-rose-600 to-rose-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
           <i class="fa-solid fa-qrcode"></i>
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="font-heading font-extrabold text-base text-slate-900">Thanh Toán Chuyển Khoản QR</h3>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">SePay Tự Động</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200">SePay Tự Động</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Đơn hàng <strong id="vietqrOrderId" class="font-mono text-brand-700">#DH-0</strong> • Hết hạn sau <strong id="vietqrCountdown" class="text-rose-600 font-mono">10:00</strong></p>
         </div>
@@ -911,11 +912,11 @@
 
       <div class="mt-3.5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         <div class="md:col-span-5 text-center flex flex-col items-center justify-center">
-          <div class="inline-block p-2.5 bg-white rounded-md border-2 border-emerald-200 shadow-sm">
+          <div class="inline-block p-2.5 bg-white rounded-md border-2 border-brand-200 shadow-sm">
             <img id="vietqrModalImg" src="" alt="Mã VietQR thanh toán" class="w-48 h-48 sm:w-52 sm:h-52 object-contain mx-auto rounded">
           </div>
           <p class="text-[11px] text-slate-600 mt-2 leading-snug">
-            Mở <strong class="text-pink-600">MoMo</strong> hoặc <strong>App Ngân Hàng</strong> để quét mã
+            Mở <strong class="text-brand-700">App Ngân Hàng</strong> hỗ trợ VietQR để quét mã
           </p>
         </div>
 
@@ -929,7 +930,7 @@
               <span class="text-slate-500">Số tài khoản:</span>
               <div class="flex items-center gap-1.5">
                 <strong id="vietqrAccountNo" class="font-mono text-slate-900">93171828888</strong>
-                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrAccountNo').innerText, 'Số tài khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrAccountNo').innerText, 'Số tài khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-brand-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -940,14 +941,14 @@
               <span class="text-slate-500">Số tiền chính xác:</span>
               <div class="flex items-center gap-1.5">
                 <strong id="vietqrAmountText" class="text-sm font-extrabold text-rose-600">0 đ</strong>
-                <button type="button" onclick="copyPaymentText(String(activeVietQrSession?.amount || 0), 'Số tiền')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+                <button type="button" onclick="copyPaymentText(String(activeVietQrSession?.amount || 0), 'Số tiền')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-brand-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-500">Nội dung CK:</span>
               <div class="flex items-center gap-1.5">
-                <strong id="vietqrTransferContent" class="font-mono text-xs font-extrabold text-brand-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">HOANONG DH0</strong>
-                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrTransferContent').innerText, 'Nội dung chuyển khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-emerald-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
+                <strong id="vietqrTransferContent" class="font-mono text-xs font-extrabold text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-200">HOANONG DH0</strong>
+                <button type="button" onclick="copyPaymentText(document.getElementById('vietqrTransferContent').innerText, 'Nội dung chuyển khoản')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-brand-50 text-[10px] font-bold text-brand-700 transition">Copy</button>
               </div>
             </div>
             <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1 leading-snug">
@@ -983,7 +984,7 @@
         <i class="fa-solid fa-check"></i>
       </div>
       <h3 id="successModalTitle" class="font-heading font-extrabold text-2xl text-slate-900">Đặt Hàng Thành Công!</h3>
-      <div id="successPaidBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
+      <div id="successPaidBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold">
         
         <span id="successPaidText">Đã nhận thanh toán chuyển khoản VietQR</span>
       </div>
@@ -995,13 +996,13 @@
         <p>Người nhận: <strong class="text-slate-800" id="successName"></strong></p>
         <p>Điện thoại: <strong class="text-slate-800" id="successPhone"></strong></p>
         <p>Địa chỉ: <strong class="text-slate-800" id="successAddress"></strong></p>
-        <p>Dự kiến giao: <strong class="text-brand-700">Trong vòng 2H tới</strong></p>
+        <p>Dự kiến giao: <strong class="text-brand-700">2 – 4 ngày (đóng bầu chuyên dụng toàn quốc)</strong></p>
       </div>
 
       <div id="successOrderGuides" class="my-4 text-left"></div>
 
       <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-        <button onclick="closeSuccessModal(); openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-md shadow-md transition flex items-center justify-center gap-1.5">
+        <button onclick="closeSuccessModal(); openRoleModal('customer'); switchSubTab('customer', 'tracking');" class="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-md shadow-md transition flex items-center justify-center gap-1.5">
           Xem Trạng Thái Đơn Hàng
         </button>
         <button onclick="closeSuccessModal()" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-md transition">
@@ -1061,6 +1062,9 @@
               <option value="HoatDong">Hoạt động</option>
               <option value="BiKhoa">Đã khóa</option>
             </select>
+            <button type="button" onclick="openAdminUserFormForCreate()" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+              <i class="fa-solid fa-user-plus"></i> Thêm tài khoản
+            </button>
           </div>
 
           <div data-ws-toolbar="admin:categories" class="hidden flex flex-wrap items-center justify-end gap-1.5">
@@ -1079,7 +1083,7 @@
             <div class="flex flex-wrap items-center gap-1">
               <button type="button" id="adminArtFilter_all" onclick="setAdminArticleStatusFilter('all')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-900 text-white transition">Tất cả</button>
               <button type="button" id="adminArtFilter_ChoDuyet" onclick="setAdminArticleStatusFilter('ChoDuyet')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Chờ duyệt <span id="adminPendingArtCount" class="ml-0.5 font-extrabold">(0)</span></button>
-              <button type="button" id="adminArtFilter_HienThi" onclick="setAdminArticleStatusFilter('HienThi')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition">Công khai</button>
+              <button type="button" id="adminArtFilter_HienThi" onclick="setAdminArticleStatusFilter('HienThi')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-brand-50 transition">Công khai</button>
               <button type="button" id="adminArtFilter_TuChoi" onclick="setAdminArticleStatusFilter('TuChoi')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-rose-50 transition">Từ chối</button>
             </div>
             <div class="relative w-40 sm:w-44">
@@ -1118,12 +1122,12 @@
           </div>
 
           <div data-ws-toolbar="sales:orders" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <span id="salesOrderCountBadge" class="text-[11px] font-bold text-blue-700 px-1 whitespace-nowrap"></span>
+            <span id="salesOrderCountBadge" class="text-[11px] font-bold text-sky-700 px-1 whitespace-nowrap"></span>
             <div class="relative w-44 sm:w-52">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="salesOrderSearchInput" oninput="renderSalesOrders()" placeholder="Mã đơn, tên khách, SĐT..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <input type="text" id="salesOrderSearchInput" oninput="renderSalesOrders()" placeholder="Mã đơn, tên khách, SĐT..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
             </div>
-            <select id="salesOrderStatusFilter" onchange="renderSalesOrders()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <select id="salesOrderStatusFilter" onchange="renderSalesOrders()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-sky-500 focus:outline-none">
               <option value="all">Tất cả trạng thái</option>
               <option value="Chờ xử lý">Chờ xử lý</option>
               <option value="Đang vận chuyển">Đang vận chuyển</option>
@@ -1131,7 +1135,7 @@
               <option value="Trả hàng / Hoàn tiền">Trả hàng / Hoàn tiền</option>
               <option value="Đã hủy">Đã hủy</option>
             </select>
-            <select id="salesOrderPaymentFilter" onchange="renderSalesOrders()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <select id="salesOrderPaymentFilter" onchange="renderSalesOrders()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-sky-500 focus:outline-none">
               <option value="all">Tất cả thanh toán</option>
               <option value="unpaid">Chưa thanh toán</option>
               <option value="paid">Đã thanh toán</option>
@@ -1147,10 +1151,10 @@
           </div>
 
           <div data-ws-toolbar="sales:reviews" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <span id="salesReviewStatsBadge" class="text-[11px] font-bold text-blue-700 px-1 whitespace-nowrap"></span>
+            <span id="salesReviewStatsBadge" class="text-[11px] font-bold text-sky-700 px-1 whitespace-nowrap"></span>
             <div class="relative w-40 sm:w-44">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="salesReviewSearchInput" oninput="renderSalesReviews()" placeholder="Tìm khách, cây, nội dung..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <input type="text" id="salesReviewSearchInput" oninput="renderSalesReviews()" placeholder="Tìm khách, cây, nội dung..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
             </div>
             <select id="salesReviewReplyFilter" onchange="renderSalesReviews()" class="px-2 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700">
               <option value="all">Tất cả phản hồi</option>
@@ -1159,6 +1163,7 @@
             </select>
             <select id="salesReviewRatingFilter" onchange="renderSalesReviews()" class="px-2 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700">
               <option value="all">Mọi số sao</option>
+              <option value="low">Đánh giá thấp (≤ 3★)</option>
               <option value="5">5 sao</option>
               <option value="4">4 sao</option>
               <option value="3">3 sao</option>
@@ -1178,10 +1183,10 @@
           </div>
 
           <div data-ws-toolbar="sales:coupons" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <span id="salesCouponCountBadge" class="text-[11px] font-bold text-blue-700 px-1 whitespace-nowrap"></span>
+            <span id="salesCouponCountBadge" class="text-[11px] font-bold text-sky-700 px-1 whitespace-nowrap"></span>
             <div class="relative w-40 sm:w-48">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="salesCouponSearchInput" oninput="renderSalesCoupons()" placeholder="Tìm mã voucher, mô tả..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <input type="text" id="salesCouponSearchInput" oninput="renderSalesCoupons()" placeholder="Tìm mã voucher, mô tả..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
             </div>
             <select id="salesCouponStatusFilter" onchange="renderSalesCoupons()" class="px-2 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700">
               <option value="all">Mọi trạng thái</option>
@@ -1197,22 +1202,22 @@
             <button type="button" id="salesCouponResetFilterBtn" onclick="resetSalesCouponFilters()" class="hidden px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
               Xóa lọc
             </button>
-            <button type="button" onclick="openSalesCouponFormForCreate()" class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="openSalesCouponFormForCreate()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-plus"></i> Tạo voucher
             </button>
           </div>
 
           <div data-ws-toolbar="sales:flashsale" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <span id="salesFlashSaleStatusPill" class="text-[10px] font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">Đang kiểm tra...</span>
-            <span id="salesFsItemsCountBadge" class="text-[11px] font-bold text-blue-700 px-1 whitespace-nowrap"></span>
+            <span id="salesFlashSaleStatusPill" class="text-[10px] font-bold px-2 py-1 rounded bg-brand-100 text-brand-800 border border-brand-200 whitespace-nowrap">Đang kiểm tra...</span>
+            <span id="salesFsItemsCountBadge" class="text-[11px] font-bold text-sky-700 px-1 whitespace-nowrap"></span>
             <div class="relative w-40 sm:w-48">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="salesFsSearchInput" oninput="renderSalesFlashSaleItems()" placeholder="Tìm cây giống ưu đãi..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <input type="text" id="salesFsSearchInput" oninput="renderSalesFlashSaleItems()" placeholder="Tìm cây giống ưu đãi..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
             </div>
             <button type="button" id="salesFlashSaleQuickToggleBtn" onclick="handleToggleSalesFlashSaleStatus()" class="px-2.5 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition whitespace-nowrap">
               Tạm dừng ưu đãi
             </button>
-            <button type="button" onclick="toggleSalesFlashSaleConfigPanel()" class="px-2.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="toggleSalesFlashSaleConfigPanel()" class="px-2.5 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-sliders"></i> Cấu hình / Thêm SP
             </button>
             <button type="button" onclick="loadSalesFlashSale(true)" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition whitespace-nowrap">
@@ -1221,7 +1226,7 @@
           </div>
 
           <div data-ws-toolbar="sales:chat" class="hidden flex items-center justify-end gap-1.5">
-            <span id="salesChatUnreadSummary" class="text-[11px] font-bold text-blue-700 px-1 whitespace-nowrap"></span>
+            <span id="salesChatUnreadSummary" class="text-[11px] font-bold text-sky-700 px-1 whitespace-nowrap"></span>
             <button type="button" onclick="loadSalesChatThreads(false)" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition whitespace-nowrap">
               Làm mới
             </button>
@@ -1279,7 +1284,7 @@
             <button type="button" id="custHistoryResetBtn" onclick="resetCustomerHistoryFilters()" class="hidden px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition whitespace-nowrap">
               Xóa lọc
             </button>
-            <button type="button" onclick="switchSubTab('customer', 'tracking'); renderCustomerOrders();" class="px-2.5 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 text-xs font-bold transition whitespace-nowrap">
+            <button type="button" onclick="switchSubTab('customer', 'tracking'); renderCustomerOrders();" class="px-2.5 py-1.5 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition whitespace-nowrap">
               Đơn đang xử lý
             </button>
           </div>
@@ -1292,21 +1297,21 @@
             <button type="button" id="custRevFilterBtn_unreviewed" onclick="setCustomerReviewFilter('unreviewed')" class="px-2.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-amber-50 transition whitespace-nowrap">
               Chưa đánh giá
             </button>
-            <button type="button" id="custRevFilterBtn_reviewed" onclick="setCustomerReviewFilter('reviewed')" class="px-2.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition whitespace-nowrap">
+            <button type="button" id="custRevFilterBtn_reviewed" onclick="setCustomerReviewFilter('reviewed')" class="px-2.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-brand-50 transition whitespace-nowrap">
               ✓ Đã đánh giá
             </button>
           </div>
 
           <div data-ws-toolbar="guide:plants" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <span id="varietyCountBadge" class="text-[11px] font-bold text-emerald-700 px-1 whitespace-nowrap"></span>
+            <span id="varietyCountBadge" class="text-[11px] font-bold text-brand-700 px-1 whitespace-nowrap"></span>
             <div class="relative w-44 sm:w-52">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="varietySearchInput" oninput="renderGuidePlants()" placeholder="Tìm tên, xuất xứ, đặc điểm..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <input type="text" id="varietySearchInput" oninput="renderGuidePlants()" placeholder="Tìm tên, xuất xứ, đặc điểm..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
-            <select id="varietyFilterCategory" onchange="renderGuidePlants()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <select id="varietyFilterCategory" onchange="renderGuidePlants()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
               <option value="all">Tất cả danh mục</option>
             </select>
-            <button type="button" onclick="openVarietyFormForCreate()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="openVarietyFormForCreate()" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-plus"></i> Thêm giống cây
             </button>
           </div>
@@ -1314,48 +1319,37 @@
           <div data-ws-toolbar="guide:batches" class="hidden flex flex-wrap items-center justify-end gap-1.5">
             <div class="relative w-40 sm:w-44">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-              <input type="text" id="batchSearchInput" oninput="renderCultivationBatches()" placeholder="Tìm cây, khu vực, mã..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <input type="text" id="batchSearchInput" oninput="renderCultivationBatches()" placeholder="Tìm cây, khu vực, mã..." class="w-full pl-7 pr-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
-            <select id="batchFilterStatus" onchange="renderCultivationBatches()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <select id="batchFilterStatus" onchange="renderCultivationBatches()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
               <option value="all">Tất cả trạng thái</option>
               <option value="DangGieo">Đang ươm trồng</option>
               <option value="DangBan">Đang bán</option>
               <option value="HetHang">Hết hàng</option>
               <option value="HetHan">Hết hạn / Ngưng bán</option>
             </select>
-            <select id="batchFilterProduct" onchange="renderCultivationBatches()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <select id="batchFilterProduct" onchange="renderCultivationBatches()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
               <option value="all">Tất cả cây giống</option>
             </select>
-            <button type="button" onclick="openBatchFormForCreate()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="openBatchFormForCreate()" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-plus"></i> Thêm giống trồng
             </button>
           </div>
 
           <div data-ws-toolbar="guide:stats" class="hidden flex flex-wrap items-center justify-end gap-1.5">
-            <select id="guideStatsDaysFilter" onchange="loadGuideAnalytics()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <select id="guideStatsDaysFilter" onchange="loadGuideAnalytics()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
               <option value="all">Toàn thời gian</option>
               <option value="7">7 ngày gần nhất</option>
               <option value="30">30 ngày gần nhất</option>
               <option value="90">90 ngày gần nhất</option>
             </select>
-            <select id="guideStatsCategoryFilter" onchange="loadGuideAnalytics()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <select id="guideStatsCategoryFilter" onchange="loadGuideAnalytics()" class="px-2.5 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
               <option value="all">Tất cả danh mục</option>
             </select>
-            <button type="button" onclick="loadGuideAnalytics(true)" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="loadGuideAnalytics(true)" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-arrows-rotate"></i> Làm mới
             </button>
           </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" onclick="openAccountProfileModal()" id="workspaceTopUserPill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-brand-800 text-xs font-bold border border-slate-200 hover:border-brand-300 transition" title="Cập nhật thông tin cá nhân">
-            <i class="fa-solid fa-user-pen text-brand-600"></i>
-            <span id="workspaceTopUserName" class="hidden xl:inline max-w-[160px] truncate">Thông tin cá nhân</span>
-          </button>
-          <button type="button" onclick="handleLogout(); closeRoleModal();" class="lg:hidden px-2.5 py-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition flex items-center gap-1.5" title="Đăng xuất khỏi tài khoản">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            <span class="hidden sm:inline">Đăng xuất</span>
-          </button>
         </div>
       </header>
 
@@ -1372,6 +1366,64 @@
           </div>
 
           <div id="subTab_admin_users" class="subtab-content space-y-4">
+            <div id="adminUserFormCard" class="hidden ws-form-card">
+              <div class="ws-form-header">
+                <h4 class="font-heading font-extrabold text-brand-900 text-sm flex items-center gap-2 truncate">
+                  Tạo Tài Khoản Người Dùng / Nhân Viên Mới
+                </h4>
+                <button type="button" onclick="resetAdminUserForm()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
+                  <i class="fa-solid fa-xmark"></i> Đóng
+                </button>
+              </div>
+              <table class="ws-form-table ws-form-table-4col">
+                <tbody>
+                  <tr>
+                    <th class="ws-ft-label">Họ và tên *</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="adminNewUserName" placeholder="VD: Nguyễn Thị Lan">
+                    </td>
+                    <th class="ws-ft-label">Vai trò *</th>
+                    <td class="ws-ft-val">
+                      <select id="adminNewUserRole" class="font-semibold">
+                        <option value="sales">Nhân viên bán hàng</option>
+                        <option value="guide">Nhân viên canh tác</option>
+                        <option value="customer">Khách hàng</option>
+                        <option value="admin">Quản trị viên</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Email đăng nhập *</th>
+                    <td class="ws-ft-val">
+                      <input type="email" id="adminNewUserEmail" placeholder="VD: nvbanhang2@hoanongfarm.vn">
+                    </td>
+                    <th class="ws-ft-label">Mật khẩu *</th>
+                    <td class="ws-ft-val">
+                      <input type="password" id="adminNewUserPassword" placeholder="Tối thiểu 6 ký tự">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Số điện thoại</th>
+                    <td class="ws-ft-val">
+                      <input type="tel" id="adminNewUserPhone" placeholder="VD: 0905xxxxxx">
+                    </td>
+                    <th class="ws-ft-label">Địa chỉ</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="adminNewUserAddress" placeholder="VD: Hải Châu, Đà Nẵng">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="ws-form-footer">
+                <button type="button" onclick="resetAdminUserForm()" class="px-3.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition">
+                  Hủy
+                </button>
+                <button type="button" onclick="handleAdminCreateUser()" id="adminNewUserSubmitBtn" class="px-4 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                  Tạo Tài Khoản
+                </button>
+              </div>
+            </div>
+
             <div class="bg-white rounded-md border border-slate-200 overflow-x-auto shadow-sm">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
@@ -1404,22 +1456,26 @@
 
               <input type="hidden" id="adminCatEditId" value="">
 
-              <div class="p-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-2.5 gap-y-2 items-start">
-                  <div class="lg:col-span-4">
-                    <label class="ws-label">Tên danh mục giống cây *</label>
-                    <input type="text" id="adminCatName" placeholder="VD: Cây Giống Thảo Mộc" class="w-full">
-                  </div>
-                  <div class="lg:col-span-3">
-                    <label class="ws-label">Tên nhóm phụ (tùy chọn)</label>
-                    <input type="text" id="adminCatSubName" placeholder="VD: Nhóm rau gia vị" class="w-full">
-                  </div>
-                  <div class="sm:col-span-2 lg:col-span-5">
-                    <label class="ws-label">Mô tả danh mục</label>
-                    <input type="text" id="adminCatDesc" placeholder="Mô tả ngắn gọn về nhóm giống cây này..." class="w-full">
-                  </div>
-                </div>
-              </div>
+              <table class="ws-form-table ws-form-table-4col">
+                <tbody>
+                  <tr>
+                    <th class="ws-ft-label">Tên danh mục *</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="adminCatName" placeholder="VD: Cây Giống Thảo Mộc">
+                    </td>
+                    <th class="ws-ft-label">Tên nhóm phụ</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="adminCatSubName" placeholder="VD: Nhóm rau gia vị (tùy chọn)">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Mô tả danh mục</th>
+                    <td colspan="3" class="ws-ft-val">
+                      <input type="text" id="adminCatDesc" placeholder="Mô tả ngắn gọn về nhóm giống cây này...">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
               <div class="ws-form-footer">
                 <button type="button" onclick="resetAdminCategoryForm()" class="px-3.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition">
@@ -1449,24 +1505,24 @@
           </div>
 
           <div id="subTab_admin_articles" class="subtab-content hidden space-y-3">
-            <div class="bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/70 px-3.5 py-2.5 rounded-md border border-emerald-200 shadow-2xs space-y-3">
+            <div class="bg-gradient-to-r from-brand-50/90 via-white to-sky-50/70 px-3.5 py-2.5 rounded-md border border-brand-200 shadow-2xs space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-8 h-8 rounded bg-brand-600 text-white flex items-center justify-center text-xs shadow-2xs shrink-0">
                     <i class="fa-solid fa-rss"></i>
                   </div>
                   <div class="min-w-0">
-                    <h4 class="font-heading font-bold text-slate-900 text-xs sm:text-sm leading-tight">Tự Động Cập Nhật Tin Tức (RSS + AI)</h4>
+                    <h4 class="font-heading font-bold text-slate-900 text-xs sm:text-sm leading-tight">Cập Nhật Tin Tức Nông Nghiệp (RSS 1-1)</h4>
                     <p class="text-[11px] text-slate-500 truncate">
-                      Lịch tự động: <strong id="rssScheduleSummary" class="text-slate-700">07:00 • 12:00 • 17:00</strong>
+                      Trích xuất nguyên bản 1-1 theo yêu cầu từ nguồn RSS đã cấu hình
                     </p>
                   </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                  <select id="rssPublishModeSelect" onchange="handleSaveRssConfig()" class="px-2.5 py-1.5 rounded border border-emerald-200 text-xs bg-white font-bold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none" title="Chế độ xuất bản cho tin tự động">
+                  <select id="rssPublishModeSelect" onchange="handleSaveRssConfig()" class="px-2.5 py-1.5 rounded border border-brand-200 text-xs bg-white font-bold text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none" title="Chế độ xuất bản cho tin RSS">
                     <option value="ChoDuyet">Chế độ: Chờ Admin duyệt</option>
-                    <option value="HienThi">Chế độ: Tự động công khai</option>
+                    <option value="HienThi">Chế độ: Công khai ngay</option>
                   </select>
                   <select id="rssMaxPerRunSelect" onchange="handleSaveRssConfig()" class="px-2 py-1.5 rounded border border-slate-200 text-xs bg-white font-semibold text-slate-700" title="Số bài mới tối đa mỗi lần quét">
                     <option value="1">1 bài / lượt</option>
@@ -1483,30 +1539,13 @@
                 </div>
               </div>
 
-              <div id="rssLastRunResult" class="hidden p-3 rounded bg-white border border-emerald-200 text-xs text-slate-700"></div>
+              <div id="rssLastRunResult" class="hidden p-3 rounded bg-white border border-brand-200 text-xs text-slate-700"></div>
 
-              <div id="rssSettingsDrawer" class="hidden pt-4 border-t border-emerald-200/70 space-y-4">
+              <div id="rssSettingsDrawer" class="hidden pt-4 border-t border-brand-200/70 space-y-4">
                 <div class="grid md:grid-cols-2 gap-4">
                   <div class="bg-white p-4 rounded-md border border-slate-200 space-y-3">
-                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                      <h5 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                        Cấu Hình Lịch Tự Động
-                      </h5>
-                      <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input type="checkbox" id="rssAutoEnabledCheck" onchange="handleSaveRssConfig()" checked class="rounded text-brand-600 focus:ring-brand-500">
-                        <span>Bật chạy tự động</span>
-                      </label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <div class="flex-1">
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Khung giờ chạy (cách nhau dấu phẩy, 0-23)</label>
-                        <input type="text" id="rssScheduleHoursInput" value="7,12,17" placeholder="7,12,17" class="w-full px-3 py-1.5 rounded border border-slate-200 text-xs font-mono">
-                      </div>
-                      <button type="button" onclick="handleSaveRssConfig()" class="mt-4 px-3 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Lưu giờ</button>
-                    </div>
-
-                    <div class="pt-2 border-t border-slate-100 space-y-2">
-                      <h5 class="font-bold text-xs text-slate-900">Danh Sách Nguồn RSS Đang Cấu Hình</h5>
+                    <div class="space-y-2">
+                      <h5 class="font-bold text-xs text-slate-900 pb-2 border-b border-slate-100">Danh Sách Nguồn RSS Đang Cấu Hình</h5>
                       <div id="rssSourcesList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                       </div>
                       <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -1522,7 +1561,7 @@
                   <div class="bg-white p-4 rounded-md border border-slate-200 space-y-2.5">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                       <h5 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                        Nhật Ký Các Phiên Quét Tự Động
+                        Nhật Ký Các Phiên Quét RSS
                       </h5>
                       <button type="button" onclick="loadAdminRssData()" class="text-[11px] font-bold text-brand-700 hover:underline">Làm mới</button>
                     </div>
@@ -1545,53 +1584,57 @@
 
               <input type="hidden" id="adminPostEditId" value="">
 
-              <div class="p-3 space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <div class="sm:col-span-9">
-                    <label class="ws-label">Tiêu đề bài viết *</label>
-                    <input type="text" id="adminPostTitle" placeholder="Tiêu đề bài viết nông nghiệp sạch..." class="w-full">
-                  </div>
-                  <div class="sm:col-span-3">
-                    <label class="ws-label">Chuyên mục</label>
-                    <select id="adminPostCategory" class="w-full">
-                      <option value="Kỹ thuật canh tác">Kỹ thuật canh tác</option>
-                      <option value="Tin tức trang trại">Tin tức trang trại</option>
-                      <option value="Kỹ thuật giống cây">Kỹ thuật giống cây</option>
-                      <option value="Tin tức viện giống">Tin tức viện giống</option>
-                      <option value="Thông báo mùa vụ">Thông báo mùa vụ</option>
-                      <option value="Tin tức">Tin tức</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
-                  <div class="sm:col-span-6">
-                    <label class="ws-label">Đoạn tóm tắt</label>
-                    <textarea id="adminPostSummary" rows="2" placeholder="Tóm tắt ngắn nội dung bài viết..." class="w-full"></textarea>
-                  </div>
-                  <div class="sm:col-span-6">
-                    <label class="ws-label">Hình ảnh bài viết (link hoặc tải từ máy)</label>
-                    <div class="flex items-center gap-1.5">
-                      <input type="text" id="adminPostThumb" oninput="updateImageFieldPreview('adminPostThumb', 'adminPostThumbPreview')" placeholder="Dán link https://... hoặc bấm Chọn ảnh" class="flex-1 min-w-0">
-                      <input type="file" id="adminPostThumbFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'adminPostThumb', 'adminPostThumbPreview', 'adminPostThumbUploadBtn')">
-                      <button type="button" id="adminPostThumbUploadBtn" onclick="document.getElementById('adminPostThumbFile').click()" class="h-9 px-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Chọn file ảnh từ máy tính">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh
-                      </button>
-                    </div>
-                    <div id="adminPostThumbPreview" class="hidden mt-2 p-2 rounded bg-emerald-50/60 border border-emerald-200 flex items-center gap-2">
-                      <img src="" alt="Preview" class="w-10 h-10 rounded object-cover border border-white shadow-sm shrink-0">
-                      <span class="text-[11px] text-slate-600 truncate flex-1 font-mono"></span>
-                      <button type="button" onclick="clearImageField('adminPostThumb', 'adminPostThumbPreview')" class="w-7 h-7 rounded bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center transition shrink-0" title="Xóa ảnh">
-                        <i class="fa-solid fa-xmark text-xs"></i>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="ws-label">Nội dung chi tiết *</label>
-                  <textarea id="adminPostContent" rows="5" placeholder="Nội dung bài viết đầy đủ..." class="w-full"></textarea>
-                </div>
+              <table class="ws-form-table ws-form-table-4col">
+                <tbody>
+                  <tr>
+                    <th class="ws-ft-label">Tiêu đề bài viết *</th>
+                    <td colspan="3" class="ws-ft-val">
+                      <input type="text" id="adminPostTitle" placeholder="Tiêu đề bài viết nông nghiệp sạch...">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Chuyên mục</th>
+                    <td class="ws-ft-val">
+                      <select id="adminPostCategory">
+                        <option value="Kỹ thuật canh tác">Kỹ thuật canh tác</option>
+                        <option value="Tin tức trang trại">Tin tức trang trại</option>
+                        <option value="Kỹ thuật giống cây">Kỹ thuật giống cây</option>
+                        <option value="Tin tức viện giống">Tin tức viện giống</option>
+                        <option value="Thông báo mùa vụ">Thông báo mùa vụ</option>
+                        <option value="Tin tức">Tin tức</option>
+                      </select>
+                    </td>
+                    <th class="ws-ft-label">Hình ảnh bài viết</th>
+                    <td class="ws-ft-val">
+                      <div class="ws-input-group">
+                        <input type="text" id="adminPostThumb" oninput="updateImageFieldPreview('adminPostThumb', 'adminPostThumbPreview')" placeholder="Dán link https://... hoặc Chọn ảnh">
+                        <input type="file" id="adminPostThumbFile" accept="image/*" class="hidden" onchange="handleUploadImageToField(this, 'adminPostThumb', 'adminPostThumbPreview', 'adminPostThumbUploadBtn')">
+                        <button type="button" id="adminPostThumbUploadBtn" onclick="document.getElementById('adminPostThumbFile').click()" class="px-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] transition flex items-center gap-1 whitespace-nowrap" title="Chọn file ảnh từ máy tính">
+                          <i class="fa-solid fa-cloud-arrow-up text-[10px]"></i> Chọn ảnh
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Đoạn tóm tắt</th>
+                    <td colspan="3" class="ws-ft-val">
+                      <textarea id="adminPostSummary" rows="1" oninput="autoResizeTextarea(this)" placeholder="Tóm tắt ngắn nội dung bài viết..." class="auto-grow-textarea overflow-hidden resize-none"></textarea>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label ws-ft-top">Nội dung chi tiết *</th>
+                    <td colspan="3" class="ws-ft-val">
+                      <textarea id="adminPostContent" rows="5" placeholder="Nội dung bài viết đầy đủ..."></textarea>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div id="adminPostThumbPreview" class="hidden mx-3 my-2 p-1.5 rounded bg-brand-50/60 border border-brand-200 flex items-center gap-2">
+                <img src="" alt="Preview" class="w-9 h-9 rounded object-cover border border-white shadow-sm shrink-0">
+                <span class="text-[11px] text-slate-600 truncate flex-1 font-mono"></span>
+                <button type="button" onclick="clearImageField('adminPostThumb', 'adminPostThumbPreview')" class="w-6 h-6 rounded bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center transition shrink-0" title="Xóa ảnh">
+                  <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
               </div>
 
               <div class="ws-form-footer">
@@ -1622,57 +1665,57 @@
             </div>
           </div>
 
-          <div id="subTab_admin_revenue" class="subtab-content hidden space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="adminRevenueCards">
+          <div id="subTab_admin_revenue" class="subtab-content hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="adminRevenueCards">
             </div>
 
-            <div class="grid md:grid-cols-2 gap-4">
-              <div class="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
-                <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  Phân Bổ Theo Trạng Thái Đơn Hàng
-                </h4>
-                <div class="space-y-2" id="adminOrderStatusBreakdown">
+            <div class="grid md:grid-cols-2 gap-3 items-stretch">
+              <div class="ws-stat-panel flex flex-col">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Phân Bổ Theo Trạng Thái Đơn Hàng</span>
+                </div>
+                <div class="ws-stat-panel-body space-y-2 flex-1" id="adminOrderStatusBreakdown">
                 </div>
               </div>
 
-              <div class="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
-                <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  Doanh Thu Theo Phương Thức Thanh Toán
-                </h4>
-                <div class="space-y-2.5" id="adminPaymentMethodBreakdown">
+              <div class="ws-stat-panel flex flex-col">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Doanh Thu Theo Phương Thức Thanh Toán</span>
+                </div>
+                <div class="ws-stat-panel-body space-y-2 flex-1" id="adminPaymentMethodBreakdown">
                 </div>
               </div>
             </div>
 
-            <div class="grid md:grid-cols-2 gap-4">
-              <div class="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
-                <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  Top Cây Giống Bán Chạy Nhất
-                </h4>
-                <div class="space-y-2.5" id="adminTopProductsList">
+            <div class="grid md:grid-cols-2 gap-3 items-start">
+              <div class="ws-stat-panel">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Top Cây Giống Bán Chạy Nhất</span>
+                </div>
+                <div id="adminTopProductsList">
                 </div>
               </div>
 
-              <div class="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
-                <h4 class="font-heading font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-                  Đơn Hàng Gần Đây
-                </h4>
-                <div class="space-y-2 text-xs" id="adminRecentOrdersList">
+              <div class="ws-stat-panel">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Đơn Hàng Gần Đây</span>
+                </div>
+                <div class="text-xs" id="adminRecentOrdersList">
                 </div>
               </div>
             </div>
           </div>
 
-          <div id="subTab_admin_sepay" class="subtab-content hidden space-y-4">
-            <div class="bg-white px-4 py-3 rounded-md border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+          <div id="subTab_admin_sepay" class="subtab-content hidden space-y-3">
+            <div class="ws-stat-panel px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded bg-gradient-to-tr from-sky-600 to-indigo-600 text-white flex items-center justify-center text-sm shadow-2xs shrink-0">
+                <div class="w-8 h-8 rounded bg-gradient-to-tr from-sky-600 to-sky-600 text-white flex items-center justify-center text-sm shadow-2xs shrink-0">
                   <i class="fa-solid fa-building-columns"></i>
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span id="adminSepayAccountInfo" class="text-xs font-bold text-slate-800">Tài khoản nhận tiền: TPBank • 93171828888 • TRAN NGOC QUI</span>
-                    <span id="adminSepayConnBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">Đang kết nối...</span>
+                    <span id="adminSepayConnBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200">Đang kết nối...</span>
                   </div>
                 </div>
               </div>
@@ -1730,77 +1773,76 @@
 
           <div id="subTab_customer_review" class="subtab-content hidden space-y-3">
 
-            <div id="custReviewFormCard" class="hidden max-w-3xl bg-white p-4 rounded-md border-2 border-brand-300 shadow-md space-y-3">
-              <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-3 min-w-0">
-                  <img id="custReviewFormThumb" src="" alt="" class="w-12 h-12 rounded object-cover border border-slate-200 shrink-0 hidden">
-                  <div class="min-w-0">
-                    <span id="custReviewFormOrderBadge" class="inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-brand-700 border border-emerald-200 mb-0.5">#DH</span>
-                    <h4 id="custReviewFormTitle" class="font-heading font-bold text-slate-900 text-sm truncate">Đánh Giá Sản Phẩm</h4>
+            <div id="custReviewFormCard" class="hidden ws-form-card">
+              <div class="ws-form-header">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="custReviewFormThumb" src="" alt="" class="w-9 h-9 rounded object-cover border border-white/80 shrink-0 hidden">
+                  <div class="min-w-0 flex items-center gap-2 flex-wrap">
+                    <span id="custReviewFormOrderBadge" class="inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/95 text-brand-800 border border-brand-200">#DH</span>
+                    <h4 id="custReviewFormTitle" class="font-heading font-extrabold text-brand-900 text-sm truncate">Đánh Giá Sản Phẩm</h4>
                   </div>
                 </div>
-                <button type="button" onclick="closeCustomerReviewForm()" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1 shrink-0">
-                  <i class="fa-solid fa-xmark"></i> Hủy
+                <button type="button" onclick="closeCustomerReviewForm()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
+                  <i class="fa-solid fa-xmark"></i> Đóng
                 </button>
               </div>
 
               <input type="hidden" id="custReviewProduct" value="">
               <input type="hidden" id="custReviewOrderId" value="">
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Chấm điểm chất lượng (1 - 5 sao)</label>
-                <div class="flex items-center gap-2 text-amber-400 text-2xl cursor-pointer select-none" id="starRatingSelect">
-                  <span onclick="setRating(1)">★</span>
-                  <span onclick="setRating(2)">★</span>
-                  <span onclick="setRating(3)">★</span>
-                  <span onclick="setRating(4)">★</span>
-                  <span onclick="setRating(5)" class="text-amber-500 font-bold">★</span>
-                  <span id="starRatingValue" class="text-xs text-slate-700 font-bold ml-2 px-2.5 py-1 rounded bg-amber-50 border border-amber-200">5 sao</span>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nhận xét &amp; Phản hồi thực tế *</label>
-                <textarea id="custReviewComment" rows="3" placeholder="Chia sẻ cảm nhận về chất lượng cây giống, bộ rễ, đóng gói, tốc độ nảy mầm..." class="w-full px-3.5 py-2.5 rounded border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
-              </div>
-
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="p-3 space-y-2.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2 items-center">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700">Đính kèm hình ảnh hoặc video thực tế (tùy chọn, tối đa 4 tệp)</label>
-                    <p class="text-[11px] text-slate-400">Hỗ trợ ảnh JPG, PNG, WEBP, GIF hoặc video MP4, WEBM, MOV (tối đa 30MB/tệp).</p>
+                    <label class="ws-label">Chấm điểm chất lượng (1 - 5 sao)</label>
+                    <div class="flex items-center gap-1.5 text-amber-400 text-xl cursor-pointer select-none leading-none" id="starRatingSelect">
+                      <span onclick="setRating(1)">★</span>
+                      <span onclick="setRating(2)">★</span>
+                      <span onclick="setRating(3)">★</span>
+                      <span onclick="setRating(4)">★</span>
+                      <span onclick="setRating(5)" class="text-amber-500 font-bold">★</span>
+                      <span id="starRatingValue" class="text-[11px] text-slate-700 font-bold ml-1.5 px-2 py-0.5 rounded bg-amber-50 border border-amber-200">5 sao</span>
+                    </div>
                   </div>
-                  <div>
+                  <div class="flex flex-wrap items-center md:justify-end gap-2">
+                    <div class="md:text-right">
+                      <label class="ws-label">Đính kèm ảnh / video thực tế (tối đa 4 tệp)</label>
+                      <p class="text-[10.5px] text-slate-400 leading-tight">JPG, PNG, WEBP, GIF hoặc MP4, WEBM, MOV (≤ 30MB/tệp)</p>
+                    </div>
                     <input type="file" id="custReviewMediaInput" accept="image/*,video/*" multiple class="hidden" onchange="handleUploadCustomerReviewMedia(this)">
-                    <button type="button" id="custReviewMediaUploadBtn" onclick="document.getElementById('custReviewMediaInput').click()" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                    <button type="button" id="custReviewMediaUploadBtn" onclick="document.getElementById('custReviewMediaInput').click()" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                       <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh / video
                     </button>
                   </div>
                 </div>
-                <div id="custReviewMediaPreview" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+
+                <div id="custReviewMediaPreview" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+                <div>
+                  <label class="ws-label">Nhận xét &amp; Phản hồi thực tế *</label>
+                  <textarea id="custReviewComment" rows="3" placeholder="Chia sẻ cảm nhận về chất lượng cây giống, bộ rễ, đóng gói, tốc độ nảy mầm..." class="w-full"></textarea>
                 </div>
               </div>
 
-              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeCustomerReviewForm()" class="px-4 py-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+              <div class="ws-form-footer">
+                <button type="button" onclick="closeCustomerReviewForm()" class="px-3.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition">
                   Hủy
                 </button>
-                <button type="button" onclick="handleSubmitCustomerReview()" class="px-5 py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+                <button type="button" onclick="handleSubmitCustomerReview()" class="px-4 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
                   Gửi Đánh Giá
                 </button>
               </div>
             </div>
 
-            <div id="custReviewViewCard" class="hidden bg-white p-5 rounded-md border-2 border-emerald-300 shadow-md space-y-3">
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                <h4 id="custReviewViewTitle" class="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <i class="fa-solid fa-eye text-brand-600"></i> Chi Tiết Đánh Giá Của Bạn
+            <div id="custReviewViewCard" class="hidden ws-stat-panel">
+              <div class="ws-stat-panel-header">
+                <h4 id="custReviewViewTitle" class="ws-stat-panel-title">
+                  Chi Tiết Đánh Giá Của Bạn
                 </h4>
-                <button type="button" onclick="closeCustomerReviewViewer()" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
+                <button type="button" onclick="closeCustomerReviewViewer()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs transition flex items-center gap-1">
                   <i class="fa-solid fa-xmark"></i> Đóng
                 </button>
               </div>
-              <div id="custReviewViewBody" class="space-y-3">
+              <div id="custReviewViewBody" class="ws-stat-panel-body space-y-3">
               </div>
             </div>
 
@@ -1823,10 +1865,10 @@
 
         <div id="view_sales" class="role-view hidden min-w-0">
           <div class="hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
-            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-blue-600 text-white whitespace-nowrap">Cập nhật đơn hàng</button>
+            <button onclick="switchSubTab('sales', 'orders')" id="subTabBtn_sales_orders" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-sky-600 text-white whitespace-nowrap">Cập nhật đơn hàng</button>
             <button onclick="switchSubTab('sales', 'coupons')" id="subTabBtn_sales_coupons" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Thẻ giảm giá (Vouchers)</button>
             <button onclick="switchSubTab('sales', 'flashsale'); loadSalesFlashSale(false);" id="subTabBtn_sales_flashsale" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Ưu đãi mùa giống</button>
-            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Phản hồi đánh giá</button>
+            <button onclick="switchSubTab('sales', 'reviews')" id="subTabBtn_sales_reviews" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Thống kê &amp; Đánh giá</button>
             <button onclick="switchSubTab('sales', 'chat'); loadSalesChatThreads(false);" id="subTabBtn_sales_chat" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Chat khách hàng</button>
           </div>
 
@@ -1835,12 +1877,13 @@
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-100 text-slate-700 font-bold text-[11px] uppercase tracking-wide border-b border-slate-200 whitespace-nowrap">
                   <tr>
-                    <th class="px-3 py-2.5">Mã đơn &amp; Ngày</th>
-                    <th class="px-3 py-2.5">Khách hàng &amp; Địa chỉ</th>
-                    <th class="px-3 py-2.5">Sản phẩm</th>
-                    <th class="px-3 py-2.5">Tổng tiền &amp; Thanh toán</th>
-                    <th class="px-3 py-2.5">Trạng thái</th>
-                    <th class="px-3 py-2.5 text-right">Xử lý</th>
+                    <th class="px-2.5 py-2 w-[130px]">Mã đơn &amp; Ngày</th>
+                    <th class="px-2.5 py-2">Khách hàng &amp; Địa chỉ</th>
+                    <th class="px-2.5 py-2">Sản phẩm</th>
+                    <th class="px-2.5 py-2 w-[110px]">Tổng tiền</th>
+                    <th class="px-2.5 py-2 w-[150px]">Trạng thái</th>
+                    <th class="px-2.5 py-2 w-[72px]">Chat</th>
+                    <th class="px-2.5 py-2 w-[175px]">Xử lý</th>
                   </tr>
                 </thead>
                 <tbody id="salesOrdersList" class="divide-y divide-slate-100">
@@ -1858,37 +1901,43 @@
                 </button>
               </div>
 
-              <div class="p-3 space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-                  <div class="lg:col-span-3">
-                    <label class="ws-label">Mã voucher (In hoa) *</label>
-                    <input type="text" id="salesCouponCode" placeholder="VD: HOANONG25" class="w-full uppercase font-mono font-bold">
-                  </div>
-                  <div class="lg:col-span-3">
-                    <label class="ws-label">Hình thức giảm</label>
-                    <select id="salesCouponType" onchange="handleSalesCouponTypeChange()" class="w-full font-semibold">
-                      <option value="fixed">Số tiền cố định (đ)</option>
-                      <option value="percent">Phần trăm (%)</option>
-                    </select>
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label" id="salesCouponValueLabel">Số tiền giảm (đ)</label>
-                    <input type="number" id="salesCouponValue" value="20000" min="1" class="w-full">
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Số lượt dùng</label>
-                    <input type="number" id="salesCouponQty" value="50" min="1" class="w-full">
-                  </div>
-                  <div class="sm:col-span-2 lg:col-span-2">
-                    <label class="ws-label">Đơn tối thiểu (đ)</label>
-                    <input type="number" id="salesCouponMinOrder" value="0" min="0" step="10000" placeholder="0" title="0 = áp dụng mọi đơn" class="w-full">
-                  </div>
-                  <div class="sm:col-span-2 lg:col-span-12">
-                    <label class="ws-label">Mô tả chương trình</label>
-                    <input type="text" id="salesCouponDesc" placeholder="VD: Giảm 20.000đ cho đơn cây giống F1" class="w-full">
-                  </div>
-                </div>
-              </div>
+              <table class="ws-form-table ws-form-table-4col">
+                <tbody>
+                  <tr>
+                    <th class="ws-ft-label">Mã voucher *</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="salesCouponCode" placeholder="VD: HOANONG25" class="uppercase font-mono font-bold">
+                    </td>
+                    <th class="ws-ft-label">Hình thức giảm</th>
+                    <td class="ws-ft-val">
+                      <select id="salesCouponType" onchange="handleSalesCouponTypeChange()" class="font-semibold">
+                        <option value="fixed">Số tiền cố định (đ)</option>
+                        <option value="percent">Phần trăm (%)</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label" id="salesCouponValueLabel">Số tiền giảm (đ)</th>
+                    <td class="ws-ft-val">
+                      <input type="number" id="salesCouponValue" value="20000" min="1">
+                    </td>
+                    <th class="ws-ft-label">Số lượt dùng</th>
+                    <td class="ws-ft-val">
+                      <input type="number" id="salesCouponQty" value="50" min="1">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Đơn tối thiểu (đ)</th>
+                    <td class="ws-ft-val">
+                      <input type="number" id="salesCouponMinOrder" value="0" min="0" step="10000" placeholder="0" title="0 = áp dụng mọi đơn">
+                    </td>
+                    <th class="ws-ft-label">Mô tả chương trình</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="salesCouponDesc" placeholder="VD: Giảm 20.000đ cho đơn cây giống F1">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
               <div class="ws-form-footer">
                 <button type="button" onclick="resetSalesCouponForm()" class="px-3.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition">Hủy</button>
@@ -1923,34 +1972,44 @@
                   <h5 class="font-heading font-extrabold text-brand-900 text-xs uppercase tracking-wider">1. Cấu Hình Khung Giờ &amp; Tiêu Đề</h5>
                   <button type="button" onclick="toggleSalesFlashSaleConfigPanel(false)" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200 text-xs font-bold"><i class="fa-solid fa-xmark"></i></button>
                 </div>
-                <div class="p-3 space-y-2.5 flex-1">
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <div class="sm:col-span-7">
-                      <label class="ws-label">Tên chương trình *</label>
-                      <input type="text" id="salesFsTitle" required placeholder="VD: GIỜ VÀNG CÂY GIỐNG CHUẨN F1" class="w-full">
-                    </div>
-                    <div class="sm:col-span-5">
-                      <label class="ws-label">Trạng thái</label>
-                      <select id="salesFsStatus" class="w-full font-semibold">
-                        <option value="DangDienRa">Đang diễn ra (Theo khung giờ)</option>
-                        <option value="TamDung">Tạm dừng (Ẩn trang chủ)</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label class="ws-label">Mô tả ngắn hiển thị trang chủ</label>
-                    <input type="text" id="salesFsDesc" placeholder="VD: Giảm sốc cho các lô bầu giống F1 tuyển chọn..." class="w-full">
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label class="ws-label">Thời gian bắt đầu *</label>
-                      <input type="datetime-local" id="salesFsStartAt" required class="w-full">
-                    </div>
-                    <div>
-                      <label class="ws-label">Thời gian kết thúc *</label>
-                      <input type="datetime-local" id="salesFsEndAt" required class="w-full">
-                    </div>
-                  </div>
+                <div class="flex-1">
+                  <table class="ws-form-table ws-form-table-2col-wide">
+                    <tbody>
+                      <tr>
+                        <th class="ws-ft-label">Tên chương trình *</th>
+                        <td class="ws-ft-val">
+                          <input type="text" id="salesFsTitle" required placeholder="VD: GIỜ VÀNG CÂY GIỐNG CHUẨN F1">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Trạng thái</th>
+                        <td class="ws-ft-val">
+                          <select id="salesFsStatus" class="font-semibold">
+                            <option value="DangDienRa">Đang diễn ra (Theo khung giờ)</option>
+                            <option value="TamDung">Tạm dừng (Ẩn trang chủ)</option>
+                          </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Mô tả ngắn</th>
+                        <td class="ws-ft-val">
+                          <input type="text" id="salesFsDesc" placeholder="VD: Giảm sốc cho các lô bầu giống F1 tuyển chọn...">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Thời gian bắt đầu *</th>
+                        <td class="ws-ft-val">
+                          <input type="datetime-local" id="salesFsStartAt" required>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Thời gian kết thúc *</th>
+                        <td class="ws-ft-val">
+                          <input type="datetime-local" id="salesFsEndAt" required>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
                 <div class="ws-form-footer">
                   <button type="submit" class="px-4 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
@@ -1964,25 +2023,35 @@
                   <h5 class="font-heading font-extrabold text-brand-900 text-xs uppercase tracking-wider">2. Thêm / Cập Nhật Cây Giống Ưu Đãi</h5>
                   <button type="button" onclick="toggleSalesFlashSaleConfigPanel(false)" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200 text-xs font-bold"><i class="fa-solid fa-xmark"></i></button>
                 </div>
-                <div class="p-3 space-y-2.5 flex-1">
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <div class="sm:col-span-6">
-                      <label class="ws-label">Chọn giống cây *</label>
-                      <select id="salesFsProductSelect" onchange="updateSalesFlashSalePricePreview()" required class="w-full font-semibold">
-                        <option value="">-- Chọn giống cây --</option>
-                      </select>
+                <div class="flex-1 flex flex-col">
+                  <table class="ws-form-table ws-form-table-2col-wide">
+                    <tbody>
+                      <tr>
+                        <th class="ws-ft-label">Chọn giống cây *</th>
+                        <td class="ws-ft-val">
+                          <select id="salesFsProductSelect" onchange="updateSalesFlashSalePricePreview()" required class="font-semibold">
+                            <option value="">-- Chọn giống cây --</option>
+                          </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Giảm (%)</th>
+                        <td class="ws-ft-val">
+                          <input type="number" id="salesFsDiscountPct" value="20" min="5" max="80" oninput="updateSalesFlashSalePricePreview()" required>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Suất ưu đãi (bầu)</th>
+                        <td class="ws-ft-val">
+                          <input type="number" id="salesFsQuota" value="50" min="1" max="10000" required>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="p-2.5 bg-white border-t border-slate-300 flex-1 flex items-center">
+                    <div id="salesFsPricePreviewBox" class="w-full p-2 rounded bg-brand-50 border border-brand-200 text-xs text-brand-900">
+                      Chọn giống cây để xem trước giá sau giảm.
                     </div>
-                    <div class="sm:col-span-3">
-                      <label class="ws-label">Giảm (%)</label>
-                      <input type="number" id="salesFsDiscountPct" value="20" min="5" max="80" oninput="updateSalesFlashSalePricePreview()" required class="w-full">
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="ws-label">Suất (bầu)</label>
-                      <input type="number" id="salesFsQuota" value="50" min="1" max="10000" required class="w-full">
-                    </div>
-                  </div>
-                  <div id="salesFsPricePreviewBox" class="p-2.5 rounded bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                    Chọn giống cây để xem trước giá sau giảm.
                   </div>
                 </div>
                 <div class="ws-form-footer">
@@ -2012,13 +2081,61 @@
           </div>
 
           <div id="subTab_sales_reviews" class="subtab-content hidden space-y-3">
+            <div id="salesReviewAnalyticsWrap" class="space-y-3">
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="salesReviewKpiCards"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+                <div class="ws-stat-panel">
+                  <div class="ws-stat-panel-header">
+                    <span class="ws-stat-panel-title">Top 5 Sản Phẩm Bán Chạy</span>
+                    <span id="salesTopSellingCount" class="text-[10.5px] font-bold text-brand-700">0 giống</span>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                      <thead class="whitespace-nowrap">
+                        <tr>
+                          <th class="px-2.5 py-1.5">Giống cây</th>
+                          <th class="px-2.5 py-1.5 w-[78px]">Đã bán</th>
+                          <th class="px-2.5 py-1.5 w-[100px]">Doanh thu</th>
+                          <th class="px-2.5 py-1.5 w-[74px]">Đánh giá</th>
+                        </tr>
+                      </thead>
+                      <tbody id="salesTopSellingBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="ws-stat-panel">
+                  <div class="ws-stat-panel-header">
+                    <span class="ws-stat-panel-title">Sản Phẩm Đánh Giá Thấp (≤ 3.5★)</span>
+                    <span id="salesLowRatedCount" class="text-[10.5px] font-bold text-rose-700">0 giống</span>
+                  </div>
+                  <div id="salesLowRatedOkBanner" class="hidden px-3 py-3 text-xs font-semibold text-brand-800 bg-brand-50/40">
+                    Tất cả giống cây hiện có đều đạt điểm đánh giá tốt (&gt; 3.5★).
+                  </div>
+                  <div id="salesLowRatedTableWrap" class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                      <thead class="whitespace-nowrap">
+                        <tr>
+                          <th class="px-2.5 py-1.5">Giống cây</th>
+                          <th class="px-2.5 py-1.5 w-[78px]">Điểm TB</th>
+                          <th class="px-2.5 py-1.5 w-[72px]">≤ 3★</th>
+                          <th class="px-2.5 py-1.5 w-[72px]">Tổng ĐG</th>
+                        </tr>
+                      </thead>
+                      <tbody id="salesLowRatedBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="bg-white rounded-md border border-slate-200 overflow-x-auto shadow-2xs">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-100 text-slate-700 font-bold text-[11px] uppercase tracking-wide border-b border-slate-200 whitespace-nowrap">
                   <tr>
                     <th class="px-3 py-2.5">Khách hàng &amp; Giống cây</th>
                     <th class="px-3 py-2.5">Đánh giá &amp; Đính kèm</th>
-                    <th class="px-3 py-2.5">Trạng thái</th>
+                    <th class="px-3 py-2.5 w-[115px]">Trạng thái</th>
                     <th class="px-3 py-2.5">Phản hồi của shop</th>
                   </tr>
                 </thead>
@@ -2029,40 +2146,40 @@
           </div>
 
           <div id="subTab_sales_chat" class="subtab-content hidden">
-            <div class="bg-white rounded-md border border-emerald-200/90 shadow-sm overflow-hidden">
-              <div class="grid grid-cols-1 md:grid-cols-12 md:min-h-[500px]">
-                <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-emerald-200/80 bg-white flex flex-col max-h-[190px] md:max-h-[500px]">
-                  <div class="px-3.5 py-2.5 bg-brand-700 text-white border-b border-brand-800 flex items-center gap-2 shrink-0">
-                    <i class="fa-solid fa-comments text-emerald-200 text-xs"></i>
+            <div class="sales-chat-shell bg-white rounded-md border border-brand-200/90 shadow-sm overflow-hidden flex flex-col">
+              <div class="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 overflow-hidden">
+                <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-brand-200/80 bg-white flex flex-col min-h-0 shrink-0 md:shrink max-h-[125px] md:max-h-none md:h-full overflow-hidden">
+                  <div class="px-3.5 py-2 bg-brand-700 text-white border-b border-brand-800 flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-comments text-brand-200 text-xs"></i>
                     <span class="text-xs font-extrabold uppercase tracking-wide">Danh sách hội thoại</span>
                   </div>
-                  <div class="flex-1 overflow-y-auto bg-slate-50/40" id="salesChatThreadsList">
+                  <div class="flex-1 min-h-0 overflow-y-auto bg-slate-50/40" id="salesChatThreadsList">
                     <div class="p-6 text-center text-xs text-slate-400">Đang tải danh sách hội thoại...</div>
                   </div>
                 </div>
-                <div class="md:col-span-8 flex flex-col bg-[#f4f8f5] min-h-[340px] max-h-[60dvh] md:max-h-[500px]">
-                  <div class="px-4 py-2.5 bg-gradient-to-r from-brand-700 to-brand-600 text-white border-b border-brand-800 flex items-center justify-between gap-2 shrink-0">
+                <div class="md:col-span-8 flex-1 min-h-0 flex flex-col bg-brand-50/40 overflow-hidden">
+                  <div class="px-3.5 py-2 bg-gradient-to-r from-brand-700 to-brand-600 text-white border-b border-brand-800 flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <div class="w-7 h-7 rounded-full bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-user text-[11px] text-emerald-100"></i>
+                        <i class="fa-solid fa-user text-[11px] text-brand-100"></i>
                       </div>
                       <div class="min-w-0">
                         <p id="salesChatActiveCustomerName" class="text-xs font-extrabold text-white truncate">Chọn khách hàng để bắt đầu chat</p>
-                        <p id="salesChatActiveCustomerSub" class="text-[10.5px] text-emerald-100/90 truncate">Tin nhắn tự động đồng bộ mỗi 4 giây</p>
+                        <p id="salesChatActiveCustomerSub" class="text-[10.5px] text-brand-100/90 truncate">Tin nhắn tự động đồng bộ mỗi 4 giây</p>
                       </div>
                     </div>
                   </div>
-                  <div id="salesChatMessages" class="flex-1 p-3 sm:p-4 space-y-2.5 overflow-y-auto min-h-[210px] md:min-h-[320px]">
+                  <div id="salesChatMessages" class="flex-1 min-h-0 p-3 sm:p-4 space-y-2.5 overflow-y-auto">
                     <div class="h-full flex items-center justify-center text-xs text-slate-400">Chọn 1 cuộc trò chuyện bên trái hoặc bấm "Nhắn khách" ở mục Đơn hàng.</div>
                   </div>
-                  <div id="salesChatOrderTagWrap" class="hidden px-3.5 py-1.5 bg-emerald-50 border-t border-emerald-200 flex items-center justify-between gap-2 text-[11px] font-bold text-brand-800">
-                    <span id="salesChatOrderTagText"></span>
-                    <button type="button" onclick="clearSalesChatOrderTag()" class="text-brand-700 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+                  <div id="salesChatOrderTagWrap" class="hidden shrink-0 px-3.5 py-1.5 bg-brand-50 border-t border-brand-200 flex items-center justify-between gap-2 text-[11px] font-bold text-brand-800">
+                    <span id="salesChatOrderTagText" class="truncate"></span>
+                    <button type="button" onclick="clearSalesChatOrderTag()" class="text-brand-700 hover:text-rose-600 shrink-0"><i class="fa-solid fa-xmark"></i></button>
                   </div>
-                  <form id="salesChatForm" onsubmit="sendSalesChatMessage(event)" class="hidden p-2.5 bg-emerald-50/70 border-t border-emerald-200/90 flex items-center gap-2">
-                    <input type="text" id="salesChatInput" placeholder="Nhập nội dung trả lời khách hàng..." class="flex-1 px-3 py-2 rounded border border-emerald-200 text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:outline-none">
-                    <button type="submit" id="salesChatSendBtn" class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition shrink-0">
-                      <i class="fa-solid fa-paper-plane mr-1"></i>Gửi
+                  <form id="salesChatForm" onsubmit="sendSalesChatMessage(event)" class="hidden shrink-0 p-2 bg-brand-50/70 border-t border-brand-200/90 flex items-center gap-2">
+                    <input type="text" id="salesChatInput" placeholder="Nhập nội dung trả lời khách hàng..." class="flex-1 min-w-0 h-[32px] px-2.5 rounded border text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:outline-none">
+                    <button type="submit" id="salesChatSendBtn" class="h-[32px] px-3.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition shrink-0 inline-flex items-center justify-center gap-1">
+                      <i class="fa-solid fa-paper-plane text-[11px]"></i>Gửi
                     </button>
                   </form>
                 </div>
@@ -2073,7 +2190,7 @@
 
         <div id="view_guide" class="role-view hidden min-w-0">
           <div class="hidden items-center gap-2 overflow-x-auto pb-2 mb-4 border-b border-slate-200">
-            <button onclick="switchSubTab('guide', 'plants'); renderGuidePlants();" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-emerald-600 text-white whitespace-nowrap">Giống cây &amp; Cẩm nang</button>
+            <button onclick="switchSubTab('guide', 'plants'); renderGuidePlants();" id="subTabBtn_guide_plants" class="subtab-btn active px-3.5 py-1.5 rounded text-xs font-bold bg-brand-600 text-white whitespace-nowrap">Giống cây &amp; Cẩm nang</button>
             <button onclick="switchSubTab('guide', 'batches'); renderCultivationBatches();" id="subTabBtn_guide_batches" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Giống trồng</button>
             <button onclick="switchSubTab('guide', 'stats'); loadGuideAnalytics();" id="subTabBtn_guide_stats" class="subtab-btn px-3.5 py-1.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Thống kê canh tác</button>
           </div>
@@ -2085,7 +2202,7 @@
                   Thêm Giống Cây Mới
                 </h4>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="handleClearVarietyForm()" id="varietyResetFieldsBtn" class="px-2.5 py-1 rounded bg-white/95 hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center gap-1 shrink-0" title="Xóa trắng toàn bộ dữ liệu đã điền trong form">
+                  <button type="button" onclick="handleClearVarietyForm()" id="varietyResetFieldsBtn" class="px-2.5 py-1 rounded bg-white/95 hover:bg-brand-50 text-brand-800 border border-brand-200 font-bold text-xs transition flex items-center gap-1 shrink-0" title="Xóa trắng toàn bộ dữ liệu đã điền trong form">
                     <i class="fa-solid fa-rotate-right text-[11px]"></i> Làm mới
                   </button>
                   <button type="button" onclick="resetVarietyForm()" id="varietyCancelEditBtn" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
@@ -2098,84 +2215,92 @@
               <input type="hidden" id="varietyPlantApiSource" value="">
               <input type="hidden" id="varietyPlantApiId" value="">
               <input type="hidden" id="varietyImageUrl" value="">
+              <input type="hidden" id="varietyGuideTitle" value="">
 
               <div class="p-3 space-y-3">
                 <div>
-                  <div class="ws-form-section-title">1. Ảnh Đại Diện &amp; Thông Tin Định Danh</div>
-                  <div class="grid grid-cols-1 lg:grid-cols-[104px_minmax(0,1fr)] gap-2.5 items-stretch">
-                    <div class="flex flex-col">
-                      <label class="ws-label">Ảnh đại diện</label>
-                      <div
-                        id="seedlingVisionDropzone"
-                        ondragover="event.preventDefault(); this.classList.add('border-emerald-500', 'bg-emerald-50/70');"
-                        ondragleave="this.classList.remove('border-emerald-500', 'bg-emerald-50/70');"
-                        ondrop="handleSeedlingDrop(event)"
-                        class="relative flex-1 min-h-[82px] rounded border border-dashed border-slate-300 hover:border-brand-500 bg-slate-50/70 hover:bg-emerald-50/40 overflow-hidden transition"
-                      >
-                        <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
-                        <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-full h-full flex flex-col items-center justify-center gap-0.5 cursor-pointer text-emerald-600 p-1.5 text-center" title="Bấm chọn, kéo-thả hoặc Ctrl+V ảnh đại diện cây giống">
-                          <i class="fa-solid fa-camera text-base text-emerald-600"></i>
-                          <span class="text-[10.5px] font-semibold text-slate-600 leading-tight">Chọn ảnh</span>
-                        </div>
-                        <button type="button" id="seedlingVisionClearBtn" onclick="event.stopPropagation(); clearSeedlingVisionBox();" class="hidden absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center shadow-sm transition z-10" title="Xóa ảnh cây giống">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
-                      </div>
+                  <div class="ws-spec-box">
+                    <div class="ws-spec-box-header">
+                      <span>1. Thông Tin Định Danh</span>
                     </div>
+                    <table class="ws-form-table ws-form-table-4col">
+                      <tbody>
+                        <tr>
+                          <td rowspan="3" class="ws-ft-photo">
+                            <div
+                              id="seedlingVisionDropzone"
+                              ondragover="event.preventDefault(); this.classList.add('border-brand-500', 'bg-brand-50/70');"
+                              ondragleave="this.classList.remove('border-brand-500', 'bg-brand-50/70');"
+                              ondrop="handleSeedlingDrop(event)"
+                              class="relative w-[90px] h-[74px] mx-auto rounded border border-dashed border-slate-300 hover:border-brand-500 bg-slate-50/60 hover:bg-brand-50/40 overflow-hidden transition"
+                            >
+                              <input type="file" id="seedlingVisionFileInput" accept="image/*" class="hidden" onchange="if (this.files && this.files[0]) handleSeedlingImageFile(this.files[0]);">
+                              <div id="seedlingVisionThumbWrap" onclick="document.getElementById('seedlingVisionFileInput').click()" class="w-full h-full flex flex-col items-center justify-center gap-0.5 cursor-pointer text-brand-600 p-1 text-center" title="Bấm chọn, kéo-thả hoặc Ctrl+V ảnh cây giống">
+                                <i class="fa-solid fa-camera text-base text-brand-600"></i>
+                                <span class="text-[10.5px] font-semibold text-slate-600 leading-tight">Chọn ảnh</span>
+                              </div>
+                              <button type="button" id="seedlingVisionClearBtn" onclick="event.stopPropagation(); clearSeedlingVisionBox();" class="hidden absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center shadow-sm transition z-10" title="Xóa ảnh cây giống">
+                                <i class="fa-solid fa-xmark"></i>
+                              </button>
+                            </div>
+                          </td>
+                          <th class="ws-ft-label">Tên cây giống *</th>
+                          <td class="ws-ft-val">
+                            <div class="ws-input-group">
+                              <input type="text" id="varietyName" oninput="onVarietyNameInputForSuggestions()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleAiPrefillVarietyForm(); }" placeholder="VD: Ổi nữ hoàng, Cà chua bi...">
+                              <button type="button" id="varietyAiPrefillBtn" onclick="handleAiPrefillVarietyForm()" class="w-8 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex items-center justify-center" aria-label="Tra cứu dữ liệu cây giống" title="Tra cứu &amp; điền tự động thông số + cẩm nang theo tên">
+                                <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                              </button>
+                            </div>
+                          </td>
+                          <th class="ws-ft-label">Danh mục chuẩn *</th>
+                          <td class="ws-ft-val">
+                            <select id="varietyCategory" class="w-full"></select>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label">Đơn giá (VNĐ) *</th>
+                          <td class="ws-ft-val">
+                            <input type="number" id="varietyPrice" min="0" step="1000" value="30000" placeholder="30000" class="w-full font-bold text-brand-700">
+                          </td>
+                          <th class="ws-ft-label">Thu hoạch (ngày)</th>
+                          <td class="ws-ft-val">
+                            <input type="number" id="varietyGrowingDays" min="1" value="45" placeholder="45, 75..." class="w-full">
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label">Xuất xứ</th>
+                          <td class="ws-ft-val">
+                            <input type="text" id="varietyOrigin" placeholder="VD: Đà Lạt, Tiền Giang..." class="w-full">
+                          </td>
+                          <th class="ws-ft-label">Đặc điểm nổi bật</th>
+                          <td class="ws-ft-val">
+                            <textarea id="varietyCharacteristics" rows="1" oninput="autoResizeTextarea(this)" placeholder="1-2 câu mô tả hình thái thân, lá, hoa/quả và ưu điểm..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-2.5 gap-y-2 content-start min-w-0">
-                      <div class="sm:col-span-2 lg:col-span-5">
-                        <label class="ws-label">Tên cây giống *</label>
-                        <div class="ws-input-group">
-                          <input type="text" id="varietyName" oninput="onVarietyNameInputForSuggestions()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleAiPrefillVarietyForm(); }" placeholder="VD: Ổi nữ hoàng, Cà chua bi...">
-                          <button type="button" id="varietyAiPrefillBtn" onclick="handleAiPrefillVarietyForm()" class="px-2.5 rounded-r bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11.5px] transition flex items-center gap-1 whitespace-nowrap" title="Cào camnangcaytrong.com &amp; điền tự động thông số + cẩm nang theo tên">
-                            <i class="fa-solid fa-magnifying-glass text-[10px]"></i> Tra cứu
-                          </button>
-                        </div>
-                      </div>
-                      <div class="lg:col-span-3">
-                        <label class="ws-label">Danh mục chuẩn *</label>
-                        <select id="varietyCategory" class="w-full"></select>
-                      </div>
-                      <div class="lg:col-span-2">
-                        <label class="ws-label">Đơn giá (VNĐ) *</label>
-                        <input type="number" id="varietyPrice" min="0" step="1000" value="30000" placeholder="30000" class="w-full font-bold text-brand-700">
-                      </div>
-                      <div class="lg:col-span-2">
-                        <label class="ws-label">Thu hoạch (ngày)</label>
-                        <input type="number" id="varietyGrowingDays" min="1" value="45" placeholder="45, 75..." class="w-full">
-                      </div>
-
-                      <div id="varietyLiveSuggestions" class="hidden col-span-full flex flex-wrap items-center gap-1.5"></div>
-                      <div id="varietyAiProgressBox" class="hidden col-span-full p-1.5 rounded bg-emerald-50/70 border border-emerald-200 space-y-1">
-                        <div class="flex items-center justify-between gap-2 text-[11px]">
-                          <span id="varietyAiProgressLabel" class="font-bold text-emerald-900 truncate">Đang cào dữ liệu &amp; trích xuất...</span>
-                          <span id="varietyAiProgressPercent" class="font-mono font-extrabold text-emerald-700 shrink-0">0%</span>
-                        </div>
-                        <div class="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden">
-                          <div id="varietyAiProgressBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                      </div>
-
-                      <div class="lg:col-span-4">
-                        <label class="ws-label">Xuất xứ</label>
-                        <input type="text" id="varietyOrigin" placeholder="VD: Đà Lạt, Tiền Giang..." class="w-full">
-                      </div>
-                      <div class="sm:col-span-2 lg:col-span-8">
-                        <label class="ws-label">Đặc điểm nổi bật của giống</label>
-                        <textarea id="varietyCharacteristics" rows="1" oninput="autoResizeTextarea(this)" placeholder="1-2 câu mô tả hình thái thân, lá, hoa/quả và ưu điểm nổi bật..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
-                      </div>
+                  <div id="varietyLiveSuggestions" class="hidden mt-2 flex flex-wrap items-center gap-1.5"></div>
+                  <div id="varietyAiProgressBox" class="hidden mt-2 p-1.5 rounded bg-brand-50/70 border border-brand-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <span id="varietyAiProgressLabel" class="font-bold text-brand-900 truncate">Đang cào dữ liệu &amp; trích xuất...</span>
+                      <span id="varietyAiProgressPercent" class="font-mono font-extrabold text-brand-700 shrink-0">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-brand-100 overflow-hidden">
+                      <div id="varietyAiProgressBar" class="h-full rounded-full bg-brand-600 transition-all duration-300" style="width: 0%"></div>
                     </div>
                   </div>
 
                   <div id="varietyImageCandidatesBox" class="hidden mt-2.5 p-2.5 rounded-md bg-slate-50/90 border border-slate-200 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div class="flex items-center gap-1.5 min-w-0">
-                        <i class="fa-solid fa-photo-film text-emerald-600 text-xs shrink-0"></i>
+                        <i class="fa-solid fa-photo-film text-brand-600 text-xs shrink-0"></i>
                         <span id="varietyImageCandidatesTitle" class="text-[11.5px] font-bold text-slate-800 truncate">Ảnh thực tế gợi ý (Google Images) — bấm để chọn &amp; lưu cục bộ 800×600</span>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" id="varietyRefreshImagesBtn" onclick="handleSearchVarietyCleanImages()" class="px-2 py-0.5 rounded bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold transition">
+                        <button type="button" id="varietyRefreshImagesBtn" onclick="handleSearchVarietyCleanImages()" class="px-2 py-0.5 rounded bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-[10.5px] font-bold transition">
                           <i class="fa-solid fa-rotate text-[9.5px]"></i> Làm mới
                         </button>
                         <button type="button" onclick="clearVarietyImageCandidates()" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 text-[10.5px] font-bold transition">
@@ -2187,85 +2312,103 @@
                   </div>
                 </div>
 
-                <div>
-                  <div class="ws-form-section-title">2. Thông Số Sinh Trưởng</div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-2.5 gap-y-2 items-start">
-                    <div class="lg:col-span-2">
-                      <label class="ws-label">Nhiệt độ</label>
-                      <input type="text" id="varietyTemp" placeholder="18°C - 28°C" class="w-full">
-                    </div>
-                    <div class="lg:col-span-2">
-                      <label class="ws-label">Ánh sáng</label>
-                      <textarea id="varietySunlight" rows="1" oninput="autoResizeTextarea(this)" placeholder="Nắng toàn phần..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
-                    </div>
-                    <div class="lg:col-span-2">
-                      <label class="ws-label">Mùa vụ trồng</label>
-                      <textarea id="varietySeason" rows="1" oninput="autoResizeTextarea(this)" placeholder="Quanh năm..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
-                    </div>
-                    <div class="lg:col-span-3">
-                      <label class="ws-label">Loại đất phù hợp</label>
-                      <textarea id="varietySoil" rows="1" oninput="autoResizeTextarea(this)" placeholder="Đất thịt nhẹ, phù sa..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
-                    </div>
-                    <div class="sm:col-span-2 lg:col-span-3">
-                      <label class="ws-label">Nhu cầu tưới nước</label>
-                      <textarea id="varietyWatering" rows="1" oninput="autoResizeTextarea(this)" placeholder="Giữ ẩm đều, thoát nước tốt..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
-                    </div>
+                <div class="ws-spec-box">
+                  <div class="ws-spec-box-header">
+                    <span>2. Thông Số Sinh Trưởng</span>
                   </div>
+                  <table class="ws-form-table">
+                    <tbody>
+                      <tr>
+                        <th class="ws-ft-label">Nhiệt độ lý tưởng</th>
+                        <td class="ws-ft-val">
+                          <input type="text" id="varietyTemp" placeholder="18°C - 28°C" class="w-full">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Mùa vụ trồng</th>
+                        <td class="ws-ft-val">
+                          <textarea id="varietySeason" rows="1" oninput="autoResizeTextarea(this)" placeholder="Trồng quanh năm, phát triển mạnh nhất vào mùa..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Ánh sáng</th>
+                        <td class="ws-ft-val">
+                          <textarea id="varietySunlight" rows="1" oninput="autoResizeTextarea(this)" placeholder="Ưa sáng toàn phần, cần 6–8 tiếng nắng mỗi ngày..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Nhu cầu tưới nước</th>
+                        <td class="ws-ft-val">
+                          <textarea id="varietyWatering" rows="1" oninput="autoResizeTextarea(this)" placeholder="Tưới ẩm đều đặn 1–2 lần/ngày, thoát nước tốt..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th class="ws-ft-label">Loại đất phù hợp</th>
+                        <td class="ws-ft-val">
+                          <textarea id="varietySoil" rows="1" oninput="autoResizeTextarea(this)" placeholder="Đất thịt nhẹ, đất cát pha hoặc giá thể sạch tơi xốp giàu dinh dưỡng..." class="auto-grow-textarea w-full overflow-hidden resize-none"></textarea>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
 
-                <div>
-                  <div class="ws-form-section-title flex items-center justify-between gap-2">
+                <div class="ws-spec-box">
+                  <div class="ws-spec-box-header">
                     <span>3. Cẩm Nang Canh Tác Đi Kèm (Chi Tiết 1-1 Theo Trang Nguồn &amp; Sâu Bệnh)</span>
-                    <button type="button" onclick="toggleVarietyGuideSection()" class="text-[11px] font-bold text-brand-700 hover:text-brand-900 normal-case tracking-normal flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="toggleVarietyGuideSection()" class="shrink-0">
                       <span id="varietyGuideToggleLabel">Thu gọn</span>
                     </button>
                   </div>
-                  <div id="varietyGuideSectionBody" class="space-y-2">
-                    <div>
-                      <label class="ws-label">Tiêu đề cẩm nang</label>
-                      <input type="text" id="varietyGuideTitle" placeholder="VD: Cẩm nang trồng và chăm sóc ... chuẩn năng suất" class="w-full">
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-2.5 gap-y-2 items-start">
-                      <div>
-                        <label class="ws-label">Quy trình kỹ thuật chi tiết (theo từng mục nguồn)</label>
-                        <textarea id="varietyGuideDetail" rows="5" oninput="autoResizeTextarea(this)" placeholder="Chuẩn bị đất, làm luống &amp; Mật độ gieo trồng:&#10;- ...&#10;&#10;Lượng phân bón &amp; Lịch bón lót - bón thúc:&#10;- ..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
-                      </div>
-                      <div>
-                        <label class="ws-label">Phác đồ phòng trừ sâu bệnh &amp; cách ly</label>
-                        <textarea id="varietyGuidePest" rows="5" oninput="autoResizeTextarea(this)" placeholder="- Sâu hại: ...&#10;- Bệnh hại: ..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
-                      </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-x-2.5 gap-y-2 items-start">
-                      <div>
-                        <label class="ws-label">Link nguồn thông số sinh học</label>
-                        <div class="flex items-center gap-1">
-                          <input type="url" id="varietySpecSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi tra cứu..." class="flex-1 min-w-0">
-                          <a id="varietySpecSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-[30px] px-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
-                            <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
-                          </a>
-                        </div>
-                      </div>
-                      <div>
-                        <label class="ws-label">Link nguồn cẩm nang canh tác</label>
-                        <div class="flex items-center gap-1">
-                          <input type="url" id="varietyGuideSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi tra cứu..." class="flex-1 min-w-0">
-                          <a id="varietyGuideSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-[30px] px-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
-                            <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
-                          </a>
-                        </div>
-                      </div>
-                      <div>
-                        <label class="ws-label">Link nguồn sâu bệnh &amp; biện pháp</label>
-                        <div class="flex items-center gap-1">
-                          <input type="url" id="varietyPestSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn từ camnangcaytrong.com (#sau-benh)..." class="flex-1 min-w-0">
-                          <a id="varietyPestSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-[30px] px-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
-                            <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
-                          </a>
-                        </div>
-                      </div>
-                    </div>
+                  <div id="varietyGuideSectionBody">
+                    <table class="ws-form-table">
+                      <tbody>
+                        <tr>
+                          <th class="ws-ft-label ws-ft-top">Quy trình kỹ thuật</th>
+                          <td class="ws-ft-val">
+                            <textarea id="varietyGuideDetail" rows="4" oninput="autoResizeTextarea(this)" placeholder="Chuẩn bị đất, làm luống &amp; Mật độ gieo trồng:&#10;- ...&#10;&#10;Lượng phân bón &amp; Lịch bón lót - bón thúc:&#10;- ..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label ws-ft-top">Phòng trừ sâu bệnh</th>
+                          <td class="ws-ft-val">
+                            <textarea id="varietyGuidePest" rows="3" oninput="autoResizeTextarea(this)" placeholder="- Sâu hại: ...&#10;- Bệnh hại: ..." class="auto-grow-textarea w-full leading-snug overflow-hidden resize-none"></textarea>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label">Nguồn thông số</th>
+                          <td class="ws-ft-val">
+                            <div class="ws-input-group">
+                              <input type="url" id="varietySpecSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi tra cứu...">
+                              <a id="varietySpecSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 bg-brand-50 hover:bg-brand-100 text-brand-800 border-l border-slate-300 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label">Nguồn cẩm nang</th>
+                          <td class="ws-ft-val">
+                            <div class="ws-input-group">
+                              <input type="url" id="varietyGuideSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn khi tra cứu...">
+                              <a id="varietyGuideSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 bg-brand-50 hover:bg-brand-100 text-brand-800 border-l border-slate-300 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th class="ws-ft-label">Nguồn sâu bệnh</th>
+                          <td class="ws-ft-val">
+                            <div class="ws-input-group">
+                              <input type="url" id="varietyPestSourceUrl" oninput="syncVarietySourceLinkButtons()" placeholder="Tự gắn từ camnangcaytrong.com (#sau-benh)...">
+                              <a id="varietyPestSourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 bg-brand-50 hover:bg-brand-100 text-brand-800 border-l border-slate-300 text-[11px] font-bold whitespace-nowrap transition inline-flex items-center shrink-0">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px]"></i>Mở
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
@@ -2302,10 +2445,10 @@
             <div id="batchFormCard" class="hidden ws-form-card">
               <div class="ws-form-header">
                 <h4 id="batchFormTitle" class="font-heading font-extrabold text-brand-900 text-sm flex items-center gap-2 truncate">
-                  Tạo Cây Trồng Mới
+                  Tạo Đợt Giống Trồng Mới
                 </h4>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="handleClearBatchForm()" id="batchResetFieldsBtn" class="px-2.5 py-1 rounded bg-white/95 hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center gap-1 shrink-0" title="Xóa trắng dữ liệu đã nhập trong form">
+                  <button type="button" onclick="handleClearBatchForm()" id="batchResetFieldsBtn" class="px-2.5 py-1 rounded bg-white/95 hover:bg-brand-50 text-brand-800 border border-brand-200 font-bold text-xs transition flex items-center gap-1 shrink-0" title="Xóa trắng dữ liệu đã nhập trong form">
                     <i class="fa-solid fa-rotate-right text-[11px]"></i> Làm mới
                   </button>
                   <button type="button" onclick="resetBatchForm()" id="batchCancelEditBtn" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition flex items-center gap-1 shrink-0">
@@ -2316,59 +2459,62 @@
 
               <input type="hidden" id="batchEditId" value="">
 
-              <div class="p-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-2.5 gap-y-2 content-start min-w-0">
-                  <div class="lg:col-span-4">
-                    <label class="ws-label">Cây giống *</label>
-                    <select id="batchProductSelect" onchange="handleBatchProductSelectChange()" class="w-full"></select>
-                  </div>
-                  <div class="lg:col-span-4">
-                    <label class="ws-label">Khu vực trồng *</label>
-                    <input type="text" id="batchArea" placeholder="VD: Nhà màng A1 - Luống 02" class="w-full">
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Trạng thái</label>
-                    <select id="batchStatus" onchange="handleBatchStatusSelectChange()" class="w-full font-semibold">
-                      <option value="DangGieo">Đang ươm trồng</option>
-                      <option value="DangBan">Đang bán</option>
-                      <option value="HetHang">Hết hàng</option>
-                      <option value="HetHan">Hết hạn / Ngưng bán</option>
-                    </select>
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Đơn giá (tự động)</label>
-                    <input type="text" id="batchPrice" readonly value="30.000đ" title="Đơn giá được quản lý tại mục Giống cây &amp; Cẩm nang" class="w-full font-bold">
-                  </div>
-
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Ngày gieo *</label>
-                    <input type="date" id="batchSownDate" class="w-full">
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Ngày thu hoạch</label>
-                    <input type="date" id="batchHarvestDate" onchange="syncBatchConsumeDateFromHarvest()" class="w-full">
-                  </div>
-                  <div class="lg:col-span-2">
-                    <label class="ws-label">Hạn tiêu thụ (+1th)</label>
-                    <input type="date" id="batchConsumeDate" readonly title="Thời hạn tiêu thụ cố định = 1 tháng sau ngày thu hoạch" class="w-full">
-                  </div>
-                  <div class="lg:col-span-3">
-                    <label class="ws-label">SL gieo (bầu) *</label>
-                    <input type="number" id="batchSownQty" min="1" value="100" class="w-full">
-                  </div>
-                  <div class="sm:col-span-2 lg:col-span-3">
-                    <label class="ws-label">SL thu hoạch / bán (bầu) *</label>
-                    <input type="number" id="batchHarvestQty" min="0" value="0" class="w-full">
-                  </div>
-                </div>
-              </div>
+              <table class="ws-form-table ws-form-table-4col">
+                <tbody>
+                  <tr>
+                    <th class="ws-ft-label">Cây giống *</th>
+                    <td class="ws-ft-val">
+                      <select id="batchProductSelect"></select>
+                    </td>
+                    <th class="ws-ft-label">Khu vực trồng *</th>
+                    <td class="ws-ft-val">
+                      <input type="text" id="batchArea" placeholder="VD: Nhà màng A1 - Luống 02">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Ngày gieo *</th>
+                    <td class="ws-ft-val">
+                      <input type="date" id="batchSownDate">
+                    </td>
+                    <th class="ws-ft-label">Ngày thu hoạch</th>
+                    <td class="ws-ft-val">
+                      <input type="date" id="batchHarvestDate" onchange="syncBatchConsumeDateFromHarvest()">
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">Hạn tiêu thụ (+1th)</th>
+                    <td class="ws-ft-val">
+                      <input type="date" id="batchConsumeDate" readonly title="Thời hạn tiêu thụ cố định = 1 tháng sau ngày thu hoạch">
+                    </td>
+                    <th class="ws-ft-label">Trạng thái</th>
+                    <td class="ws-ft-val">
+                      <select id="batchStatus" onchange="handleBatchStatusSelectChange()" class="font-semibold">
+                        <option value="DangGieo">Đang ươm trồng</option>
+                        <option value="DangBan">Đang bán</option>
+                        <option value="HetHang">Hết hàng</option>
+                        <option value="HetHan">Hết hạn / Ngưng bán</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th class="ws-ft-label">SL gieo (bầu) *</th>
+                    <td class="ws-ft-val">
+                      <input type="number" id="batchSownQty" min="1" value="100">
+                    </td>
+                    <th class="ws-ft-label">SL thu hoạch / bán *</th>
+                    <td class="ws-ft-val">
+                      <input type="number" id="batchHarvestQty" min="0" value="0">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
               <div class="ws-form-footer">
                 <button type="button" onclick="resetBatchForm()" class="px-3.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition">
                   Hủy
                 </button>
                 <button type="button" onclick="handleSaveCultivationBatch()" id="batchSubmitBtn" class="px-4 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
-                  Lưu Cây Trồng
+                  Lưu Đợt Giống Trồng
                 </button>
               </div>
             </div>
@@ -2392,28 +2538,28 @@
             </div>
           </div>
 
-          <div id="subTab_guide_stats" class="subtab-content hidden space-y-4">
+          <div id="subTab_guide_stats" class="subtab-content hidden space-y-3">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="guideAnalyticsKpiCards">
             </div>
 
-            <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
-              <div class="px-3.5 py-2 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-rose-900 uppercase tracking-wide flex items-center gap-1.5">
-                  <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
-                  Cảnh Báo Đợt Cây Quá Hạn &amp; Sắp Hết Hạn Tiêu Thụ (≤ 7 Ngày)
-                </span>
-                <span id="guideAnalyticsAlertsCount" class="text-[11px] font-bold text-rose-700">0 đợt</span>
+            <div id="guideAnalyticsAlertsOk" class="hidden ws-stat-banner text-xs font-semibold text-brand-800">
+              Không có đợt cây nào quá hạn hoặc sắp hết hạn tiêu thụ trong 7 ngày tới.
+            </div>
+
+            <div id="guideAnalyticsAlertsWrap" class="ws-stat-panel">
+              <div class="ws-stat-panel-header">
+                <span class="ws-stat-panel-title">Đợt Cây Quá Hạn &amp; Sắp Hết Hạn (≤ 7 Ngày)</span>
+                <span id="guideAnalyticsAlertsCount" class="text-[10.5px] font-bold text-rose-700">0 đợt</span>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left">
                   <thead class="whitespace-nowrap">
                     <tr>
-                      <th class="px-3 py-2">Mã đợt &amp; Giống cây</th>
-                      <th class="px-3 py-2">Khu vực trồng</th>
-                      <th class="px-3 py-2">Hạn tiêu thụ</th>
-                      <th class="px-3 py-2">Tình trạng hạn</th>
-                      <th class="px-3 py-2">Tồn kẹt</th>
-                      <th class="px-3 py-2">Hành động</th>
+                      <th class="px-2.5 py-1.5">Đợt &amp; Giống cây</th>
+                      <th class="px-2.5 py-1.5">Khu vực</th>
+                      <th class="px-2.5 py-1.5 w-[135px]">Tình trạng hạn</th>
+                      <th class="px-2.5 py-1.5 w-[90px]">Tồn kẹt</th>
+                      <th class="px-2.5 py-1.5 w-[95px]">Xử lý</th>
                     </tr>
                   </thead>
                   <tbody id="guideAnalyticsAlertsBody">
@@ -2422,57 +2568,47 @@
               </div>
             </div>
 
-            <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
-              <div class="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-emerald-900 uppercase tracking-wide flex items-center gap-1.5">
-                  <i class="fa-solid fa-fire text-emerald-600"></i>
-                  Top Giống Cây Bán Chạy Nhất (Ưu Tiên Gieo Trồng)
-                </span>
-                <span id="guideAnalyticsBestCount" class="text-[11px] font-bold text-emerald-700">0 giống</span>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+              <div class="ws-stat-panel">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Top 5 Bán Chạy (Ưu Tiên Gieo)</span>
+                  <span id="guideAnalyticsBestCount" class="text-[10.5px] font-bold text-brand-700">0 giống</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="whitespace-nowrap">
+                      <tr>
+                        <th class="px-2.5 py-1.5">Giống cây</th>
+                        <th class="px-2.5 py-1.5 w-[76px]">Đã bán</th>
+                        <th class="px-2.5 py-1.5 w-[74px]">Tồn</th>
+                        <th class="px-2.5 py-1.5 w-[135px]">Gợi ý</th>
+                      </tr>
+                    </thead>
+                    <tbody id="guideAnalyticsBestBody">
+                    </tbody>
+                  </table>
+                </div>
               </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs text-left">
-                  <thead class="whitespace-nowrap">
-                    <tr>
-                      <th class="px-3 py-2">Giống cây</th>
-                      <th class="px-3 py-2">Danh mục</th>
-                      <th class="px-3 py-2">Đơn giá</th>
-                      <th class="px-3 py-2">Đã bán</th>
-                      <th class="px-3 py-2">Tồn hiện tại</th>
-                      <th class="px-3 py-2">Tỷ lệ tiêu thụ</th>
-                      <th class="px-3 py-2">Khuyến nghị canh tác</th>
-                    </tr>
-                  </thead>
-                  <tbody id="guideAnalyticsBestBody">
-                  </tbody>
-                </table>
-              </div>
-            </div>
 
-            <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
-              <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-amber-900 uppercase tracking-wide flex items-center gap-1.5">
-                  <i class="fa-solid fa-box-open text-amber-600"></i>
-                  Giống Cây Bán Chậm / Tồn Đọng (Cân Nhắc Giảm Gieo Hoặc Đẩy Ưu Đãi)
-                </span>
-                <span id="guideAnalyticsSlowCount" class="text-[11px] font-bold text-amber-700">0 giống</span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs text-left">
-                  <thead class="whitespace-nowrap">
-                    <tr>
-                      <th class="px-3 py-2">Giống cây</th>
-                      <th class="px-3 py-2">Danh mục</th>
-                      <th class="px-3 py-2">Đơn giá</th>
-                      <th class="px-3 py-2">Đã bán</th>
-                      <th class="px-3 py-2">Tồn hiện tại</th>
-                      <th class="px-3 py-2">Đợt quá hạn</th>
-                      <th class="px-3 py-2">Khuyến nghị canh tác</th>
-                    </tr>
-                  </thead>
-                  <tbody id="guideAnalyticsSlowBody">
-                  </tbody>
-                </table>
+              <div class="ws-stat-panel">
+                <div class="ws-stat-panel-header">
+                  <span class="ws-stat-panel-title">Top 5 Bán Chậm / Tồn Đọng</span>
+                  <span id="guideAnalyticsSlowCount" class="text-[10.5px] font-bold text-amber-700">0 giống</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="whitespace-nowrap">
+                      <tr>
+                        <th class="px-2.5 py-1.5">Giống cây</th>
+                        <th class="px-2.5 py-1.5 w-[72px]">Đã bán</th>
+                        <th class="px-2.5 py-1.5 w-[74px]">Tồn</th>
+                        <th class="px-2.5 py-1.5 w-[80px]">Quá hạn</th>
+                      </tr>
+                    </thead>
+                    <tbody id="guideAnalyticsSlowBody">
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -2485,7 +2621,7 @@
                 <i class="fa-solid fa-user-plus text-lg"></i>
                 <h4 class="font-heading font-bold text-slate-900 text-sm">1. Đăng Ký Tài Khoản Thành Viên</h4>
               </div>
-              <p class="text-xs text-slate-500">Đăng ký tài khoản để mua sắm rau sạch, tích điểm và nhận voucher 50.000đ.</p>
+              <p class="text-xs text-slate-500">Đăng ký tài khoản để đặt mua cây giống F1, theo dõi đơn hàng và mở khóa cẩm nang kỹ thuật canh tác.</p>
               <button onclick="openGuestRegisterModal()" class="w-full py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition">
                 Mở Form Đăng Ký Ngay
               </button>
@@ -2514,12 +2650,12 @@
             </div>
 
             <div class="bg-white p-6 rounded-md border border-slate-200 shadow-sm space-y-3">
-              <div class="flex items-center gap-2 text-emerald-600">
+              <div class="flex items-center gap-2 text-brand-600">
                 
                 <h4 class="font-heading font-bold text-slate-900 text-sm">4. Xem Danh Mục Cây Giống F1</h4>
               </div>
               <p class="text-xs text-slate-500">Tra cứu đặc tính giống thuần chủng và cẩm nang canh tác không dùng hóa chất.</p>
-              <button onclick="closeRoleModal(); window.location.hash='#productsSection';" class="w-full py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition">
+              <button onclick="closeRoleModal(); window.location.hash='#productsSection';" class="w-full py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition">
                 Xem Danh Mục Giống Cây
               </button>
             </div>
@@ -2540,7 +2676,7 @@
   </div>
 
   <div id="loginModalBackdrop" onclick="if (event.target === this) closeLoginModal()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[68] hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg max-w-md w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200 border border-emerald-100">
+    <div class="bg-white rounded-lg max-w-md w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200 border border-brand-100">
       <button type="button" onclick="closeLoginModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
       </button>
@@ -2630,12 +2766,12 @@
           </button>
         </form>
 
-        <div id="forgotOtpNoticeBanner" class="hidden rounded-md bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1">
+        <div id="forgotOtpNoticeBanner" class="hidden rounded-md bg-brand-50 border border-brand-200 p-3.5 text-xs text-brand-900 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span id="forgotOtpBannerHeading" class="font-bold flex items-center gap-1.5">✓ Đã gửi mã OTP qua Email</span>
-            <span class="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">Hiệu lực 10 phút</span>
+            <span class="text-[10px] font-semibold text-brand-700 bg-white px-2 py-0.5 rounded border border-brand-200">Hiệu lực 10 phút</span>
           </div>
-          <p id="forgotOtpMaskedTarget" class="text-[11px] text-emerald-800"></p>
+          <p id="forgotOtpMaskedTarget" class="text-[11px] text-brand-800"></p>
         </div>
 
         <form id="forgotResetForm" onsubmit="handleConfirmPasswordReset(event)" class="hidden space-y-3 pt-2 border-t border-slate-100">
@@ -2677,13 +2813,13 @@
   </div>
 
   <div id="guestRegisterModalBackdrop" onclick="if (event.target === this) closeGuestRegisterModal()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[68] hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg max-w-3xl w-full max-h-[94vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative animate-in zoom-in-95 duration-200 border border-emerald-100">
+    <div class="bg-white rounded-lg max-w-3xl w-full max-h-[94vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative animate-in zoom-in-95 duration-200 border border-brand-100">
       <button type="button" onclick="closeGuestRegisterModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition" title="Đóng">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100 pr-8">
-        <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-brand-500/20 shrink-0">
+        <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-brand-700 to-brand-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-brand-500/20 shrink-0">
           <i class="fa-solid fa-user-plus"></i>
         </div>
         <div>
@@ -2826,7 +2962,7 @@
             <i class="fa-solid fa-arrow-left"></i>
             <span>Quay lại</span>
           </button>
-          <button type="button" onclick="toggleArticleReaderSidebar(true)" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded bg-emerald-50 hover:bg-emerald-100 text-brand-800 border border-emerald-200 font-bold text-xs transition shrink-0" title="Danh sách bài viết">
+          <button type="button" onclick="toggleArticleReaderSidebar(true)" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs transition shrink-0" title="Danh sách bài viết">
             <i class="fa-solid fa-list-ul text-xs"></i>
             <span class="hidden sm:inline">Bài khác</span>
           </button>
@@ -2895,8 +3031,8 @@
   </div>
 
   <div id="accountProfileModalBackdrop" onclick="if (event.target === this) closeAccountProfileModal()" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-lg max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-emerald-100 animate-in zoom-in-95 duration-200">
-      <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-600 px-6 py-4 text-white flex items-center justify-between gap-3">
+    <div class="bg-white rounded-lg max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-brand-100 animate-in zoom-in-95 duration-200">
+      <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-600 px-6 py-4 text-white flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <div id="accountProfileAvatar" class="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/30 shrink-0 shadow-inner">
             <img src="/static/images/actor-avatar.png" alt="Avatar" class="w-full h-full object-cover">
@@ -3024,7 +3160,7 @@
 
   <div id="deleteConfirmModalBackdrop" onclick="if (event.target === this) resolveDeleteConfirmModal(false)" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-lg max-w-md w-full overflow-hidden shadow-2xl border border-rose-100 animate-[fadeIn_0.15s_ease-out]">
-      <div class="bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 px-6 py-4 text-white flex items-center justify-between">
+      <div class="bg-gradient-to-r from-rose-600 via-rose-600 to-rose-700 px-6 py-4 text-white flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-md bg-white/20 backdrop-blur flex items-center justify-center text-lg shadow-inner">
             <i class="fa-solid fa-triangle-exclamation"></i>
@@ -3081,7 +3217,7 @@
         </div>
         <div class="min-w-0">
           <p class="text-xs font-extrabold truncate">Chat với Người Bán</p>
-          <p class="text-[10px] text-emerald-100 truncate">HOA NÔNG SEEDLINGS • Hỗ trợ đơn &amp; cây giống</p>
+          <p class="text-[10px] text-brand-100 truncate">HOA NÔNG SEEDLINGS • Hỗ trợ đơn &amp; cây giống</p>
         </div>
       </div>
       <button type="button" onclick="closeCustomerChatWidget()" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center transition" aria-label="Đóng khung chat">
@@ -3089,9 +3225,9 @@
       </button>
     </div>
     <div id="customerChatMessages" class="h-72 p-3 space-y-2.5 overflow-y-auto bg-slate-50/80"></div>
-    <div id="customerChatOrderTagWrap" class="hidden px-3 py-1.5 bg-emerald-50 border-t border-emerald-200 flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-800">
+    <div id="customerChatOrderTagWrap" class="hidden px-3 py-1.5 bg-brand-50 border-t border-brand-200 flex items-center justify-between gap-2 text-[11px] font-bold text-brand-800">
       <span id="customerChatOrderTagText"></span>
-      <button type="button" onclick="clearCustomerChatOrderTag()" class="text-emerald-700 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" onclick="clearCustomerChatOrderTag()" class="text-brand-700 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <form onsubmit="sendCustomerChatMessage(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
       <input type="text" id="customerChatInput" placeholder="Nhập tin nhắn cho người bán..." class="flex-1 px-3 py-2 rounded border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">

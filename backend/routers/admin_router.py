@@ -5,6 +5,7 @@ from backend.models import (
     UserResponse,
     UserStatusUpdate,
     UserRoleUpdate,
+    AdminUserCreate,
     CategoryCreate,
     CategoryUpdate,
     Article,
@@ -18,7 +19,7 @@ from backend.models import (
     RevenueReport,
 )
 from backend.database import db
-from backend.dependencies import require_roles
+from backend.dependencies import get_current_user, require_roles
 from backend.services.article_rss_service import rss_news_service
 
 router = APIRouter(
@@ -31,6 +32,19 @@ router = APIRouter(
 @router.get("/users", response_model=List[UserResponse], summary="Xem danh sách tài khoản từ bảng NguoiDung")
 def get_all_users(role: Optional[str] = Query(None, description="Lọc theo vai trò: admin, customer, sales, guide")):
     return db.get_all_users(role=role)
+
+
+@router.post("/users", status_code=status.HTTP_201_CREATED, summary="Admin tạo mới tài khoản người dùng / nhân viên")
+def admin_create_user(payload: AdminUserCreate):
+    try:
+        created = db.admin_create_user(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "success": True,
+        "user": created,
+        "message": f"Đã tạo tài khoản '{created['hoTen']}' ({created['email']}) thành công!",
+    }
 
 
 @router.put("/users/{user_id}/status", summary="Khóa hoặc mở khóa tài khoản người dùng")
@@ -171,8 +185,8 @@ def get_rss_config():
     return rss_news_service.get_config()
 
 
-@router.put("/automation/rss/config", summary="Cập nhật cấu hình tự động quét RSS & chế độ Tự động / Chờ duyệt")
-def update_rss_config(payload: RssConfigUpdate, current_user: dict = Depends(require_roles("admin"))):
+@router.put("/automation/rss/config", summary="Cập nhật cấu hình quét RSS & chế độ xuất bản")
+def update_rss_config(payload: RssConfigUpdate, current_user: dict = Depends(get_current_user)):
     try:
         cfg = rss_news_service.update_config(
             auto_enabled=payload.tuDongQuetTin,
@@ -225,8 +239,8 @@ def delete_rss_source(source_id: int):
     return {"success": True, "message": "Đã xóa nguồn RSS thành công!"}
 
 
-@router.post("/automation/rss/run", summary="Chạy quét tin tức RSS + Gemini AI ngay lập tức")
-def run_rss_now(payload: Optional[RssRunRequest] = None, current_user: dict = Depends(require_roles("admin"))):
+@router.post("/automation/rss/run", summary="Chạy quét tin tức RSS nguyên bản 1-1 ngay lập tức")
+def run_rss_now(payload: Optional[RssRunRequest] = None, current_user: dict = Depends(get_current_user)):
     return rss_news_service.run_rss_pipeline(
         trigger="ThuCong",
         publish_mode_override=payload.cheDoXuatBan if payload else None,

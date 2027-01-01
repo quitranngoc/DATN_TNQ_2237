@@ -135,20 +135,20 @@ function _buildCustomerOrderCardHtml(o) {
     let statusIcon = 'fa-clock';
     if (hasReturnRequest) {
       statusBadgeClass = returnStatus === 'DaNhanHangHoan'
-        ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
-        : 'bg-orange-100 text-orange-800 border-orange-200';
+        ? 'bg-sky-100 text-sky-800 border-sky-200'
+        : 'bg-amber-100 text-amber-800 border-amber-200';
       statusIcon = 'fa-rotate-left';
     } else if (isDelivered) {
-      statusBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      statusBadgeClass = 'bg-brand-100 text-brand-800 border-brand-200';
       statusIcon = 'fa-circle-check';
     } else if (isShipping) {
-      statusBadgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
+      statusBadgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
       statusIcon = 'fa-truck-fast';
     } else if (isCancelled) {
       statusBadgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
       statusIcon = 'fa-ban';
     } else if (isPaidPendingProcess) {
-      statusBadgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      statusBadgeClass = 'bg-brand-50 text-brand-800 border-brand-200';
       statusIcon = 'fa-circle-check';
     } else if (isWaitingPayment) {
       statusBadgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
@@ -163,13 +163,13 @@ function _buildCustomerOrderCardHtml(o) {
           ? 'Nhân viên bán hàng đã xác nhận <strong>nhận được đơn hoàn trả</strong>.'
           : 'Đã gửi yêu cầu <strong>Trả hàng / Hoàn tiền</strong> — đang chờ người bán xác nhận nhận lại hàng.';
       const refBadge = refundStatus === 'DaHoan'
-        ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">✓ Đã hoàn tiền</span>'
+        ? '<span class="px-2 py-0.5 rounded bg-brand-100 text-brand-800 border border-brand-200 font-bold text-[11px]">✓ Đã hoàn tiền</span>'
         : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]">Chưa hoàn tiền</span>';
       noticeBannerHtml = `
-        <div class="p-3 rounded-md bg-orange-50/90 border border-orange-200 text-orange-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="p-3 rounded-md bg-amber-50/90 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="space-y-0.5">
             <p>${retText}</p>
-            ${returnReason ? `<p class="text-[11px] text-orange-800">Lý do: <em>"${escGuideHtml(returnReason)}"</em></p>` : ''}
+            ${returnReason ? `<p class="text-[11px] text-amber-800">Lý do: <em>"${escGuideHtml(returnReason)}"</em></p>` : ''}
           </div>
           <div class="flex items-center gap-2 shrink-0">${refBadge}</div>
         </div>
@@ -183,14 +183,14 @@ function _buildCustomerOrderCardHtml(o) {
       `;
     } else if (isGuideUnlocked) {
       noticeBannerHtml = `
-        <div class="p-2.5 rounded-md bg-emerald-50/70 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+        <div class="p-2.5 rounded-md bg-brand-50/70 border border-brand-200 text-brand-900 text-xs flex items-center gap-2">
           
           <span>Đã xác nhận nhận hàng: <strong>Cẩm nang gieo trồng & đánh giá sản phẩm đã mở khóa!</strong></span>
         </div>
       `;
     } else if (lockReason === 'awaiting_confirm_received') {
       noticeBannerHtml = `
-        <div class="p-3 rounded-md bg-emerald-50/90 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-2 flex-wrap">
+        <div class="p-3 rounded-md bg-brand-50/90 border border-brand-300 text-brand-950 text-xs flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             
             <span>Đơn hàng đã <strong>Giao thành công</strong>! Hãy bấm <strong>"Xác nhận đã nhận hàng"</strong> để mở khóa cẩm nang gieo trồng và đánh giá sản phẩm.</span>
@@ -216,7 +216,7 @@ function _buildCustomerOrderCardHtml(o) {
     }
 
     return `
-      <div class="p-3.5 rounded-md bg-white border ${isCancelled ? 'border-slate-200 opacity-90' : 'border-slate-200/90 shadow-2xs hover:border-emerald-200'} transition space-y-2.5">
+      <div class="p-3.5 rounded-md bg-white border ${isCancelled ? 'border-slate-200 opacity-90' : 'border-slate-200/90 shadow-2xs hover:border-brand-200'} transition space-y-2.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-2.5 border-b border-slate-100 gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-mono font-extrabold text-sm text-brand-800">#${o.maDonHang}</span>
@@ -227,22 +227,22 @@ function _buildCustomerOrderCardHtml(o) {
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             ${(isDelivered && !isConfirmedReceived) ? `
-              <button onclick="handleConfirmOrderReceived('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded transition flex items-center gap-1 shadow-2xs">
+              <button onclick="handleConfirmOrderReceived('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold bg-brand-600 hover:bg-brand-700 text-white rounded transition flex items-center gap-1 shadow-2xs">
                 Xác nhận đã nhận hàng
               </button>
             ` : ''}
             ${isConfirmedReceived && !hasReturnRequest ? `
-              <button type="button" onclick="handleRequestOrderReturn('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold text-orange-700 hover:text-white bg-orange-50 hover:bg-orange-600 border border-orange-300 rounded transition flex items-center gap-1" title="Gửi yêu cầu trả hàng / hoàn tiền">
+              <button type="button" onclick="handleRequestOrderReturn('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold text-amber-700 hover:text-white bg-amber-50 hover:bg-amber-600 border border-amber-300 rounded transition flex items-center gap-1" title="Gửi yêu cầu trả hàng / hoàn tiền">
                 <i class="fa-solid fa-rotate-left text-[10px]"></i> Trả hàng / Hoàn tiền
               </button>
             ` : ''}
             ${hasReturnRequest ? `
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-bold ${refundStatus === 'DaHoan' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-bold ${refundStatus === 'DaHoan' ? 'bg-brand-100 text-brand-800 border border-brand-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
                 ${refundStatus === 'DaHoan' ? '✓ Đã hoàn tiền' : 'Chưa hoàn tiền'}
               </span>
             ` : ''}
             ${isWaitingPayment ? `
-              <button onclick="reopenOrderQrPayment('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold bg-pink-600 hover:bg-pink-700 text-white rounded transition shadow-2xs">
+              <button onclick="reopenOrderQrPayment('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white rounded transition shadow-2xs">
                 Quét QR Thanh Toán
               </button>
             ` : ''}
@@ -256,7 +256,7 @@ function _buildCustomerOrderCardHtml(o) {
                 Đặt lại đơn
               </button>
             ` : ''}
-            <button type="button" onclick="openCustomerChatWidget('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-200 rounded transition flex items-center gap-1" title="Nhắn tin cho người bán về đơn này">
+            <button type="button" onclick="openCustomerChatWidget('${o.maDonHang}')" class="px-2.5 py-1 text-[11px] font-bold text-sky-700 hover:text-white bg-sky-50 hover:bg-sky-600 border border-sky-200 rounded transition flex items-center gap-1" title="Nhắn tin cho người bán về đơn này">
               <i class="fa-solid fa-comments text-[10px]"></i> Chat shop
             </button>
           </div>
@@ -268,7 +268,7 @@ function _buildCustomerOrderCardHtml(o) {
           ${(o.chiTietDonHang || []).map(item => {
             const itemThumb = _resolveOrderItemThumb(item);
             return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 ${!isGuideUnlocked ? 'bg-slate-50/70' : 'bg-emerald-50/20 hover:bg-emerald-50/40'} transition">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 ${!isGuideUnlocked ? 'bg-slate-50/70' : 'bg-brand-50/20 hover:bg-brand-50/40'} transition">
               <div class="flex items-center gap-2.5 min-w-0">
                 <img src="${itemThumb}" alt="${escGuideHtml(item.tenGiongCay || 'Cây giống')}" onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'" class="w-11 h-11 rounded object-cover border border-slate-200 bg-white shrink-0">
                 <div class="min-w-0">
@@ -287,7 +287,7 @@ function _buildCustomerOrderCardHtml(o) {
                   `;
                 })() : ''}
                 ${isGuideUnlocked ? `
-                  <button onclick="viewOrderPlantGuide(${item.maGiongCay}, '${o.maDonHang}')" class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+                  <button onclick="viewOrderPlantGuide(${item.maGiongCay}, '${o.maDonHang}')" class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">
                     <i class="fa-solid fa-book-open text-amber-300 text-[10px]"></i> Cẩm nang
                   </button>
                 ` : isCancelled ? `
@@ -295,7 +295,7 @@ function _buildCustomerOrderCardHtml(o) {
                     Đã khóa cẩm nang
                   </button>
                 ` : lockReason === 'awaiting_confirm_received' ? `
-                  <button onclick="handleBlockedGuideClick('${o.maDonHang}', '${item.tenGiongCay}', 'awaiting_confirm_received')" class="inline-flex items-center px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-[11px] font-semibold border border-emerald-300 transition">
+                  <button onclick="handleBlockedGuideClick('${o.maDonHang}', '${item.tenGiongCay}', 'awaiting_confirm_received')" class="inline-flex items-center px-2.5 py-1 rounded bg-brand-100 text-brand-900 hover:bg-brand-200 text-[11px] font-semibold border border-brand-300 transition">
                     Xác nhận nhận để mở
                   </button>
                 ` : lockReason === 'unpaid_qr' ? `
@@ -424,7 +424,7 @@ function renderCustomerOrders() {
     if (activeOrders.length === 0) {
       activeListEl.innerHTML = `
         <div class="text-center py-10 bg-white rounded-md border border-slate-200 space-y-2">
-          <div class="text-3xl text-emerald-300"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="text-3xl text-brand-300"><i class="fa-solid fa-circle-check"></i></div>
           <p class="text-xs text-slate-600 font-semibold">Hiện không có đơn hàng nào đang xử lý hoặc đang giao.</p>
           ${finishedOrders.length > 0 ? `
             <p class="text-[11px] text-slate-400">Các đơn đã hoàn thành và đã hủy được lưu tại mục Lịch sử mua hàng.</p>
@@ -497,14 +497,14 @@ function handleBlockedGuideClick(orderId, plantName, reason = 'cancelled') {
   const modal = document.getElementById('guideDetailModalBackdrop');
   const contentEl = document.getElementById('guideModalContent');
   if (modal && contentEl) {
-    const iconBg = isCancelled ? 'bg-rose-100 text-rose-600' : (isAwaitingConfirm ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600');
-    const titleColor = isCancelled ? 'text-rose-900' : (isAwaitingConfirm ? 'text-emerald-900' : 'text-amber-900');
-    const boxClass = isCancelled ? 'bg-rose-50 border-rose-100 text-rose-900' : (isAwaitingConfirm ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900');
+    const iconBg = isCancelled ? 'bg-rose-100 text-rose-600' : (isAwaitingConfirm ? 'bg-brand-100 text-brand-600' : 'bg-amber-100 text-amber-600');
+    const titleColor = isCancelled ? 'text-rose-900' : (isAwaitingConfirm ? 'text-brand-900' : 'text-amber-900');
+    const boxClass = isCancelled ? 'bg-rose-50 border-rose-100 text-rose-900' : (isAwaitingConfirm ? 'bg-brand-50 border-brand-200 text-brand-900' : 'bg-amber-50 border-amber-200 text-amber-900');
 
     const descHtml = isCancelled
       ? `Đơn hàng <strong class="text-rose-700">#${orderId}</strong> của bạn đã bị <strong class="text-rose-700">HỦY</strong> nên cẩm nang gieo trồng đã bị khóa.`
       : isAwaitingConfirm
-        ? `Đơn hàng <strong class="text-emerald-800">#${orderId}</strong> đã được <strong>Giao thành công</strong>! Bạn chỉ cần bấm nút <strong>Xác nhận đã nhận hàng</strong> bên dưới là cẩm nang gieo trồng sẽ mở khóa ngay lập tức.`
+        ? `Đơn hàng <strong class="text-brand-800">#${orderId}</strong> đã được <strong>Giao thành công</strong>! Bạn chỉ cần bấm nút <strong>Xác nhận đã nhận hàng</strong> bên dưới là cẩm nang gieo trồng sẽ mở khóa ngay lập tức.`
         : isUnpaidQr
           ? `Đơn hàng <strong class="text-amber-800">#${orderId}</strong> đang chờ <strong>thanh toán chuyển khoản VietQR / SePay</strong>. Cẩm nang sẽ mở khóa sau khi đơn hàng được giao thành công và bạn bấm <strong>Xác nhận đã nhận hàng</strong>.`
           : `Đơn hàng <strong class="text-amber-800">#${orderId}</strong> đang trong quá trình xử lý / giao hàng. Cẩm nang gieo trồng sẽ tự động mở khóa ngay sau khi đơn được <strong>Giao thành công</strong> và bạn bấm <strong>Xác nhận đã nhận hàng</strong>.`;
@@ -536,11 +536,11 @@ function handleBlockedGuideClick(orderId, plantName, reason = 'cancelled') {
         </div>
         <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
           ${isAwaitingConfirm ? `
-            <button onclick="closeGuideDetailModal(); handleConfirmOrderReceived('${orderId}')" class="px-5 py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
+            <button onclick="closeGuideDetailModal(); handleConfirmOrderReceived('${orderId}')" class="px-5 py-2.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
               Xác Nhận Đã Nhận Hàng Ngay
             </button>
           ` : isUnpaidQr ? `
-            <button onclick="closeGuideDetailModal(); reopenOrderQrPayment('${orderId}')" class="px-5 py-2.5 rounded bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
+            <button onclick="closeGuideDetailModal(); reopenOrderQrPayment('${orderId}')" class="px-5 py-2.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow">
               Quét QR Thanh Toán Ngay
             </button>
           ` : ''}
@@ -760,7 +760,7 @@ function renderCustomerReviewMediaPreview() {
   box.innerHTML = custReviewUploadedMedia.map((m, idx) => {
     const url = resolveUploadedImageUrl(m.url);
     return `
-      <div class="relative rounded overflow-hidden border border-emerald-200 bg-slate-900/5 h-24 group">
+      <div class="relative rounded overflow-hidden border border-brand-200 bg-slate-900/5 h-24 group">
         ${m.type === 'video'
           ? `<video src="${escGuideHtml(url)}" muted controls class="w-full h-full object-cover"></video><span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">Video</span>`
           : `<img src="${escGuideHtml(url)}" alt="Ảnh đính kèm" class="w-full h-full object-cover">`
@@ -900,8 +900,8 @@ function openCustomerReviewViewer(productId, orderId = '') {
         <p class="text-xs text-slate-800 leading-relaxed bg-white p-3 rounded border border-slate-100">"${escGuideHtml(r.noiDung)}"</p>
         ${renderReviewMediaHtml(r.hinhAnhVideo)}
         ${r.phanHoi ? `
-          <div class="p-3 rounded bg-blue-50 border border-blue-100 text-xs text-blue-900">
-            <p class="font-bold text-[11px] text-blue-700 flex items-center gap-1">
+          <div class="p-3 rounded bg-sky-50 border border-sky-100 text-xs text-sky-900">
+            <p class="font-bold text-[11px] text-sky-700 flex items-center gap-1">
               Phản hồi từ ${escGuideHtml(r.nguoiPhanHoi || 'Nhân viên bán hàng')}:
             </p>
             <p class="mt-0.5">${escGuideHtml(r.phanHoi)}</p>
@@ -910,7 +910,7 @@ function openCustomerReviewViewer(productId, orderId = '') {
       </div>
     `).join('') + `
       <div class="flex justify-end pt-1">
-        <button type="button" onclick="openProductReviewFromOrder(${Number(productId)})" class="px-3.5 py-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+        <button type="button" onclick="openProductReviewFromOrder(${Number(productId)})" class="px-3.5 py-2 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition">
           Xem tất cả đánh giá trên trang sản phẩm
         </button>
       </div>
@@ -1043,7 +1043,7 @@ function renderCustomerReviewOrders() {
     let statusHtml = '';
     let actionHtml = '';
     if (reviewed) {
-      statusHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">✓ Đã đánh giá (${review.soSao}.0★${mediaCount > 0 ? ` • ${mediaCount} tệp` : ''})</span>`;
+      statusHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 text-[10.5px] font-bold">✓ Đã đánh giá (${review.soSao}.0★${mediaCount > 0 ? ` • ${mediaCount} tệp` : ''})</span>`;
       actionHtml = `
         <button type="button" onclick="openCustomerReviewViewer(${item.maGiongCay}, '${escGuideHtml(o.maDonHang)}')" class="px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1 whitespace-nowrap">
           <i class="fa-regular fa-eye"></i> Xem

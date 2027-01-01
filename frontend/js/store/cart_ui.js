@@ -217,11 +217,11 @@ function updateCartUI() {
   }
 
   const discount = computeDiscountFor(subtotal);
-  const shipping = subtotal >= 300000 || subtotal === 0 || (appliedCoupon && appliedCoupon.includes('FREESHIP')) ? 0 : 30000;
+  const shipping = subtotal >= 300000 || subtotal === 0 ? 0 : 30000;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   const ckDiscountVal = computeDiscountFor(ckSubtotalVal);
-  const ckShippingVal = ckSubtotalVal >= 300000 || ckSubtotalVal === 0 || (appliedCoupon && appliedCoupon.includes('FREESHIP')) ? 0 : 30000;
+  const ckShippingVal = ckSubtotalVal >= 300000 || ckSubtotalVal === 0 ? 0 : 30000;
   const ckFinalTotalVal = Math.max(0, ckSubtotalVal - ckDiscountVal + ckShippingVal);
 
   if (countEl) countEl.innerText = totalItemsInCart;
@@ -285,7 +285,7 @@ function updateCartUI() {
   } else {
     const remaining = threshold - subtotal;
     const percent = Math.min(100, Math.round((subtotal / threshold) * 100));
-    if (freeshipText) freeshipText.innerHTML = `Thêm <strong>${formatVND(remaining)}</strong> để được Freeship 2H`;
+    if (freeshipText) freeshipText.innerHTML = `Thêm <strong>${formatVND(remaining)}</strong> để được Miễn phí vận chuyển`;
     if (freeshipPercent) freeshipPercent.innerText = `${percent}%`;
     if (freeshipBar) freeshipBar.style.width = `${percent}%`;
   }
@@ -294,7 +294,7 @@ function updateCartUI() {
   if (cart.length === 0) {
     itemsContainer.innerHTML = `
       <div class="text-center py-16">
-        <div class="w-16 h-16 rounded-full bg-emerald-50 text-brand-600 flex items-center justify-center text-2xl mx-auto mb-3">
+        <div class="w-16 h-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mx-auto mb-3">
           <i class="fa-solid fa-basket-shopping"></i>
         </div>
         <h4 class="font-heading font-bold text-slate-800 text-base">Giỏ hàng đang trống</h4>
@@ -310,12 +310,12 @@ function updateCartUI() {
   itemsContainer.innerHTML = cart.map(item => {
     const isChecked = item.daChon !== false;
     return `
-      <div class="flex items-center gap-2.5 p-3 rounded-md bg-white border ${isChecked ? 'border-emerald-200 shadow-sm' : 'border-slate-100 opacity-65'} transition">
+      <div class="flex items-center gap-2.5 p-3 rounded-md bg-white border ${isChecked ? 'border-brand-200 shadow-sm' : 'border-slate-100 opacity-65'} transition">
         <input 
           type="checkbox" 
           ${isChecked ? 'checked' : ''} 
           onchange="toggleCartItemSelection(${item.maGiongCay})"
-          class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
+          class="w-4 h-4 rounded accent-brand-600 cursor-pointer shrink-0"
           title="Chọn sản phẩm này để mua"
         >
         <img src="${item.hinhAnh}" alt="${item.tenGiongCay}" class="w-14 h-14 rounded object-cover flex-shrink-0" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">

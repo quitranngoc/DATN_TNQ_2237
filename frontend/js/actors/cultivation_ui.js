@@ -198,7 +198,7 @@ function onVarietyNameInputForSuggestions() {
   }
   const seq = ++_varietySuggestSeq;
   sugEl.classList.remove('hidden');
-  sugEl.innerHTML = `<span class="text-[10px] text-emerald-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tìm gợi ý...</span>`;
+  sugEl.innerHTML = `<span class="text-[10px] text-brand-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tìm gợi ý...</span>`;
   _varietySuggestTimer = setTimeout(async () => {
     try {
       const res = await fetch(`${API_BASE}/api/guides/plant-api/suggest?q=${encodeURIComponent(val)}&limit=6`);
@@ -213,7 +213,7 @@ function onVarietyNameInputForSuggestions() {
       }
       sugEl.classList.remove('hidden');
       sugEl.innerHTML = list.map((s, idx) => `
-          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white border border-emerald-200 hover:border-emerald-600 text-[10px] font-semibold transition flex items-center gap-1">
+          <button type="button" onclick="applySuggestedPlantToForm(${idx})" class="px-2.5 py-1 rounded bg-brand-50 hover:bg-brand-600 text-brand-900 hover:text-white border border-brand-200 hover:border-brand-600 text-[10px] font-semibold transition flex items-center gap-1">
             <span>${escGuideHtml(s.tenGiongCay)}</span>
             ${s.tenKhoaHoc ? `<span class="italic opacity-75">(${escGuideHtml(s.tenKhoaHoc)})</span>` : ''}
           </button>
@@ -350,7 +350,7 @@ function _applyAiPreviewToVarietyForm(data) {
 }
 
 const _SEEDLING_EMPTY_THUMB_HTML = `
-  <i class="fa-solid fa-camera text-lg text-emerald-600"></i>
+  <i class="fa-solid fa-camera text-lg text-brand-600"></i>
   <span class="text-[11px] font-semibold text-slate-600 leading-tight text-center px-1">Chọn ảnh</span>
 `;
 
@@ -467,7 +467,7 @@ function renderVarietyImageCandidates(candidates = [], selectedIdx = -1) {
     const titleAttr = escGuideHtml(`${cand.tieuDe || 'Ảnh cây giống'} (${cand.width || '?'}×${cand.height || '?'} • ${cand.nguon || 'Google'})`);
     return `
       <button type="button" onclick="selectVarietyImageCandidate(${idx})" title="${titleAttr}"
-        class="group relative aspect-[4/3] rounded overflow-hidden border-2 bg-white text-left transition ${isSelected ? 'border-emerald-600 ring-2 ring-emerald-200' : 'border-slate-200 hover:border-emerald-400'}">
+        class="group relative aspect-[4/3] rounded overflow-hidden border-2 bg-white text-left transition ${isSelected ? 'border-brand-600 ring-2 ring-brand-200' : 'border-slate-200 hover:border-brand-400'}">
         <img src="${thumb}" alt="Ảnh gợi ý ${idx + 1}" loading="lazy"
           onerror="this.onerror=null;this.src='/static/images/hoanong-placeholder.svg'"
           class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
@@ -477,7 +477,7 @@ function renderVarietyImageCandidates(candidates = [], selectedIdx = -1) {
             <i class="fa-solid fa-spinner fa-spin"></i>
           </span>
         ` : (isSelected ? `
-          <span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center shadow">
+          <span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center shadow">
             <i class="fa-solid fa-check"></i>
           </span>
         ` : '')}
@@ -587,7 +587,7 @@ function setVarietySeedlingPreview(imageUrl, displayThumbUrl = '') {
 function handleSeedlingDrop(ev) {
   ev.preventDefault();
   const dz = document.getElementById('seedlingVisionDropzone');
-  if (dz) dz.classList.remove('border-emerald-500', 'bg-emerald-50');
+  if (dz) dz.classList.remove('border-brand-500', 'bg-brand-50');
   const file = ev.dataTransfer?.files?.[0];
   if (file) handleSeedlingImageFile(file);
 }
@@ -673,7 +673,7 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
   try {
     if (prefillBtn) {
       prefillBtn.disabled = true;
-      prefillBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang cào...`;
+      prefillBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[11px]"></i>`;
     }
     startVarietyAiProgress();
     const payload = {
@@ -699,7 +699,7 @@ async function handleAiPrefillVarietyForm(overrideChoice = null) {
     if (!filledSuccess) finishVarietyAiProgress(false);
     if (prefillBtn) {
       prefillBtn.disabled = false;
-      prefillBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-magnifying-glass"></i> Tra cứu`;
+      prefillBtn.innerHTML = prevBtnHtml || `<i class="fa-solid fa-magnifying-glass text-[11px]"></i>`;
     }
   }
 }
@@ -847,7 +847,7 @@ function renderGuidePlants() {
           </div>
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap">
-          <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">${escGuideHtml(v.tenDanhMuc)}</span>
+          <span class="inline-block px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 text-[10.5px] font-bold">${escGuideHtml(v.tenDanhMuc)}</span>
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap font-bold text-brand-700">${priceFormatted}</td>
         <td class="px-3 py-2.5 max-w-[220px]">
@@ -861,7 +861,7 @@ function renderGuidePlants() {
         <td class="px-3 py-2.5 text-right whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
             ${targetGuideId ? `
-              <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[11px] font-bold transition" title="Xem chi tiết cẩm nang">
+              <button type="button" onclick="openGuideDetailModal(${targetGuideId})" class="px-2 py-1 bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 rounded text-[11px] font-bold transition" title="Xem chi tiết cẩm nang">
                 <i class="fa-solid fa-eye mr-1"></i>Xem
               </button>
             ` : ''}
@@ -912,10 +912,10 @@ async function handleSaveVariety() {
   const anhSang = getVal('varietySunlight') || null;
   const nhuCauNuoc = getVal('varietyWatering') || null;
   const luuYDocTinh = null;
-  const tieuDeCamNang = getVal('varietyGuideTitle') || null;
   const moTaNganCamNang = dacDiem ? dacDiem.slice(0, 220) : null;
   const noiDungChiTietCamNang = getVal('varietyGuideDetail') || null;
   const noiDungSauBenh = getVal('varietyGuidePest') || null;
+  const tieuDeCamNang = getVal('varietyGuideTitle') || ((noiDungChiTietCamNang || noiDungSauBenh) && tenGiongCay ? `Cẩm nang trồng và chăm sóc ${tenGiongCay}` : null);
 
   if (tenGiongCay.length < 2) {
     showToast('Vui lòng nhập tên cây giống (tối thiểu 2 ký tự)!', 'error');
@@ -1126,7 +1126,7 @@ function normalizeBatchStatus(status) {
 
 const BATCH_STATUS_META = {
   DangGieo: { label: 'Đang ươm trồng', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  DangBan: { label: 'Đang bán', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  DangBan: { label: 'Đang bán', cls: 'bg-brand-50 text-brand-800 border-brand-200' },
   HetHang: { label: 'Hết hàng', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   HetHan: { label: 'Hết hạn / Ngưng bán', cls: 'bg-rose-50 text-rose-800 border-rose-200' }
 };
@@ -1215,10 +1215,9 @@ function resetBatchForm(hideCard = true) {
   document.getElementById('batchConsumeDate').value = '';
   document.getElementById('batchSownQty').value = '100';
   document.getElementById('batchHarvestQty').value = '0';
-  document.getElementById('batchPrice').value = 'Tự động theo giống cây';
   document.getElementById('batchStatus').value = 'DangGieo';
-  document.getElementById('batchFormTitle').innerHTML = ` Tạo Cây Trồng Mới`;
-  document.getElementById('batchSubmitBtn').innerHTML = ` Lưu Cây Trồng`;
+  document.getElementById('batchFormTitle').innerHTML = ` Tạo Đợt Giống Trồng Mới`;
+  document.getElementById('batchSubmitBtn').innerHTML = ` Lưu Đợt Giống Trồng`;
   if (hideCard) {
     document.getElementById('batchFormCard')?.classList.add('hidden');
   }
@@ -1254,10 +1253,9 @@ function loadBatchIntoForm(batchId) {
   document.getElementById('batchConsumeDate').value = b.thoiGianTieuThu || '';
   document.getElementById('batchSownQty').value = b.soLuongGieo || 1;
   document.getElementById('batchHarvestQty').value = b.soLuongThuHoach || 0;
-  document.getElementById('batchPrice').value = Number(b.donGia || 0) > 0 ? `${Number(b.donGia).toLocaleString('vi-VN')}đ` : 'Chưa đặt giá';
   document.getElementById('batchStatus').value = normalizeBatchStatus(b.trangThai);
-  document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Đang Cập Nhật Cây Trồng #${b.maLoHienThi} (${b.tenGiongCay})`;
-  document.getElementById('batchSubmitBtn').innerHTML = ` Cập Nhật Cây Trồng #${b.maLoHienThi}`;
+  document.getElementById('batchFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Cập Nhật Đợt Giống Trồng #${b.maLoHienThi} (${b.tenGiongCay})`;
+  document.getElementById('batchSubmitBtn').innerHTML = ` Cập Nhật Đợt #${b.maLoHienThi}`;
   const card = document.getElementById('batchFormCard');
   if (card) {
     card.classList.remove('hidden');
@@ -1313,7 +1311,7 @@ function renderCultivationBatches() {
           ${escGuideHtml(b.thoiGianTieuThuHienThi || '—')}
         </td>
         <td class="px-3 py-2.5 text-center whitespace-nowrap">
-          <span class="font-extrabold text-emerald-700">${totalStock}</span> <span class="text-[10.5px] text-slate-400">bầu</span>
+          <span class="font-extrabold text-brand-700">${totalStock}</span> <span class="text-[10.5px] text-slate-400">bầu</span>
         </td>
         <td class="px-3 py-2.5 text-right font-bold text-amber-800 whitespace-nowrap">${priceFormatted}</td>
         <td class="px-3 py-2.5 whitespace-nowrap">
@@ -1323,7 +1321,7 @@ function renderCultivationBatches() {
         </td>
         <td class="px-3 py-2.5 text-right whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
-            <button type="button" onclick="loadBatchIntoForm(${b.maGiongTrong})" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition">
+            <button type="button" onclick="loadBatchIntoForm(${b.maGiongTrong})" class="px-2.5 py-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-[11px] font-bold transition">
               <i class="fa-solid fa-pen-to-square mr-1"></i>Sửa
             </button>
             <button type="button" onclick="handleDeleteCultivationBatch(${b.maGiongTrong})" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition" title="Xóa đợt trồng">
@@ -1484,77 +1482,69 @@ function jumpToEditBatchFromAnalytics(batchId) {
 function renderGuideAnalytics(data) {
   const kpi = data?.kpi || {};
   const alerts = Array.isArray(data?.cayQuaHanVaSapHetHan) ? data.cayQuaHanVaSapHetHan : [];
-  const best = Array.isArray(data?.banChayNhat) ? data.banChayNhat : [];
-  const slow = Array.isArray(data?.banChamNhat) ? data.banChamNhat : [];
+  const best = (Array.isArray(data?.banChayNhat) ? data.banChayNhat : []).slice(0, 5);
+  const slow = (Array.isArray(data?.banChamNhat) ? data.banChamNhat : []).slice(0, 5);
 
   const kpiEl = document.getElementById('guideAnalyticsKpiCards');
   if (kpiEl) {
     kpiEl.innerHTML = `
-      <div class="p-3.5 rounded-md bg-white border border-slate-200 shadow-2xs">
-        <div class="text-[11px] font-semibold text-slate-500">Đợt đang bán / Tổng tồn</div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span class="font-heading font-extrabold text-xl text-brand-700">${(kpi.dotDangBan || 0).toLocaleString('vi-VN')} đợt</span>
-          <span class="text-xs font-bold text-slate-600">• ${(kpi.tongTonHienTai || 0).toLocaleString('vi-VN')} bầu</span>
-        </div>
-        <div class="text-[10.5px] text-slate-400 mt-0.5">Trên tổng ${kpi.tongGiongCay || 0} giống cây</div>
+      <div class="ws-kpi-card is-brand">
+        <div class="ws-kpi-label">Đợt Đang Bán &amp; Tồn</div>
+        <div class="ws-kpi-val text-brand-800">${(kpi.tongTonHienTai || 0).toLocaleString('vi-VN')} bầu</div>
+        <div class="ws-kpi-sub"><strong class="text-slate-700">${(kpi.dotDangBan || 0).toLocaleString('vi-VN')}</strong> đợt đang bán trên ${kpi.tongGiongCay || 0} giống</div>
       </div>
 
-      <div class="p-3.5 rounded-md bg-rose-50/80 border border-rose-200 shadow-2xs">
-        <div class="text-[11px] font-semibold text-rose-700">Quá hạn &amp; Sắp hết hạn</div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span class="font-heading font-extrabold text-xl text-rose-700">${kpi.dotQuaHan || 0} quá hạn</span>
-          <span class="text-xs font-bold text-amber-700">• ${kpi.dotSapHetHan || 0} sắp hạn</span>
-        </div>
-        <div class="text-[10.5px] text-rose-600 mt-0.5">Tổng ${(kpi.tongBauRuiRo || 0).toLocaleString('vi-VN')} bầu tồn kẹt / rủi ro</div>
+      <div class="ws-kpi-card is-rose">
+        <div class="ws-kpi-label">Quá Hạn &amp; Sắp Hạn</div>
+        <div class="ws-kpi-val text-rose-700">${kpi.dotQuaHan || 0} quá hạn</div>
+        <div class="ws-kpi-sub"><strong class="text-amber-700">${kpi.dotSapHetHan || 0}</strong> đợt sắp hết hạn • ${(kpi.tongBauRuiRo || 0).toLocaleString('vi-VN')} bầu rủi ro</div>
       </div>
 
-      <div class="p-3.5 rounded-md bg-emerald-50/80 border border-emerald-200 shadow-2xs">
-        <div class="text-[11px] font-semibold text-emerald-700">Tổng đã bán / Tiêu thụ</div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span class="font-heading font-extrabold text-xl text-emerald-800">${(kpi.tongDaBan || 0).toLocaleString('vi-VN')} bầu</span>
-          <span class="text-xs font-bold text-emerald-700">• ${kpi.tiLeTieuThuChung || 0}%</span>
-        </div>
-        <div class="text-[10.5px] text-emerald-600 mt-0.5">Tính trên các đơn hàng hợp lệ</div>
+      <div class="ws-kpi-card is-sky">
+        <div class="ws-kpi-label">Tổng Đã Bán</div>
+        <div class="ws-kpi-val text-sky-700">${(kpi.tongDaBan || 0).toLocaleString('vi-VN')} bầu</div>
+        <div class="ws-kpi-sub">Tỷ lệ tiêu thụ chung: <strong class="text-brand-700">${kpi.tiLeTieuThuChung || 0}%</strong></div>
       </div>
 
-      <div class="p-3.5 rounded-md bg-amber-50/80 border border-amber-200 shadow-2xs">
-        <div class="text-[11px] font-semibold text-amber-800">Cần chú ý chọn giống</div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span class="font-heading font-extrabold text-xl text-amber-800">${kpi.giongCanGieoGap || 0} gieo gấp</span>
-          <span class="text-xs font-bold text-slate-600">• ${kpi.giongBanCham || 0} bán chậm</span>
-        </div>
-        <div class="text-[10.5px] text-amber-700 mt-0.5">Cân đối đợt gieo tiếp theo</div>
+      <div class="ws-kpi-card is-amber">
+        <div class="ws-kpi-label">Cân Đối Gieo Trồng</div>
+        <div class="ws-kpi-val text-amber-700">${kpi.giongCanGieoGap || 0} gieo gấp</div>
+        <div class="ws-kpi-sub"><strong class="text-slate-700">${kpi.giongBanCham || 0}</strong> giống bán chậm / tồn đọng</div>
       </div>
     `;
   }
 
+  const alertsOk = document.getElementById('guideAnalyticsAlertsOk');
+  const alertsWrap = document.getElementById('guideAnalyticsAlertsWrap');
   const alertsCountEl = document.getElementById('guideAnalyticsAlertsCount');
   if (alertsCountEl) alertsCountEl.textContent = `${alerts.length} đợt`;
   const alertsBody = document.getElementById('guideAnalyticsAlertsBody');
-  if (alertsBody) {
-    if (alerts.length === 0) {
-      alertsBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Không có đợt cây nào quá hạn hoặc sắp hết hạn trong 7 ngày tới.</td></tr>`;
-    } else {
+  if (alerts.length === 0) {
+    alertsOk?.classList.remove('hidden');
+    alertsWrap?.classList.add('hidden');
+  } else {
+    alertsOk?.classList.add('hidden');
+    alertsWrap?.classList.remove('hidden');
+    if (alertsBody) {
       alertsBody.innerHTML = alerts.map(a => {
         const isExpired = a.mucDo === 'qua_han';
         const statusBadge = isExpired
-          ? `<span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10.5px] font-bold">Quá hạn ${Math.abs(a.soNgayConLai || 0)} ngày</span>`
-          : `<span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10.5px] font-bold">Còn ${a.soNgayConLai} ngày</span>`;
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10.5px] font-bold">Quá hạn ${Math.abs(a.soNgayConLai || 0)}ng</span>`
+          : `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10.5px] font-bold">Còn ${a.soNgayConLai}ng (${escGuideHtml(a.thoiGianTieuThuHienThi)})</span>`;
         return `
           <tr class="align-middle">
-            <td class="px-3 py-2">
+            <td class="px-2.5 py-1.5">
               <div class="flex items-center gap-1.5">
-                <span class="font-mono font-extrabold text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">#${escGuideHtml(a.maLoHienThi)}</span>
-                <span class="font-bold text-slate-900">${escGuideHtml(a.tenGiongCay)}</span>
+                <span class="font-mono font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">#${escGuideHtml(a.maLoHienThi)}</span>
+                <span class="font-bold text-slate-900 truncate">${escGuideHtml(a.tenGiongCay)}</span>
               </div>
             </td>
-            <td class="px-3 py-2 text-slate-700">${escGuideHtml(a.khuVucTrong || '—')}</td>
-            <td class="px-3 py-2 font-semibold text-slate-700 whitespace-nowrap">${escGuideHtml(a.thoiGianTieuThuHienThi)}</td>
-            <td class="px-3 py-2 whitespace-nowrap">${statusBadge}</td>
-            <td class="px-3 py-2 font-bold ${a.soLuongTonKet > 0 ? 'text-rose-700' : 'text-slate-400'} whitespace-nowrap">${(a.soLuongTonKet || 0).toLocaleString('vi-VN')} bầu</td>
-            <td class="px-3 py-2 whitespace-nowrap">
-              <button type="button" onclick="jumpToEditBatchFromAnalytics(${a.maGiongTrong})" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition">
-                Xử lý đợt
+            <td class="px-2.5 py-1.5 text-slate-600 truncate">${escGuideHtml(a.khuVucTrong || '—')}</td>
+            <td class="px-2.5 py-1.5 whitespace-nowrap">${statusBadge}</td>
+            <td class="px-2.5 py-1.5 font-bold ${a.soLuongTonKet > 0 ? 'text-rose-700' : 'text-slate-400'} whitespace-nowrap">${(a.soLuongTonKet || 0).toLocaleString('vi-VN')} bầu</td>
+            <td class="px-2.5 py-1.5 whitespace-nowrap">
+              <button type="button" onclick="jumpToEditBatchFromAnalytics(${a.maGiongTrong})" class="px-2 py-0.5 rounded bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-[11px] font-bold transition">
+                Xử lý
               </button>
             </td>
           </tr>
@@ -1568,29 +1558,26 @@ function renderGuideAnalytics(data) {
   const bestBody = document.getElementById('guideAnalyticsBestBody');
   if (bestBody) {
     if (best.length === 0) {
-      bestBody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu đơn bán trong khoảng thời gian đã chọn.</td></tr>`;
+      bestBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-xs text-slate-400">Chưa có dữ liệu đơn bán.</td></tr>`;
     } else {
       bestBody.innerHTML = best.map((item, idx) => {
         const recCls = item.loaiKhuyenNghi === 'urgent'
           ? 'bg-rose-50 text-rose-700 border-rose-200'
           : item.loaiKhuyenNghi === 'good'
-            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            ? 'bg-brand-50 text-brand-800 border-brand-200'
             : 'bg-slate-100 text-slate-700 border-slate-200';
         return `
           <tr class="align-middle">
-            <td class="px-3 py-2">
-              <div class="flex items-center gap-1.5">
-                <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">#${idx + 1}</span>
-                <span class="font-bold text-slate-900">${escGuideHtml(item.tenGiongCay)}</span>
+            <td class="px-2.5 py-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-mono text-[10px] font-bold px-1 py-0.5 rounded bg-brand-100 text-brand-800 shrink-0">#${idx + 1}</span>
+                <span class="font-bold text-slate-900 truncate">${escGuideHtml(item.tenGiongCay)}</span>
               </div>
             </td>
-            <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${escGuideHtml(item.tenDanhMuc)}</td>
-            <td class="px-3 py-2 font-bold text-brand-700 whitespace-nowrap">${Number(item.donGia || 0).toLocaleString('vi-VN')}đ</td>
-            <td class="px-3 py-2 font-extrabold text-emerald-700 whitespace-nowrap">${(item.soLuongDaBan || 0).toLocaleString('vi-VN')} bầu</td>
-            <td class="px-3 py-2 font-semibold ${item.tonKhoHienTai <= 15 ? 'text-rose-700 font-bold' : 'text-slate-700'} whitespace-nowrap">${(item.tonKhoHienTai || 0).toLocaleString('vi-VN')} bầu</td>
-            <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${item.tiLeTieuThu || 0}%</td>
-            <td class="px-3 py-2 whitespace-nowrap">
-              <span class="inline-flex items-center px-2 py-0.5 rounded border text-[10.5px] font-bold ${recCls}">${escGuideHtml(item.khuyenNghi)}</span>
+            <td class="px-2.5 py-1.5 font-extrabold text-brand-700 whitespace-nowrap">${(item.soLuongDaBan || 0).toLocaleString('vi-VN')}</td>
+            <td class="px-2.5 py-1.5 font-semibold ${item.tonKhoHienTai <= 15 ? 'text-rose-700 font-bold' : 'text-slate-700'} whitespace-nowrap">${(item.tonKhoHienTai || 0).toLocaleString('vi-VN')}</td>
+            <td class="px-2.5 py-1.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold ${recCls}">${escGuideHtml(item.khuyenNghi)}</span>
             </td>
           </tr>
         `;
@@ -1603,28 +1590,16 @@ function renderGuideAnalytics(data) {
   const slowBody = document.getElementById('guideAnalyticsSlowBody');
   if (slowBody) {
     if (slow.length === 0) {
-      slowBody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Tất cả các giống đang tiêu thụ ổn định, không có giống tồn đọng đáng lo ngại.</td></tr>`;
+      slowBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-xs text-slate-400">Không có giống tồn đọng đáng lo ngại.</td></tr>`;
     } else {
-      slowBody.innerHTML = slow.map(item => {
-        const recCls = item.loaiKhuyenNghi === 'danger'
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
-          : item.loaiKhuyenNghi === 'warn'
-            ? 'bg-amber-50 text-amber-800 border-amber-200'
-            : 'bg-slate-100 text-slate-600 border-slate-200';
-        return `
-          <tr class="align-middle">
-            <td class="px-3 py-2 font-bold text-slate-900">${escGuideHtml(item.tenGiongCay)}</td>
-            <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${escGuideHtml(item.tenDanhMuc)}</td>
-            <td class="px-3 py-2 font-bold text-brand-700 whitespace-nowrap">${Number(item.donGia || 0).toLocaleString('vi-VN')}đ</td>
-            <td class="px-3 py-2 font-semibold text-slate-700 whitespace-nowrap">${(item.soLuongDaBan || 0).toLocaleString('vi-VN')} bầu</td>
-            <td class="px-3 py-2 font-bold text-amber-800 whitespace-nowrap">${(item.tonKhoHienTai || 0).toLocaleString('vi-VN')} bầu</td>
-            <td class="px-3 py-2 font-bold ${item.soDotQuaHan > 0 ? 'text-rose-700' : 'text-slate-400'} whitespace-nowrap">${item.soDotQuaHan || 0} đợt</td>
-            <td class="px-3 py-2 whitespace-nowrap">
-              <span class="inline-flex items-center px-2 py-0.5 rounded border text-[10.5px] font-bold ${recCls}">${escGuideHtml(item.khuyenNghi)}</span>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      slowBody.innerHTML = slow.map(item => `
+        <tr class="align-middle">
+          <td class="px-2.5 py-1.5 font-bold text-slate-900 truncate">${escGuideHtml(item.tenGiongCay)}</td>
+          <td class="px-2.5 py-1.5 font-semibold text-slate-700 whitespace-nowrap">${(item.soLuongDaBan || 0).toLocaleString('vi-VN')}</td>
+          <td class="px-2.5 py-1.5 font-bold text-amber-800 whitespace-nowrap">${(item.tonKhoHienTai || 0).toLocaleString('vi-VN')}</td>
+          <td class="px-2.5 py-1.5 font-bold ${item.soDotQuaHan > 0 ? 'text-rose-700' : 'text-slate-400'} whitespace-nowrap">${item.soDotQuaHan || 0} đợt</td>
+        </tr>
+      `).join('');
     }
   }
 }

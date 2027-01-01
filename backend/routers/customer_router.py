@@ -31,7 +31,10 @@ def update_customer_profile(
     current_user: dict = Depends(get_current_user),
 ):
     target_id = _resolve_self_or_admin_id(current_user, customer_id)
-    user = db.update_user_profile(target_id, payload)
+    try:
+        user = db.update_user_profile(target_id, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy khách hàng để cập nhật")
     return user
@@ -91,6 +94,10 @@ def cancel_customer_order(
         raise HTTPException(status_code=404, detail="Không tìm thấy mã đơn hàng này trong tài khoản của bạn")
     if order.get("trangThai") == "Giao thành công":
         raise HTTPException(status_code=400, detail="Đơn hàng đã giao thành công, không thể hủy đơn")
+    if order.get("trangThai") == "Đang vận chuyển":
+        raise HTTPException(status_code=400, detail="Đơn hàng đang được vận chuyển, không thể tự hủy. Vui lòng liên hệ nhân viên bán hàng để được hỗ trợ!")
+    if order.get("trangThai") == "Đã hủy":
+        raise HTTPException(status_code=400, detail="Đơn hàng này đã được hủy trước đó")
     cancelled = db.cancel_order(order_id)
     return {"message": f"Đơn hàng #{order['maDonHang']} đã được hủy thành công. Cẩm nang gieo trồng đã tạm khóa.", "order": cancelled}
 

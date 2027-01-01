@@ -89,6 +89,34 @@ class OrderRepository:
             (add_qty, ma_giong_trong),
         )
 
+    def _restore_order_resources(self, cur: Any, oid: int, restore_coupon: bool = True) -> None:
+        """Hoàn trả tồn kho GiongTrong, lượt Flash Sale và (+1) lượt TheGiamGia khi hủy đơn."""
+        cur.execute(
+            """
+            SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
+            FROM ChiTietDonHang ct
+            LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
+            WHERE ct.maDonHang = %s
+            """,
+            (oid,),
+        )
+        for it in cur.fetchall():
+            if it.get("maGiongTrong"):
+                self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
+            if it.get("maGiongCay"):
+                cur.execute(
+                    "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
+                    (int(it["soLuong"]), int(it["maGiongCay"])),
+                )
+        if restore_coupon:
+            cur.execute("SELECT maTheGiamGia FROM DonHang WHERE maDonHang = %s", (oid,))
+            dh = cur.fetchone()
+            if dh and dh.get("maTheGiamGia"):
+                cur.execute(
+                    "UPDATE TheGiamGia SET soLuong = soLuong + 1 WHERE maTheGiamGia = %s",
+                    (int(dh["maTheGiamGia"]),),
+                )
+
     def _fetch_orders(self, where_sql: str = "", params: tuple = ()) -> List[Dict]:
         query = f"""
             SELECT
@@ -222,7 +250,7 @@ class OrderRepository:
         discount = coupon_info["soTienGiam"] if coupon_info["hopLe"] else 0
         coupon_id = coupon_info["maTheGiamGia"] if coupon_info["hopLe"] else None
 
-        is_freeship = subtotal >= 300000 or (order_data.maGiamGia and "FREESHIP" in order_data.maGiamGia.upper())
+        is_freeship = subtotal >= 300000
         shipping_fee = 0 if is_freeship else 30000
         final_total = max(0, subtotal - discount + shipping_fee)
 
@@ -347,16 +375,19 @@ class OrderRepository:
                         "Đơn hàng COD bắt buộc phải bấm 'Xác nhận đã nhận tiền (COD)' trước khi chuyển sang 'Giao thành công'!"
                     )
 
+            if db_status == "DaHuy" and existing["trangThai"] != "DaHuy":
+                self._restore_order_resources(cur, oid, restore_coupon=True)
+
             cur.execute("UPDATE DonHang SET trangThai = %s WHERE maDonHang = %s", (db_status, oid))
         return self.get_order(f"DH-{oid}")
 
     def cancel_order(self, order_id: str) -> Optional[Dict]:
-        """Hủy đơn chưa hoàn thành và hoàn trả số lượng về đúng đợt thu hoạch GiongTrong."""
+        """Hủy đơn chưa hoàn thành và hoàn trả số lượng về đúng đợt thu hoạch GiongTrong + mã giảm giá."""
         oid = _parse_order_id(order_id)
         if oid is None:
             return None
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT trangThai FROM DonHang WHERE maDonHang = %s", (oid,))
+            cur.execute("SELECT trangThai FROM DonHang WHERE maDonHang = %s FOR UPDATE", (oid,))
             row = cur.fetchone()
             if not row:
                 return None
@@ -365,23 +396,7 @@ class OrderRepository:
             if row["trangThai"] == "HoanThanh":
                 raise ValueError("Đơn hàng đã giao thành công, không thể hủy đơn")
 
-            cur.execute(
-                """
-                SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
-                FROM ChiTietDonHang ct
-                LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
-                WHERE ct.maDonHang = %s
-                """,
-                (oid,),
-            )
-            for it in cur.fetchall():
-                self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
-                if it.get("maGiongCay"):
-                    cur.execute(
-                        "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
-                        (int(it["soLuong"]), int(it["maGiongCay"])),
-                    )
-
+            self._restore_order_resources(cur, oid, restore_coupon=True)
             cur.execute("UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s", (oid,))
         return self.get_order(f"DH-{oid}")
 
@@ -505,23 +520,7 @@ class OrderRepository:
 
             next_status = cur_status
             if next_ret == "DaNhanHangHoan" and next_refund == "DaHoan" and cur_status != "DaHuy":
-                cur.execute(
-                    """
-                    SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
-                    FROM ChiTietDonHang ct
-                    LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
-                    WHERE ct.maDonHang = %s
-                    """,
-                    (oid,),
-                )
-                for it in cur.fetchall():
-                    if it.get("maGiongTrong"):
-                        self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
-                    if it.get("maGiongCay"):
-                        cur.execute(
-                            "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
-                            (int(it["soLuong"]), int(it["maGiongCay"])),
-                        )
+                self._restore_order_resources(cur, oid, restore_coupon=False)
                 next_status = "DaHuy"
                 restored_stock = True
 
@@ -570,7 +569,7 @@ class OrderRepository:
         if oid is None:
             return None
         with db_cursor(commit=True) as cur:
-            cur.execute("SELECT trangThai, ghiChu FROM DonHang WHERE maDonHang = %s", (oid,))
+            cur.execute("SELECT trangThai, ghiChu FROM DonHang WHERE maDonHang = %s FOR UPDATE", (oid,))
             row = cur.fetchone()
             if not row:
                 return None
@@ -578,23 +577,7 @@ class OrderRepository:
             if row["trangThai"] not in ("ChoThanhToan", "ChoXacNhan") or "[Đã thanh toán VietQR" in note_str:
                 return self.get_order(f"DH-{oid}")
 
-            cur.execute(
-                """
-                SELECT ct.maGiongTrong, ct.soLuong, gt.maGiongCay
-                FROM ChiTietDonHang ct
-                LEFT JOIN GiongTrong gt ON ct.maGiongTrong = gt.maGiongTrong
-                WHERE ct.maDonHang = %s
-                """,
-                (oid,),
-            )
-            items = cur.fetchall()
-            for it in items:
-                self._restore_batch_stock(cur, int(it["maGiongTrong"]), int(it["soLuong"]))
-                if it.get("maGiongCay"):
-                    cur.execute(
-                        "UPDATE ChiTietUuDaiMuaGiong SET soLuongDaBan = GREATEST(0, soLuongDaBan - %s) WHERE maGiongCay = %s",
-                        (int(it["soLuong"]), int(it["maGiongCay"])),
-                    )
+            self._restore_order_resources(cur, oid, restore_coupon=True)
 
             cur.execute(
                 "UPDATE DonHang SET trangThai = 'DaHuy' WHERE maDonHang = %s AND trangThai IN ('ChoThanhToan', 'ChoXacNhan')",

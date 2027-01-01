@@ -111,9 +111,7 @@ function _estimateCheckoutCouponSavings(c, subtotal) {
   const directDiscount = pct > 0
     ? Math.min(Math.round(baseSub * pct / 100), Number(c.giamToiDa || 0) || baseSub)
     : Math.min(Number(c.khuyenMai || c.giamToiDa || 0), baseSub);
-  const codeUp = String(c.maGiamGia || '').toUpperCase();
-  const freeshipBonus = (baseSub < 300000 && codeUp.includes('FREESHIP')) ? 30000 : 0;
-  return Math.max(0, directDiscount + freeshipBonus);
+  return Math.max(0, directDiscount);
 }
 
 function renderCheckoutCoupons(subtotalVal = null) {
@@ -166,16 +164,16 @@ function renderCheckoutCoupons(subtotalVal = null) {
     return `
       <div class="p-2.5 rounded border flex items-center justify-between gap-2 transition ${
         isApplied
-          ? 'bg-emerald-50 border-brand-500 ring-1 ring-brand-400'
+          ? 'bg-brand-50 border-brand-500 ring-1 ring-brand-400'
           : (isBest
-            ? 'bg-emerald-50/50 border-brand-400 hover:border-brand-500 hover:bg-emerald-50'
-            : (eligible ? 'bg-white border-slate-200 hover:border-brand-400 hover:bg-emerald-50/30' : 'bg-slate-50 border-slate-200/80 opacity-75'))
+            ? 'bg-brand-50/50 border-brand-400 hover:border-brand-500 hover:bg-brand-50'
+            : (eligible ? 'bg-white border-slate-200 hover:border-brand-400 hover:bg-brand-50/30' : 'bg-slate-50 border-slate-200/80 opacity-75'))
       }">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono font-extrabold text-xs text-brand-700">${c.maGiamGia}</span>
             ${isBest ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-brand-600 text-white">Tốt nhất</span>` : ''}
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${discountText}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">${discountText}</span>
             ${eligible && !isBest && savings > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/80">-${formatVND(savings)}</span>` : ''}
             <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${minReq > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : 'bg-slate-100 text-slate-600'}">
               ${minReq > 0 ? `Đơn từ ${formatVND(minReq)}` : 'Mọi đơn'}
@@ -189,7 +187,7 @@ function renderCheckoutCoupons(subtotalVal = null) {
             Đang dùng
           </span>
         ` : (eligible ? `
-          <button type="button" onclick="applyCheckoutCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded ${isBest ? 'bg-brand-600 hover:bg-brand-700 text-white border border-brand-600' : 'bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200 hover:border-brand-600'} text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
+          <button type="button" onclick="applyCheckoutCoupon('${c.maGiamGia}')" class="px-2.5 py-1 rounded ${isBest ? 'bg-brand-600 hover:bg-brand-700 text-white border border-brand-600' : 'bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 hover:border-brand-600'} text-[10.5px] font-bold whitespace-nowrap shrink-0 transition">
             Chọn mã
           </button>
         ` : `
@@ -488,7 +486,7 @@ function renderSavedOtherAddresses() {
       data-phone="${addr.phone.replace(/"/g, '&quot;')}"
       data-address="${addr.address.replace(/"/g, '&quot;')}"
       id="savedOtherAddrBtn_${idx}"
-      class="px-2.5 py-1.5 rounded bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] text-slate-700 font-semibold transition text-left">
+      class="px-2.5 py-1.5 rounded bg-white hover:bg-brand-100 border border-brand-200 text-[11px] text-slate-700 font-semibold transition text-left">
       ${addr.name} • ${addr.address.slice(0, 28)}${addr.address.length > 28 ? '...' : ''}
     </button>
   `).join('');
@@ -880,7 +878,7 @@ async function checkVietQrPaymentNow(isManualClick = false) {
 
       const banner = document.getElementById('vietqrStatusBanner');
       if (banner) {
-        banner.className = 'mt-4 p-3 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs flex items-center justify-center gap-2 font-bold';
+        banner.className = 'mt-4 p-3 rounded-md bg-brand-100 border border-brand-300 text-brand-900 text-xs flex items-center justify-center gap-2 font-bold';
         banner.innerHTML = `<span>${data.message || 'Đã nhận tiền! Thanh toán thành công!'}</span>`;
       }
 
@@ -936,18 +934,18 @@ function showOrderSuccessModal(orderObj, orderedItems, isPaidOnline = false, txI
   if (successGuidesEl) {
     if (canViewGuidesNow) {
       successGuidesEl.innerHTML = `
-        <div class="p-3.5 bg-emerald-50 rounded-md border border-emerald-200 text-left space-y-2">
-          <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+        <div class="p-3.5 bg-brand-50 rounded-md border border-brand-200 text-left space-y-2">
+          <p class="text-xs font-bold text-brand-900 flex items-center gap-1.5">
             Đã xác nhận nhận hàng — Cẩm nang gieo trồng đã mở khóa cho đơn #${finalOrderId}:
           </p>
           <div class="space-y-1.5 pt-1">
             ${itemsList.map(item => `
-              <div class="flex items-center justify-between bg-white p-2.5 rounded border border-emerald-100 shadow-xs">
+              <div class="flex items-center justify-between bg-white p-2.5 rounded border border-brand-100 shadow-xs">
                 <div class="space-y-0.5">
                   <p class="text-xs font-bold text-slate-800">${item.tenGiongCay}</p>
                   <p class="text-[10px] text-slate-400">SL: x${item.soLuong}</p>
                 </div>
-                <button onclick="closeSuccessModal(); viewOrderPlantGuide(${item.maGiongCay}, '${finalOrderId}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded shadow-xs transition flex items-center gap-1">
+                <button onclick="closeSuccessModal(); viewOrderPlantGuide(${item.maGiongCay}, '${finalOrderId}')" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded shadow-xs transition flex items-center gap-1">
                   <i class="fa-solid fa-book-open text-[10px] text-amber-300"></i> Xem chi tiết
                 </button>
               </div>
@@ -1019,7 +1017,7 @@ async function handlePlaceOrder(e) {
         : Math.min(c.khuyenMai || c.giamToiDa || 0, subtotal);
     }
   }
-  const shipping = subtotal >= 300000 || (appliedCoupon && appliedCoupon.includes('FREESHIP')) ? 0 : 30000;
+  const shipping = subtotal >= 300000 ? 0 : 30000;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   const orderPayload = {

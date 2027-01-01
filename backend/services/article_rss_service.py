@@ -1,5 +1,6 @@
 import hashlib
 import html
+import os
 import re
 import urllib.error
 import urllib.parse
@@ -11,11 +12,13 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.db_mysql import db_cursor
-from backend.services.gemini_ai_service import ai_client
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ARTICLE_UPLOADS_DIR = os.path.join(BASE_DIR, "uploads", "articles")
 DEFAULT_ARTICLE_PLACEHOLDER = "/static/images/hoanong-placeholder.svg"
 
 BLACKLIST_KEYWORDS: List[str] = [
+    # Tin xã hội / giải trí / tài chính không liên quan
     "tai nạn giao thông",
     "án mạng",
     "giết người",
@@ -40,6 +43,27 @@ BLACKLIST_KEYWORDS: List[str] = [
     "bitcoin",
     "crypto",
     "tử vong do tai nạn",
+    # Lọc gọn khỏi mảng chăn nuôi / thủy sản / lúa đại trà để tập trung cây giống - rau - hoa - quả
+    "chăn nuôi",
+    "đàn lợn",
+    "dịch tả lợn",
+    "nuôi lợn",
+    "nuôi heo",
+    "nuôi gà",
+    "nuôi vịt",
+    "gia cầm",
+    "thủy sản",
+    "nuôi tôm",
+    "cá tra",
+    "cá mú",
+    "tàu cá",
+    "đánh bắt",
+    "lúa gạo",
+    "trồng lúa",
+    "giống lúa",
+    "đất lúa",
+    "xuất khẩu gạo",
+    "diệt chuột",
 ]
 
 AGRI_WHITELIST_KEYWORDS: List[str] = [
@@ -52,10 +76,12 @@ AGRI_WHITELIST_KEYWORDS: List[str] = [
     "giống cây",
     "khuyến nông",
     "vườn ươm",
+    "vườn cây",
     "nhà màng",
     "nhà kính",
     "thu hoạch",
     "mùa vụ",
+    "vụ đông",
     "phân bón",
     "sâu bệnh",
     "hữu cơ",
@@ -64,6 +90,7 @@ AGRI_WHITELIST_KEYWORDS: List[str] = [
     "rau sạch",
     "cây ăn trái",
     "cây ăn quả",
+    "trái cây",
     "cà chua",
     "dưa lưới",
     "dưa leo",
@@ -78,8 +105,16 @@ AGRI_WHITELIST_KEYWORDS: List[str] = [
     "hướng dương",
     "hoa cảnh",
     "cây trồng",
-    "lúa gạo",
     "sầu riêng",
+    "cam canh",
+    "trồng cam",
+    "cây cam",
+    "bưởi",
+    "xoài",
+    "ổi",
+    "chanh",
+    "nho",
+    "táo",
     "cà phê",
     "hồ tiêu",
     "chè",
@@ -88,6 +123,8 @@ AGRI_WHITELIST_KEYWORDS: List[str] = [
     "canh tác",
     "thổ nhưỡng",
     "tưới tiêu",
+    "tưới nhỏ giọt",
+    "mã số vùng trồng",
     "xuất khẩu nông",
     "giá rau",
     "giá trái cây",
@@ -174,60 +211,148 @@ BOILERPLATE_PARAGRAPH_PATTERNS: List[str] = [
     "cấm sao chép",
     "đăng ký nhận tin",
     "xem thêm:",
+    "đọc thêm:",
+    "gửi về hòm thư",
+    "baonnmt@gmail.com",
+    "zalo của báo",
+    "mời bạn đọc",
     ">>",
 ]
 
+ARTICLE_BODY_CLASS_HINTS = (
+    "article-body",
+    "detail-content",
+    "content-detail",
+    "fck_detail",
+    "entry-content",
+    "post-content",
+)
+
+NOISE_CLASS_HINTS = (
+    "suggest",
+    "related",
+    "adv",
+    "ads",
+    "banner",
+    "comment",
+    "share",
+    "social",
+    "detail-tag",
+    "detail-action",
+    "detail-news",
+    "interested",
+    "xuhuong",
+    "content-author",
+    "content-source",
+)
+
 
 class _ArticleHtmlExtractor(HTMLParser):
-    """Trích toàn văn các đoạn <p> nội dung chính và ảnh og:image từ trang bài gốc."""
+    """Trích nguyên bản 1-1 các đoạn <p> trong thân bài chính (articleBody) và ảnh og:image."""
 
     def __init__(self) -> None:
         super().__init__()
         self.og_image: Optional[str] = None
         self.skip_depth = 0
+        self.body_depth = 0
+        self.tag_stack: List[Tuple[str, bool, bool]] = []  # (tag, pushed_skip, pushed_body)
         self.in_p = False
         self.cur_p: List[str] = []
-        self.paragraphs: List[str] = []
+        self.body_paragraphs: List[str] = []
+        self.fallback_paragraphs: List[str] = []
         self.skip_tags = {
             "script", "style", "nav", "header", "footer",
-            "aside", "noscript", "iframe", "form", "button", "figcaption",
+            "aside", "noscript", "iframe", "form", "button",
+            "figure", "figcaption", "blockquote",
+        }
+        self.void_tags = {
+            "area", "base", "br", "col", "embed", "hr", "img",
+            "input", "link", "meta", "param", "source", "track", "wbr",
         }
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
         t = tag.lower()
         attr_map = dict(attrs)
+
         if t == "meta":
             prop = (attr_map.get("property") or attr_map.get("name") or "").lower()
             if prop == "og:image" and attr_map.get("content") and not self.og_image:
                 val = attr_map["content"].strip()
                 if val.startswith("http://") or val.startswith("https://"):
                     self.og_image = val
-        if t in self.skip_tags:
-            self.skip_depth += 1
             return
+
+        if t in self.void_tags:
+            return
+
+        cls = (attr_map.get("class") or "").lower()
+        itemprop = (attr_map.get("itemprop") or "").lower()
+
+        pushed_skip = False
+        pushed_body = False
+
+        is_body_marker = (
+            itemprop == "articlebody"
+            or any(hint in cls for hint in ARTICLE_BODY_CLASS_HINTS)
+        )
+        if is_body_marker and self.body_depth == 0:
+            self.body_depth = 1
+            pushed_body = True
+        elif self.body_depth > 0:
+            self.body_depth += 1
+            pushed_body = True
+
+        is_noise = t in self.skip_tags or any(hint in cls for hint in NOISE_CLASS_HINTS)
+        if is_noise and not (itemprop == "articlebody"):
+            self.skip_depth += 1
+            pushed_skip = True
+
+        self.tag_stack.append((t, pushed_skip, pushed_body))
+
         if self.skip_depth == 0 and t == "p":
             self.in_p = True
             self.cur_p = []
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
-        if t in self.skip_tags and self.skip_depth > 0:
-            self.skip_depth -= 1
+        if t in self.void_tags:
             return
+
         if t == "p" and self.in_p:
             self.in_p = False
             txt = re.sub(r"\s+", " ", html.unescape("".join(self.cur_p))).strip()
             low = txt.lower()
-            if len(txt) >= 45 and not any(bp in low for bp in BOILERPLATE_PARAGRAPH_PATTERNS):
-                self.paragraphs.append(txt)
+            is_boilerplate = any(bp in low for bp in BOILERPLATE_PARAGRAPH_PATTERNS)
+            if not is_boilerplate:
+                if self.body_depth > 0:
+                    if len(txt) >= 25 and txt not in self.body_paragraphs:
+                        self.body_paragraphs.append(txt)
+                else:
+                    if len(txt) >= 45 and txt not in self.fallback_paragraphs:
+                        self.fallback_paragraphs.append(txt)
+
+        # Pop matching tag (tolerant to minor malformed HTML)
+        for idx in range(len(self.tag_stack) - 1, -1, -1):
+            st_tag, pushed_skip, pushed_body = self.tag_stack[idx]
+            if st_tag == t:
+                for _, ps, pb in self.tag_stack[idx:]:
+                    if ps and self.skip_depth > 0:
+                        self.skip_depth -= 1
+                    if pb and self.body_depth > 0:
+                        self.body_depth -= 1
+                del self.tag_stack[idx:]
+                break
 
     def handle_data(self, data: str) -> None:
         if self.skip_depth == 0 and self.in_p:
             self.cur_p.append(data)
 
+    def get_paragraphs(self) -> List[str]:
+        return self.body_paragraphs if self.body_paragraphs else self.fallback_paragraphs
 
-def fetch_full_article_content(url: str, max_chars: int = 5500) -> Tuple[str, Optional[str]]:
-    """Tải trang bài báo gốc để bóc tách toàn văn sạch và og:image chất lượng cao."""
+
+def fetch_full_article_content(url: str, max_chars: int = 12000) -> Tuple[str, Optional[str]]:
+    """Tải trang bài báo gốc để trích xuất toàn văn 1-1 sạch và ảnh og:image gốc."""
     if not url or not (url.startswith("http://") or url.startswith("https://")):
         return "", None
     req = urllib.request.Request(
@@ -238,69 +363,84 @@ def fetch_full_article_content(url: str, max_chars: int = 5500) -> Tuple[str, Op
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=12) as resp:
             if resp.status >= 400:
                 return "", None
             raw_html = resp.read().decode("utf-8", errors="ignore")
         extractor = _ArticleHtmlExtractor()
         extractor.feed(raw_html)
-        full_text = "\n\n".join(extractor.paragraphs)[:max_chars].strip()
-        return full_text, extractor.og_image
+        paragraphs = extractor.get_paragraphs()
+        if not paragraphs:
+            return "", extractor.og_image
+
+        # Ghép giữ nguyên đoạn văn 1-1, chỉ dừng trước khi vượt max_chars ở ranh giới đoạn
+        kept: List[str] = []
+        total_len = 0
+        for p in paragraphs:
+            add_len = len(p) + (2 if kept else 0)
+            if kept and total_len + add_len > max_chars:
+                break
+            kept.append(p)
+            total_len += add_len
+        return "\n\n".join(kept).strip(), extractor.og_image
     except Exception:
         return "", None
 
 
-def _is_image_url_reachable(url: Optional[str]) -> bool:
-    if not url or not (url.startswith("http://") or url.startswith("https://")):
-        return False
+def _download_article_thumbnail(raw_url: Optional[str], guid: str) -> Tuple[str, bool]:
+    """Tải ảnh đại diện bài gốc về uploads/articles/ để không bị vỡ link CDN ngoài."""
+    if not raw_url or not (raw_url.startswith("http://") or raw_url.startswith("https://")):
+        return DEFAULT_ARTICLE_PLACEHOLDER, True
+
+    os.makedirs(ARTICLE_UPLOADS_DIR, exist_ok=True)
     req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Mozilla/5.0 (HoaNongSeedlings/1.0)"},
-        method="HEAD",
+        raw_url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        },
     )
     try:
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status >= 400:
+                return DEFAULT_ARTICLE_PLACEHOLDER, True
             ctype = (resp.headers.get("Content-Type") or "").lower()
-            return resp.status < 400 and ("image" in ctype or ctype == "")
+            if ctype and "image" not in ctype:
+                return DEFAULT_ARTICLE_PLACEHOLDER, True
+            raw_bytes = resp.read(6 * 1024 * 1024 + 1)
+            if not raw_bytes or len(raw_bytes) < 1024 or len(raw_bytes) > 6 * 1024 * 1024:
+                return DEFAULT_ARTICLE_PLACEHOLDER, True
+
+        ext = ".jpg"
+        if "png" in ctype or raw_url.lower().endswith(".png"):
+            ext = ".png"
+        elif "webp" in ctype or raw_url.lower().endswith(".webp"):
+            ext = ".webp"
+        elif "jpeg" in ctype or "jpg" in ctype:
+            ext = ".jpg"
+
+        filename = f"rss_{guid[:16]}{ext}"
+        save_path = os.path.join(ARTICLE_UPLOADS_DIR, filename)
+        with open(save_path, "wb") as f:
+            f.write(raw_bytes)
+        return f"/uploads/articles/{filename}", False
     except Exception:
-        # Một số CDN báo chặn HEAD, thử GET nhẹ Range 0-128
-        try:
-            req_get = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0 (HoaNongSeedlings/1.0)", "Range": "bytes=0-128"},
-                method="GET",
-            )
-            with urllib.request.urlopen(req_get, timeout=4) as resp:
-                ctype = (resp.headers.get("Content-Type") or "").lower()
-                return resp.status < 400 and ("image" in ctype or ctype == "")
-        except Exception:
-            return False
+        return DEFAULT_ARTICLE_PLACEHOLDER, True
 
 
 class RssNewsService:
-    """Dịch vụ Luồng 1: Tự động quét RSS -> Lọc 3 lớp -> AI SEO -> Smart Cross-linking -> Xuất bản/Kiểm duyệt."""
+    """Dịch vụ Tự động quét RSS -> Lọc chủ đề -> Trích xuất nguyên bản 1-1 -> Gắn SP liên quan."""
 
     def get_config(self) -> Dict[str, Any]:
         with db_cursor() as cur:
             cur.execute("SELECT khoaCauHinh, giaTriCauHinh FROM CauHinhTuDong")
             rows = {r["khoaCauHinh"]: r["giaTriCauHinh"] for r in cur.fetchall()}
 
-        hours_raw = rows.get("gioQuetTuDong", "7,12,17")
-        hours = []
-        for p in hours_raw.split(","):
-            p = p.strip()
-            if p.isdigit() and 0 <= int(p) <= 23:
-                hours.append(int(p))
-        if not hours:
-            hours = [7, 12, 17]
-
         return {
-            "tuDongQuetTin": str(rows.get("tuDongQuetTin", "true")).lower() in ("1", "true", "yes"),
-            "gioQuetTuDong": sorted(set(hours)),
             "cheDoXuatBanTin": rows.get("cheDoXuatBanTin", "ChoDuyet") if rows.get("cheDoXuatBanTin") in ("ChoDuyet", "HienThi") else "ChoDuyet",
             "soBaiToiDaMoiLuot": max(1, min(15, int(rows.get("soBaiToiDaMoiLuot", "3") or 3))),
-            "daCauHinhAi": ai_client.is_configured,
-            "moHinhAi": ai_client.model,
+            "cheDoTrichXuat": "1-1",
+            "daCauHinhAi": False,
         }
 
     def update_config(
@@ -311,14 +451,8 @@ class RssNewsService:
         max_per_run: Optional[int] = None,
         updated_by: Optional[int] = None,
     ) -> Dict[str, Any]:
+        del auto_enabled, schedule_hours  # Đã bỏ chế độ cào tự động theo giờ, chỉ chạy thủ công
         updates: List[Tuple[str, str]] = []
-        if auto_enabled is not None:
-            updates.append(("tuDongQuetTin", "true" if auto_enabled else "false"))
-        if schedule_hours is not None:
-            valid = sorted({int(h) for h in schedule_hours if 0 <= int(h) <= 23})
-            if not valid:
-                raise ValueError("Khung giờ chạy phải nằm trong khoảng 0 đến 23!")
-            updates.append(("gioQuetTuDong", ",".join(str(h) for h in valid)))
         if publish_mode is not None:
             if publish_mode not in ("ChoDuyet", "HienThi"):
                 raise ValueError("Chế độ xuất bản chỉ chấp nhận 'ChoDuyet' hoặc 'HienThi'!")
@@ -408,7 +542,7 @@ class RssNewsService:
             for r in rows
         ]
 
-    def fetch_rss_items(self, rss_url: str, max_items: int = 12) -> List[Dict[str, str]]:
+    def fetch_rss_items(self, rss_url: str, max_items: int = 25) -> List[Dict[str, str]]:
         req = urllib.request.Request(
             rss_url,
             headers={"User-Agent": "Mozilla/5.0 (HoaNongSeedlingsRSS/1.0)"},
@@ -417,7 +551,7 @@ class RssNewsService:
             raw_xml = resp.read()
         return self.parse_rss_xml(raw_xml, max_items=max_items)
 
-    def parse_rss_xml(self, raw_xml: bytes, max_items: int = 12) -> List[Dict[str, str]]:
+    def parse_rss_xml(self, raw_xml: bytes, max_items: int = 25) -> List[Dict[str, str]]:
         root = ET.fromstring(raw_xml)
         items_out: List[Dict[str, str]] = []
 
@@ -481,16 +615,14 @@ class RssNewsService:
         hay = f"{title} {summary}".lower()
         for bad in BLACKLIST_KEYWORDS:
             if bad in hay:
-                return False, f"Chứa từ khóa danh sách đen: '{bad}'"
+                return False, f"Ngoài chuyên mục trồng trọt/cây giống: '{bad}'"
         for good in AGRI_WHITELIST_KEYWORDS:
             if good in hay:
-                return True, f"Khớp chủ đề nông nghiệp: '{good}'"
-        return False, "Thiếu từ khóa chuyên ngành nông nghiệp / cây trồng"
+                return True, f"Khớp chủ đề trồng trọt: '{good}'"
+        return False, "Thiếu từ khóa chuyên ngành trồng trọt / cây giống"
 
-    def resolve_thumbnail(self, raw_url: Optional[str], category: str) -> Tuple[str, bool]:
-        if raw_url and _is_image_url_reachable(raw_url):
-            return raw_url, False
-        return DEFAULT_ARTICLE_PLACEHOLDER, True
+    def resolve_thumbnail(self, raw_url: Optional[str], guid: str) -> Tuple[str, bool]:
+        return _download_article_thumbnail(raw_url, guid)
 
     def find_related_products(self, text: str, max_products: int = 3) -> List[int]:
         hay = (text or "").lower()
@@ -527,6 +659,38 @@ class RssNewsService:
         scored.sort(key=lambda x: (-x[0], x[1]))
         return [pid for _, pid in scored[:max_products]]
 
+    def _build_verbatim_article(
+        self,
+        title: str,
+        summary: str,
+        full_body: str,
+        source_name: str,
+        source_url: str,
+    ) -> Dict[str, Any]:
+        """Ghép bài viết nguyên bản 1-1 từ bài gốc (không chỉnh sửa câu chữ bằng AI)."""
+        clean_title = title.strip()[:240]
+        clean_summary = summary.strip()
+        clean_body = full_body.strip()
+
+        # Chỉ chèn đoạn sapo lên đầu nếu chưa trùng phần mở đầu của bài gốc
+        if clean_summary and len(clean_summary) >= 30:
+            body_head = clean_body[: len(clean_summary) + 40].lower()
+            if clean_summary[:60].lower() not in body_head:
+                content_body = f"{clean_summary}\n\n{clean_body}" if clean_body else clean_summary
+            else:
+                content_body = clean_body
+        else:
+            content_body = clean_body
+
+        meta_desc = (clean_summary or (clean_body.split("\n\n")[0] if clean_body else clean_title))[:480]
+        full_content = f"{content_body}\n\n---\nNguồn: {source_name}\nLink bài gốc: {source_url}"
+        return {
+            "title": clean_title,
+            "metaDescription": meta_desc,
+            "content": full_content,
+            "usedAI": False,
+        }
+
     def run_rss_pipeline(
         self,
         trigger: str = "ThuCong",
@@ -534,9 +698,10 @@ class RssNewsService:
         max_articles_override: Optional[int] = None,
         source_id_filter: Optional[int] = None,
         custom_items: Optional[List[Dict[str, str]]] = None,
-        use_ai: bool = True,
+        use_ai: bool = False,  # Giữ tham số tương thích ngược, luôn trích xuất 1-1 nguyên bản
         actor_user_id: Optional[int] = None,
     ) -> Dict[str, Any]:
+        del use_ai  # Luôn giữ nguyên bản 1-1 không viết lại bằng AI
         cfg = self.get_config()
         publish_mode = publish_mode_override if publish_mode_override in ("ChoDuyet", "HienThi") else cfg["cheDoXuatBanTin"]
         max_new = max(1, min(15, int(max_articles_override or cfg["soBaiToiDaMoiLuot"] or 3)))
@@ -559,7 +724,7 @@ class RssNewsService:
             source_batches = []
             for src in sources:
                 try:
-                    items = self.fetch_rss_items(src["duongDanRss"], max_items=10)
+                    items = self.fetch_rss_items(src["duongDanRss"], max_items=25)
                     source_batches.append({**src, "items": items})
                     with db_cursor(commit=True) as cur:
                         cur.execute("UPDATE NguonTinRss SET lanQuetCuoi = NOW() WHERE maNguon = %s", (src["maNguon"],))
@@ -579,49 +744,43 @@ class RssNewsService:
                 link = item["link"]
                 guid = compute_source_guid(link)
 
-                # Lớp 1: Chống trùng lặp bằng GUID trước khi gọi AI
+                # Lớp 1: Chống trùng lặp bằng GUID trước khi tải trang gốc
                 if self._exists_guid(guid):
                     duplicates += 1
                     continue
 
+                # Lớp 2: Lọc chủ đề trồng trọt / cây giống
                 ok_topic, reason = self.check_topic_quality(item["title"], item["summary"])
                 if not ok_topic:
                     filtered_out += 1
                     notes.append(f"Lọc bỏ '{item['title'][:45]}...': {reason}")
                     continue
 
+                # Lớp 3: Tải toàn văn nguyên bản 1-1 từ bài gốc
                 full_body_text = ""
                 candidate_thumb = item.get("thumbnail")
                 if custom_items is None:
                     fetched_text, og_img = fetch_full_article_content(link)
-                    if fetched_text:
-                        full_body_text = fetched_text
+                    if not fetched_text or len(fetched_text) < 120:
+                        filtered_out += 1
+                        notes.append(f"Bỏ qua '{item['title'][:45]}...': Không trích được toàn văn bài gốc")
+                        continue
+                    full_body_text = fetched_text
                     if og_img:
                         candidate_thumb = og_img
-
-                thumb_url, used_fallback_img = self.resolve_thumbnail(candidate_thumb, category)
-
-                if use_ai:
-                    edited = ai_client.rewrite_rss_article(
-                        raw_title=item["title"],
-                        raw_summary=item["summary"],
-                        source_name=src_name,
-                        source_url=link,
-                        category=category,
-                        published_at=item.get("publishedAt", ""),
-                        full_text=full_body_text,
-                    )
                 else:
-                    raw_full = full_body_text or item["summary"] or item["title"]
-                    edited = {
-                        "title": item["title"][:240],
-                        "metaDescription": (item["summary"] or item["title"])[:180],
-                        "content": f"{raw_full}\n\n---\nNguồn tham khảo: {src_name}\nĐường dẫn bài gốc: {link}",
-                        "usedAI": False,
-                        "model": "no-ai",
-                    }
+                    full_body_text = item.get("summary") or item["title"]
 
-                related_ids = self.find_related_products(f"{edited['title']} {edited['content']}", max_products=3)
+                thumb_url, used_fallback_img = self.resolve_thumbnail(candidate_thumb, guid)
+                article_data = self._build_verbatim_article(
+                    title=item["title"],
+                    summary=item.get("summary", ""),
+                    full_body=full_body_text,
+                    source_name=src_name,
+                    source_url=link,
+                )
+
+                related_ids = self.find_related_products(f"{article_data['title']} {article_data['content']}", max_products=3)
                 related_str = ",".join(str(pid) for pid in related_ids) if related_ids else None
 
                 try:
@@ -638,15 +797,15 @@ class RssNewsService:
                             (
                                 resolved_actor,
                                 batch.get("maNguon"),
-                                edited["title"],
-                                edited["content"],
+                                article_data["title"],
+                                article_data["content"],
                                 thumb_url,
                                 category,
                                 publish_mode,
                                 guid,
                                 link[:1000],
                                 src_name[:150],
-                                edited["metaDescription"][:500],
+                                article_data["metaDescription"][:500],
                                 related_str,
                             ),
                         )
@@ -654,10 +813,12 @@ class RssNewsService:
                     created += 1
                     created_articles.append({
                         "maBaiViet": new_id,
-                        "tieuDe": edited["title"],
+                        "tieuDe": article_data["title"],
                         "loaiBaiViet": category,
                         "trangThai": publish_mode,
-                        "dungAi": edited["usedAI"],
+                        "dungAi": False,
+                        "cheDo": "1-1",
+                        "hinhAnh": thumb_url,
                         "dungAnhDuPhong": used_fallback_img,
                         "danhSachMaGiong": related_ids,
                         "tenNguonTin": src_name,
@@ -667,14 +828,13 @@ class RssNewsService:
                     if "Duplicate" in str(exc):
                         duplicates += 1
                     else:
-                        notes.append(f"Lỗi lưu bài '{edited['title'][:40]}': {str(exc)[:100]}")
+                        notes.append(f"Lỗi lưu bài '{article_data['title'][:40]}': {str(exc)[:100]}")
 
-        detail_msg = (
-            f"Quét {scanned} tin → Tạo mới {created} bài ({publish_mode}), "
-            f"bỏ qua {duplicates} tin trùng, lọc bỏ {filtered_out} tin ngoài chủ đề."
+        summary_msg = (
+            f"Quét {scanned} tin → Lưu mới {created} bài nguyên bản 1-1 ({publish_mode}), "
+            f"bỏ qua {duplicates} tin trùng, lọc bỏ {filtered_out} tin."
         )
-        if notes:
-            detail_msg += " | " + " ; ".join(notes[:5])
+        detail_msg = summary_msg + (" | " + " ; ".join(notes[:5]) if notes else "")
 
         with db_cursor(commit=True) as cur:
             cur.execute(
@@ -695,7 +855,7 @@ class RssNewsService:
             "soLuongTrung": duplicates,
             "soLuongLocBo": filtered_out,
             "danhSachBaiViet": created_articles,
-            "message": detail_msg,
+            "message": summary_msg,
         }
 
 

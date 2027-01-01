@@ -18,11 +18,11 @@ def get_articles(category: Optional[str] = Query(None, description="Lọc theo l
     return db.get_articles(category=category)
 
 
-@router.get("/articles/{article_id}", response_model=Article, summary="Xem chi tiết nội dung một bài viết")
+@router.get("/articles/{article_id}", response_model=Article, summary="Xem chi tiết nội dung một bài viết công khai")
 def get_article_detail(article_id: int):
-    article = db.get_article_by_id(article_id)
+    article = db.get_article_by_id(article_id, public_only=True)
     if not article:
-        raise HTTPException(status_code=404, detail="Không tìm thấy bài viết này")
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài viết công khai này")
     return article
 
 

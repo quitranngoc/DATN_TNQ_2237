@@ -105,7 +105,7 @@ function renderArticleReaderSidebar() {
       <button type="button" onclick="openArticleModal(${item.maBaiViet})"
         class="w-full text-left p-2.5 rounded-md border transition flex items-start gap-2.5 ${
           isCurrent
-            ? 'bg-emerald-50/90 border-brand-500 border-l-4 shadow-xs'
+            ? 'bg-brand-50/90 border-brand-500 border-l-4 shadow-xs'
             : 'bg-white border-slate-200/80 hover:border-brand-300 hover:bg-slate-50/80'
         }">
         <img src="${escGuideHtml(resolveUploadedImageUrl(item.hinhAnh))}" alt="${escGuideHtml(item.tieuDe)}"
@@ -214,16 +214,16 @@ function openArticleModal(articleId, fromAdmin = null) {
 
   const relProds = Array.isArray(a.giongLienQuan) ? a.giongLienQuan : [];
   const relatedHtml = relProds.length > 0 ? `
-    <div class="mt-8 p-5 sm:p-6 rounded-lg bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-200 shadow-xs space-y-4">
+    <div class="mt-8 p-5 sm:p-6 rounded-lg bg-gradient-to-br from-brand-50/90 to-white border border-brand-200 shadow-xs space-y-4">
       <div class="flex items-center justify-between gap-2">
-        <h4 class="font-heading font-extrabold text-base text-emerald-950 flex items-center gap-2">
+        <h4 class="font-heading font-extrabold text-base text-brand-950 flex items-center gap-2">
           Sản Phẩm / Cây Giống Liên Quan Trong Bài Viết
         </h4>
-        <span class="text-xs font-bold text-brand-700 bg-white px-3 py-0.5 rounded border border-emerald-200">${relProds.length} gợi ý</span>
+        <span class="text-xs font-bold text-brand-700 bg-white px-3 py-0.5 rounded border border-brand-200">${relProds.length} gợi ý</span>
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         ${relProds.map(p => `
-          <div class="p-3.5 rounded-md bg-white border border-emerald-100 hover:border-brand-300 hover:shadow-md flex flex-col justify-between gap-3 transition">
+          <div class="p-3.5 rounded-md bg-white border border-brand-100 hover:border-brand-300 hover:shadow-md flex flex-col justify-between gap-3 transition">
             <div class="flex items-center gap-3 min-w-0">
               <img src="${escGuideHtml(resolveUploadedImageUrl(p.hinhAnh))}" alt="${escGuideHtml(p.tenGiongCay)}" class="w-14 h-14 rounded object-cover shrink-0 border border-slate-100" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
               <div class="min-w-0">
@@ -264,7 +264,7 @@ function openArticleModal(articleId, fromAdmin = null) {
   const bottomNavHtml = (prevArt || nextArt) ? `
     <div class="mt-8 pt-6 border-t border-slate-200 grid sm:grid-cols-2 gap-3">
       ${prevArt ? `
-        <button type="button" onclick="openArticleModal(${prevArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-left transition group">
+        <button type="button" onclick="openArticleModal(${prevArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-brand-50/60 border border-slate-200 hover:border-brand-300 text-left transition group">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mb-1">
             <i class="fa-solid fa-arrow-left text-brand-600"></i> Bài viết trước
           </span>
@@ -272,7 +272,7 @@ function openArticleModal(articleId, fromAdmin = null) {
         </button>
       ` : `<div></div>`}
       ${nextArt ? `
-        <button type="button" onclick="openArticleModal(${nextArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-brand-300 text-right transition group">
+        <button type="button" onclick="openArticleModal(${nextArt.maBaiViet})" class="p-4 rounded-md bg-white hover:bg-brand-50/60 border border-slate-200 hover:border-brand-300 text-right transition group">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-end gap-1 mb-1">
             Bài viết tiếp theo 
           </span>
@@ -309,7 +309,7 @@ function openArticleModal(articleId, fromAdmin = null) {
         </div>
 
         <!-- Sapo mở đầu -->
-        <div class="p-4 sm:p-5 bg-emerald-50/60 rounded-md border-l-4 border-brand-600 text-[15px] sm:text-base font-semibold text-slate-800 leading-relaxed">
+        <div class="p-4 sm:p-5 bg-brand-50/60 rounded-md border-l-4 border-brand-600 text-[15px] sm:text-base font-semibold text-slate-800 leading-relaxed">
           ${escGuideHtml(a.moTaTomTat)}
         </div>
 
@@ -473,7 +473,7 @@ function showAccessDeniedModal(g, reason, order = null) {
   const isOutOfBatch = prodStock <= 0;
 
   const statusNotice = `
-    <div class="p-4 bg-gradient-to-r from-amber-50 via-emerald-50/50 to-orange-50 border-2 border-dashed border-amber-300 rounded-md text-xs text-slate-800 text-left space-y-2 shadow-sm">
+    <div class="p-4 bg-gradient-to-r from-amber-50 via-brand-50/50 to-amber-50 border-2 border-dashed border-amber-300 rounded-md text-xs text-slate-800 text-left space-y-2 shadow-sm">
       <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
         
         <span>ĐẶC QUYỀN KHI MUA &amp; NHẬN CÂY GIỐNG F1</span>
@@ -481,7 +481,7 @@ function showAccessDeniedModal(g, reason, order = null) {
       <p class="text-xs text-slate-700 leading-relaxed">
         Cẩm nang canh tác chuyên sâu của <strong>${g.tenGiongCay}</strong> là tài liệu độc quyền từ Kỹ sư Nông học Hoa Nông. Toàn bộ phác đồ từng bước sẽ <strong>MỞ KHÓA TỰ ĐỘNG</strong> tại mục <strong>Lịch sử đơn hàng</strong> sau khi bạn nhận cây giống và bấm <strong>Xác nhận đã nhận hàng</strong>.
       </p>
-      <div class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 pt-0.5">
+      <div class="flex items-center gap-2 text-[11px] font-semibold text-brand-800 pt-0.5">
         
         <span>Bảo hành chuẩn giống 100% • Hỗ trợ kỹ thuật trọn đời vụ mùa</span>
       </div>
@@ -495,11 +495,11 @@ function showAccessDeniedModal(g, reason, order = null) {
         <img 
           src="${prod.hinhAnh}" 
           alt="${prod.tenGiongCay}" 
-          class="w-24 h-24 sm:w-28 sm:h-28 rounded-md object-cover shadow-sm shrink-0 border-2 border-emerald-100"
+          class="w-24 h-24 sm:w-28 sm:h-28 rounded-md object-cover shadow-sm shrink-0 border-2 border-brand-100"
           onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';"
         >
         <div class="flex-1 text-center sm:text-left space-y-1">
-          <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase tracking-wider">
+          <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded bg-brand-100 text-brand-800 uppercase tracking-wider">
             Giống Cây Chuẩn F1
           </span>
           <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 leading-snug">
@@ -598,7 +598,7 @@ function showAccessDeniedModal(g, reason, order = null) {
 
           <button 
             onclick="closeGuideDetailModal(); addToCart(${prod.maGiongCay}, 1);" 
-            class="w-full sm:w-auto px-4 py-3 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1.5"
+            class="w-full sm:w-auto px-4 py-3 rounded-md bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs transition flex items-center justify-center gap-1.5"
           >
             <i class="fa-solid fa-cart-plus"></i>
             <span>Thêm Giỏ Hàng</span>
@@ -627,7 +627,7 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
   if (order) {
     const isOnline = isOnlinePaymentMethod(order.phuongThucThanhToan);
     orderBanner = `
-      <div class="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
+      <div class="p-3 rounded-md bg-brand-50 border border-brand-200 text-brand-900 text-xs flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <div>
             <strong>Đã xác thực thanh toán:</strong> Đơn hàng <strong class="font-mono">#${order.maDonHang}</strong> (${order.trangThai}) ${isOnline ? 'đã thanh toán qua VietQR / SePay.' : 'đã được Nhân viên bán hàng xác nhận nhận tiền COD.'}
@@ -661,13 +661,13 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
       <!-- Header cẩm nang rộng toàn chiều ngang -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center text-base shadow-sm shadow-brand-500/20 shrink-0">
+          <div class="w-10 h-10 rounded-md bg-gradient-to-tr from-brand-700 to-brand-500 text-white flex items-center justify-center text-base shadow-sm shadow-brand-500/20 shrink-0">
             <i class="fa-solid fa-seedling"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 leading-tight">${escGuideHtml(g.tenGiongCay)}</h3>
-              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">${escGuideHtml(categoryName)}</span>
+              <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 text-[10px] font-bold">${escGuideHtml(categoryName)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
               <span>Xuất xứ: <strong>${escGuideHtml(originText)}</strong></span>
@@ -686,25 +686,25 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- CỘT TRÁI (4/12): Ảnh giống + Đầy đủ 8 thông số sinh trưởng + Đặc điểm -->
         <div class="lg:col-span-4 space-y-3.5">
-          <div class="rounded-md overflow-hidden border border-emerald-100 bg-emerald-50/40 aspect-[4/3] shadow-xs">
+          <div class="rounded-md overflow-hidden border border-brand-100 bg-brand-50/40 aspect-[4/3] shadow-xs">
             <img src="${escGuideHtml(plantImg)}" alt="${escGuideHtml(g.tenGiongCay)}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/images/hoanong-placeholder.svg';">
           </div>
 
-          <div class="p-3.5 rounded-md bg-emerald-50/60 border border-emerald-100 space-y-2.5">
-            <h4 class="font-heading font-bold text-[13px] text-emerald-900 flex items-center gap-1.5">
+          <div class="p-3.5 rounded-md bg-brand-50/60 border border-brand-100 space-y-2.5">
+            <h4 class="font-heading font-bold text-[13px] text-brand-900 flex items-center gap-1.5">
               Thông Số Sinh Trưởng
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 text-xs leading-relaxed text-slate-700">
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Thời gian thu hoạch &amp; Mùa vụ</strong>${escGuideHtml(g.thoiGianSinhTruongHienThi || 'Đang cập nhật')}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhiệt độ thích hợp</strong>${escGuideHtml(g.nhietDoPhuHop || 'Đang cập nhật')}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Ánh sáng</strong>${escGuideHtml(sunlight)}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.nhuCauNuoc || 'Đang cập nhật')}</div>
-              <div class="p-2 rounded bg-white border border-emerald-100/80"><strong class="text-emerald-800 block text-[11px] mb-0.5">Loại đất phù hợp</strong>${escGuideHtml(g.loaiDatPhuHop || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-brand-100/80"><strong class="text-brand-800 block text-[11px] mb-0.5">Thời gian thu hoạch &amp; Mùa vụ</strong>${escGuideHtml(g.thoiGianSinhTruongHienThi || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-brand-100/80"><strong class="text-brand-800 block text-[11px] mb-0.5">Nhiệt độ thích hợp</strong>${escGuideHtml(g.nhietDoPhuHop || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-brand-100/80"><strong class="text-brand-800 block text-[11px] mb-0.5">Ánh sáng</strong>${escGuideHtml(sunlight)}</div>
+              <div class="p-2 rounded bg-white border border-brand-100/80"><strong class="text-brand-800 block text-[11px] mb-0.5">Nhu cầu nước tưới</strong>${escGuideHtml(g.nhuCauNuoc || 'Đang cập nhật')}</div>
+              <div class="p-2 rounded bg-white border border-brand-100/80"><strong class="text-brand-800 block text-[11px] mb-0.5">Loại đất phù hợp</strong>${escGuideHtml(g.loaiDatPhuHop || 'Đang cập nhật')}</div>
             </div>
             ${specSourceUrl ? `
-              <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="mt-1 flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-white hover:bg-emerald-100/60 border border-emerald-200 text-[11px] font-semibold text-emerald-800 transition">
+              <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="mt-1 flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-white hover:bg-brand-100/60 border border-brand-200 text-[11px] font-semibold text-brand-800 transition">
                 <span class="truncate">Nguồn thông số: <strong>${escGuideHtml(_formatSourceHost(specSourceUrl))}</strong></span>
-                <span class="shrink-0 font-bold text-emerald-700"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem gốc</span>
+                <span class="shrink-0 font-bold text-brand-700"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem gốc</span>
               </a>
             ` : ''}
           </div>
@@ -747,9 +747,9 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
                     ? sec.contents.join('\n')
                     : sec.contents.join(' ');
                   return `
-                    <div class="p-3.5 bg-white rounded-md border border-emerald-100 shadow-2xs space-y-1.5">
-                      <p class="font-bold text-emerald-800 text-[13px] flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center shrink-0">${sec.index}</span>
+                    <div class="p-3.5 bg-white rounded-md border border-brand-100 shadow-2xs space-y-1.5">
+                      <p class="font-bold text-brand-800 text-[13px] flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-extrabold flex items-center justify-center shrink-0">${sec.index}</span>
                         <span>${escGuideHtml(sec.title)}</span>
                       </p>
                       <p class="text-slate-700 text-xs leading-relaxed pl-7 whitespace-pre-line">${escGuideHtml(bodyText)}</p>
@@ -780,13 +780,13 @@ function renderFullGuideContent(g, order, isStaffOrAdmin) {
               <span class="font-bold text-slate-700">Tài liệu tham khảo gốc:</span>
               <div class="flex flex-wrap items-center gap-2">
                 ${specSourceUrl ? `
-                  <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition">
+                  <a href="${escGuideHtml(specSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-brand-50 text-brand-800 border border-brand-200 font-semibold transition">
                     <span>Thông số sinh học (${escGuideHtml(_formatSourceHost(specSourceUrl))})</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
                 ` : ''}
                 ${guideSourceUrl ? `
-                  <a href="${escGuideHtml(guideSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition">
+                  <a href="${escGuideHtml(guideSourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-brand-50 text-brand-800 border border-brand-200 font-semibold transition">
                     <span>Cẩm nang canh tác (${escGuideHtml(_formatSourceHost(guideSourceUrl))})</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>

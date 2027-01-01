@@ -147,7 +147,7 @@ function _renderMessageBubbles(listEl, messages, viewerIsCustomer) {
   if (!Array.isArray(messages) || messages.length === 0) {
     listEl.innerHTML = `
       <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6 space-y-1.5">
-        <i class="fa-regular fa-comments text-2xl text-emerald-500/70"></i>
+        <i class="fa-regular fa-comments text-2xl text-brand-500/70"></i>
         <p class="text-xs font-semibold text-slate-500">Chưa có tin nhắn nào</p>
         <p class="text-[11px]">Hãy gửi tin nhắn để trao đổi trực tiếp về cây giống, đơn hàng hoặc trả hàng!</p>
       </div>
@@ -173,7 +173,7 @@ function _renderMessageBubbles(listEl, messages, viewerIsCustomer) {
             ? 'bg-brand-600 text-white rounded-br-none'
             : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
         }">
-          ${m.maDonHang ? `<div class="text-[10px] font-mono font-bold mb-1 ${isMine ? 'text-emerald-100' : 'text-brand-700'}">Đơn #${_chatEsc(m.maDonHang)}</div>` : ''}
+          ${m.maDonHang ? `<div class="text-[10px] font-mono font-bold mb-1 ${isMine ? 'text-brand-100' : 'text-brand-700'}">Đơn #${_chatEsc(m.maDonHang)}</div>` : ''}
           <div class="whitespace-pre-wrap break-words">${_chatEsc(m.noiDung)}</div>
         </div>
       </div>
@@ -295,10 +295,10 @@ function renderSalesChatThreadsList() {
     const initial = String(t.tenKhachHang || 'K').trim().charAt(0).toUpperCase();
     return `
       <button type="button" onclick="selectSalesChatCustomer(${t.maKhachHang})" class="w-full text-left p-3 border-b border-slate-100 transition flex items-start gap-2.5 ${
-        isActive ? 'bg-emerald-50/95 border-l-4 border-l-brand-600' : 'bg-white hover:bg-emerald-50/40'
+        isActive ? 'bg-brand-50/95 border-l-4 border-l-brand-600' : 'bg-white hover:bg-brand-50/40'
       }">
         <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
-          isActive ? 'bg-brand-600 text-white' : 'bg-emerald-100 text-brand-800'
+          isActive ? 'bg-brand-600 text-white' : 'bg-brand-100 text-brand-800'
         }">${_chatEsc(initial)}</span>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-1">
